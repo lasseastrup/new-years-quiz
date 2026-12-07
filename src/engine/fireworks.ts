@@ -14,6 +14,8 @@ export interface LaunchOpts {
   text?: string;
   textScale?: number;
   hold?: number;
+  /** Strength of the light flash (default 1). Use ~0 for rockets close to the camera. */
+  flash?: number;
 }
 
 export interface EmitOpts {
@@ -177,7 +179,7 @@ export class Fireworks {
       right.setFromMatrixColumn(this.camera.matrixWorld, 0).normalize();
       up.setFromMatrixColumn(this.camera.matrixWorld, 1).normalize();
     }
-    this.flashLevel = Math.min(2, this.flashLevel + 1.2 * s);
+    this.flashLevel = Math.min(2, this.flashLevel + 1.2 * s * (o.flash ?? 1));
     this.flash.position.copy(at);
     this.flash.color.copy(colors[0]);
 

@@ -83,16 +83,31 @@ export const LINES = {
   // ── Spil ──
   stackIntro1: 'Kransekage-kampen! Hvert hold bygger sit eget kransekagetårn.',
   stackIntro2: 'Ringen glider frem og tilbage. Tryk på A for at slippe den. Det, der hænger ud over kanten, knækker af. Højeste tårn vinder 500 point!',
-  stackIntro3: 'Husk at skiftes til at trykke. Klar? Parat? BAG!',
+  stackIntro3: 'Begge hold spiller samtidig, i ét minut. Husk at give controlleren videre undervejs. Er I klar?',
+  stackWinKids: `${K} vinder Kransekage-kampen! Det højeste tårn! ${CONFIG.games.stackPoints} point!`,
+  stackWinAdults: `${V} vinder Kransekage-kampen! ${CONFIG.games.stackPoints} point! Det er vist ikke første gang, de bygger kransekage.`,
+  stackTie: `Lige høje tårne! Uafgjort! Begge hold får ${CONFIG.games.stackPoints / 2} point.`,
+  stackPass: 'Husk at give controlleren videre!',
   mashIntro1: 'Champagne-proppen! Ryst flasken ved at hamre løs på A-knappen.',
   mashIntro2: 'Første hold, der får proppen til at springe, vinder. Forældrene skal trykke lidt flere gange. De har nemlig større tommelfingre.',
+  mashFalse: 'Tyvstart! Vent til jeg siger NU!',
+  mashWinKids: `${K} fik proppen op først! ${CONFIG.games.mashPoints} point! Små fingre er hurtige fingre!`,
+  mashWinAdults: `${V} fik proppen op først! ${CONFIG.games.mashPoints} point! Der er vist nogen, der har øvet sig.`,
+  mashOutro: 'Skål! Det var nogle flotte propper. Og nu er det tid til … finalen!',
 
   // ── Finale ──
   finale1: 'Mine damer og herrer, børn og forældre, robotter og støvsugere. Nu skal vi finde vinderen af Nytårsquizzen 2026!',
   finale2: 'Jeg har talt alle point. To gange. Med min lommeregner. Trommehvirvel, tak!',
+  finaleKids: `Vinderne af Nytårsquizzen ${CONFIG.year} er … ${K}! Tillykke!`,
+  finaleAdults: `Vinderne af Nytårsquizzen ${CONFIG.year} er … ${V}! Tillykke!`,
   finaleTie: 'Det er … uafgjort?! Så har I alle sammen vundet. Det er det mest retfærdige, der nogensinde er sket.',
   outro1: 'Tak fordi I spillede med. Alt i aften – spørgsmålene, spillene, musikken, 3D-verdenen og alle mine dårlige jokes – er lavet af en AI.',
   outro2: 'Men det sjoveste var nu jer. Mennesker er fantastiske. Lidt langsomme. Men fantastiske. Godt nytår!',
+
+  // ── Nedtælling til midnat ──
+  midnight1: `Nu tæller vi ned til ${CONFIG.nextYear}. Når vi når nul, hopper vi alle sammen ned fra stolen!`,
+  midnightLast: 'Ti sekunder! Alle sammen op på stolene!',
+  midnightGo: `GODT NYTÅR! Velkommen til ${CONFIG.nextYear}!`,
 };
 
 export type LineId = keyof typeof LINES;

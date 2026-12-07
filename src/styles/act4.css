@@ -1,0 +1,118 @@
+/* ═══════════════════════════ Akt 4: Spil ═══════════════════════════ */
+
+/* ── "SPILLEPAKKEN" installer: arcade cabinet look ── */
+.installer.arcade { perspective: 1400px; }
+.installer.arcade .inst-win {
+  background: #0d0a2a; color: #fff; border: 6px solid #3ddcff; border-radius: 26px;
+  box-shadow: 0 0 0 6px #ff4dd2, 0 0 80px rgba(61, 220, 255, .55), 0 40px 120px rgba(0, 0, 0, .6);
+  animation: arcade-bob 2.6s ease-in-out infinite;
+}
+.installer.arcade .inst-bar { background: repeating-linear-gradient(90deg, #ff4dd2 0 40px, #a66bff 40px 80px); font-family: var(--pixel); font-size: 24px; }
+.installer.arcade .inst-title { font-family: var(--pixel); font-size: 46px; line-height: 1.5; color: #ffd23f; text-shadow: 4px 4px 0 #ff4dd2; }
+.installer.arcade .inst-sub { opacity: .85; }
+.installer.arcade .inst-progress { background: #221c55; border-radius: 0; border: 4px solid #3ddcff; }
+.installer.arcade .inst-fill { background: repeating-linear-gradient(90deg, #ffd23f 0 22px, #ff9f1c 22px 30px); animation: none; }
+.installer.arcade .inst-pct { color: #fff; font-family: var(--pixel); font-size: 24px; text-shadow: 3px 3px 0 #000; }
+.installer.arcade .inst-log .ok { color: #4ce0a0; }
+.installer.arcade .inst-done { color: #ffd23f; font-family: var(--pixel); font-size: 34px; line-height: 1.5; text-shadow: 4px 4px 0 #ff4dd2; }
+@keyframes arcade-bob { 0%, 100% { rotate: 1 0 0 6deg; } 50% { rotate: 1 0 0 -4deg; } }
+
+/* ── shared game overlays ── */
+.g-title {
+  position: absolute; top: 290px; left: 0; right: 0; text-align: center; font: 700 120px/1.1 var(--fun); color: #fff;
+  text-shadow: 0 0 40px rgba(255, 210, 63, .8), 0 8px 0 #c8102e, 0 16px 30px rgba(0, 0, 0, .5);
+}
+.g-title .sub { font-size: 56px; margin-top: 18px; text-shadow: 0 4px 0 rgba(0, 0, 0, .45); }
+
+.g-count { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.g-count span {
+  font: 700 230px/1 var(--fun); color: #fff; animation: count-in .8s cubic-bezier(.2, 1.6, .4, 1) both;
+  -webkit-text-stroke: 8px #1b1240; paint-order: stroke; text-shadow: 0 0 60px rgba(61, 220, 255, .9);
+}
+.g-count span.go { color: #ffd23f; animation: count-go 1s ease-out both; text-shadow: 0 0 80px rgba(255, 77, 141, .95); }
+@keyframes count-in { 0% { transform: scale(2.4); opacity: 0; } 60% { opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes count-go { 0% { transform: scale(.4); opacity: 0; } 25% { transform: scale(1.15); opacity: 1; } 70% { opacity: 1; } 100% { transform: scale(1.6); opacity: 0; } }
+
+.g-pop {
+  position: absolute; left: 50%; bottom: 100%; translate: -50% 0; white-space: nowrap; pointer-events: none;
+  font: 700 44px var(--fun); color: #fff; -webkit-text-stroke: 6px #1b1240; paint-order: stroke;
+  animation: g-pop 1.5s ease-out forwards;
+}
+.g-pop.perfect { color: #ffd23f; font-size: 52px; }
+.g-pop.miss { color: #ff6b6b; font-size: 52px; }
+.g-pop.pass { color: #3ddcff; font-size: 40px; }
+@keyframes g-pop {
+  0% { transform: translateY(20px) scale(.5); opacity: 0; }
+  15% { transform: translateY(0) scale(1.15); opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: translateY(-80px) scale(1); opacity: 0; }
+}
+
+/* ── Kransekage-kampen ── */
+.st { position: absolute; inset: 0; font-family: var(--fun); color: #fff; pointer-events: none; }
+.st-label { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; will-change: transform; }
+.st-name {
+  padding: 6px 26px 8px; border-radius: 999px; background: color-mix(in srgb, var(--team) 82%, #000);
+  border: 3px solid #fff; font-size: 30px; font-weight: 700; letter-spacing: 1px; box-shadow: 0 0 30px var(--team); white-space: nowrap;
+}
+.st-count { display: flex; align-items: baseline; gap: 10px; text-shadow: 0 4px 0 rgba(0, 0, 0, .45), 0 0 24px rgba(0, 0, 0, .6); }
+.st-count b { font-size: 86px; line-height: 1; }
+.st-count span { font-size: 34px; font-weight: 600; }
+.st-count.bump { animation: pill-pulse .35s ease-out; }
+.st-hint {
+  position: absolute; bottom: 30px; padding: 10px 28px; border-radius: 999px; font-size: 34px; font-weight: 600;
+  background: rgba(10, 8, 40, .66); backdrop-filter: blur(6px); border: 3px solid var(--team); white-space: nowrap;
+}
+.st-hint.kids { left: 40px; }
+.st-hint.adults { right: 40px; }
+.st-hint .btn-dot { width: 54px; height: 54px; font-size: 28px; }
+.st-who { color: color-mix(in srgb, var(--team) 60%, #fff); margin-right: 6px; }
+.st-timer {
+  position: absolute; bottom: 24px; left: 50%; translate: -50% 0; padding: 6px 40px 10px; border-radius: 30px;
+  background: rgba(10, 8, 40, .7); border: 4px solid #fff; font-size: 70px; font-weight: 700; min-width: 220px; text-align: center;
+  box-shadow: 0 0 40px rgba(61, 220, 255, .5);
+}
+.st-timer.hurry { color: #ff6b6b; border-color: #ff6b6b; animation: pill-pulse 1s ease-out infinite; }
+.st-timer.stop { color: #fff; background: #c8102e; border-color: #fff; animation: pop-in .5s cubic-bezier(.2, 1.6, .4, 1) both; }
+
+/* ── Champagne-proppen ── */
+.mash { position: absolute; inset: 0; font-family: var(--fun); color: #fff; pointer-events: none; }
+.mash-side { position: absolute; top: 170px; width: 330px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.mash-side.kids { left: 50px; }
+.mash-side.adults { right: 50px; }
+.ms-name {
+  padding: 6px 24px 8px; border-radius: 999px; background: color-mix(in srgb, var(--team) 82%, #000);
+  border: 3px solid #fff; font-size: 32px; font-weight: 700; box-shadow: 0 0 30px var(--team); white-space: nowrap;
+}
+.ms-who { font-size: 28px; font-weight: 600; text-shadow: 0 3px 0 rgba(0, 0, 0, .5); }
+.ms-meter {
+  position: relative; width: 110px; height: 440px; border-radius: 55px; overflow: hidden;
+  background: rgba(10, 8, 40, .6); border: 6px solid #fff; box-shadow: 0 0 30px color-mix(in srgb, var(--team) 70%, transparent);
+}
+.ms-fill {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 0;
+  background: linear-gradient(0deg, var(--team), color-mix(in srgb, var(--team) 40%, #fff));
+}
+.ms-fill::after {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(circle, rgba(255, 255, 255, .7) 0 4px, transparent 5px) 0 0 / 34px 40px;
+  animation: ms-bubbles 1s linear infinite; opacity: .5;
+}
+@keyframes ms-bubbles { to { background-position: 0 -40px; } }
+.ms-pct { position: absolute; inset: 0; display: grid; place-items: center; font-size: 36px; font-weight: 700; text-shadow: 0 3px 0 rgba(0, 0, 0, .6); }
+.mash-side.hot .ms-meter { animation: ms-shake .12s linear infinite; border-color: #ffd23f; }
+@keyframes ms-shake { 0%, 100% { translate: 0 0; } 25% { translate: -3px 1px; } 75% { translate: 3px -1px; } }
+.ms-hint { font-size: 30px; font-weight: 600; text-align: center; text-shadow: 0 3px 0 rgba(0, 0, 0, .5); }
+.ms-hint .btn-dot { width: 52px; height: 52px; font-size: 28px; }
+.ms-msg {
+  position: absolute; top: 230px; left: 50%; translate: -50% 0; white-space: nowrap; font-size: 48px; font-weight: 700;
+  color: #ffd23f; -webkit-text-stroke: 7px #1b1240; paint-order: stroke; display: none;
+}
+.ms-msg.show { display: block; animation: pop-in .4s cubic-bezier(.2, 1.6, .4, 1) both; }
+.ms-msg.bad { color: #ff6b6b; }
+.mash-banner {
+  position: absolute; top: 140px; left: 50%; translate: -50% 0; padding: 14px 44px 16px; border-radius: 30px; white-space: nowrap;
+  background: color-mix(in srgb, var(--team) 80%, #000); border: 4px solid #fff; box-shadow: 0 0 60px var(--team);
+  font-size: 50px; font-weight: 700; animation: pop-in .6s cubic-bezier(.2, 1.6, .4, 1) both;
+}
+.mash-banner b { color: #ffd23f; margin-left: 12px; }

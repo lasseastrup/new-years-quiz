@@ -40,6 +40,7 @@ export class Hud {
         shown: show.state.teams[t].score,
       };
     }
+    for (const t of TEAM_IDS) this.pills[t].score.textContent = formatPoints(this.pills[t].shown);
     this.root.appendChild(this.board);
     this.toastBox = el('div', 'hud-toasts');
     this.root.appendChild(this.toastBox);

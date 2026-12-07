@@ -5,6 +5,7 @@ import type { SceneDef } from './engine/scene.ts';
 import { Slides2023, Takeover, Installer } from './scenes/act0.ts';
 import { TeamsScene, FairnessScene, Round1, Round2 } from './scenes/act1.ts';
 import { Enter3D, Round3 } from './scenes/act3.ts';
+import { MashGame, StackGame } from './scenes/act4.ts';
 import { LINES } from './content/lines.ts';
 
 export const RUNNING_ORDER: SceneDef[] = [
@@ -91,4 +92,32 @@ export const RUNNING_ORDER: SceneDef[] = [
   // ── AKT 3: 3D ──
   { id: 'enter3d', title: 'Velkommen til 3D', create: (s) => new Enter3D(s) },
   { id: 'round3', title: 'Runde 3: Kube-quizzen', create: (s) => new Round3(s) },
+  {
+    id: 'update4',
+    title: 'Opdatering 4: Spil',
+    create: (s) =>
+      new Installer(s, {
+        n: 4,
+        title: 'SPILLEPAKKEN 🎮',
+        sub: 'Nu skal I selv styre. Med knapper. Og råben.',
+        look: 1,
+        level: 3,
+        mode: 'world',
+        cls: 'arcade',
+        intro: LINES.update4,
+        doneText: 'SPIL KLAR! Find controllerne frem! 🎮',
+        steps: [
+          'Sætter batterier i controllerne …',
+          'Bager 92 kransekageringe …',
+          'Ryster champagneflasker (forsigtigt) …',
+          'Kalibrerer tommelfingre …',
+          'Gemmer de svære baner til forældrene …',
+          'Installerer højt humør og råben …',
+        ],
+      }),
+  },
+
+  // ── AKT 4: Spil ──
+  { id: 'stack', title: 'Spil: Kransekage-kampen', create: (s) => new StackGame(s) },
+  { id: 'mash', title: 'Spil: Champagne-proppen', create: (s) => new MashGame(s) },
 ];

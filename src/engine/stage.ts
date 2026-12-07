@@ -162,6 +162,18 @@ export class Stage {
     this._world?.setSize(w, h);
   }
 
+  /** Project a 3D point to 1920×1080 frame coordinates (for DOM labels). */
+  project(v: THREE.Vector3, cam: THREE.Camera): { x: number; y: number; behind: boolean } {
+    const p = v.clone().project(cam);
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    const wx = ((p.x + 1) / 2) * W;
+    const wy = ((1 - p.y) / 2) * H;
+    const ox = (W - 1920 * this.scale) / 2;
+    const oy = (H - 1080 * this.scale) / 2;
+    return { x: (wx - ox) / this.scale, y: (wy - oy) / this.scale, behind: p.z > 1 };
+  }
+
   /** Rect in 1920×1080 frame coordinates used by the 'window' mode. */
   windowRect = { x: 0, y: 0, w: 1920, h: 1080 };
   /** Freeze the 3D world (used to make the "picture" look like a still image). */

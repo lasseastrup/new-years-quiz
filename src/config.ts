@@ -53,7 +53,17 @@ export const CONFIG = {
     /** Kransekage-spillet: hvor hurtigt ringen glider (1 = normal). */
     stackSpeed: { kids: 0.85, adults: 1.0 },
     /** Champagne-spillet: antal tryk før proppen springer. */
-    mashTarget: { kids: 35, adults: 45 },
+    mashTarget: { kids: 50, adults: 65 },
+  },
+
+  /** Spillene i akt 4. */
+  games: {
+    /** Kransekage-kampen: spilletid i sekunder. */
+    stackSeconds: 60,
+    /** Point til vinderen af Kransekage-kampen (uafgjort = halvdelen til hver). */
+    stackPoints: 500,
+    /** Point til holdet, der først får champagneproppen til at springe. */
+    mashPoints: 300,
   },
 
   audio: {

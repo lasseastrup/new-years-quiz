@@ -285,9 +285,22 @@ export class Installer extends Scene {
 
   enter(): void {
     const box = this.html(`installer lvl${this.o.look} ${this.o.cls ?? ''}`);
+    if (this.o.mode === 'world') {
+      // floating over the 3D night, with Kurt v3 hovering next to the window
+      const w = this.world;
+      w.camera.position.set(0, 9, 44);
+      w.camera.lookAt(0, 26, -300);
+      w.autoFireworks = 0.9;
+      const k = this.show.kurt3d;
+      k.reset();
+      k.root.visible = true;
+      k.root.position.set(8.6, 6.4, 31);
+      k.root.rotation.y = -0.5;
+      k.wave(2.5);
+    }
     if (this.o.intro) {
       const line = this.o.intro;
-      this.show.kurt.setLook(this.o.look === 0 ? 'ascii' : 'svg');
+      this.show.kurt.setLook(this.o.look === 0 ? 'ascii' : this.o.mode === 'world' ? 'none' : 'svg');
       void this.run(() => this.say(line));
     }
     box.innerHTML = `
