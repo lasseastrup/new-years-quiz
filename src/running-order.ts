@@ -4,6 +4,8 @@
 import type { SceneDef } from './engine/scene.ts';
 import { Slides2023, Takeover, Installer } from './scenes/act0.ts';
 import { TeamsScene, FairnessScene, Round1, Round2 } from './scenes/act1.ts';
+import { Enter3D, Round3 } from './scenes/act3.ts';
+import { LINES } from './content/lines.ts';
 
 export const RUNNING_ORDER: SceneDef[] = [
   // ── AKT 0: "Det kedelige diasshow" (ligner 2023 til forveksling) ──
@@ -61,4 +63,32 @@ export const RUNNING_ORDER: SceneDef[] = [
 
   // ── AKT 2: Bevægelse og lyd ──
   { id: 'round2', title: 'Runde 2: Emoji-gåden', create: (s) => new Round2(s) },
+  {
+    id: 'update3',
+    title: 'Opdatering 3: Den tredje dimension',
+    create: (s) =>
+      new Installer(s, {
+        n: 3,
+        title: 'DEN TREDJE DIMENSION 🧊',
+        sub: 'Bredde ✔ Højde ✔ Dybde … installeres nu.',
+        look: 1,
+        level: 2,
+        mode: 'backdrop',
+        cls: 'tilt3d',
+        intro: LINES.update3a,
+        doneText: 'KLAR! Hold fast i sofaen …',
+        steps: [
+          'Finder en ekstra dimension i skuffen …',
+          'Puster pixels op til voxels …',
+          'Bygger en by, en måne og 2.500 stjerner …',
+          'Lærer sneen at falde (nedad, for en sikkerheds skyld) …',
+          'Printer en ny krop til Kurt … med hat!',
+          'Varmer fyrværkeriet op …',
+        ],
+      }),
+  },
+
+  // ── AKT 3: 3D ──
+  { id: 'enter3d', title: 'Velkommen til 3D', create: (s) => new Enter3D(s) },
+  { id: 'round3', title: 'Runde 3: Kube-quizzen', create: (s) => new Round3(s) },
 ];

@@ -262,6 +262,10 @@ export interface InstallerOpts {
   doneText: string;
   /** Called when the host continues after the install (e.g. confetti). */
   onFinish?: (scene: Installer) => void;
+  /** Something Kurt says while installing. */
+  intro?: string;
+  /** Extra CSS class on the installer (e.g. 'tilt3d'). */
+  cls?: string;
 }
 
 /** The fake "OPDATERING x af 4" installer that upgrades the show. */
@@ -280,7 +284,12 @@ export class Installer extends Scene {
   }
 
   enter(): void {
-    const box = this.html(`installer lvl${this.o.look}`);
+    const box = this.html(`installer lvl${this.o.look} ${this.o.cls ?? ''}`);
+    if (this.o.intro) {
+      const line = this.o.intro;
+      this.show.kurt.setLook(this.o.look === 0 ? 'ascii' : 'svg');
+      void this.run(() => this.say(line));
+    }
     box.innerHTML = `
       <div class="inst-win">
         <div class="inst-bar"><div class="inst-dots"><i></i><i></i><i></i></div>Kurt-Opdatering ${this.o.n} af 4</div>

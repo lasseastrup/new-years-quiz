@@ -11,6 +11,8 @@ export interface SayOpts {
   look?: KurtLook;
   /** Keep bubble visible after finishing (until next say/hide). Default true. */
   stay?: boolean;
+  /** Show the subtitle bubble. Default true. (false = voice + mouth only) */
+  bubble?: boolean;
 }
 
 const ASCII_EYES = { open: 'O   O', blink: '-   -', happy: '^   ^' };
@@ -106,7 +108,8 @@ export class Kurt {
   async say(text: string, o: SayOpts = {}): Promise<void> {
     if (o.look && o.look !== this.look) this.setLook(o.look);
     const token = ++this.token;
-    this.box.classList.remove('hidden');
+    if (o.bubble === false) this.box.classList.add('hidden');
+    else this.box.classList.remove('hidden');
     this.bubble.classList.remove('pop');
     void this.bubble.offsetWidth;
     this.bubble.classList.add('pop');

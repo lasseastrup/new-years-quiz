@@ -5,8 +5,9 @@ import { Stage } from './stage.ts';
 import { GameState, TEAM_IDS } from './state.ts';
 import { Hud } from '../ui/hud.ts';
 import { Kurt } from '../ui/kurt.ts';
+import { Kurt3D } from './kurt3d.ts';
 import type { Scene, SceneDef } from './scene.ts';
-import { el, esc } from './util.ts';
+import { el, esc, rand } from './util.ts';
 
 /**
  * The show: owns the running order, routes host keys and controller presses
@@ -26,12 +27,26 @@ export class Show {
   private panelTeam: TeamId = 'kids';
   private menuIndex = 0;
 
+  private _kurt3d: Kurt3D | null = null;
+  /** Longest frame step. `?fast` raises it so slow test machines keep real-time pacing. */
+  private maxDt = new URLSearchParams(location.search).has('fast') ? 0.15 : 0.05;
+
   constructor(readonly scenes: SceneDef[]) {
     this.hud = new Hud(this);
     this.kurt = new Kurt(this);
+    this.stage.onFireworkSound = (name, vol, delay) => this.audio.play(name, { vol, delay, pitch: rand(0.85, 1.15) });
     window.addEventListener('keydown', (e) => this.onKey(e));
     this.input.on((e) => this.current?.onPad(e));
     requestAnimationFrame(() => this.loop());
+  }
+
+  /** Kurt v3 – the 3D robot. Created on first use; hidden on every scene change. */
+  get kurt3d(): Kurt3D {
+    if (!this._kurt3d) {
+      this._kurt3d = new Kurt3D();
+      this.stage.world.scene.add(this._kurt3d.root);
+    }
+    return this._kurt3d;
   }
 
   /** Start screen for the host (needed anyway: browsers only allow sound after a key press). */
@@ -97,6 +112,7 @@ export class Show {
       this.stage.fx.clear();
       this.audio.stopVoice();
       this.kurt.hide();
+      this._kurt3d?.reset();
     }
     this.index = i;
     this.state.sceneIndex = i;
@@ -131,11 +147,12 @@ export class Show {
 
   private loop(): void {
     const now = performance.now();
-    const dt = Math.min(0.05, (now - this.last) / 1000);
+    const dt = Math.min(this.maxDt, (now - this.last) / 1000);
     this.last = now;
     this.input.poll();
     this.current?._tick(dt);
     this.kurt.update(dt);
+    if (this._kurt3d?.root.visible) this._kurt3d.update(dt, this.kurt.mouth, this.kurt.speaking);
     this.hud.update(dt);
     this.stage.update(dt);
     this.stage.render();

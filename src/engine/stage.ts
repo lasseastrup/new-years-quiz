@@ -116,10 +116,28 @@ export class Stage {
   /** The 3D world is created the first time someone asks for it. */
   get world(): World3D {
     if (!this._world) {
-      this._world = new World3D(this.renderer);
-      this._world.setSize(window.innerWidth, window.innerHeight);
+      const w = new World3D(this.renderer);
+      this._world = w;
+      w.setSize(window.innerWidth, window.innerHeight);
+      // Fireworks are heard later the further away they are (sound is slow!).
+      w.fireworks.onSound = (name, vol, delay, at) => {
+        // only in full 3D – the 2023 slides are silent ("Ingen lyd!")
+        if (!this.onFireworkSound || this.mode !== 'world') return;
+        const dist = at.distanceTo(w.camera.position);
+        const v = vol * Math.min(1, 140 / Math.max(1, dist));
+        this.onFireworkSound(name, v, delay + Math.min(1.4, dist / 343) * 0.8);
+      };
     }
     return this._world;
+  }
+
+  /** Set by the show: plays firework sounds. */
+  onFireworkSound: ((name: 'launch' | 'boom' | 'crackle', vol: number, delay: number) => void) | null = null;
+
+  /** Compile all shaders of the 3D world now, so the first 3D frame doesn't stutter. */
+  warmUp(): void {
+    const w = this.world;
+    this.renderer.compile(w.scene, w.camera);
   }
 
   get hasWorld(): boolean {

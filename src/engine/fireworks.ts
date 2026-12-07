@@ -16,6 +16,19 @@ export interface LaunchOpts {
   hold?: number;
 }
 
+export interface EmitOpts {
+  count?: number;
+  speed?: number;
+  size?: number;
+  colors?: string[];
+  life?: number;
+  grav?: number;
+  drag?: number;
+  /** Added to every particle's velocity (e.g. a push upwards). */
+  dir?: THREE.Vector3;
+  sparkle?: boolean;
+}
+
 const PALETTES = [
   ['#ff3b3b', '#ffd23f'],
   ['#3ddcff', '#ffffff'],
@@ -91,8 +104,8 @@ export class Fireworks {
   private geo: THREE.BufferGeometry;
   private mat: THREE.ShaderMaterial;
   private flashLevel = 0;
-  /** Sound hook: (name, volume, delaySeconds) */
-  onSound: ((name: 'launch' | 'boom' | 'crackle', vol: number, delay: number) => void) | null = null;
+  /** Sound hook: (name, volume, delaySeconds, where) */
+  onSound: ((name: 'launch' | 'boom' | 'crackle', vol: number, delay: number, at: THREE.Vector3) => void) | null = null;
   /** Camera used to orient text/heart shapes towards the viewer. */
   camera: THREE.Camera | null = null;
 
@@ -147,7 +160,7 @@ export class Fireworks {
     const flight = rand(1.1, 1.6);
     const vel = to.clone().sub(from).divideScalar(flight);
     this.rockets.push({ pos: from.clone(), vel, target: to, opts: o, trail: 0 });
-    this.onSound?.('launch', 0.5, 0);
+    this.onSound?.('launch', 0.5, 0, from);
   }
 
   /** Instant burst at a position. */
@@ -164,7 +177,7 @@ export class Fireworks {
       right.setFromMatrixColumn(this.camera.matrixWorld, 0).normalize();
       up.setFromMatrixColumn(this.camera.matrixWorld, 1).normalize();
     }
-    this.flashLevel = Math.min(3, this.flashLevel + 1.5 * s);
+    this.flashLevel = Math.min(2, this.flashLevel + 1.2 * s);
     this.flash.position.copy(at);
     this.flash.color.copy(colors[0]);
 
@@ -182,8 +195,8 @@ export class Fireworks {
         this.formHold[i] = o.hold ?? 3;
         this.sparkle[i] = 1;
       }
-      this.onSound?.('boom', 1, 0);
-      this.onSound?.('crackle', 0.6, 0.4);
+      this.onSound?.('boom', 1, 0, at);
+      this.onSound?.('crackle', 0.6, 0.4, at);
       return;
     }
 
@@ -262,8 +275,32 @@ export class Fireworks {
       const i = this.spawn(at, v, col, life, size, drag, grav);
       if (shape === 'crackle' || shape === 'willow') this.sparkle[i] = 1;
     }
-    this.onSound?.('boom', s, 0);
-    if (shape === 'crackle' || shape === 'willow') this.onSound?.('crackle', 0.7, 0.5);
+    this.onSound?.('boom', s, 0, at);
+    if (shape === 'crackle' || shape === 'willow') this.onSound?.('crackle', 0.7, 0.5, at);
+  }
+
+  /**
+   * Close-range particle burst where count and size are independent of each
+   * other (exploding cubes, crumbs, thruster sparks …).
+   */
+  emit(at: THREE.Vector3, o: EmitOpts = {}): void {
+    const colors = (o.colors ?? ['#ffffff']).map((c) => new THREE.Color(c));
+    const n = o.count ?? 200;
+    const v = new THREE.Vector3();
+    for (let k = 0; k < n; k++) {
+      v.randomDirection().multiplyScalar((o.speed ?? 8) * rand(0.25, 1));
+      if (o.dir) v.add(o.dir);
+      const i = this.spawn(
+        at,
+        v,
+        colors[k % colors.length],
+        (o.life ?? 1.2) * rand(0.6, 1.2),
+        (o.size ?? 0.15) * rand(0.7, 1.3),
+        o.drag ?? 1.5,
+        o.grav ?? 0.6,
+      );
+      if (o.sparkle) this.sparkle[i] = 1;
+    }
   }
 
   /** Fire `n` random rockets over the next few seconds. */
@@ -344,7 +381,7 @@ export class Fireworks {
     this.geo.attributes.alpha.needsUpdate = true;
 
     this.flashLevel *= Math.exp(-dt * 5);
-    this.flash.intensity = this.flashLevel * 9000;
+    this.flash.intensity = this.flashLevel * 700;
   }
 
   clear(): void {

@@ -51,10 +51,30 @@ export const LINES = {
   update3b: 'Ta-daaa! Velkommen til 3D! Det er mig! Jeg er også blevet opgraderet. Jeg har fået en rigtig krop. Og en hat.',
   update3c: 'Prøv at se. Der er sne. Der er fyrværkeri. Der er en hel by. Og det hele er lavet af kode, som en AI har skrevet.',
 
+  // ── Ind i 3D: skærmen går i stykker ──
+  flat1: 'Det her er 2D. Alt er fladt. Der er bredde og højde. Ligesom en pandekage.',
+  flat2: 'Men nu har jeg installeret dybde. Hvad mon der sker, hvis jeg banker lidt på skærmen? Bank, bank …',
+  flat3: 'Hmm. Skærmen er vist lidt tyk. Jeg prøver lige med en hammer.',
+  flat4: 'Ups.',
+  window1: 'Kan I huske det her billede fra det kedelige diasshow i starten?',
+  window2: 'Det var slet ikke et billede. Det var et vindue. Ind til en hel 3D-verden!',
+  window3: 'Den har ventet på jer hele aftenen. Og nu … kommer jeg!',
+
   // ── Runde 3: Kube-quizzen ──
   r3intro1: 'Runde tre: Kube-quizzen! Sidste år var det Jeopardy på en flad skærm. I år er det i 3D.',
   r3intro2: `Holdene skiftes til at vælge en kube med controlleren. ${K} får børnespørgsmål. ${V} får voksenspørgsmål. Jo højere tal, jo sværere.`,
   r3intro3: 'Svar med knapperne A, B, X eller Y. Hvis I har en joker, kan I trykke på LB. Så fjerner jeg to forkerte svar.',
+  r3turnKids: `${K}! Det er jeres tur. Vælg en kube.`,
+  r3turnAdults: `${V}! Det er jeres tur. Vælg en kube.`,
+  r3right1: 'Rigtigt!',
+  r3right2: 'Korrekt! Godt gået!',
+  r3right3: 'Ja! Helt rigtigt!',
+  r3right4: 'Den sad lige i skabet!',
+  r3wrong1: 'Øv, det var forkert.',
+  r3wrong2: 'Desværre. Det var ikke rigtigt.',
+  r3wrong3: 'Ikke helt. Men godt forsøgt!',
+  r3timeUp: 'Tiden er gået!',
+  r3joker: 'Joker! Simsalabim – nu er der to forkerte svar, der forsvinder!',
   r3outro: 'Puha. Min processor koger. Det var mange spørgsmål. Nu fortjener vi en pause med … SPIL!',
 
   // ── Opdatering 4: Spil ──
@@ -76,3 +96,9 @@ export const LINES = {
 };
 
 export type LineId = keyof typeof LINES;
+
+/** Lines that are built from quiz content (the voice script makes these too). */
+export const SAY = {
+  rightAnswer: (answer: string) => `Det rigtige svar er: ${answer}.`,
+  options: (o: readonly string[]) => `A: ${o[0]}. B: ${o[1]}. X: ${o[2]}. Eller Y: ${o[3]}?`,
+};

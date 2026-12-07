@@ -183,7 +183,7 @@ export class World3D {
 
     this.composer = new EffectComposer(renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(1920, 1080), 0.9, 0.55, 0.62);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(1920, 1080), 0.75, 0.5, 0.72);
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
   }

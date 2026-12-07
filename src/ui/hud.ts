@@ -99,6 +99,7 @@ export class Hud {
     this.refresh -= dt;
     if (this.refresh <= 0) {
       this.refresh = 0.5;
+      this.renderStatic();
       for (const t of TEAM_IDS) {
         const icon = this.show.input.hasPad(t) ? '🎮' : '⌨️';
         this.pills[t].sub.textContent = `${icon} ${this.show.state.holderName(t)}`;
