@@ -112,6 +112,37 @@ export const LINES = {
 
 export type LineId = keyof typeof LINES;
 
+/**
+ * Rulleteksterne til sidst. En tekst alene er en linje for sig ("# " = overskrift),
+ * og [rolle, navn] er en række i rollelisten.
+ */
+export const CREDITS: (string | [string, string])[] = [
+  `# NYTÅRSQUIZZEN ${CONFIG.year}`,
+  '– en film af en kunstig intelligens –',
+  '',
+  ['Vært', `${CONFIG.botName} (en AI)`],
+  ['Menneskelig assistent', HOST],
+  ['Manuskript og dårlige jokes', 'Claude (en AI fra Anthropic)'],
+  ['Spørgsmål', 'Claude (AI)'],
+  ['Programmering', 'Claude – tusindvis af linjer kode'],
+  ['3D-verden', 'three.js + en AI med alt for meget fantasi'],
+  ['Musik', 'Regnet ud af computeren, tone for tone'],
+  ['Stemme', 'En computer, der læser højt'],
+  ['Kransekager', '100 % digitale · 0 kalorier'],
+  ['Champagne', '100 % AI-bobler'],
+  ['Fyrværkeri', 'Kun digitalt – men husk brillerne alligevel! 🥽'],
+  '',
+  '# Medvirkende',
+  [`${CONFIG.teams.kids.emoji} ${K}`, CONFIG.teams.kids.members.join(' · ')],
+  [`${CONFIG.teams.adults.emoji} ${V}`, CONFIG.teams.adults.members.join(' · ')],
+  '',
+  'Ingen pixels kom til skade under optagelserne.',
+  'Kurt har ikke fået lov til at bestemme over slikskålen.',
+  '',
+  `Kurt vender tilbage i NYTÅRSQUIZZEN ${CONFIG.nextYear}:`,
+  '“Nu med lugt-o-vision!” 👃',
+];
+
 /** Lines that are built from quiz content (the voice script makes these too). */
 export const SAY = {
   rightAnswer: (answer: string) => `Det rigtige svar er: ${answer}.`,

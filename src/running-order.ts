@@ -6,6 +6,7 @@ import { Slides2023, Takeover, Installer } from './scenes/act0.ts';
 import { TeamsScene, FairnessScene, Round1, Round2 } from './scenes/act1.ts';
 import { Enter3D, Round3 } from './scenes/act3.ts';
 import { MashGame, StackGame } from './scenes/act4.ts';
+import { CreditsScene, FinaleScene, MidnightScene } from './scenes/act5.ts';
 import { LINES } from './content/lines.ts';
 
 export const RUNNING_ORDER: SceneDef[] = [
@@ -120,4 +121,9 @@ export const RUNNING_ORDER: SceneDef[] = [
   // ── AKT 4: Spil ──
   { id: 'stack', title: 'Spil: Kransekage-kampen', create: (s) => new StackGame(s) },
   { id: 'mash', title: 'Spil: Champagne-proppen', create: (s) => new MashGame(s) },
+
+  // ── AKT 5: Finalen ──
+  { id: 'finale', title: 'Finalen: Hvem vinder?', create: (s) => new FinaleScene(s) },
+  { id: 'credits', title: 'Rulletekster', create: (s) => new CreditsScene(s) },
+  { id: 'midnight', title: 'Nedtælling til midnat', create: (s) => new MidnightScene(s) },
 ];

@@ -9,7 +9,7 @@ import { clamp, hash } from './util.ts';
 export type SfxName =
   | 'click' | 'type' | 'glitch' | 'boot' | 'install' | 'correct' | 'wrong' | 'buzz' | 'lock' | 'tick'
   | 'whoosh' | 'pop' | 'boom' | 'crackle' | 'launch' | 'fanfare' | 'drumroll' | 'coin' | 'stamp'
-  | 'thud' | 'perfect' | 'beep' | 'error' | 'sparkle' | 'shatter' | 'join' | 'swoosh-up' | 'tada';
+  | 'thud' | 'perfect' | 'beep' | 'error' | 'sparkle' | 'shatter' | 'join' | 'swoosh-up' | 'tada' | 'bell';
 
 export type TrackName = 'lounge' | 'groove' | 'synthwave' | 'chiptune' | 'tension' | 'finale';
 
@@ -300,6 +300,16 @@ export class AudioEngine {
       case 'join':
         [523, 784, 1047].forEach((f, i) => this.osc('square', f * p, t + i * 0.07, 0.12, 0.1 * v, out, { filter: 4000 }));
         break;
+      case 'bell': {
+        // big tower bell: inharmonic partials, the low ones ring longest
+        const f = 196 * p;
+        const partials: [number, number, number][] = [
+          [0.5, 0.32, 5], [1, 0.45, 4], [1.19, 0.22, 3], [1.5, 0.16, 2.6], [2, 0.26, 2.2], [2.52, 0.1, 1.6], [3.01, 0.08, 1.2], [4.16, 0.05, 0.8],
+        ];
+        for (const [r, a, d] of partials) this.osc('sine', f * r, t, d, a * 0.55 * v, out, { attack: 0.004 });
+        this.noise(t, 0.04, 0.18 * v, out, { type: 'bandpass', freq: 2600, q: 2 });
+        break;
+      }
     }
   }
 

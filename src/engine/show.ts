@@ -300,6 +300,8 @@ export class Show {
         <tr><td>← / Backspace / PageUp</td><td>Tilbage</td></tr>
         <tr><td>R / F</td><td>Rigtigt / Forkert (i buzzer-runder)</td></tr>
         <tr><td>T</td><td>Spring Kurts replik over</td></tr>
+        <tr><td>Næste to gange hurtigt</td><td>Stop et spil før tid (i spillene)</td></tr>
+        <tr><td>S</td><td>Prøv midnat om 15 sekunder (i nedtællingen)</td></tr>
         <tr><td>P</td><td>Pointpanel (ret point, jokere, controller-holder)</td></tr>
         <tr><td>G</td><td>Gå til en bestemt del af showet</td></tr>
         <tr><td>M</td><td>Lyd til/fra</td></tr>
