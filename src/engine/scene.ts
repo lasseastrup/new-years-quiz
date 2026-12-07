@@ -1,0 +1,115 @@
+import type * as THREE from 'three';
+import { Timeline } from './tween.ts';
+import { el } from './util.ts';
+import type { PadEvent } from './input.ts';
+import type { StageMode } from './stage.ts';
+import type { Show } from './show.ts';
+import type { World3D } from './world.ts';
+import type { SayOpts } from '../ui/kurt.ts';
+
+/** Thrown inside scene scripts when the host has already moved on. */
+const DEAD = Symbol('scene-dead');
+
+/**
+ * A scene is one part of the show (a slide sequence, a quiz round, a game …).
+ * The host presses "next"; a scene returns true from next() while it still
+ * has internal steps left, and false when the show should move on.
+ */
+export abstract class Scene {
+  readonly root: HTMLElement;
+  readonly tl = new Timeline();
+  /** What the WebGL layer should show behind this scene. */
+  mode: StageMode = 'off';
+  /** Escalation level 0–5, used for HUD styling and the "how wild are we" meter. */
+  level = 0;
+  /** Show the scoreboard during this scene. */
+  showScores = true;
+  protected time = 0;
+
+  constructor(protected show: Show) {
+    this.root = el('div', 'scene-root');
+  }
+
+  /** Called after the root has been added to the DOM. */
+  enter(): void {}
+  /** Clean up. The root element and 3D content are removed automatically. */
+  exit(): void {}
+  update(_dt: number): void {}
+  next(): boolean {
+    return false;
+  }
+  prev(): boolean {
+    return false;
+  }
+  onPad(_e: PadEvent): void {}
+  /** Host keys that scenes may use (e.g. R = rigtigt, F = forkert). Return true if handled. */
+  onKey(_e: KeyboardEvent): boolean {
+    return false;
+  }
+
+  // ── helpers ──
+  get world(): World3D {
+    return this.show.stage.world;
+  }
+  wait(seconds: number): Promise<void> {
+    return this.tl.wait(seconds);
+  }
+
+  /** True while a scripted sequence (run()) is playing. */
+  protected scripting = false;
+
+  /**
+   * Run an async script (Kurt talking, animations …). If the host skips to
+   * another scene the script silently stops at its next say()/wait().
+   */
+  protected run(fn: () => Promise<void>): Promise<void> {
+    this.scripting = true;
+    return fn()
+      .catch((e) => {
+        if (e !== DEAD) console.error(e);
+      })
+      .finally(() => {
+        if (this.alive) this.scripting = false;
+      });
+  }
+
+  /** Kurt says a line; throws (stopping the script) if the scene is gone. */
+  async say(text: string, o?: SayOpts): Promise<void> {
+    if (!this.alive) throw DEAD;
+    await this.show.kurt.say(text, o);
+    if (!this.alive) throw DEAD;
+  }
+
+  /** Default "next" while a script is running: skip Kurt's current line. */
+  protected skipLine(): boolean {
+    if (!this.scripting) return false;
+    this.show.kurt.skip();
+    return true;
+  }
+  /** Is this scene still the active one? Use after awaits. */
+  get alive(): boolean {
+    return this.tl.isAlive;
+  }
+  add3D(obj: THREE.Object3D): void {
+    this.world.content.add(obj);
+  }
+  /** Shorthand to append HTML to the scene root. */
+  html(cls: string, inner = ''): HTMLDivElement {
+    const d = el('div', cls, inner);
+    this.root.appendChild(d);
+    return d;
+  }
+
+  /** @internal driven by Show */
+  _tick(dt: number): void {
+    this.time += dt;
+    this.tl.update(dt);
+    this.update(dt);
+  }
+}
+
+export interface SceneDef {
+  id: string;
+  title: string;
+  create: (show: Show) => Scene;
+}

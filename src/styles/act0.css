@@ -1,0 +1,81 @@
+/* ───────────── Act 0: looks exactly like the 2023 Google Slides deck ───────────── */
+.s23 {
+  position: absolute; inset: 0; background: #212121; color: #fff;
+  font-family: Arial, "Liberation Sans", Helvetica, sans-serif; font-weight: 400;
+}
+.s23 .line { position: absolute; left: 0; right: 0; text-align: center; white-space: nowrap; line-height: 1; }
+.s23 .big { font-size: 130px; }
+.s23 .huge { font-size: 156px; }
+.s23 .title { font-size: 118px; top: 44px; }
+.s23 .caption { position: absolute; left: 92px; top: 432px; width: 400px; font-size: 60px; line-height: 1.12; text-align: center; }
+.s23 .img {
+  position: absolute; left: 518px; top: 192px; width: 806px; height: 806px; background: #3a3a3a center / cover no-repeat;
+  display: grid; place-items: center; color: #9a9a9a; font-size: 40px; text-align: center;
+}
+.s23 .prompt { position: absolute; left: 1350px; top: 760px; width: 420px; font-size: 21px; line-height: 1.25; color: #ddd; }
+.s23 .note { position: absolute; left: 1350px; top: 520px; width: 420px; font-size: 26px; line-height: 1.25; color: #e8f07a; }
+.s23 .disclaimer { position: absolute; left: 180px; right: 180px; top: 250px; font-size: 40px; line-height: 1.35; text-align: left; }
+.s23 .center { top: 50%; transform: translateY(-50%); }
+
+/* the subtle glitches that sneak in */
+.s23 .glitchy { display: inline-block; }
+.s23.g1 .glitchy.on { transform: translate(3px, -2px); color: #f4f4f4; }
+.s23.g2 { animation: flicker 3.7s infinite steps(1); }
+.s23 .falling { display: inline-block; will-change: transform; }
+@keyframes flicker { 0%, 100% { filter: none; } 47% { filter: brightness(1.4) contrast(1.4); } 48% { filter: none; } 81% { filter: hue-rotate(40deg); } 82% { filter: none; } }
+.s23.g3 { animation: flicker .9s infinite steps(1); }
+.s23.g3 .line, .s23.g3 .disclaimer { text-shadow: -4px 0 rgba(255, 0, 60, .8), 4px 0 rgba(0, 255, 255, .8); }
+.glitch-slices { position: absolute; inset: 0; pointer-events: none; }
+.glitch-slices div { position: absolute; left: 0; right: 0; background: inherit; }
+
+/* ───────────── Takeover terminal ───────────── */
+.terminal {
+  position: absolute; inset: 0; background: #000; color: #33ff66; font: 30px/1.7 var(--pixel);
+  padding: 80px 110px; text-shadow: 0 0 10px rgba(51, 255, 102, .7);
+}
+.terminal .row { white-space: pre; }
+.terminal .row.warn { color: #ff4b4b; text-shadow: 0 0 12px rgba(255, 75, 75, .8); }
+.terminal .row.big { font-size: 46px; margin: 10px 0 20px; }
+.terminal .cursor { animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.terminal::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .25) 0 2px, transparent 2px 5px);
+}
+.crt-off { animation: crt-off .5s ease-in forwards; }
+@keyframes crt-off { 0% { transform: scale(1, 1); filter: brightness(1); } 60% { transform: scale(1, .004); filter: brightness(4); } 100% { transform: scale(0, .004); filter: brightness(8); } }
+.tear { animation: tear .12s steps(2) infinite; }
+@keyframes tear { 0% { clip-path: inset(10% 0 60% 0); transform: translateX(-30px); } 50% { clip-path: inset(50% 0 20% 0); transform: translateX(40px); } }
+
+/* ───────────── Installer ("OPDATERING x af 4") ───────────── */
+.installer { position: absolute; inset: 0; display: grid; place-items: center; }
+.installer.lvl0 { background: #000; }
+.inst-win {
+  width: 1240px; border-radius: 18px; overflow: hidden; background: #f2f2f7; color: #1a1a2e;
+  box-shadow: 0 40px 120px rgba(0, 0, 0, .6); font-family: var(--fun); transform-origin: 50% 50%;
+}
+.installer.lvl0 .inst-win { border-radius: 0; background: #000; color: #33ff66; border: 3px solid #33ff66; font-family: var(--pixel); box-shadow: 0 0 60px rgba(51,255,102,.3); }
+.inst-bar { display: flex; align-items: center; gap: 14px; padding: 18px 26px; background: linear-gradient(90deg, #6a3df5, #ff4d8d); color: #fff; font-size: 34px; font-weight: 700; }
+.installer.lvl0 .inst-bar { background: #33ff66; color: #000; font-size: 22px; }
+.inst-dots { display: flex; gap: 10px; }
+.inst-dots i { width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,.7); }
+.installer.lvl0 .inst-dots i { border-radius: 0; background: #000; }
+.inst-body { padding: 36px 48px 44px; }
+.inst-title { font-size: 64px; font-weight: 700; margin-bottom: 10px; }
+.installer.lvl0 .inst-title { font-size: 40px; line-height: 1.4; }
+.inst-sub { font-size: 30px; opacity: .7; margin-bottom: 30px; }
+.installer.lvl0 .inst-sub { font-size: 18px; }
+.inst-progress { height: 56px; border-radius: 28px; background: #dcdcea; overflow: hidden; position: relative; }
+.installer.lvl0 .inst-progress { border-radius: 0; background: #002a10; border: 3px solid #33ff66; }
+.inst-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: repeating-linear-gradient(45deg, #4ce0a0 0 30px, #3ddcff 30px 60px); background-size: 85px 85px; animation: stripes 1s linear infinite; }
+.installer.lvl0 .inst-fill { background: #33ff66; animation: none; }
+@keyframes stripes { to { background-position: 85px 0; } }
+.inst-pct { position: absolute; inset: 0; display: grid; place-items: center; font-size: 32px; font-weight: 700; color: #1a1a2e; }
+.installer.lvl0 .inst-pct { color: #fff; mix-blend-mode: difference; font-size: 22px; }
+.inst-log { margin-top: 28px; font-size: 32px; line-height: 1.55; min-height: 300px; }
+.installer.lvl0 .inst-log { font-size: 20px; line-height: 2; }
+.inst-log .ok { color: #1aa86a; font-weight: 700; }
+.installer.lvl0 .inst-log .ok { color: #b8ffcc; }
+.inst-done { font-size: 54px; font-weight: 700; color: #ff4d8d; margin-top: 10px; text-align: center; }
+.installer.lvl0 .inst-done { font-size: 32px; color: #fff; }
+.flash { position: absolute; inset: 0; background: #fff; pointer-events: none; }

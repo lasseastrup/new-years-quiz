@@ -1,0 +1,75 @@
+// ─────────────────────────────────────────────────────────────────────────────
+//  INDSTILLINGER – ret navne, farver og "fair-play"-tal her.
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type TeamId = 'kids' | 'adults';
+
+export interface TeamConfig {
+  /** Holdnavn som vises på skærmen. */
+  name: string;
+  /** Kort beskrivelse til holdpræsentationen (Kurt-humor). */
+  tagline: string;
+  /** Holdets medlemmer – controlleren går på skift mellem dem. */
+  members: string[];
+  /** Holdfarve (CSS-farve). */
+  color: string;
+  emoji: string;
+}
+
+export const CONFIG = {
+  year: 2026,
+  nextYear: 2027,
+  hostName: 'Lasse',
+  /** AI-værtens navn. */
+  botName: 'Kunstige Kurt',
+
+  teams: {
+    kids: {
+      name: 'Børnene',
+      tagline: 'Model 2015–2019. Lynhurtige fingre. Skarpe hjerner.',
+      members: ['Barn 1', 'Barn 2', 'Barn 3', 'Barn 4'],
+      color: '#ff9f1c',
+      emoji: '🧒',
+    },
+    adults: {
+      name: 'Forældrene',
+      tagline: 'Model 1900-og-noget. Masser af viden. Lidt forældede.',
+      members: ['Voksen 1', 'Voksen 2', 'Voksen 3'],
+      color: '#3d8bff',
+      emoji: '🧓',
+    },
+  } satisfies Record<TeamId, TeamConfig>,
+
+  /** Alt der gør det fair mellem 4 børn (7–11 år) og 3 voksne. */
+  fairness: {
+    /** Forældrenes buzzer åbner først efter så mange sekunder ("gammel-hjerne-forsinkelse"). */
+    adultBuzzDelaySec: 1.5,
+    /** Svartid i multiple-choice (sekunder). */
+    answerSeconds: 25,
+    /** Ekstra sekunder til børnene. */
+    kidsExtraSeconds: 10,
+    /** Holdet der er bagud med mindst så mange point får en joker før hver runde. */
+    jokerWhenBehindBy: 200,
+    /** Kransekage-spillet: hvor hurtigt ringen glider (1 = normal). */
+    stackSpeed: { kids: 0.85, adults: 1.0 },
+    /** Champagne-spillet: antal tryk før proppen springer. */
+    mashTarget: { kids: 35, adults: 45 },
+  },
+
+  audio: {
+    music: true,
+    musicVolume: 0.32,
+    sfxVolume: 0.7,
+    /**
+     * Kurts stemme:
+     *  'auto'    = brug AI-lydfiler hvis de findes, ellers browserens danske stemme
+     *  'files'   = kun lydfiler
+     *  'browser' = kun browserens indbyggede stemme
+     *  'off'     = kun undertekster
+     */
+    voice: 'auto' as 'auto' | 'files' | 'browser' | 'off',
+  },
+
+  /** Knapnavne på skærmen: 'auto' gætter ud fra controlleren. */
+  controllerLabels: 'auto' as 'auto' | 'xbox' | 'playstation' | 'nintendo',
+};

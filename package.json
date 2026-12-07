@@ -1,0 +1,23 @@
+{
+  "name": "nytaarsquiz-2026",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Nytårsquiz 2026: et diasshow der starter kedeligt og bliver vildere og vildere. Lavet med AI.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fontsource/fredoka": "^5.3.1",
+    "@fontsource/press-start-2p": "^5.3.1",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.1"
+  }
+}

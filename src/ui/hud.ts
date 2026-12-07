@@ -1,0 +1,108 @@
+import { CONFIG, type TeamId } from '../config.ts';
+import { TEAM_IDS } from '../engine/state.ts';
+import { el, esc, formatPoints } from '../engine/util.ts';
+import type { Show } from '../engine/show.ts';
+
+interface Pill {
+  root: HTMLElement;
+  score: HTMLElement;
+  sub: HTMLElement;
+  jokers: HTMLElement;
+  shown: number;
+}
+
+/** Scoreboard, toasts and floating "+100" labels. Styled per escalation level via CSS. */
+export class Hud {
+  private root: HTMLElement;
+  private board: HTMLElement;
+  private pills = {} as Record<TeamId, Pill>;
+  private toastBox: HTMLElement;
+  private refresh = 0;
+
+  constructor(private show: Show) {
+    this.root = show.stage.hudLayer;
+    this.board = el('div', 'hud-board');
+    for (const t of TEAM_IDS) {
+      const cfg = CONFIG.teams[t];
+      const root = el('div', `hud-team ${t}`);
+      root.style.setProperty('--team', cfg.color);
+      root.innerHTML = `
+        <div class="ht-emoji">${cfg.emoji}</div>
+        <div class="ht-info"><div class="ht-name">${esc(cfg.name)}</div><div class="ht-sub"></div></div>
+        <div class="ht-score">0</div>
+        <div class="ht-jokers"></div>`;
+      this.board.appendChild(root);
+      this.pills[t] = {
+        root,
+        score: root.querySelector('.ht-score')!,
+        sub: root.querySelector('.ht-sub')!,
+        jokers: root.querySelector('.ht-jokers')!,
+        shown: show.state.teams[t].score,
+      };
+    }
+    this.root.appendChild(this.board);
+    this.toastBox = el('div', 'hud-toasts');
+    this.root.appendChild(this.toastBox);
+    show.state.onScore((e) => {
+      if (e.delta !== 0 && e.reason !== 'reset') this.floatPoints(e.team, e.delta);
+      if (e.reason === 'reset') this.pills[e.team].shown = 0;
+      this.renderStatic();
+    });
+    this.renderStatic();
+  }
+
+  setVisible(v: boolean): void {
+    this.board.classList.toggle('hidden', !v);
+  }
+
+  /** Pop the score pill (e.g. when a team buzzes). */
+  pulse(team: TeamId, cls = 'pulse'): void {
+    const r = this.pills[team].root;
+    r.classList.remove(cls);
+    void r.offsetWidth;
+    r.classList.add(cls);
+  }
+
+  private renderStatic(): void {
+    for (const t of TEAM_IDS) {
+      const s = this.show.state.teams[t];
+      this.pills[t].jokers.textContent = '🃏'.repeat(Math.min(3, s.jokers));
+    }
+  }
+
+  floatPoints(team: TeamId, delta: number): void {
+    const f = el('div', `hud-float ${team} ${delta < 0 ? 'neg' : ''}`, `${delta > 0 ? '+' : ''}${formatPoints(delta)}`);
+    f.style.setProperty('--team', CONFIG.teams[team].color);
+    this.root.appendChild(f);
+    window.setTimeout(() => f.remove(), 1800);
+    this.pulse(team);
+  }
+
+  toast(html: string, ms = 1800): void {
+    const t = el('div', 'hud-toast', html);
+    this.toastBox.appendChild(t);
+    window.setTimeout(() => t.classList.add('out'), ms);
+    window.setTimeout(() => t.remove(), ms + 500);
+  }
+
+  update(dt: number): void {
+    for (const t of TEAM_IDS) {
+      const p = this.pills[t];
+      const target = this.show.state.teams[t].score;
+      if (p.shown !== target) {
+        const diff = target - p.shown;
+        const step = Math.sign(diff) * Math.max(1, Math.abs(diff) * Math.min(1, dt * 6));
+        p.shown = Math.abs(step) >= Math.abs(diff) ? target : p.shown + step;
+        p.score.textContent = formatPoints(p.shown);
+      }
+    }
+    this.refresh -= dt;
+    if (this.refresh <= 0) {
+      this.refresh = 0.5;
+      for (const t of TEAM_IDS) {
+        const icon = this.show.input.hasPad(t) ? '🎮' : '⌨️';
+        this.pills[t].sub.textContent = `${icon} ${this.show.state.holderName(t)}`;
+      }
+    }
+  }
+}
