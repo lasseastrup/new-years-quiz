@@ -39,30 +39,9 @@ export const RUNNING_ORDER: SceneDef[] = [
   // ── AKT 1: Farver ──
   { id: 'teams', title: 'Mød holdene + controllere', create: (s) => new TeamsScene(s) },
   { id: 'fairplay', title: 'Kurts fair-play-regler', create: (s) => new FairnessScene(s) },
-  {
-    id: 'update2',
-    title: 'Opdatering 2: Bevægelse og musik',
-    create: (s) =>
-      new Installer(s, {
-        n: 2,
-        title: 'BEVÆGELSES- OG MUSIKPAKKEN 🎵',
-        sub: 'Pixels der står stille, er kedelige pixels.',
-        look: 1,
-        level: 1,
-        mode: 'backdrop',
-        doneText: 'FÆRDIG! Skru op for lyden! 🔊',
-        steps: [
-          'Lærer pixels at danse …',
-          'Smører animationerne med smør …',
-          'Komponerer musik (af en AI – undskyld på forhånd) …',
-          'Tester bassen … BUM BUM BUM',
-          'Installerer gammel-hjerne-forsinkelse til forældrene …',
-          'Pudser emojis …',
-        ],
-      }),
-  },
-
-  // ── AKT 2: Bevægelse og lyd – RUNDE 1 (spilleplade i 2D, 100–500 point) ──
+  // ── AKT 2: RUNDE 1 (spilleplade i 2D, 100–500 point) ──
+  // Pladen starter som et gråt 2023-dias. "Opdatering 2" installerer sig selv
+  // undervejs: én opgradering for hvert felt, der bliver spillet.
   { id: 'board1', title: 'Runde 1: Spillepladen', create: (s) => new Board2D(s) },
   {
     id: 'update3',

@@ -6,6 +6,7 @@
 import { CONFIG } from '../config.ts';
 import { LINES, SAY } from './lines.ts';
 import { BOARD1, BOARD2, CLAIMS_EXTRA, type MCQ } from './questions.ts';
+import { BOARD1_UPGRADES, BOARD2_UPGRADES, upgradeLine } from './upgrades.ts';
 
 const TEAMS = ['kids', 'adults'] as const;
 
@@ -28,5 +29,6 @@ export function spokenLines(): string[] {
     }
   }
   for (const c of CLAIMS_EXTRA) out.push(c.text, c.explain);
+  for (const u of [...BOARD1_UPGRADES, ...BOARD2_UPGRADES]) out.push(upgradeLine(u));
   return [...new Set(out)];
 }

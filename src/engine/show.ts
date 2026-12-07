@@ -124,6 +124,8 @@ export class Show {
     scene.root.dataset.scene = def.id;
     this.stage.sceneLayer.appendChild(scene.root);
     this.stage.setMode(scene.mode);
+    this.stage.backdrop.resetExtras();
+    this.stage.fx.enabled = true;
     document.body.dataset.level = String(scene.level);
     this.hud.setVisible(scene.showScores);
     try {

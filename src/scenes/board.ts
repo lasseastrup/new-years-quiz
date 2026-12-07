@@ -84,6 +84,10 @@ export abstract class BoardScene extends Scene {
   protected abstract outro(): Promise<void>;
   protected onRight(_cell: Cell, _team: TeamId): void {}
   protected onWrong(_cell: Cell): void {}
+  /** A field has been played and is back on the board (the boards install an upgrade here). */
+  protected async afterCell(_cell: Cell): Promise<void> {}
+  /** Skip Kurt's "your turn" line once (he is busy announcing something else). */
+  protected quietTurn = false;
   /** Games (round 2) – the 2D board has none. */
   protected launchGame(cell: Cell): void {
     this.record(cell, []);
@@ -181,7 +185,8 @@ export abstract class BoardScene extends Scene {
     this.onTurn();
     this.show.audio.play('join');
     this.show.hud.pulse(this.turn);
-    void this.run(() => this.say(this.turn === 'kids' ? LINES.turnKids : LINES.turnAdults, { bubble: false }));
+    if (this.quietTurn) this.quietTurn = false;
+    else void this.run(() => this.say(this.turn === 'kids' ? LINES.turnKids : LINES.turnAdults, { bubble: false }));
   }
 
   protected endTurn(): void {
@@ -294,6 +299,7 @@ export abstract class BoardScene extends Scene {
     void this.run(async () => {
       await this.closeCell(cell, this.used[cell.key]);
       this.active = null;
+      await this.afterCell(cell);
       this.endTurn();
     });
   }

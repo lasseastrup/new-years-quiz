@@ -32,8 +32,6 @@ export const LINES = {
   fair1: 'Nu skal I høre mine fair-play-regler. Jeg er nemlig en meget retfærdig robot.',
   fair2: 'Jeg er hundrede procent retfærdig. Jeg er jo en computer. Og computere snyder aldrig. … Næsten aldrig.',
 
-  update2Done: 'Hører I det? Det er lyd! Og alting bevæger sig! Hvad bliver det næste?',
-
   // ── Opdatering 3: 3D ──
   update3a: 'Okay. Hold godt fast i sofaen. Nu installerer jeg den tredje dimension.',
   update3b: 'Ta-daaa! Velkommen til 3D! Det er mig! Jeg er også blevet opgraderet. Jeg har fået en rigtig krop. Og en hat.',
@@ -49,7 +47,11 @@ export const LINES = {
   window3: 'Den har ventet på jer hele aftenen. Og nu … kommer jeg!',
 
   // ── Spillepladen (begge runder) ──
-  b1intro1: 'Runde et! Kan I huske Jeopardy fra sidste år? Nu har jeg bygget min helt egen spilleplade. Med farver!',
+  b1intro1: 'Runde et! Kan I huske Jeopardy fra sidste år? Jeg har bygget en spilleplade. Okay … jeg har kopieret den fra sidste år. Den er lidt grå.',
+  b1update1: 'Hov. Opdateringen er for stor til at installere på én gang. Så jeg installerer et lille stykke, hver gang I har spillet et felt.',
+  b1update2: 'Det betyder: Jo flere felter I spiller, jo vildere bliver spillepladen. Lad os se, hvor vild den kan blive!',
+  b1rest: 'Hov, der er stadig noget af opdateringen tilbage. Jeg installerer lige resten. Hurtigt!',
+  b1done: 'Opdatering to er færdig! Se lige den spilleplade. Den er vist ikke grå længere!',
   b1intro2: 'Der er fem kategorier med fem felter i hver. Jo højere tal, jo sværere spørgsmål – og jo flere point.',
   b1intro3: `Holdene skiftes til at vælge et felt med controlleren. ${K} får børnespørgsmål, og ${V} får voksenspørgsmål.`,
   b1intro4: 'I "Sandt eller AI-sludder" og "Emoji-gåden" spiller begge hold med. Og et sted på pladen gemmer der sig et DOBBELT OP-felt!',
