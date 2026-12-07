@@ -26,6 +26,16 @@ turns the sound on (browsers only allow sound after a key press).
 Progress and points are saved in the browser. Reloading continues where you were. On the start
 screen, **N** starts from scratch.
 
+### Or try it online (GitHub Pages)
+
+Every push is built and published to **https://lasseastrup.github.io/new-years-quiz/** by
+`.github/workflows/pages.yml`. This needs a one-time setup: in the repository, go to
+**Settings → Pages → Build and deployment** and set **Source** to **GitHub Actions**. After that,
+re-run the workflow from the **Actions** tab (or push again).
+
+The repository is public, so the site is too. Anything you put in `config.ts`, like the
+players' names, will be visible to anyone with the link.
+
 ## The show (`src/running-order.ts`)
 
 | Act | What happens |
