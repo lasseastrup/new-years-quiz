@@ -1,5 +1,5 @@
 import { CONFIG } from '../config.ts';
-import { clamp, hash } from './util.ts';
+import { clamp, hash, voiceText } from './util.ts';
 
 /**
  * All sound is synthesized live with the Web Audio API – no sound files.
@@ -494,15 +494,6 @@ export class AudioEngine {
     this.fakeMouthUntil = performance.now() + Math.min(readingTime, 4000);
     await sleep(readingTime);
   }
-}
-
-/** The text that is actually spoken: markup and emoji stripped. Shared with scripts/generate-voice. */
-export function voiceText(text: string): string {
-  return text
-    .replace(/<[^>]+>/g, '')
-    .replace(/\p{Extended_Pictographic}|\u{FE0F}|\u{200D}/gu, '')
-    .replace(/\s+/g, ' ')
-    .trim();
 }
 
 function danishVoice(): SpeechSynthesisVoice | null {

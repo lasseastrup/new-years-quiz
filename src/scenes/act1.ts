@@ -1,6 +1,6 @@
 import '../styles/act1.css';
 import { CONFIG, type TeamId } from '../config.ts';
-import { LINES } from '../content/lines.ts';
+import { LINES, SAY } from '../content/lines.ts';
 import { ROUND1, ROUND2, type Claim, type EmojiPuzzle } from '../content/questions.ts';
 import { Scene } from '../engine/scene.ts';
 import { TEAM_IDS, otherTeam } from '../engine/state.ts';
@@ -40,7 +40,7 @@ export async function catchUpJoker(scene: Scene, show: Show): Promise<TeamId | n
   show.state.save();
   show.hud.pulse(t);
   show.audio.play('sparkle');
-  await scene.say(`${CONFIG.teams[t].name} er lidt bagud, så de får en joker! 🃏 Den kan fjerne to forkerte svar i kube-quizzen.`);
+  await scene.say(SAY.joker(CONFIG.teams[t].name));
   return t;
 }
 

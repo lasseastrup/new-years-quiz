@@ -145,6 +145,7 @@ export const CREDITS: (string | [string, string])[] = [
 
 /** Lines that are built from quiz content (the voice script makes these too). */
 export const SAY = {
+  joker: (team: string) => `${team} er lidt bagud, så de får en joker! 🃏 Den kan fjerne to forkerte svar i kube-quizzen.`,
   rightAnswer: (answer: string) => `Det rigtige svar er: ${answer}.`,
   options: (o: readonly string[]) => `A: ${o[0]}. B: ${o[1]}. X: ${o[2]}. Eller Y: ${o[3]}?`,
 };

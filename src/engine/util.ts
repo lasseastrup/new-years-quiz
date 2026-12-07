@@ -67,6 +67,15 @@ export function hash(s: string): string {
   return (h >>> 0).toString(16).padStart(8, '0');
 }
 
+/** The text that is actually spoken: markup and emoji stripped. Shared with scripts/generate-voice.mjs. */
+export function voiceText(text: string): string {
+  return text
+    .replace(/<[^>]+>/g, '')
+    .replace(/\p{Extended_Pictographic}|\u{FE0F}|\u{200D}/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 export function formatPoints(n: number): string {
   return Math.round(n).toLocaleString('da-DK');
 }

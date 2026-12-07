@@ -1,0 +1,131 @@
+# Nytårsquiz 2026 · Kunstige Kurt
+
+An interactive New Year's Eve quiz for **3 parents vs 4 kids (7–11)**, in Danish, hosted by
+*Kunstige Kurt*, an AI robot. It starts out as a boring grey 2023-style slideshow. Kurt then
+takes over and installs "updates": colour, then motion and music, then a third dimension,
+then games. By the end it is a full 3D world with fireworks, a gold trophy and a
+countdown to midnight.
+
+Everything is made in code: the music, the sound effects, the 3D models and the fireworks.
+No images or sound files are needed. AI voice and pictures are an optional extra (see below).
+
+## Run it
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+Open the address it prints (for example http://localhost:5173) in **Chrome**, on the computer
+that is connected to the TV. Press **Space** on the start screen. That goes full screen and
+turns the sound on (browsers only allow sound after a key press).
+
+Progress and points are saved in the browser. Reloading continues where you were. On the start
+screen, **N** starts from scratch.
+
+## The show (`src/running-order.ts`)
+
+| Act | What happens |
+| --- | --- |
+| 0 | *Det kedelige diasshow*: grey 2023 slides. Kurt glitches in and takes over. Update 1: colour. |
+| 1 | Meet the teams and pair the controllers. Kurt's fair-play rules. **Round 1: Sandt eller AI-sludder?** (secret A/B votes). Update 2: motion and music. |
+| 2 | **Round 2: Emoji-gåden** (buzzer round, the host judges with R/F). Update 3: the third dimension. |
+| 3 | The slide shatters into a 3D world and Kurt gets a body. **Round 3: Kube-quizzen** (3D Jeopardy, with a kids' question and an adults' question on every cube). Update 4: games. |
+| 4 | **Kransekage-kampen** (both teams stack marzipan rings at once, for one minute). **Champagne-proppen** (mash A to pop the cork). |
+| 5 | **Finalen** (the scores rain down as blocks and a trophy lands on the winner). **Rulletekster** (credits). **Nedtælling til midnat** (a real-time countdown with a clock tower, bells and "2027" in fireworks). |
+
+To reorder or remove parts, edit `src/running-order.ts`.
+
+## Controllers
+
+Connect two gamepads before the show (Xbox, PlayStation or Switch Pro; USB or Bluetooth).
+In *Mød holdene*, the kids' team presses A first, then the parents' team. Kurt says when.
+The controller is passed around the team. The screen shows whose turn it is.
+
+Without controllers, the keyboard stands in:
+
+| Team | A B X Y | Move | Joker (LB) |
+| --- | --- | --- | --- |
+| Børnene | 1 2 3 4 | W A S D | Q |
+| Forældrene | 7 8 9 0 | I J K L | U |
+
+## Host keys
+
+Press **H** during the show to see these on screen.
+
+| Key | Does |
+| --- | --- |
+| Space / → / Enter / PageDown | Next |
+| ← / Backspace / PageUp | Back |
+| R / F | Right / wrong (buzzer round) |
+| Arrows | Move around the cube board (round 3), then Space to pick |
+| T | Skip Kurt's current line |
+| Next twice quickly | Stop a game early |
+| P | Score panel (fix points, give jokers, change who holds the controller) |
+| G | Jump to any part of the show |
+| S | In the midnight countdown: rehearse with midnight 15 seconds away |
+| M | Sound on/off |
+| Shift+F | Full screen |
+
+## Making it yours
+
+| File | What is in it |
+| --- | --- |
+| `src/config.ts` | Team names, **members' names** (shown when the controller is passed), colours, fairness numbers, game points, sound settings |
+| `src/content/lines.ts` | Everything Kurt says, plus the end credits |
+| `src/content/questions.ts` | All questions for the three rounds |
+| `src/running-order.ts` | The order of the show |
+
+### Fair play: 3 parents vs 4 kids
+
+These are all set in `config.ts`:
+
+- The parents' buzzer opens 1.5 seconds later ("gammel-hjerne-forsinkelse").
+- The kids get 10 extra seconds to answer.
+- In round 3 the kids get kids' questions, and Kurt reads their answer options aloud.
+- A team that falls 200 points behind gets a joker, which removes two wrong answers.
+- In the games, the kids' rings slide slower and their cork needs fewer presses.
+
+## AI voice and pictures (optional)
+
+Without these, Kurt uses the browser's Danish voice (or just subtitles), and round 1 shows emoji.
+With an OpenAI API key (and a few dollars of credit), two scripts make the real thing. Both need
+Node 22.6 or newer.
+
+```bash
+OPENAI_API_KEY=sk-... npm run voice
+```
+
+```bash
+OPENAI_API_KEY=sk-... npm run images
+```
+
+- `npm run voice` makes one mp3 per line Kurt can say (about 160 lines, roughly $0.20).
+  The files go in `public/voice/`, and the show uses them automatically.
+- `npm run images` makes a picture for every claim in round 1 (13 images, roughly $0.55),
+  in `public/img/`. The prompt for each picture is shown on screen, just like in 2023.
+- Add `-- --dry-run` to see what would be made and the cost, without spending anything.
+  Both scripts skip files that already exist, so run them again after editing the texts.
+
+## Handy URL options
+
+| URL | Does |
+| --- | --- |
+| `?scene=finale` | Jump straight to a part (ids are in `running-order.ts`) |
+| `?reset` | Clear saved points and progress |
+| `?midnight=60` | Rehearse the countdown with midnight 60 seconds away |
+| `?fast` | Keep animations in real time on slow computers |
+
+## Before the night
+
+- Do a full test run on the actual TV with `?reset`. Check the sound, and that both controllers pair.
+- The countdown uses the computer's clock, so make sure it is correct.
+- Charge the controllers. Have the keyboard nearby as a backup.
+
+## Tech
+
+Vite, TypeScript and three.js (WebGL, bloom post-processing). Synthesized Web Audio for music and
+sound effects. No backend. `npm run build` makes a static site in `dist/`.
