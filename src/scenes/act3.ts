@@ -2,17 +2,18 @@ import '../styles/act3.css';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { CONFIG, type TeamId } from '../config.ts';
-import { LINES, SAY } from '../content/lines.ts';
-import { ROUND3, type Category, type Cube, type MCQ } from '../content/questions.ts';
+import { LINES } from '../content/lines.ts';
+import { BOARD2 } from '../content/questions.ts';
 import { Scene } from '../engine/scene.ts';
 import { CamRig } from '../engine/camrig.ts';
 import { ShatterWall } from '../engine/shatter.ts';
-import { TEAM_IDS, otherTeam } from '../engine/state.ts';
-import { BTN_COLORS, type PadEvent } from '../engine/input.ts';
+import { TEAM_IDS } from '../engine/state.ts';
+import { BTN_COLORS } from '../engine/input.ts';
 import { FONT_FUN, disposeObject, textMesh } from '../engine/textures.ts';
 import { el, esc, ease, pick, rand, shuffle } from '../engine/util.ts';
 import type { Show } from '../engine/show.ts';
-import { catchUpJoker } from './act1.ts';
+import { BoardScene, catchUpJoker, resultTeams, type Cell, type CellResult } from './board.ts';
+import { gameScene } from '../games/registry.ts';
 
 type V3 = [number, number, number];
 const FONT_EMOJI = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
@@ -376,36 +377,33 @@ export class Enter3D extends Scene {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-//  Runde 3 – Kube-quizzen: a 3D board of cubes, teams take turns.
+//  Runde 2 – the 3D board: 5 categories × 5 cubes (200–1000 points).
+//  Questions hover next to the chosen cube; game fields dive *into* the cube
+//  and start a split-screen game, which returns here when it's over.
 // ═══════════════════════════════════════════════════════════════════════════
 
-type FaceBtn = 'A' | 'B' | 'X' | 'Y';
-const FACE_BTNS: FaceBtn[] = ['A', 'B', 'X', 'Y'];
-type R3Phase = 'intro' | 'board' | 'flying' | 'question' | 'locked' | 'reveal' | 'outro' | 'done';
-
 interface Block {
-  c: number;
-  r: number;
-  key: string;
-  cat: Category;
-  cube: Cube;
+  cell: Cell;
   mesh: THREE.Mesh<RoundedBoxGeometry, THREE.MeshPhysicalMaterial>;
   home: THREE.Vector3;
   phase: number;
   hl: number;
-  /** null = still on the board, otherwise "team:1" (right) / "team:0" (wrong) */
-  result: string | null;
   /** true while the board's idle animation controls the cube */
   free: boolean;
 }
 
-const SPACING_X = 3.4;
-const SPACING_Y = 2.8;
-const BOARD_Y = 6.2;
-const CAM_POS: V3 = [0, 6.9, 19.5];
-const CAM_TARGET: V3 = [0, 6.6, 0];
-const KURT_BOARD: V3 = [10.2, 0.3, 1.0];
-const KURT_QUESTION: V3 = [5.6, 3.6, 10.2];
+interface Pending {
+  key: string;
+  team: TeamId;
+}
+
+const CUBE = 1.9;
+const SPACING_X = 2.95;
+const SPACING_Y = 2.3;
+const ROW0_Y = 11.0;
+const CAM_POS: V3 = [0, 7.4, 21.5];
+const CAM_TARGET: V3 = [0, 6.7, 0];
+const KURT_BOARD: V3 = [10.8, 0.3, 1.5];
 
 function faceCanvas(draw: (g: CanvasRenderingContext2D) => void, bg: string): THREE.CanvasTexture {
   const c = document.createElement('canvas');
@@ -431,7 +429,7 @@ function valueTexture(value: number, color: string): THREE.CanvasTexture {
     g.roundRect(20, 20, 216, 216, 38);
     g.stroke();
     g.fillStyle = '#ffffff';
-    g.font = `700 104px ${FONT_FUN}`;
+    g.font = `700 ${value >= 1000 ? 84 : 100}px ${FONT_FUN}`;
     g.fillText(String(value), 128, 138);
   }, bg);
 }
@@ -439,38 +437,30 @@ function valueTexture(value: number, color: string): THREE.CanvasTexture {
 function usedTexture(emoji: string, color: string): THREE.CanvasTexture {
   const bg = new THREE.Color(color).multiplyScalar(0.25).getStyle();
   return faceCanvas((g) => {
-    g.font = `140px ${FONT_EMOJI}`;
+    g.font = `${emoji.length > 2 ? 96 : 140}px ${FONT_EMOJI}`;
     g.fillText(emoji, 128, 140);
   }, bg);
 }
 
-export class Round3 extends Scene {
+export class Board3D extends BoardScene {
   level = 3;
   mode = 'world' as const;
+  protected readonly layout = 'side' as const;
   private rig!: CamRig;
-  private blocks: Block[] = [];
+  private blocks = new Map<string, Block>();
   private board = new THREE.Group();
   private ring!: THREE.Mesh<THREE.TorusGeometry, THREE.MeshBasicMaterial>;
   private ringLight = new THREE.PointLight('#ffffff', 0, 10, 1.5);
-  private phase: R3Phase = 'intro';
-  private turn: TeamId = 'kids';
-  private cur = { c: 0, r: 0 };
-  private nav = { dx: 0, dy: 0, t: 0 };
-  private active: Block | null = null;
-  private q: MCQ | null = null;
-  private removed = new Set<number>();
-  private jokerUsed = false;
-  private timerOn = false;
-  private timerStart = 0;
-  private timerLen = 1;
-  private lastSec = 0;
-  private qToken = 0;
   private dim = 0;
   private ui!: HTMLElement;
   private turnEl!: HTMLElement;
-  private hintEl!: HTMLElement;
-  private panel: HTMLElement | null = null;
-  private used: Record<string, string> = {};
+  private clueBox!: HTMLElement;
+  private flash!: HTMLElement;
+  private hero: Block | null = null;
+
+  constructor(show: Show) {
+    super(show, BOARD2);
+  }
 
   enter(): void {
     const st = this.show.stage;
@@ -479,17 +469,17 @@ export class Round3 extends Scene {
     w.autoFireworks = 0.3;
     w.camera.fov = 50;
     w.camera.updateProjectionMatrix();
-    this.rig = new CamRig(w.camera, this.tl).set([0, 11, 34], CAM_TARGET);
+    this.rig = new CamRig(w.camera, this.tl).set([0, 11, 36], CAM_TARGET);
     this.rig.sway = 0.12;
     this.show.kurt.setLook('none');
     this.show.audio.setMusic('synthwave');
-    this.used = { ...this.show.state.get<Record<string, string>>('r3.used', {}) };
-    this.turn = this.show.state.get<TeamId>('r3.turn', this.firstTeam());
+    this.loadState();
     this.buildBoard();
     this.ui = this.html('r3');
-    this.turnEl = el('div', 'r3-turn hidden');
-    this.hintEl = el('div', 'r3-hint hidden');
-    this.ui.append(this.turnEl, this.hintEl);
+    this.turnEl = el('div', 'b3-turn hidden');
+    this.clueBox = el('div', 'b3-clue');
+    this.flash = el('div', 'b3-flash hidden');
+    this.ui.append(this.turnEl, this.clueBox, this.flash);
 
     const k = this.show.kurt3d;
     k.reset();
@@ -497,45 +487,46 @@ export class Round3 extends Scene {
     k.root.position.set(...KURT_BOARD);
     k.root.rotation.y = -0.5;
 
-    const fresh = Object.keys(this.used).length === 0;
-    this.run(async () => {
+    const pending = this.show.state.get<Pending | null>(this.k('pending'), null);
+    if (pending) {
+      this.show.state.set(this.k('pending'), null);
+      void this.run(() => this.backFromGame(pending));
+      return;
+    }
+    const fresh = this.fresh;
+    void this.run(async () => {
       let title: HTMLElement | null = null;
       if (fresh) {
-        title = this.html('r3-title', `<div class="pop-in">RUNDE 3</div><div class="pop-in" style="animation-delay:.3s">KUBE-QUIZZEN 🧊</div>`);
+        title = this.html('r3-title', `<div class="pop-in">RUNDE 2</div><div class="pop-in" style="animation-delay:.3s">DOBBELT POINT! 🧊</div>`);
         this.show.audio.play('fanfare');
       }
       void this.rig.to(CAM_POS, CAM_TARGET, 3, ease.inOutCubic);
       await this.assembleBoard();
       if (fresh) {
-        await this.say(LINES.r3intro1);
+        await this.say(LINES.b2intro1);
         title?.remove();
-        await this.say(LINES.r3intro2);
-        await this.say(LINES.r3intro3);
+        await this.say(LINES.b2intro2);
+        await this.say(LINES.b2intro3);
         await catchUpJoker(this, this.show);
         this.show.kurt.hide();
+        this.markIntroDone();
       }
       this.startTurn();
     });
   }
 
-  /** The team that is behind starts (the kids if it's a tie). */
-  private firstTeam(): TeamId {
-    const t = this.show.state.teams;
-    return t.adults.score < t.kids.score ? 'adults' : 'kids';
-  }
-
   private buildBoard(): void {
-    const geo = new RoundedBoxGeometry(2.2, 2.2, 2.2, 5, 0.32);
-    const top = BOARD_Y + SPACING_Y;
-    ROUND3.forEach((cat, c) => {
-      const x = (c - (ROUND3.length - 1) / 2) * SPACING_X;
-      const icon = textMesh(cat.icon, 1.25, { font: FONT_EMOJI, size: 140, padding: 10 });
-      icon.position.set(x, top + 3.15, 0);
-      const name = textMesh(cat.name, 0.72, { size: 84, color: '#1b1240', bg: cat.color, radius: 40, padding: 22 });
-      name.position.set(x, top + 1.95, 0);
+    const geo = new RoundedBoxGeometry(CUBE, CUBE, CUBE, 5, 0.28);
+    const cats = this.def.categories;
+    cats.forEach((cat, c) => {
+      const x = (c - (cats.length - 1) / 2) * SPACING_X;
+      const icon = textMesh(cat.icon, 1.15, { font: FONT_EMOJI, size: 140, padding: 10 });
+      icon.position.set(x, ROW0_Y + 2.75, 0);
+      const name = textMesh(cat.name, 0.62, { size: 84, color: '#1b1240', bg: cat.color, radius: 40, padding: 22 });
+      name.position.set(x, ROW0_Y + 1.7, 0);
       this.board.add(icon, name);
-      cat.cubes.forEach((cube, r) => {
-        const key = `${c}-${r}`;
+      for (let r = 0; r < this.rows; r++) {
+        const cell = this.cell(c, r);
         const mat = new THREE.MeshPhysicalMaterial({
           color: cat.color,
           roughness: 0.3,
@@ -543,24 +534,25 @@ export class Round3 extends Scene {
           clearcoat: 1,
           clearcoatRoughness: 0.25,
           emissive: '#ffffff',
-          emissiveMap: valueTexture(cube.value, cat.color),
+          emissiveMap: valueTexture(this.def.values[r], cat.color),
           emissiveIntensity: 1,
         });
         const mesh = new THREE.Mesh(geo, mat);
-        const home = new THREE.Vector3(x, BOARD_Y + (1 - r) * SPACING_Y, 0);
+        const home = new THREE.Vector3(x, ROW0_Y - r * SPACING_Y, 0);
         mesh.position.copy(home);
         this.board.add(mesh);
-        const b: Block = { c, r, key, cat, cube, mesh, home, phase: rand(0, 6), hl: 0, result: this.used[key] ?? null, free: true };
-        if (b.result) this.styleUsed(b);
-        this.blocks.push(b);
-      });
+        const b: Block = { cell, mesh, home, phase: rand(0, 6), hl: 0, free: true };
+        const res = this.used[cell.key];
+        if (res) this.styleUsed(b, res);
+        this.blocks.set(cell.key, b);
+      }
     });
-    const keyLight = new THREE.PointLight('#ffffff', 24, 50, 1.2);
-    keyLight.position.set(-5, 14, 14);
-    const fill = new THREE.PointLight('#a66bff', 14, 40, 1.2);
-    fill.position.set(9, 2, 9);
+    const keyLight = new THREE.PointLight('#ffffff', 26, 55, 1.2);
+    keyLight.position.set(-5, 15, 15);
+    const fill = new THREE.PointLight('#a66bff', 15, 45, 1.2);
+    fill.position.set(9, 2, 10);
     this.ring = new THREE.Mesh(
-      new THREE.TorusGeometry(1.78, 0.075, 12, 80),
+      new THREE.TorusGeometry(1.55, 0.07, 12, 80),
       new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }),
     );
     this.ring.visible = false;
@@ -568,18 +560,18 @@ export class Round3 extends Scene {
     this.add3D(this.board);
   }
 
-  private async assembleBoard(): Promise<void> {
+  private async assembleBoard(quick = false): Promise<void> {
     const tasks: Promise<void>[] = [];
-    for (const b of this.blocks) {
+    for (const b of this.blocks.values()) {
       b.free = false;
-      const from = b.home.clone().add(new THREE.Vector3(rand(-5, 5), -18, -10));
+      const from = b.home.clone().add(new THREE.Vector3(rand(-5, 5), -20, -10));
       b.mesh.position.copy(from);
-      const delay = (b.c * 3 + b.r) * 0.08;
-      this.show.audio.play('whoosh', { delay, vol: 0.25, pitch: rand(0.8, 1.4) });
+      const delay = quick ? 0 : (b.cell.c * this.rows + b.cell.r) * 0.05;
+      if (!quick && b.cell.r === 0) this.show.audio.play('whoosh', { delay, vol: 0.3, pitch: rand(0.8, 1.4) });
       tasks.push(
         this.tl
           .tween(
-            1.2,
+            quick ? 0.01 : 1.2,
             (v) => {
               b.mesh.position.lerpVectors(from, b.home, v);
               b.mesh.rotation.x = (1 - v) * Math.PI * 2;
@@ -595,286 +587,18 @@ export class Round3 extends Scene {
     await Promise.all(tasks);
   }
 
-  private block(c: number, r: number): Block | undefined {
-    return this.blocks.find((b) => b.c === c && b.r === r);
-  }
-
-  private startTurn(): void {
-    if (this.blocks.every((b) => b.result)) {
-      this.outro();
-      return;
-    }
-    this.phase = 'board';
-    this.show.state.set('r3.turn', this.turn);
-    const here = this.block(this.cur.c, this.cur.r);
-    if (!here || here.result) {
-      const f = this.blocks.find((b) => !b.result)!;
-      this.cur = { c: f.c, r: f.r };
-    }
-    const t = this.turn;
-    const team = CONFIG.teams[t];
-    this.turnEl.className = `r3-turn ${t}`;
-    this.turnEl.style.setProperty('--team', team.color);
-    this.turnEl.innerHTML = `<b>${team.emoji} ${esc(team.name.toUpperCase())}S TUR</b><span>🎮 ${esc(this.show.state.holderName(t))} styrer</span>`;
-    this.hintEl.innerHTML = `Vælg en kube med <b>✛</b> og tryk <span class="btn-dot" style="--c:${BTN_COLORS.A}">${esc(this.show.input.label(t, 'A'))}</span>`;
-    this.hintEl.classList.remove('hidden');
-    this.show.audio.play('join');
-    this.show.hud.pulse(t);
-    const k = this.show.kurt3d;
-    k.eyeLook.set(t === 'kids' ? -0.7 : 0.7, 0);
-    void this.run(() => this.say(t === 'kids' ? LINES.r3turnKids : LINES.r3turnAdults, { bubble: false }));
-  }
-
-  private move(dx: number, dy: number): void {
-    let best: Block | null = null;
-    let bestScore = Infinity;
-    for (const b of this.blocks) {
-      if (b.result) continue;
-      const ddx = b.c - this.cur.c;
-      const ddy = b.r - this.cur.r;
-      if (dx && Math.sign(ddx) !== dx) continue;
-      if (dy && Math.sign(ddy) !== dy) continue;
-      const score = dx ? Math.abs(ddx) + Math.abs(ddy) * 2.5 : Math.abs(ddy) + Math.abs(ddx) * 2.5;
-      if (score < bestScore) {
-        bestScore = score;
-        best = b;
-      }
-    }
-    if (best) {
-      this.cur = { c: best.c, r: best.r };
-      this.show.audio.play('click', { pitch: 0.8 + best.r * 0.15 });
-      this.show.input.rumble(this.turn, 0.15, 0.3, 60);
-    } else this.show.audio.play('tick', { vol: 2 });
-  }
-
-  private pick(): void {
-    const b = this.block(this.cur.c, this.cur.r);
-    if (!b || b.result || this.phase !== 'board') return;
-    this.phase = 'flying';
-    this.active = b;
-    const t = this.turn;
-    this.q = t === 'kids' ? b.cube.kids : b.cube.adults;
-    this.removed.clear();
-    this.jokerUsed = false;
-    this.turnEl.classList.add('hidden');
-    this.hintEl.classList.add('hidden');
-    this.show.kurt.skip();
-    const a = this.show.audio;
-    a.play('lock');
-    a.play('swoosh-up', { pitch: 1.3 });
-    this.show.input.rumble(t, 0.6, 0.6, 200);
-    a.setMusic('tension', 0.6);
-    const k = this.show.kurt3d;
-    this.run(async () => {
-      b.free = false;
-      b.mesh.material.emissiveIntensity = 0.9;
-      this.world.content.attach(b.mesh);
-      const from = b.mesh.position.clone();
-      const hero = this.heroPos();
-      const s0 = b.mesh.scale.x;
-      const rx0 = b.mesh.rotation.x;
-      const ry0 = b.mesh.rotation.y;
-      const k0 = k.root.position.clone();
-      const k1 = new THREE.Vector3(...KURT_QUESTION);
-      const kr0 = k.root.rotation.y;
-      void this.tl.tween(1.2, (v) => {
-        k.root.position.lerpVectors(k0, k1, v);
-        k.root.rotation.y = kr0 + (Math.atan2(CAM_POS[0] - k1.x, CAM_POS[2] - k1.z) - kr0) * v;
-      }, ease.inOutCubic);
-      await this.tl.tween(
-        1.0,
-        (v) => {
-          b.mesh.position.lerpVectors(from, hero, v);
-          b.mesh.position.y += Math.sin(v * Math.PI) * 1.4;
-          b.mesh.rotation.y = ry0 * (1 - v) + v * Math.PI * 2;
-          b.mesh.rotation.x = rx0 * (1 - v) + Math.sin(v * Math.PI) * 0.5;
-          b.mesh.scale.setScalar(s0 + (0.62 - s0) * v);
-          this.dim = v;
-          this.board.position.set(0, -0.4 * v, -6 * v);
-        },
-        ease.inOutCubic,
-      );
-      this.showQuestion();
-    });
-  }
-
-  /** Where the chosen cube hovers while its question is shown (upper left-centre of the screen). */
-  private heroPos(): THREE.Vector3 {
-    const pos = new THREE.Vector3(...CAM_POS);
-    const dir = new THREE.Vector3(...CAM_TARGET).sub(pos).normalize();
-    const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize();
-    const up = new THREE.Vector3().crossVectors(right, dir);
-    return pos.addScaledVector(dir, 7.5).addScaledVector(right, -1.68).addScaledVector(up, 2.1);
-  }
-
-  private showQuestion(): void {
-    const q = this.q!;
-    const b = this.active!;
-    const t = this.turn;
-    const team = CONFIG.teams[t];
-    this.phase = 'question';
-    const token = ++this.qToken;
-    const p = el('div', 'cq-panel');
-    p.style.setProperty('--team', team.color);
-    p.style.setProperty('--cat', b.cat.color);
-    const opt = (i: number) => {
-      const btn = FACE_BTNS[i];
-      return `<div class="cq-opt pos-${btn}" data-i="${i}">
-        <span class="btn-dot" style="--c:${BTN_COLORS[btn]}">${esc(this.show.input.label(t, btn))}</span>
-        <span class="cq-txt">${esc(q.options[i])}</span></div>`;
-    };
-    p.innerHTML = `
-      <div class="cq-head">
-        <span class="cq-cat">${b.cat.icon} ${esc(b.cat.name)}</span>
-        <span class="cq-who">${team.emoji} ${esc(team.name)}s spørgsmål</span>
-        <span class="cq-val">${b.cube.value} point</span>
-      </div>
-      <div class="cq-q">${esc(q.q)}</div>
-      <div class="cq-opts">${[0, 1, 2, 3].map(opt).join('')}</div>
-      <div class="cq-foot">
-        <div class="cq-timer"><div class="cq-fill"></div></div>
-        <span class="cq-secs">⏳</span>
-        <span class="cq-joker"></span>
-      </div>`;
-    this.ui.appendChild(p);
-    this.panel = p;
-    this.updateJokerHint();
-    this.timerOn = false;
-    this.run(async () => {
-      await this.say(q.q, { bubble: false });
-      if (token !== this.qToken || this.phase !== 'question') return;
-      if (t === 'kids') await this.say(SAY.options(q.options), { bubble: false });
-      if (token === this.qToken && this.phase === 'question') this.startTimer();
-    });
-  }
-
-  private startTimer(): void {
-    this.timerOn = true;
-    this.timerStart = this.time;
-    this.timerLen = CONFIG.fairness.answerSeconds + (this.turn === 'kids' ? CONFIG.fairness.kidsExtraSeconds : 0);
-    this.lastSec = Math.ceil(this.timerLen);
-    this.show.audio.play('beep');
-  }
-
-  private updateJokerHint(): void {
-    const j = this.panel?.querySelector('.cq-joker');
-    if (!j) return;
-    const n = this.show.state.teams[this.turn].jokers;
-    j.innerHTML =
-      n > 0 && !this.jokerUsed
-        ? `🃏 <span class="btn-dot small" style="--c:#5b5f7a">${esc(this.show.input.label(this.turn, 'LB'))}</span> = joker`
-        : '';
-  }
-
-  private useJoker(): void {
-    const t = this.turn;
-    const st = this.show.state;
-    const q = this.q;
-    if (!q || this.jokerUsed || st.teams[t].jokers <= 0) {
-      this.show.audio.play('error', { vol: 0.4 });
-      return;
-    }
-    st.teams[t].jokers--;
-    st.save();
-    this.jokerUsed = true;
-    const wrong = shuffle([0, 1, 2, 3].filter((i) => i !== q.correct)).slice(0, 2);
-    for (const i of wrong) {
-      this.removed.add(i);
-      this.panel?.querySelector(`[data-i="${i}"]`)?.classList.add('gone');
-    }
-    this.show.audio.play('sparkle');
-    this.show.audio.play('swoosh-up', { pitch: 1.6, vol: 0.5 });
-    this.show.hud.pulse(t);
-    this.show.kurt3d.setMood('wow', 1.5);
-    this.updateJokerHint();
-    if (this.timerOn) void this.run(() => this.say(LINES.r3joker, { bubble: false }));
-  }
-
-  private answer(btn: FaceBtn | null): void {
-    if (this.phase !== 'question' || !this.q || !this.active || !this.panel) return;
-    const i = btn ? FACE_BTNS.indexOf(btn) : -1;
-    if (i >= 0 && this.removed.has(i)) {
-      this.show.audio.play('error', { vol: 0.4 });
-      return;
-    }
-    this.phase = 'locked';
-    this.timerOn = false;
-    this.show.kurt.skip();
-    const q = this.q;
-    const b = this.active;
-    const t = this.turn;
-    const p = this.panel;
-    const ok = i === q.correct;
-    const a = this.show.audio;
-    const token = ++this.qToken;
-    if (i >= 0) {
-      p.querySelector(`[data-i="${i}"]`)?.classList.add('locked');
-      a.play('lock');
-      this.show.input.rumble(t, 0.5, 0.5, 150);
-    } else {
-      a.play('error');
-      p.classList.add('timeout');
-    }
-    this.run(async () => {
-      a.play('drumroll', { vol: 0.7 });
-      await this.wait(1.7);
-      a.setMusic('synthwave', 0.8);
-      p.querySelector(`[data-i="${q.correct}"]`)?.classList.add('right');
-      if (!ok && i >= 0) p.querySelector(`[data-i="${i}"]`)?.classList.add('wrong');
-      const result = `${t}:${ok ? 1 : 0}`;
-      b.result = result;
-      this.used[b.key] = result;
-      this.show.state.set('r3.used', { ...this.used });
-      p.appendChild(el('div', `cq-stamp ${ok ? 'ok' : 'no'}`, ok ? `RIGTIGT! +${b.cube.value}` : i >= 0 ? 'ØV – FORKERT' : 'TIDEN ER GÅET'));
-      const k = this.show.kurt3d;
-      this.phase = 'reveal';
-      if (ok) {
-        this.show.state.addScore(t, b.cube.value, 'r3');
-        a.play('correct');
-        this.explode(b, t);
-        k.setMood('happy', 3);
-        k.twirl();
-        this.show.stage.fx.confetti(700, 260, 160);
-        this.show.input.rumble(t, 1, 1, 400);
-        await this.say(pick([LINES.r3right1, LINES.r3right2, LINES.r3right3, LINES.r3right4]), { bubble: false });
-      } else {
-        a.play('wrong');
-        k.setMood('sad', 3);
-        this.tl.tween(0.5, (v) => (b.mesh.rotation.z = Math.sin(v * Math.PI * 6) * 0.25 * (1 - v)));
-        await this.say(i >= 0 ? pick([LINES.r3wrong1, LINES.r3wrong2, LINES.r3wrong3]) : LINES.r3timeUp, { bubble: false });
-        if (token !== this.qToken) return;
-        await this.say(SAY.rightAnswer(q.options[q.correct]), { bubble: false });
-      }
-      if (token !== this.qToken || !q.fact) return;
-      const foot = p.querySelector('.cq-foot');
-      if (foot) foot.outerHTML = `<div class="cq-fact">💡 ${esc(q.fact)}</div>`;
-      await this.say(q.fact, { bubble: false });
-    });
-  }
-
-  private explode(b: Block, t: TeamId): void {
-    const pos = b.mesh.getWorldPosition(new THREE.Vector3());
-    b.mesh.visible = false;
-    const fw = this.world.fireworks;
-    const col = CONFIG.teams[t].color;
-    fw.emit(pos, { count: 800, speed: 9, size: 0.1, colors: [col, '#ffffff', b.cat.color], life: 1.6, grav: 0.35, drag: 1.3, sparkle: true });
-    fw.launch({
-      to: new THREE.Vector3(rand(-90, 90), rand(90, 130), rand(-380, -300)),
-      colors: [col, '#ffffff'],
-      shape: pick(['peony', 'ring', 'crackle'] as const),
-      size: 3,
-    });
-    this.rig.shake(0.2);
-    this.show.audio.play('boom', { vol: 0.5, pitch: 1.6 });
-  }
-
-  private styleUsed(b: Block): void {
-    const [team, ok] = (b.result ?? 'kids:0').split(':') as [TeamId, string];
+  private styleUsed(b: Block, res: CellResult): void {
+    const teams = resultTeams(res);
     const m = b.mesh.material;
     m.emissiveMap?.dispose();
-    if (ok === '1') {
-      m.color.set(CONFIG.teams[team].color);
-      m.emissiveMap = usedTexture(CONFIG.teams[team].emoji, CONFIG.teams[team].color);
+    if (teams.length === 1) {
+      const t = CONFIG.teams[teams[0]];
+      m.color.set(t.color);
+      m.emissiveMap = usedTexture(t.emoji, t.color);
+      m.emissiveIntensity = 0.9;
+    } else if (teams.length === 2) {
+      m.color.set('#ffd23f');
+      m.emissiveMap = usedTexture(`${CONFIG.teams.kids.emoji}${CONFIG.teams.adults.emoji}`, '#ffd23f');
       m.emissiveIntensity = 0.9;
     } else {
       m.color.set('#2a2f4a');
@@ -886,103 +610,270 @@ export class Round3 extends Scene {
     m.needsUpdate = true;
   }
 
-  private backToBoard(): void {
-    const b = this.active;
-    if (!b || this.phase !== 'reveal') return;
-    this.qToken++;
-    this.show.kurt.skip();
-    this.phase = 'flying';
-    const p = this.panel;
-    this.panel = null;
-    p?.classList.add('out');
-    void this.wait(0.4).then(() => p?.remove());
+  protected clueRoot(): HTMLElement {
+    return this.clueBox;
+  }
+
+  protected onTurn(): void {
     const t = this.turn;
+    const team = CONFIG.teams[t];
+    this.turnEl.className = `b3-turn ${t}`;
+    this.turnEl.style.setProperty('--team', team.color);
+    this.turnEl.innerHTML = `<b>${team.emoji} ${esc(team.name.toUpperCase())}S TUR</b>
+      <span>🎮 ${esc(this.show.state.holderName(t))} vælger med ✛ og
+      <span class="btn-dot" style="--c:${BTN_COLORS.A}">${esc(this.show.input.label(t, 'A'))}</span></span>`;
+    this.show.kurt3d.eyeLook.set(t === 'kids' ? -0.7 : 0, -0.2);
+  }
+
+  /** A point in front of the camera: `right`/`up` offsets at `dist` units away. */
+  private camPoint(right: number, up: number, dist: number): THREE.Vector3 {
+    const pos = new THREE.Vector3(...CAM_POS);
+    const dir = new THREE.Vector3(...CAM_TARGET).sub(pos).normalize();
+    const r = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize();
+    const u = new THREE.Vector3().crossVectors(r, dir);
+    return pos.addScaledVector(dir, dist).addScaledVector(r, right).addScaledVector(u, up);
+  }
+
+  protected async openCell(cell: Cell): Promise<void> {
+    const b = this.blocks.get(cell.key)!;
+    this.turnEl.classList.add('hidden');
+    const a = this.show.audio;
+    a.play('swoosh-up', { pitch: 1.3 });
+    const isGame = cell.clue.kind === 'game';
+    if (!isGame) a.setMusic('tension', 0.6);
     const k = this.show.kurt3d;
-    k.setMood('normal');
-    this.run(async () => {
-      this.styleUsed(b);
-      this.board.attach(b.mesh);
-      const exploded = !b.mesh.visible;
-      b.mesh.visible = true;
-      const from = b.mesh.position.clone();
-      const s0 = exploded ? 0.01 : b.mesh.scale.x;
+    b.free = false;
+    b.mesh.material.emissiveIntensity = 0.9;
+    this.world.content.attach(b.mesh);
+    this.hero = b;
+    const from = b.mesh.position.clone();
+    const to = isGame ? this.camPoint(0, 0.4, 9) : this.camPoint(-1.68, 2.1, 7.5);
+    const s0 = b.mesh.scale.x;
+    const s1 = isGame ? 1 : 0.62;
+    const rx0 = b.mesh.rotation.x;
+    const ry0 = b.mesh.rotation.y;
+    if (!isGame) {
       const k0 = k.root.position.clone();
-      const k1 = new THREE.Vector3(...KURT_BOARD);
+      const k1 = this.camPoint(5.4, -3.1, 10.5);
       const kr0 = k.root.rotation.y;
-      this.show.audio.play('whoosh', { pitch: 0.8 });
+      void this.tl.tween(1.2, (v) => {
+        k.root.position.lerpVectors(k0, k1, v);
+        k.root.rotation.y = kr0 + (Math.atan2(CAM_POS[0] - k1.x, CAM_POS[2] - k1.z) - kr0) * v;
+      }, ease.inOutCubic);
+    }
+    await this.tl.tween(
+      1.0,
+      (v) => {
+        b.mesh.position.lerpVectors(from, to, v);
+        b.mesh.position.y += Math.sin(v * Math.PI) * 1.4;
+        b.mesh.rotation.y = ry0 * (1 - v) + v * Math.PI * 2;
+        b.mesh.rotation.x = rx0 * (1 - v) + Math.sin(v * Math.PI) * 0.5;
+        b.mesh.scale.setScalar(s0 + (s1 - s0) * v);
+        this.dim = v;
+        this.board.position.set(0, -0.4 * v, -6 * v);
+      },
+      ease.inOutCubic,
+    );
+  }
+
+  protected launchGame(cell: Cell): void {
+    const clue = cell.clue;
+    if (clue.kind !== 'game') return;
+    void this.run(async () => {
+      const b = this.blocks.get(cell.key)!;
+      const k = this.show.kurt3d;
+      const a = this.show.audio;
+      if (clue.game === 'stack' || clue.game === 'mash') {
+        // a surprise behind a plain Nytår field
+        k.setMood('wow', 3);
+        k.twirl();
+        a.play('tada');
+        const tag = this.html('b3-surprise', `🎮 SPIL!`);
+        await this.say(LINES.surpriseGame, { bubble: false });
+        tag.remove();
+      }
+      // fly into the cube …
+      a.play('swoosh-up', { pitch: 0.7 });
+      a.play('whoosh', { delay: 0.5 });
+      const cam0 = this.rig.pos.clone();
+      const tgt0 = this.rig.target.clone();
+      const center = b.mesh.position.clone();
+      this.flash.classList.remove('hidden');
+      this.flash.style.opacity = '0';
       await this.tl.tween(
-        0.9,
+        1.3,
         (v) => {
-          this.board.position.set(0, -0.4 * (1 - v), -6 * (1 - v));
-          this.dim = 1 - v;
-          if (!exploded) b.mesh.position.lerpVectors(from, b.home, v);
-          else b.mesh.position.copy(b.home);
-          b.mesh.scale.setScalar(s0 + (0.78 - s0) * v);
-          b.mesh.rotation.set(0, (1 - v) * Math.PI, 0);
-          k.root.position.lerpVectors(k0, k1, v);
-          k.root.rotation.y = kr0 + (-0.5 - kr0) * v;
+          b.mesh.rotation.y += 0.02 + v * 0.25;
+          b.mesh.scale.setScalar(1 + v * v * 1.5);
+          this.rig.pos.lerpVectors(cam0, center, v * 0.96);
+          this.rig.target.lerpVectors(tgt0, center.clone().add(new THREE.Vector3(0, 0, -5)), v);
+          this.flash.style.opacity = String(Math.max(0, (v - 0.55) / 0.45));
         },
-        ease.inOutCubic,
+        ease.inCubic,
       );
-      b.free = true;
-      this.active = null;
-      this.show.state.passController(t);
-      this.turn = otherTeam(t);
-      this.startTurn();
+      if (!this.alive) return;
+      this.show.state.set(this.k('pending'), { key: cell.key, team: this.turn } satisfies Pending);
+      this.show.playSub(gameScene(clue, { boardId: this.def.id, key: cell.key, value: cell.value, world: clue.world }));
     });
   }
 
-  private outro(): void {
-    this.phase = 'outro';
+  /** Coming back from a game: pull out of the cube, show the result, next turn. */
+  private async backFromGame(p: Pending): Promise<void> {
+    this.turn = p.team;
+    const b = this.blocks.get(p.key);
+    const res = this.used[p.key];
+    this.flash.classList.remove('hidden');
+    this.flash.style.opacity = '1';
+    for (const x of this.blocks.values()) x.free = true;
+    if (!b) {
+      this.flash.classList.add('hidden');
+      this.rig.set(CAM_POS, CAM_TARGET);
+      this.startTurn();
+      return;
+    }
+    // start inside the cube
+    const center = b.home.clone();
+    this.rig.set(center.clone().add(new THREE.Vector3(0, 0, 0.6)), center.clone().add(new THREE.Vector3(0, 0, -5)));
+    b.free = false;
+    b.mesh.scale.setScalar(2.4);
+    const a = this.show.audio;
+    a.play('whoosh', { pitch: 0.7 });
+    void this.tl.tween(0.9, (v) => (this.flash.style.opacity = String(1 - v)));
+    await this.rig.to(CAM_POS, CAM_TARGET, 1.8, ease.inOutCubic);
+    this.flash.classList.add('hidden');
+    await this.tl.tween(0.6, (v) => {
+      b.mesh.scale.setScalar(2.4 + (1 - 2.4) * v);
+      b.mesh.rotation.y = v * Math.PI * 2;
+    }, ease.outBack);
+    if (res) {
+      this.styleUsed(b, res);
+      const teams = resultTeams(res);
+      if (teams.length) {
+        this.explode(b, teams[0], false);
+        this.show.kurt3d.setMood('happy', 2);
+        this.show.kurt3d.twirl();
+      } else a.play('thud', { vol: 0.5 });
+      b.free = true;
+      await this.wait(0.8);
+      this.endTurn();
+    } else {
+      // the game was stopped before it had a winner: the field is still open
+      b.free = true;
+      this.show.hud.toast('Spillet blev ikke færdigt – feltet er stadig åbent', 3000);
+      this.startTurn();
+    }
+  }
+
+  protected onRight(cell: Cell, team: TeamId): void {
+    const b = this.blocks.get(cell.key);
+    if (b) this.explode(b, team, true);
+    const k = this.show.kurt3d;
+    k.setMood('happy', 3);
+    k.twirl();
+  }
+
+  protected onWrong(cell: Cell): void {
+    this.show.kurt3d.setMood('sad', 3);
+    const b = this.blocks.get(cell.key);
+    if (b) void this.tl.tween(0.5, (v) => (b.mesh.rotation.z = Math.sin(v * Math.PI * 6) * 0.25 * (1 - v)));
+  }
+
+  private explode(b: Block, t: TeamId, hide: boolean): void {
+    const pos = b.mesh.getWorldPosition(new THREE.Vector3());
+    if (hide) b.mesh.visible = false;
+    const fw = this.world.fireworks;
+    const col = CONFIG.teams[t].color;
+    fw.emit(pos, { count: 800, speed: 9, size: 0.1, colors: [col, '#ffffff', b.cell.cat.color], life: 1.6, grav: 0.35, drag: 1.3, sparkle: true });
+    fw.launch({
+      to: new THREE.Vector3(rand(-90, 90), rand(90, 130), rand(-380, -300)),
+      colors: [col, '#ffffff'],
+      shape: pick(['peony', 'ring', 'crackle'] as const),
+      size: 3,
+    });
+    this.rig.shake(0.2);
+    this.show.audio.play('boom', { vol: 0.5, pitch: 1.6 });
+  }
+
+  protected async closeCell(cell: Cell, result: CellResult): Promise<void> {
+    const b = this.blocks.get(cell.key)!;
+    const k = this.show.kurt3d;
+    k.setMood('normal');
+    this.show.audio.setMusic('synthwave', 0.8);
+    this.styleUsed(b, result);
+    this.board.attach(b.mesh);
+    const exploded = !b.mesh.visible;
+    b.mesh.visible = true;
+    const from = b.mesh.position.clone();
+    const s0 = exploded ? 0.01 : b.mesh.scale.x;
+    const k0 = k.root.position.clone();
+    const k1 = new THREE.Vector3(...KURT_BOARD);
+    const kr0 = k.root.rotation.y;
+    this.show.audio.play('whoosh', { pitch: 0.8 });
+    await this.tl.tween(
+      0.9,
+      (v) => {
+        this.board.position.set(0, -0.4 * (1 - v), -6 * (1 - v));
+        this.dim = 1 - v;
+        if (!exploded) b.mesh.position.lerpVectors(from, b.home, v);
+        else b.mesh.position.copy(b.home);
+        b.mesh.scale.setScalar(s0 + (0.78 - s0) * v);
+        b.mesh.rotation.set(0, (1 - v) * Math.PI, 0);
+        k.root.position.lerpVectors(k0, k1, v);
+        k.root.rotation.y = kr0 + (-0.5 - kr0) * v;
+      },
+      ease.inOutCubic,
+    );
+    b.free = true;
+    this.hero = null;
+  }
+
+  protected async outro(): Promise<void> {
     this.turnEl.classList.add('hidden');
-    this.hintEl.classList.add('hidden');
     const fw = this.world.fireworks;
     const a = this.show.audio;
     a.setMusic('synthwave');
     this.world.autoFireworks = 1;
-    this.run(async () => {
-      // every cube becomes a rocket
-      for (const b of shuffle([...this.blocks])) {
-        b.free = false;
-        const from = b.mesh.getWorldPosition(new THREE.Vector3());
-        this.world.content.attach(b.mesh);
-        const to = new THREE.Vector3(from.x * 14, rand(80, 120), rand(-300, -220));
-        a.play('launch', { vol: 0.5 });
-        void this.tl
-          .tween(1.1, (v) => {
-            b.mesh.position.lerpVectors(from, to, v);
-            b.mesh.rotation.x += 0.2;
-          }, ease.inQuad)
-          .then(() => {
-            b.mesh.visible = false;
-            const [team, ok] = (b.result ?? 'kids:0').split(':') as [TeamId, string];
-            fw.burst(to, { size: 2.6, colors: ok === '1' ? [CONFIG.teams[team].color, '#ffffff'] : [b.cat.color, '#ffffff'] });
-          });
-        await this.wait(0.16);
-      }
-      await this.wait(1.2);
-      await this.say(LINES.r3outro);
-    });
+    // every cube becomes a rocket
+    for (const b of shuffle([...this.blocks.values()])) {
+      b.free = false;
+      const from = b.mesh.getWorldPosition(new THREE.Vector3());
+      this.world.content.attach(b.mesh);
+      const to = new THREE.Vector3(from.x * 14, rand(80, 120), rand(-300, -220));
+      a.play('launch', { vol: 0.4 });
+      const teams = resultTeams(this.used[b.cell.key] ?? 'none');
+      void this.tl
+        .tween(1.1, (v) => {
+          b.mesh.position.lerpVectors(from, to, v);
+          b.mesh.rotation.x += 0.2;
+        }, ease.inQuad)
+        .then(() => {
+          b.mesh.visible = false;
+          fw.burst(to, { size: 2.6, colors: teams.length ? [CONFIG.teams[teams[0]].color, '#ffffff'] : [b.cell.cat.color, '#ffffff'] });
+        });
+      await this.wait(0.11);
+    }
+    await this.wait(1.2);
+    await this.say(LINES.b2outro);
   }
 
   update(dt: number): void {
-    // board idle animation
-    const cursor = this.phase === 'board' ? this.block(this.cur.c, this.cur.r) : undefined;
-    for (const b of this.blocks) {
+    super.update(dt);
+    const cursor = this.phase === 'board' ? this.blocks.get(`${this.cur.c}-${this.cur.r}`) : undefined;
+    for (const b of this.blocks.values()) {
       if (!b.free) continue;
       const sel = b === cursor;
       b.hl += ((sel ? 1 : 0) - b.hl) * (1 - Math.exp(-dt * 10));
-      const bob = Math.sin(this.time * 1.4 + b.phase) * 0.08;
-      b.mesh.position.set(b.home.x, b.home.y + bob, b.home.z + b.hl * 1.2);
-      b.mesh.scale.setScalar((b.result ? 0.78 : 1) * (1 + b.hl * 0.14));
+      const bob = Math.sin(this.time * 1.4 + b.phase) * 0.07;
+      const used = !!this.used[b.cell.key];
+      b.mesh.position.set(b.home.x, b.home.y + bob, b.home.z + b.hl * 1.1);
+      b.mesh.scale.setScalar((used ? 0.78 : 1) * (1 + b.hl * 0.14));
       b.mesh.rotation.set(
         Math.sin(this.time * 0.9 + b.phase) * 0.06 + b.hl * Math.sin(this.time * 3) * 0.08,
         Math.sin(this.time * 0.7 + b.phase) * 0.16 + b.hl * Math.sin(this.time * 2.2) * 0.22,
         0,
       );
-      if (!b.result) b.mesh.material.emissiveIntensity = (0.9 + b.hl * 0.4) * (1 - this.dim * 0.55);
+      if (!used) b.mesh.material.emissiveIntensity = (0.9 + b.hl * 0.4) * (1 - this.dim * 0.55);
     }
-    // cursor ring
     if (cursor) {
       const col = CONFIG.teams[this.turn].color;
       this.ring.visible = true;
@@ -995,104 +886,22 @@ export class Round3 extends Scene {
       this.ringLight.color.set(col);
       this.ringLight.intensity = 3;
       this.ringLight.position.copy(cursor.mesh.position).add(new THREE.Vector3(0, 0, 2.6));
-      // steer with stick / d-pad (with auto-repeat)
-      const s = this.show.input.stick(this.turn);
-      let dx = 0;
-      let dy = 0;
-      if (Math.abs(s.x) > 0.55 || Math.abs(s.y) > 0.55) {
-        if (Math.abs(s.x) > Math.abs(s.y)) dx = Math.sign(s.x);
-        else dy = Math.sign(s.y);
-      }
-      const n = this.nav;
-      if (dx !== n.dx || dy !== n.dy) {
-        n.dx = dx;
-        n.dy = dy;
-        n.t = 0.38;
-        if (dx || dy) this.move(dx, dy);
-      } else if (dx || dy) {
-        n.t -= dt;
-        if (n.t <= 0) {
-          n.t = 0.17;
-          this.move(dx, dy);
-        }
-      }
+      if (this.turnEl.classList.contains('hidden')) this.turnEl.classList.remove('hidden');
     } else {
       this.ring.visible = false;
       this.ringLight.intensity = 0;
     }
-    // hero cube spins gently
-    if (this.active && (this.phase === 'question' || this.phase === 'locked' || this.phase === 'reveal')) {
-      const m = this.active.mesh;
+    // the chosen cube spins gently while its question is up
+    if (this.hero && this.phase === 'clue') {
+      const m = this.hero.mesh;
       m.rotation.y = Math.sin(this.time * 1.1) * 0.35;
       m.rotation.x = Math.sin(this.time * 0.8) * 0.12;
-    }
-    // timer
-    if (this.timerOn && this.phase === 'question' && this.panel) {
-      const left = Math.max(0, this.timerLen - (this.time - this.timerStart));
-      const fill = this.panel.querySelector<HTMLElement>('.cq-fill');
-      const secs = this.panel.querySelector<HTMLElement>('.cq-secs');
-      if (fill) fill.style.width = `${(left / this.timerLen) * 100}%`;
-      const s = Math.ceil(left);
-      if (secs) secs.textContent = String(s);
-      if (s !== this.lastSec) {
-        this.lastSec = s;
-        if (s <= 5 && s > 0) this.show.audio.play('tick', { vol: 3, pitch: 0.8 });
-        this.panel.classList.toggle('hurry', s <= 5);
-      }
-      if (left <= 0) this.answer(null);
     }
     this.rig.update(dt);
   }
 
-  onPad(e: PadEvent): void {
-    if (e.team !== this.turn) return;
-    if (this.phase === 'board' && e.btn === 'A') this.pick();
-    else if (this.phase === 'question') {
-      if (e.btn === 'LB') this.useJoker();
-      else if ((FACE_BTNS as string[]).includes(e.btn)) this.answer(e.btn as FaceBtn);
-    }
-  }
-
-  onKey(e: KeyboardEvent): boolean {
-    if (this.phase !== 'board') return false;
-    const dirs: Record<string, [number, number]> = {
-      ArrowLeft: [-1, 0],
-      ArrowRight: [1, 0],
-      ArrowUp: [0, -1],
-      ArrowDown: [0, 1],
-    };
-    const d = dirs[e.code];
-    if (!d) return false;
-    this.move(d[0], d[1]);
-    return true;
-  }
-
-  next(): boolean {
-    switch (this.phase) {
-      case 'board':
-        this.pick();
-        return true;
-      case 'reveal':
-        this.backToBoard();
-        return true;
-      case 'outro':
-        if (this.skipLine()) return true;
-        this.phase = 'done';
-        return false;
-      case 'done':
-        return false;
-      default:
-        this.skipLine();
-        return true;
-    }
-  }
-
-  prev(): boolean {
-    // don't fall out of the round by accident – use G (menu) to jump around
-    return this.phase !== 'intro';
-  }
-
   exit(): void {
+    super.exit();
     this.show.audio.setMusic('synthwave');
   }
 }

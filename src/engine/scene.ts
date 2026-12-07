@@ -24,7 +24,8 @@ export abstract class Scene {
   level = 0;
   /** Show the scoreboard during this scene. */
   showScores = true;
-  protected time = 0;
+  /** Seconds since the scene started (scene time). */
+  time = 0;
 
   constructor(protected show: Show) {
     this.root = el('div', 'scene-root');
@@ -62,7 +63,7 @@ export abstract class Scene {
    * Run an async script (Kurt talking, animations …). If the host skips to
    * another scene the script silently stops at its next say()/wait().
    */
-  protected run(fn: () => Promise<void>): Promise<void> {
+  run(fn: () => Promise<void>): Promise<void> {
     this.scripting = true;
     return fn()
       .catch((e) => {
@@ -81,7 +82,7 @@ export abstract class Scene {
   }
 
   /** Default "next" while a script is running: skip Kurt's current line. */
-  protected skipLine(): boolean {
+  skipLine(): boolean {
     if (!this.scripting) return false;
     this.show.kurt.skip();
     return true;

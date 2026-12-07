@@ -7,8 +7,16 @@ import { Fx2D } from './fx2d.ts';
  * backdrop – animated 2D gradient behind the DOM
  * world    – full 3D world with bloom
  * window   – the 3D world rendered only inside `windowRect` (a "picture" on a slide)
+ * game     – a game renders itself through `view` (e.g. split screen)
  */
-export type StageMode = 'off' | 'backdrop' | 'world' | 'window';
+export type StageMode = 'off' | 'backdrop' | 'world' | 'window' | 'game';
+
+/** Something that draws the whole canvas itself (the split-screen games). */
+export interface StageView {
+  update(dt: number): void;
+  render(): void;
+  setSize(w: number, h: number): void;
+}
 
 const BACK_VERT = /* glsl */ `
   varying vec2 vUv;
@@ -99,6 +107,8 @@ export class Stage {
   readonly backdrop = new Backdrop();
   mode: StageMode = 'off';
   scale = 1;
+  /** Used in 'game' mode. Cleared on every scene change. */
+  view: StageView | null = null;
   private _world: World3D | null = null;
   private time = 0;
 
@@ -160,6 +170,7 @@ export class Stage {
     this.fx.resize(this.scale * Math.min(window.devicePixelRatio, 2));
     this.backdrop.mat.uniforms.uRes.value.set(w, h);
     this._world?.setSize(w, h);
+    this.view?.setSize(w, h);
   }
 
   /** Project a 3D point to 1920×1080 frame coordinates (for DOM labels). */
@@ -183,6 +194,7 @@ export class Stage {
     this.time += dt;
     this.backdrop.mat.uniforms.uTime.value = this.time;
     if ((this.mode === 'world' || this.mode === 'window') && !this.worldPaused) this.world.update(dt);
+    if (this.mode === 'game') this.view?.update(dt);
     this.fx.update(dt);
   }
 
@@ -190,6 +202,7 @@ export class Stage {
     if (this.mode === 'world') this.world.render();
     else if (this.mode === 'backdrop') this.renderer.render(this.backdrop.scene, this.backdrop.camera);
     else if (this.mode === 'window') this.renderWindow();
+    else if (this.mode === 'game' && this.view) this.view.render();
   }
 
   private renderWindow(): void {

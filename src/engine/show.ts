@@ -28,6 +28,7 @@ export class Show {
   private menuIndex = 0;
 
   private _kurt3d: Kurt3D | null = null;
+  private sub: { returnTo: number; id: string } | null = null;
   /** Longest frame step. `?fast` raises it so slow test machines keep real-time pacing. */
   private maxDt = new URLSearchParams(location.search).has('fast') ? 0.15 : 0.05;
 
@@ -98,26 +99,26 @@ export class Show {
     window.addEventListener('keydown', handler, true);
   }
 
-  goto(i: number): void {
-    i = Math.max(0, Math.min(this.scenes.length - 1, i));
-    if (this.current) {
-      this.current.tl.kill();
-      try {
-        this.current.exit();
-      } catch (err) {
-        console.error(err);
-      }
-      this.current.root.remove();
-      if (this.stage.hasWorld) this.stage.world.clearContent();
-      this.stage.fx.clear();
-      this.audio.stopVoice();
-      this.kurt.hide();
-      this._kurt3d?.reset();
+  /** Remove the current scene and everything it added. */
+  private teardown(): void {
+    if (!this.current) return;
+    this.current.tl.kill();
+    try {
+      this.current.exit();
+    } catch (err) {
+      console.error(err);
     }
-    this.index = i;
-    this.state.sceneIndex = i;
-    this.state.save();
-    const def = this.scenes[i];
+    this.current.root.remove();
+    if (this.stage.hasWorld) this.stage.world.clearContent();
+    this.stage.view = null;
+    this.stage.fx.clear();
+    this.audio.stopVoice();
+    this.kurt.hide();
+    this._kurt3d?.reset();
+    this.current = null;
+  }
+
+  private mount(def: SceneDef): void {
     const scene = def.create(this);
     this.current = scene;
     scene.root.dataset.scene = def.id;
@@ -130,18 +131,48 @@ export class Show {
     } catch (err) {
       console.error(err);
     }
+  }
+
+  goto(i: number): void {
+    i = Math.max(0, Math.min(this.scenes.length - 1, i));
+    this.teardown();
+    this.sub = null;
+    this.index = i;
+    this.state.sceneIndex = i;
+    this.state.save();
+    const def = this.scenes[i];
+    this.mount(def);
     console.info(`▶ [${i}] ${def.id} – ${def.title}`);
+  }
+
+  /**
+   * Play a scene that is not in the running order – a game started from a
+   * board. When it is over ("next" returns false) the show goes back to the
+   * scene that started it. A reload also lands on that scene.
+   */
+  playSub(def: SceneDef): void {
+    const returnTo = this.sub?.returnTo ?? this.index;
+    this.teardown();
+    this.sub = { returnTo, id: def.id };
+    this.mount(def);
+    console.info(`▶ [spil] ${def.id} – ${def.title}`);
+  }
+
+  /** The id of the running sub-scene (a game), if any. */
+  get subId(): string | null {
+    return this.sub?.id ?? null;
   }
 
   next(): void {
     if (!this.current) return;
     if (this.current.next()) return;
-    if (this.index < this.scenes.length - 1) this.goto(this.index + 1);
+    if (this.sub) this.goto(this.sub.returnTo);
+    else if (this.index < this.scenes.length - 1) this.goto(this.index + 1);
   }
 
   prev(): void {
     if (!this.current) return;
-    if (this.current.prev()) return;
+    if (this.current.prev() || this.sub) return;
     if (this.index > 0) this.goto(this.index - 1);
   }
 
@@ -301,6 +332,8 @@ export class Show {
         <tr><td>R / F</td><td>Rigtigt / Forkert (i buzzer-runder)</td></tr>
         <tr><td>T</td><td>Spring Kurts replik over</td></tr>
         <tr><td>Næste to gange hurtigt</td><td>Stop et spil før tid (i spillene)</td></tr>
+        <tr><td>E to gange</td><td>Afslut en runde før tid (på spillepladen)</td></tr>
+        <tr><td>Piletaster</td><td>Flyt markøren på spillepladen (Mellemrum = vælg)</td></tr>
         <tr><td>S</td><td>Prøv midnat om 15 sekunder (i nedtællingen)</td></tr>
         <tr><td>P</td><td>Pointpanel (ret point, jokere, controller-holder)</td></tr>
         <tr><td>G</td><td>Gå til en bestemt del af showet</td></tr>

@@ -9,6 +9,7 @@ import { BTN_COLORS, type Btn, type PadEvent } from '../engine/input.ts';
 import { FONT_FUN, canvasTexture } from '../engine/textures.ts';
 import { clamp, el, esc, ease, lerp, rand } from '../engine/util.ts';
 import type { Show } from '../engine/show.ts';
+import { finishGame, pointsFor, type GameCell } from '../games/common.ts';
 
 type V3 = [number, number, number];
 const FONT_EMOJI = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
@@ -317,17 +318,20 @@ interface Piece {
   rest: number;
 }
 
-interface SavedStack {
-  /** Per team: [radius, x offset from the tower's axis] for every ring. */
-  rings: Record<TeamId, [number, number][]>;
-  winner: TeamId | 'tie';
-}
 
 type StackPhase = 'intro' | 'ready' | 'play' | 'results' | 'done';
 
 export class StackGame extends Scene {
   level = 4;
   mode = 'world' as const;
+  showScores = true;
+
+  constructor(
+    show: Show,
+    private cell: GameCell,
+  ) {
+    super(show);
+  }
   private rig!: CamRig;
   private phase: StackPhase = 'intro';
   private framing: 'none' | 'tops' | 'full' = 'none';
@@ -377,11 +381,6 @@ export class StackGame extends Scene {
     k.root.visible = true;
     k.root.position.set(0, 3, -4.5);
 
-    const saved = this.show.state.get<SavedStack | null>('stack.result', null);
-    if (saved) {
-      this.restore(saved);
-      return;
-    }
     this.show.audio.setMusic('groove');
     for (const t of this.towers) t.rings[0].obj.visible = false;
     void this.run(() => this.intro());
@@ -739,18 +738,13 @@ export class StackGame extends Scene {
     const nK = this.tower('kids').rings.length;
     const nA = this.tower('adults').rings.length;
     const winner: TeamId | 'tie' = nK > nA ? 'kids' : nA > nK ? 'adults' : 'tie';
-    // save before celebrating, so a reload never pays out twice
-    const rings = {} as Record<TeamId, [number, number][]>;
-    for (const t of this.towers) rings[t.team] = t.rings.map((g) => [+g.r.toFixed(3), +(g.x - t.x0).toFixed(3)]);
-    this.show.state.set('stack.result', { rings, winner } satisfies SavedStack);
 
     this.framing = 'full';
     a.play('drumroll');
     await this.wait(2.2);
     const winners: readonly TeamId[] = winner === 'tie' ? TEAM_IDS : [winner];
     for (const t of this.towers) this.celebrate(t, winners.includes(t.team));
-    const pts = winner === 'tie' ? CONFIG.games.stackPoints / 2 : CONFIG.games.stackPoints;
-    for (const team of winners) this.show.state.addScore(team, pts, 'Kransekage-kampen');
+    finishGame(this.show, this.cell, winners, winner === 'tie');
     a.play('fanfare');
     a.setMusic('groove');
     this.world.autoFireworks = 1.2;
@@ -820,30 +814,6 @@ export class StackGame extends Scene {
       pts.push(new THREE.Vector3(cx + Math.sin(ang) * r, BASE_Y + fi * RING_H + 0.32, Math.cos(ang) * r));
     }
     return pts;
-  }
-
-  /** Coming back to an already played game: rebuild the towers as they were. */
-  private restore(s: SavedStack): void {
-    for (const t of this.towers) {
-      const list = s.rings[t.team] ?? [];
-      for (let i = 1; i < list.length; i++) {
-        const [r, dx] = list[i];
-        const ring = this.ringObject(r);
-        ring.position.set(t.x0 + dx, BASE_Y + i * RING_H, 0);
-        t.group.add(ring);
-        t.rings.push({ r, x: t.x0 + dx, obj: ring });
-      }
-      t.state = 'stopped';
-      t.label.classList.remove('hidden');
-      this.updateCount(t, false);
-    }
-    const winners: readonly TeamId[] = s.winner === 'tie' ? TEAM_IDS : [s.winner];
-    for (const t of this.towers) this.celebrate(t, winners.includes(t.team), true);
-    this.framing = 'full';
-    this.frameCamera(10);
-    this.phase = 'done';
-    this.show.audio.setMusic('groove');
-    this.show.hud.toast('Kransekage-kampen er allerede spillet 🎂', 3000);
   }
 
   // ── per frame ──
@@ -1093,6 +1063,13 @@ type MashPhase = 'intro' | 'ready' | 'go' | 'won' | 'outro';
 export class MashGame extends Scene {
   level = 4;
   mode = 'world' as const;
+
+  constructor(
+    show: Show,
+    private cell: GameCell,
+  ) {
+    super(show);
+  }
   private rig!: CamRig;
   private phase: MashPhase = 'intro';
   private bottles: Bottle[] = [];
@@ -1128,22 +1105,6 @@ export class MashGame extends Scene {
     k.root.visible = true;
     k.root.position.set(0, 3.0, -3.3);
 
-    const saved = this.show.state.get<TeamId | null>('mash.result', null);
-    if (saved) {
-      this.winner = saved;
-      for (const b of this.bottles) {
-        b.popped = true;
-        b.p = b.shown = 1;
-        b.cork.visible = false;
-      }
-      this.rig.set(MASH_CAM, MASH_TARGET);
-      this.showBanner(saved);
-      this.showSides();
-      this.phase = 'won';
-      this.show.audio.setMusic('groove');
-      this.show.hud.toast('Champagne-proppen er allerede spillet 🍾', 3000);
-      return;
-    }
     this.show.audio.setMusic('groove');
     void this.run(() => this.intro());
   }
@@ -1370,7 +1331,7 @@ export class MashGame extends Scene {
   private showBanner(team: TeamId): void {
     const cfg = CONFIG.teams[team];
     this.banner.style.setProperty('--team', cfg.color);
-    this.banner.innerHTML = `🍾 ${cfg.emoji} ${esc(cfg.name.toUpperCase())} POPPEDE FØRST! <b>+${CONFIG.games.mashPoints}</b>`;
+    this.banner.innerHTML = `🍾 ${cfg.emoji} ${esc(cfg.name.toUpperCase())} POPPEDE FØRST! <b>+${pointsFor(this.cell)}</b>`;
     this.banner.classList.remove('hidden');
   }
 
@@ -1445,7 +1406,7 @@ export class MashGame extends Scene {
     if (first) {
       this.winner = b.team;
       this.phase = 'won';
-      this.show.state.set('mash.result', b.team);
+      finishGame(this.show, this.cell, [b.team]);
       void this.run(() => this.celebrate(b));
     }
   }
@@ -1465,7 +1426,6 @@ export class MashGame extends Scene {
       colors: [cfg.color, '#ffffff', '#ffd23f'],
     });
     this.world.autoFireworks = 1.2;
-    this.show.state.addScore(b.team, CONFIG.games.mashPoints, 'Champagne-proppen');
     this.show.audio.play('fanfare');
     await this.wait(1.9);
     this.follow = null;
@@ -1591,6 +1551,7 @@ export class MashGame extends Scene {
         // aborting the game needs two presses (no points then)
         if (this.stopArmed > 0) {
           this.phase = 'outro';
+          finishGame(this.show, this.cell, []);
           void this.run(() => this.say(LINES.mashOutro));
           return true;
         }

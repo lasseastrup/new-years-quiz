@@ -3,9 +3,9 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import type { SceneDef } from './engine/scene.ts';
 import { Slides2023, Takeover, Installer } from './scenes/act0.ts';
-import { TeamsScene, FairnessScene, Round1, Round2 } from './scenes/act1.ts';
-import { Enter3D, Round3 } from './scenes/act3.ts';
-import { MashGame, StackGame } from './scenes/act4.ts';
+import { TeamsScene, FairnessScene } from './scenes/act1.ts';
+import { Board2D } from './scenes/board2d.ts';
+import { Enter3D, Board3D } from './scenes/act3.ts';
 import { CreditsScene, FinaleScene, MidnightScene } from './scenes/act5.ts';
 import { LINES } from './content/lines.ts';
 
@@ -39,7 +39,6 @@ export const RUNNING_ORDER: SceneDef[] = [
   // ── AKT 1: Farver ──
   { id: 'teams', title: 'Mød holdene + controllere', create: (s) => new TeamsScene(s) },
   { id: 'fairplay', title: 'Kurts fair-play-regler', create: (s) => new FairnessScene(s) },
-  { id: 'round1', title: 'Runde 1: Sandt eller AI-sludder?', create: (s) => new Round1(s) },
   {
     id: 'update2',
     title: 'Opdatering 2: Bevægelse og musik',
@@ -63,8 +62,8 @@ export const RUNNING_ORDER: SceneDef[] = [
       }),
   },
 
-  // ── AKT 2: Bevægelse og lyd ──
-  { id: 'round2', title: 'Runde 2: Emoji-gåden', create: (s) => new Round2(s) },
+  // ── AKT 2: Bevægelse og lyd – RUNDE 1 (spilleplade i 2D, 100–500 point) ──
+  { id: 'board1', title: 'Runde 1: Spillepladen', create: (s) => new Board2D(s) },
   {
     id: 'update3',
     title: 'Opdatering 3: Den tredje dimension',
@@ -92,7 +91,6 @@ export const RUNNING_ORDER: SceneDef[] = [
 
   // ── AKT 3: 3D ──
   { id: 'enter3d', title: 'Velkommen til 3D', create: (s) => new Enter3D(s) },
-  { id: 'round3', title: 'Runde 3: Kube-quizzen', create: (s) => new Round3(s) },
   {
     id: 'update4',
     title: 'Opdatering 4: Spil',
@@ -118,9 +116,10 @@ export const RUNNING_ORDER: SceneDef[] = [
       }),
   },
 
-  // ── AKT 4: Spil ──
-  { id: 'stack', title: 'Spil: Kransekage-kampen', create: (s) => new StackGame(s) },
-  { id: 'mash', title: 'Spil: Champagne-proppen', create: (s) => new MashGame(s) },
+  // ── AKT 4: RUNDE 2 – kube-pladen i 3D med spil (200–1000 point) ──
+  // Spillene (Skattejagt, Racerløbet, Kransekage-kampen, Champagne-proppen)
+  // startes fra felterne på pladen og vender tilbage hertil bagefter.
+  { id: 'board2', title: 'Runde 2: Kube-pladen med spil', create: (s) => new Board3D(s) },
 
   // ── AKT 5: Finalen ──
   { id: 'finale', title: 'Finalen: Hvem vinder?', create: (s) => new FinaleScene(s) },

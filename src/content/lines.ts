@@ -32,19 +32,7 @@ export const LINES = {
   fair1: 'Nu skal I høre mine fair-play-regler. Jeg er nemlig en meget retfærdig robot.',
   fair2: 'Jeg er hundrede procent retfærdig. Jeg er jo en computer. Og computere snyder aldrig. … Næsten aldrig.',
 
-  // ── Runde 1: Sandt eller AI-sludder ──
-  r1intro1: 'Runde et! Sandt eller AI-sludder!',
-  r1intro2: 'AI’er som mig ved rigtig meget. Men nogle gange finder vi bare på ting – og siger dem meget selvsikkert. Det kalder man at hallucinere.',
-  r1intro3: 'Jeg siger nogle ting. Nogle er sande, og nogle har jeg fundet på. I stemmer hemmeligt på controlleren. A er sandt. B er sludder.',
-  r1outro: 'Godt klaret! I er svære at narre. Det er godt. Man skal ikke tro på alt, hvad en computer siger. Heller ikke mig.',
-
   update2Done: 'Hører I det? Det er lyd! Og alting bevæger sig! Hvad bliver det næste?',
-
-  // ── Runde 2: Emoji-gåden ──
-  r2intro1: 'Runde to: Emoji-gåden! Jeg taler flydende emoji.',
-  r2intro2: 'Jeg viser nogle emojis. De gemmer på en film, et spil eller en ting. Tryk på en hvilken som helst knap, når I ved det. Så siger I svaret højt.',
-  r2intro3: `Forældrene har gammel-hjerne-forsinkelse. Deres knap virker først efter ${CONFIG.fairness.adultBuzzDelaySec.toString().replace('.', ',')} sekunder.`,
-  r2outro: 'Emojier er sjove. Men ved I, hvad der er endnu sjovere? En ekstra dimension!',
 
   // ── Opdatering 3: 3D ──
   update3a: 'Okay. Hold godt fast i sofaen. Nu installerer jeg den tredje dimension.',
@@ -60,40 +48,50 @@ export const LINES = {
   window2: 'Det var slet ikke et billede. Det var et vindue. Ind til en hel 3D-verden!',
   window3: 'Den har ventet på jer hele aftenen. Og nu … kommer jeg!',
 
-  // ── Runde 3: Kube-quizzen ──
-  r3intro1: 'Runde tre: Kube-quizzen! Sidste år var det Jeopardy på en flad skærm. I år er det i 3D.',
-  r3intro2: `Holdene skiftes til at vælge en kube med controlleren. ${K} får børnespørgsmål. ${V} får voksenspørgsmål. Jo højere tal, jo sværere.`,
-  r3intro3: 'Svar med knapperne A, B, X eller Y. Hvis I har en joker, kan I trykke på LB. Så fjerner jeg to forkerte svar.',
-  r3turnKids: `${K}! Det er jeres tur. Vælg en kube.`,
-  r3turnAdults: `${V}! Det er jeres tur. Vælg en kube.`,
-  r3right1: 'Rigtigt!',
-  r3right2: 'Korrekt! Godt gået!',
-  r3right3: 'Ja! Helt rigtigt!',
-  r3right4: 'Den sad lige i skabet!',
-  r3wrong1: 'Øv, det var forkert.',
-  r3wrong2: 'Desværre. Det var ikke rigtigt.',
-  r3wrong3: 'Ikke helt. Men godt forsøgt!',
-  r3timeUp: 'Tiden er gået!',
-  r3joker: 'Joker! Simsalabim – nu er der to forkerte svar, der forsvinder!',
-  r3outro: 'Puha. Min processor koger. Det var mange spørgsmål. Nu fortjener vi en pause med … SPIL!',
+  // ── Spillepladen (begge runder) ──
+  b1intro1: 'Runde et! Kan I huske Jeopardy fra sidste år? Nu har jeg bygget min helt egen spilleplade. Med farver!',
+  b1intro2: 'Der er fem kategorier med fem felter i hver. Jo højere tal, jo sværere spørgsmål – og jo flere point.',
+  b1intro3: `Holdene skiftes til at vælge et felt med controlleren. ${K} får børnespørgsmål, og ${V} får voksenspørgsmål.`,
+  b1intro4: 'I "Sandt eller AI-sludder" og "Emoji-gåden" spiller begge hold med. Og et sted på pladen gemmer der sig et DOBBELT OP-felt!',
+  b1outro: 'Det var runde et! Pladen er tom, og min processor koger. Men vent … jeg har en opdatering mere.',
+  b2intro1: 'Runde to! Nu i 3D – og alle felter giver dobbelt så mange point!',
+  b2intro2: 'Der er to helt nye kategorier: Skattejagt og Racerløbet. Her spiller begge hold mod hinanden. På delt skærm!',
+  b2intro3: 'I kategorien Nytår gemmer der sig også et par overraskelser. Vinderen af et spil får feltets point.',
+  b2outro: 'Puha! Det var det sidste felt. Nu skal vi finde ud af, hvem der har vundet!',
+  turnKids: `${K}! Det er jeres tur. Vælg et felt.`,
+  turnAdults: `${V}! Det er jeres tur. Vælg et felt.`,
+  double: 'DOBBELT OP! Det her felt giver dobbelt point!',
+  surpriseGame: 'Overraskelse! Det her felt er et spil! Begge hold er med.',
+  claimHow: 'Begge hold stemmer hemmeligt. A er sandt. B er AI-sludder.',
+  emojiHow: 'Begge hold må buzze! Tryk på en knap, når I ved det – og sig svaret højt.',
+  emojiDelay: `Husk: ${V} har gammel-hjerne-forsinkelse. Deres knap virker først efter ${CONFIG.fairness.adultBuzzDelaySec.toString().replace('.', ',')} sekunder.`,
+  right1: 'Rigtigt!',
+  right2: 'Korrekt! Godt gået!',
+  right3: 'Ja! Helt rigtigt!',
+  right4: 'Den sad lige i skabet!',
+  wrong1: 'Øv, det var forkert.',
+  wrong2: 'Desværre. Det var ikke rigtigt.',
+  wrong3: 'Ikke helt. Men godt forsøgt!',
+  timeUp: 'Tiden er gået!',
+  joker: 'Joker! Simsalabim – nu forsvinder to forkerte svar!',
 
   // ── Opdatering 4: Spil ──
   update4: 'Sidste opdatering! Jeg installerer spil. Advarsel: kan forårsage højt humør og råben.',
 
   // ── Spil ──
   stackIntro1: 'Kransekage-kampen! Hvert hold bygger sit eget kransekagetårn.',
-  stackIntro2: 'Ringen glider frem og tilbage. Tryk på A for at slippe den. Det, der hænger ud over kanten, knækker af. Højeste tårn vinder 500 point!',
+  stackIntro2: 'Ringen glider frem og tilbage. Tryk på A for at slippe den. Det, der hænger ud over kanten, knækker af. Højeste tårn vinder!',
   stackIntro3: 'Begge hold spiller samtidig, i ét minut. Husk at give controlleren videre undervejs. Er I klar?',
-  stackWinKids: `${K} vinder Kransekage-kampen! Det højeste tårn! ${CONFIG.games.stackPoints} point!`,
-  stackWinAdults: `${V} vinder Kransekage-kampen! ${CONFIG.games.stackPoints} point! Det er vist ikke første gang, de bygger kransekage.`,
-  stackTie: `Lige høje tårne! Uafgjort! Begge hold får ${CONFIG.games.stackPoints / 2} point.`,
+  stackWinKids: `${K} vinder Kransekage-kampen! Det højeste tårn!`,
+  stackWinAdults: `${V} vinder Kransekage-kampen! Det er vist ikke første gang, de bygger kransekage.`,
+  stackTie: 'Lige høje tårne! Uafgjort! Begge hold får halvdelen af pointene.',
   stackPass: 'Husk at give controlleren videre!',
   mashIntro1: 'Champagne-proppen! Ryst flasken ved at hamre løs på A-knappen.',
   mashIntro2: 'Første hold, der får proppen til at springe, vinder. Forældrene skal trykke lidt flere gange. De har nemlig større tommelfingre.',
   mashFalse: 'Tyvstart! Vent til jeg siger NU!',
-  mashWinKids: `${K} fik proppen op først! ${CONFIG.games.mashPoints} point! Små fingre er hurtige fingre!`,
-  mashWinAdults: `${V} fik proppen op først! ${CONFIG.games.mashPoints} point! Der er vist nogen, der har øvet sig.`,
-  mashOutro: 'Skål! Det var nogle flotte propper. Og nu er det tid til … finalen!',
+  mashWinKids: `${K} fik proppen op først! Små fingre er hurtige fingre!`,
+  mashWinAdults: `${V} fik proppen op først! Der er vist nogen, der har øvet sig.`,
+  mashOutro: 'Skål! Det var nogle flotte propper. Tilbage til spillepladen!',
 
   // ── Finale ──
   finale1: 'Mine damer og herrer, børn og forældre, robotter og støvsugere. Nu skal vi finde vinderen af Nytårsquizzen 2026!',
@@ -145,7 +143,8 @@ export const CREDITS: (string | [string, string])[] = [
 
 /** Lines that are built from quiz content (the voice script makes these too). */
 export const SAY = {
-  joker: (team: string) => `${team} er lidt bagud, så de får en joker! 🃏 Den kan fjerne to forkerte svar i kube-quizzen.`,
+  joker: (team: string) => `${team} er lidt bagud, så de får en joker! 🃏 Den kan fjerne to forkerte svar.`,
+  gameWin: (team: string, value: number) => `${team} vinder ${value} point!`,
   rightAnswer: (answer: string) => `Det rigtige svar er: ${answer}.`,
   options: (o: readonly string[]) => `A: ${o[0]}. B: ${o[1]}. X: ${o[2]}. Eller Y: ${o[3]}?`,
 };

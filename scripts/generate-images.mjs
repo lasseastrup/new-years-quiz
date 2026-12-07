@@ -15,7 +15,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { existsSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
-import { ROUND1, ROUND1_EXTRA } from '../src/content/questions.ts';
+import { BOARD1, BOARD2, CLAIMS_EXTRA } from '../src/content/questions.ts';
 import { haveKey, openai, reportStop, runPool } from './openai.mjs';
 
 const OUT = new URL('../public/img/', import.meta.url);
@@ -26,7 +26,8 @@ const QUALITY = process.env.IMAGE_QUALITY || 'medium';
 const PRICE = { low: 0.011, medium: 0.042, high: 0.167 }[QUALITY] ?? 0.05;
 
 const file = (id) => new URL(`${id}.webp`, OUT);
-const all = [...ROUND1, ...ROUND1_EXTRA].map((c) => ({ id: c.id, prompt: c.prompt }));
+const boardClaims = [BOARD1, BOARD2].flatMap((b) => b.categories.flatMap((c) => c.clues)).filter((c) => c.kind === 'claim').map((c) => c.claim);
+const all = [...boardClaims, ...CLAIMS_EXTRA].map((c) => ({ id: c.id, prompt: c.prompt }));
 for (const id of only) if (!all.some((p) => p.id === id)) console.warn(`  (kender ikke billedet "${id}")`);
 const todo = all.filter((p) => (only.size ? only.has(p.id) : flags.has('--force') || !existsSync(file(p.id))));
 

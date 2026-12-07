@@ -27,14 +27,14 @@ export const CONFIG = {
     kids: {
       name: 'Børnene',
       tagline: 'Model 2015–2019. Lynhurtige fingre. Skarpe hjerner.',
-      members: ['Barn 1', 'Barn 2', 'Barn 3', 'Barn 4'],
+      members: ['Bjørk', 'Karla', 'Solveig', 'Alfred'],
       color: '#ff9f1c',
       emoji: '🧒',
     },
     adults: {
       name: 'Forældrene',
       tagline: 'Model 1900-og-noget. Masser af viden. Lidt forældede.',
-      members: ['Voksen 1', 'Voksen 2', 'Voksen 3'],
+      members: ['Mette', 'Simon', 'Johanne'],
       color: '#3d8bff',
       emoji: '🧓',
     },
