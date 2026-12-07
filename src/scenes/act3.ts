@@ -4,6 +4,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { CONFIG, type TeamId } from '../config.ts';
 import { LINES } from '../content/lines.ts';
 import { BOARD2 } from '../content/questions.ts';
+import { BOARD2_UPGRADES as KAOS, upgradeLine, type Upgrade } from '../content/upgrades.ts';
 import { Scene } from '../engine/scene.ts';
 import { CamRig } from '../engine/camrig.ts';
 import { ShatterWall } from '../engine/shatter.ts';
@@ -404,6 +405,10 @@ const ROW0_Y = 11.0;
 const CAM_POS: V3 = [0, 7.4, 21.5];
 const CAM_TARGET: V3 = [0, 6.7, 0];
 const KURT_BOARD: V3 = [10.8, 0.3, 1.5];
+/** Far enough back to see the whole KAOS. */
+const WIDE_POS: V3 = [0, 13, 58];
+const WIDE_TARGET: V3 = [0, 30, -60];
+const WHITE = new THREE.Color(1, 1, 1);
 
 function faceCanvas(draw: (g: CanvasRenderingContext2D) => void, bg: string): THREE.CanvasTexture {
   const c = document.createElement('canvas');
@@ -418,6 +423,15 @@ function faceCanvas(draw: (g: CanvasRenderingContext2D) => void, bg: string): TH
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
   return t;
+}
+
+/**
+ * A cube's plastic colour, no brighter than a mid red: on light yellow plastic
+ * under the key light the white numbers had nothing to stand out against.
+ */
+function cubeColor(out: THREE.Color): THREE.Color {
+  const lum = 0.2126 * out.r + 0.7152 * out.g + 0.0722 * out.b;
+  return lum > 0.32 ? out.multiplyScalar(0.32 / lum) : out;
 }
 
 function valueTexture(value: number, color: string): THREE.CanvasTexture {
@@ -457,6 +471,16 @@ export class Board3D extends BoardScene {
   private clueBox!: HTMLElement;
   private flash!: HTMLElement;
   private hero: Block | null = null;
+  /** KAOS upgrades installed – one per played field (content/upgrades.ts). */
+  private ups = 0;
+  private meter!: HTMLElement;
+  private slots: HTMLElement[] = [];
+  private news: HTMLElement | null = null;
+  private beatWas = 0;
+  private beats = 0;
+  private crystalOn = false;
+  private readonly tint = new THREE.Color();
+  private readonly tint2 = new THREE.Color();
 
   constructor(show: Show) {
     super(show, BOARD2);
@@ -474,12 +498,18 @@ export class Board3D extends BoardScene {
     this.show.kurt.setLook('none');
     this.show.audio.setMusic('synthwave');
     this.loadState();
+    this.ups = Math.min(KAOS.length, Object.keys(this.used).length, this.show.state.get<number>(this.k('ups'), 0));
     this.buildBoard();
     this.ui = this.html('r3');
     this.turnEl = el('div', 'b3-turn hidden');
     this.clueBox = el('div', 'b3-clue');
     this.flash = el('div', 'b3-flash hidden');
-    this.ui.append(this.turnEl, this.clueBox, this.flash);
+    this.meter = this.buildMeter();
+    this.ui.append(this.turnEl, this.clueBox, this.meter, this.flash);
+    w.spectacle.setActive(KAOS.slice(0, this.ups).map((u) => u.id), true);
+    // build the rest bit by bit in the background, so the installs later don't stutter
+    w.spectacle.prewarm();
+    this.updateMeter();
 
     const k = this.show.kurt3d;
     k.reset();
@@ -499,6 +529,7 @@ export class Board3D extends BoardScene {
       if (fresh) {
         title = this.html('r3-title', `<div class="pop-in">RUNDE 2</div><div class="pop-in" style="animation-delay:.3s">DOBBELT POINT! 🧊</div>`);
         this.show.audio.play('fanfare');
+        this.meter.classList.add('hidden');
       }
       void this.rig.to(CAM_POS, CAM_TARGET, 3, ease.inOutCubic);
       await this.assembleBoard();
@@ -507,6 +538,7 @@ export class Board3D extends BoardScene {
         title?.remove();
         await this.say(LINES.b2intro2);
         await this.say(LINES.b2intro3);
+        await this.kaosIntro();
         await catchUpJoker(this, this.show);
         this.show.kurt.hide();
         this.markIntroDone();
@@ -528,11 +560,11 @@ export class Board3D extends BoardScene {
       for (let r = 0; r < this.rows; r++) {
         const cell = this.cell(c, r);
         const mat = new THREE.MeshPhysicalMaterial({
-          color: cat.color,
+          color: cubeColor(new THREE.Color(cat.color)),
           roughness: 0.3,
           metalness: 0.05,
           clearcoat: 1,
-          clearcoatRoughness: 0.25,
+          clearcoatRoughness: 0.4,
           emissive: '#ffffff',
           emissiveMap: valueTexture(this.def.values[r], cat.color),
           emissiveIntensity: 1,
@@ -548,7 +580,8 @@ export class Board3D extends BoardScene {
       }
     });
     const keyLight = new THREE.PointLight('#ffffff', 26, 55, 1.2);
-    keyLight.position.set(-5, 15, 15);
+    // high and to the side: from straight ahead its gloss whited out the numbers on the front faces
+    keyLight.position.set(-11, 19, 9);
     const fill = new THREE.PointLight('#a66bff', 15, 45, 1.2);
     fill.position.set(9, 2, 10);
     this.ring = new THREE.Mesh(
@@ -755,6 +788,7 @@ export class Board3D extends BoardScene {
       } else a.play('thud', { vol: 0.5 });
       b.free = true;
       await this.wait(0.8);
+      await this.afterCell();
       this.endTurn();
     } else {
       // the game was stopped before it had a winner: the field is still open
@@ -829,9 +863,29 @@ export class Board3D extends BoardScene {
 
   protected async outro(): Promise<void> {
     this.turnEl.classList.add('hidden');
+    this.news?.remove();
     const fw = this.world.fireworks;
     const a = this.show.audio;
     a.setMusic('synthwave');
+    if (this.ups < KAOS.length) {
+      // ended early: the rest of the KAOS-PAKKE goes in all at once
+      await this.say(LINES.b2rest);
+      void this.rig.to(WIDE_POS, WIDE_TARGET, 2.6, ease.inOutCubic);
+      for (let i = this.ups; i < KAOS.length; i++) {
+        void this.install(i, 'fast');
+        await this.wait(0.36);
+      }
+      await this.wait(1.6);
+    } else {
+      await this.rig.to(WIDE_POS, WIDE_TARGET, 2.6, ease.inOutCubic);
+    }
+    this.meter.classList.add('done');
+    this.meter.querySelector('.k3-label')!.innerHTML = '<span>🤯 KAOS-PAKKEN</span><b>FÆRDIG ✔</b>';
+    a.play('tada');
+    fw.salvo(10, 1.4);
+    this.rig.shake(0.3);
+    await this.say(LINES.b2done);
+    await this.rig.to(CAM_POS, CAM_TARGET, 1.8, ease.inOutCubic);
     this.world.autoFireworks = 1;
     // every cube becomes a rocket
     for (const b of shuffle([...this.blocks.values()])) {
@@ -853,26 +907,266 @@ export class Board3D extends BoardScene {
       await this.wait(0.11);
     }
     await this.wait(1.2);
+    // everything glides out again while Kurt talks
+    this.world.spectacle.setActive([]);
+    this.meter.classList.add('hidden');
     await this.say(LINES.b2outro);
+  }
+
+  // ───────────────────────────── KAOS-PAKKEN ─────────────────────────────
+
+  private buildMeter(): HTMLElement {
+    const m = el('div', 'k3-meter', `<div class="k3-label"><span>🤯 KAOS-PAKKEN</span><b>Opdatering 5 af 4</b></div><div class="k3-slots"></div>`);
+    const box = m.querySelector('.k3-slots')!;
+    this.slots = KAOS.map(() => box.appendChild(el('i')));
+    return m;
+  }
+
+  private updateMeter(): void {
+    this.slots.forEach((s, i) => {
+      s.classList.toggle('on', i < this.ups);
+      s.textContent = i < this.ups ? KAOS[i].icon : '';
+    });
+  }
+
+  /** "Opdatering 5 af 4": a surprise update that's too big, so it installs one piece per field. */
+  private async kaosIntro(): Promise<void> {
+    const a = this.show.audio;
+    a.play('glitch');
+    this.show.kurt3d.setMood('wow', 3);
+    await this.say(LINES.b2kaos1);
+    const box = el(
+      'div',
+      'k3-inst',
+      `<div class="inst-win">
+        <div class="inst-bar"><div class="inst-dots"><i></i><i></i><i></i></div>Kurt-Opdatering 5 af 4 ⚠️</div>
+        <div class="inst-body">
+          <div class="inst-title">KAOS-PAKKEN 🤯</div>
+          <div class="inst-sub">25 vanvittige opgraderinger · ikke testet · ingen garanti</div>
+          <div class="inst-progress"><div class="inst-fill"></div><div class="inst-pct">0%</div></div>
+          <div class="inst-log"></div>
+        </div>
+      </div>`,
+    );
+    this.ui.appendChild(box);
+    const win = box.querySelector<HTMLElement>('.inst-win')!;
+    const fill = box.querySelector<HTMLElement>('.inst-fill')!;
+    const pct = box.querySelector<HTMLElement>('.inst-pct')!;
+    const log = box.querySelector<HTMLElement>('.inst-log')!;
+    const setPct = (p: number) => {
+      fill.style.width = `${p}%`;
+      pct.textContent = `${Math.round(p)}%`;
+    };
+    const line = (html: string, cls = '') => log.appendChild(el('div', cls, html));
+    a.play('boot', { vol: 0.6 });
+    await this.tl.tween(0.45, (v) => (win.style.transform = `scale(${0.6 + 0.4 * v})`), ease.outBack);
+    line('Henter KAOS-PAKKEN fra internettet …');
+    await this.tl.tween(1.0, (v) => setPct(v * 4));
+    line('Tjekker, om computeren kan klare det … nej.');
+    await this.wait(0.8);
+    a.play('error');
+    line('⚠️ FEJL: For stor igen! Det er ved at blive en vane.', 'err');
+    await this.say(LINES.b2kaos2);
+    line('Plan B igen: Én opgradering, hver gang et felt er spillet ✔', 'ok');
+    a.play('install');
+    await this.wait(0.9);
+
+    // the window shrinks into the meter at the top
+    this.meter.classList.remove('hidden');
+    const sc = this.show.stage.scale;
+    const m = this.meter.getBoundingClientRect();
+    const r = win.getBoundingClientRect();
+    const dx = (m.left + m.width / 2 - (r.left + r.width / 2)) / sc;
+    const dy = (m.top + m.height / 2 - (r.top + r.height / 2)) / sc;
+    a.play('whoosh', { pitch: 1.3 });
+    const anim = win.animate(
+      [
+        { transform: 'none', opacity: 1 },
+        { transform: `translate(${dx}px, ${dy}px) scale(${(m.width / r.width).toFixed(3)}, ${(m.height / r.height).toFixed(3)})`, opacity: 0.2 },
+      ],
+      { duration: 700, easing: 'cubic-bezier(.6,0,.3,1)', fill: 'forwards' },
+    );
+    box.animate([{ backgroundColor: 'rgba(0,0,0,.35)' }, { backgroundColor: 'rgba(0,0,0,0)' }], { duration: 700, fill: 'forwards' });
+    await anim.finished.catch(() => {});
+    box.remove();
+    this.meter.animate([{ scale: '1' }, { scale: '1.15' }, { scale: '1' }], { duration: 420, easing: 'ease-out' });
+    a.play('pop');
+  }
+
+  protected async afterCell(): Promise<void> {
+    if (this.ups >= KAOS.length) return;
+    // the last upgrade gets Kurt's full line before the round ends
+    await this.install(this.ups, this.allUsed ? 'last' : 'normal');
+  }
+
+  /**
+   * Install KAOS upgrade `i`: the camera flies off to where it appears, it
+   * fades in, a slot in the meter lights up and Kurt says what it is.
+   */
+  private async install(i: number, how: 'normal' | 'last' | 'fast'): Promise<void> {
+    const u = KAOS[i];
+    const sp = this.world.spectacle;
+    const a = this.show.audio;
+    const fast = how === 'fast';
+    const look = sp.look(u.id);
+    if (!fast) {
+      a.play('swoosh-up', { vol: 0.5 });
+      this.turnEl.classList.add('hidden');
+      if (look) await this.rig.to(look.pos, look.target, 1.4, ease.inOutCubic);
+    }
+    this.ups = Math.max(this.ups, i + 1);
+    this.show.state.set(this.k('ups'), this.ups);
+    sp.install(u.id);
+    this.updateMeter();
+    a.play('install', { pitch: 1 + i * 0.03, vol: fast ? 0.5 : 1 });
+    if (!fast) a.play('sparkle', { delay: 0.2, vol: 0.7 });
+    const slot = this.slots[i];
+    slot.classList.remove('pop');
+    void slot.offsetWidth;
+    slot.classList.add('pop');
+    if (fast) return;
+    this.special(u);
+    this.showNews(u);
+    if (how === 'normal') {
+      this.quietTurn = true;
+      void this.run(() => this.say(upgradeLine(u), { bubble: false }));
+      await this.wait(2.3);
+    } else {
+      await this.say(upgradeLine(u), { bubble: false });
+    }
+    if (how === 'normal') await this.rig.to(CAM_POS, CAM_TARGET, 1.3, ease.inOutCubic);
+  }
+
+  /** Extra fun the moment some upgrades arrive. */
+  private special(u: Upgrade): void {
+    const a = this.show.audio;
+    const fw = this.world.fireworks;
+    const k = this.show.kurt3d;
+    switch (u.id) {
+      case 'fireworks':
+        fw.salvo(8, 1.4);
+        break;
+      case 'moon':
+      case 'planets':
+      case 'galaxy':
+        a.play('whoosh', { pitch: 0.55 });
+        break;
+      case 'disco':
+      case 'max':
+        a.play('tada');
+        k.twirl();
+        if (u.id === 'max') this.rig.shake(0.4);
+        break;
+      case 'lasers':
+      case 'giant':
+        a.play('boot', { vol: 0.5, pitch: 0.8 });
+        break;
+      case 'dragon':
+      case 'blackhole':
+        a.play('boom', { vol: 0.7, pitch: 0.5 });
+        a.play('whoosh', { pitch: 0.4, delay: 0.2 });
+        this.rig.shake(0.25);
+        break;
+      case 'warp':
+        a.play('swoosh-up', { pitch: 0.5 });
+        a.play('whoosh', { delay: 0.3 });
+        break;
+      case 'confetti':
+      case 'balloons':
+        a.play('pop');
+        a.play('pop', { delay: 0.15, pitch: 1.3 });
+        break;
+      case 'float':
+        k.bounce();
+        break;
+    }
+  }
+
+  private showNews(u: Upgrade): void {
+    this.news?.remove();
+    const n = el('div', 'k3-news', `<big><i>${u.icon}</i>${esc(u.name)}</big><div><small>KAOS-PAKKEN · ${KAOS.indexOf(u) + 1} af ${KAOS.length}</small><em>${esc(u.joke)}</em></div>`);
+    this.ui.appendChild(n);
+    this.news = n;
+    void this.tl
+      .wait(4.4)
+      .then(() => {
+        n.classList.add('out');
+        return this.tl.wait(0.45);
+      })
+      .then(() => n.remove());
+  }
+
+  /** The board's own share of the KAOS: rainbow and crystal cubes, no gravity, pumping to the beat. */
+  private kaosBoard(): { float: number; pump: number; shine: number } {
+    const sp = this.world.spectacle;
+    const rainbow = sp.amount('rainbow');
+    const crystal = sp.amount('crystal');
+    const float = sp.amount('float');
+    const max = sp.amount('max');
+    const beat = max > 0 ? this.show.audio.pulse() : 0;
+    // a camera kick and a hop from Kurt on the beat
+    if (max > 0.5 && beat > 0.9 && this.beatWas < 0.6) {
+      this.beats++;
+      this.rig.shake(0.07 * max);
+      if (this.beats % 4 === 0 && this.phase === 'board') this.show.kurt3d.bounce();
+    }
+    this.beatWas = beat;
+    this.rig.sway = 0.12 + 0.25 * max;
+    const crystalOn = crystal > 0.01;
+    for (const b of this.blocks.values()) {
+      const m = b.mesh.material;
+      const used = this.used[b.cell.key];
+      if (!used) {
+        this.tint.set(b.cell.cat.color);
+        if (rainbow > 0) {
+          // in sRGB, like CSS colours: the same lightness in linear light comes out pastel
+          this.tint2.setHSL((b.cell.c * 0.13 + b.cell.r * 0.07 + this.time * 0.16) % 1, 0.95, 0.55, THREE.SRGBColorSpace);
+          this.tint.lerp(this.tint2, rainbow);
+        }
+        m.color.copy(cubeColor(this.tint));
+      }
+      if (crystalOn !== this.crystalOn) m.needsUpdate = true;
+      if (crystalOn) {
+        m.transmission = crystal;
+        m.thickness = 1.6;
+        m.ior = 1.5;
+        m.iridescence = crystal;
+        m.iridescenceIOR = 1.45;
+        // a light tint of the cube's colour, so the glass stays bright
+        m.attenuationColor.copy(m.color).lerp(WHITE, 0.45);
+        m.attenuationDistance = 4;
+        if (!m.envMap) m.envMap = sp.env();
+        m.envMapIntensity = 1.3 * crystal;
+      } else if (this.crystalOn) {
+        m.transmission = 0;
+        m.iridescence = 0;
+      }
+    }
+    this.crystalOn = crystalOn;
+    // glass lets the dark sky through, and the bloom only takes the hottest things when
+    // it's crowded: crystal cubes shine a little brighter to keep up
+    return { float, pump: 1 + max * beat * 0.07, shine: 1 + 0.3 * sp.crowd * crystal };
   }
 
   update(dt: number): void {
     super.update(dt);
+    const kaos = this.kaosBoard();
     const cursor = this.phase === 'board' ? this.blocks.get(`${this.cur.c}-${this.cur.r}`) : undefined;
     for (const b of this.blocks.values()) {
       if (!b.free) continue;
       const sel = b === cursor;
       b.hl += ((sel ? 1 : 0) - b.hl) * (1 - Math.exp(-dt * 10));
-      const bob = Math.sin(this.time * 1.4 + b.phase) * 0.07;
+      const fl = kaos.float * (1 - b.hl);
+      const bob = Math.sin(this.time * 1.4 + b.phase) * (0.07 + fl * 0.45);
       const used = !!this.used[b.cell.key];
-      b.mesh.position.set(b.home.x, b.home.y + bob, b.home.z + b.hl * 1.1);
-      b.mesh.scale.setScalar((used ? 0.78 : 1) * (1 + b.hl * 0.14));
+      b.mesh.position.set(b.home.x + Math.sin(this.time * 0.6 + b.phase * 2) * fl * 0.25, b.home.y + bob, b.home.z + b.hl * 1.1 + Math.cos(this.time * 0.5 + b.phase) * fl * 0.4);
+      b.mesh.scale.setScalar((used ? 0.78 : 1) * (1 + b.hl * 0.14) * kaos.pump);
       b.mesh.rotation.set(
-        Math.sin(this.time * 0.9 + b.phase) * 0.06 + b.hl * Math.sin(this.time * 3) * 0.08,
-        Math.sin(this.time * 0.7 + b.phase) * 0.16 + b.hl * Math.sin(this.time * 2.2) * 0.22,
-        0,
+        Math.sin(this.time * 0.9 + b.phase) * (0.06 + fl * 0.5) + b.hl * Math.sin(this.time * 3) * 0.08,
+        Math.sin(this.time * 0.7 + b.phase) * (0.16 + fl * 0.6) + b.hl * Math.sin(this.time * 2.2) * 0.22,
+        Math.sin(this.time * 0.45 + b.phase * 3) * fl * 0.35,
       );
-      if (!used) b.mesh.material.emissiveIntensity = (0.9 + b.hl * 0.4) * (1 - this.dim * 0.55);
+      if (!used) b.mesh.material.emissiveIntensity = (0.9 + b.hl * 0.4) * (1 - this.dim * 0.55) * kaos.shine;
     }
     if (cursor) {
       const col = CONFIG.teams[this.turn].color;

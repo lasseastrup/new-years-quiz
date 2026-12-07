@@ -34,6 +34,8 @@ export class AudioEngine {
   private nextStepTime = 0;
   private step = 0;
   private musicGain = 1;
+  private trackT0 = 0;
+  private bpm = 120;
 
   // voice
   private voiceManifest: Record<string, string> | null = null;
@@ -328,6 +330,8 @@ export class AudioEngine {
       this.track = track;
       this.step = 0;
       this.nextStepTime = ctx.currentTime + 0.05;
+      this.trackT0 = this.nextStepTime;
+      this.bpm = track ? TRACKS[track].bpm : 120;
       if (this.seqTimer !== null) clearInterval(this.seqTimer);
       this.seqTimer = null;
       if (!track) return;
@@ -337,6 +341,14 @@ export class AudioEngine {
     };
     if (this.seqTimer !== null) window.setTimeout(start, fade * 1000);
     else start();
+  }
+
+  /** 1 on every beat of the music, decaying to 0 before the next (for things that dance). */
+  pulse(): number {
+    if (!this.ctx || !this.track) return 0;
+    const beats = ((this.ctx.currentTime - this.trackT0) * this.bpm) / 60;
+    if (beats < 0) return 0;
+    return Math.exp(-(beats - Math.floor(beats)) * 5);
   }
 
   /** Duck music under speech. */

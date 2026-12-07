@@ -6,6 +6,8 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { Fireworks } from './fireworks.ts';
 import { disposeObject } from './textures.ts';
 import { rand } from './util.ts';
+import { NOISE_GLSL } from '../spectacle/common.ts';
+import { Spectacle } from '../spectacle/spectacle.ts';
 
 const SKY_VERT = /* glsl */ `
   varying vec3 vDir;
@@ -17,9 +19,12 @@ const SKY_VERT = /* glsl */ `
 const SKY_FRAG = /* glsl */ `
   varying vec3 vDir;
   uniform float uTime;
+  uniform float uNebula;
+  uniform float uRainbow;
   uniform vec3 uTop;
   uniform vec3 uMid;
   uniform vec3 uHorizon;
+  ${NOISE_GLSL}
   void main() {
     float h = vDir.y;
     vec3 col = mix(uHorizon, uMid, smoothstep(-0.05, 0.25, h));
@@ -28,6 +33,22 @@ const SKY_FRAG = /* glsl */ `
     float a = sin(vDir.x * 6.0 + uTime * 0.15) * 0.5 + sin(vDir.z * 9.0 - uTime * 0.1) * 0.5;
     float band = smoothstep(0.18, 0.0, abs(h - 0.48 - a * 0.06));
     col += vec3(0.05, 0.35, 0.25) * band * 0.22;
+    // KAOS: a colourful nebula …
+    if (uNebula > 0.0) {
+      vec2 q = vec2(atan(vDir.x, -vDir.z) * 1.7, h * 3.2);
+      float n = fbm(q * 1.2 + vec2(uTime * 0.012, 0.0));
+      float n2 = fbm(q * 2.6 - vec2(0.0, uTime * 0.016) + n * 1.5);
+      vec3 neb = mix(vec3(1.0, 0.18, 0.55), vec3(0.2, 0.45, 1.0), n2) * smoothstep(0.4, 0.85, n) * 0.85;
+      neb += vec3(0.75, 0.45, 1.0) * pow(n2, 5.0) * 1.4;
+      col += neb * uNebula * smoothstep(-0.02, 0.3, h);
+    }
+    // … and a sky that has eaten far too much candy
+    if (uRainbow > 0.0) {
+      float ang = atan(vDir.x, -vDir.z);
+      float hue = fract(ang / 6.2832 * 2.0 + h * 0.9 + uTime * 0.05 + 0.08 * sin(h * 9.0 + uTime * 0.4));
+      vec3 rb = clamp(abs(mod(hue * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
+      col = mix(col, rb * 0.42 + col * 0.5, uRainbow * 0.8 * smoothstep(-0.1, 0.35, h));
+    }
     gl_FragColor = vec4(col, 1.0);
   }
 `;
@@ -69,13 +90,22 @@ export class World3D {
   readonly ambience = new THREE.Group();
   /** Rockets per second launched automatically in the background. */
   autoFireworks = 0.25;
+  /** Extra rockets per second (the KAOS upgrades). */
+  extraFireworks = 0;
+  /** Snow falls with this factor (negative = it rises). */
+  snowGravity = 1;
   private fwTimer = 0;
-  private snow: THREE.Points;
+  readonly snow: THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>;
   private snowVel: Float32Array;
   private starMat: THREE.ShaderMaterial;
   private time = 0;
+  readonly moon: THREE.Mesh;
+  readonly ground: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial>;
+  readonly city: { mesh: THREE.InstancedMesh<THREE.BoxGeometry, THREE.MeshStandardMaterial>; base: THREE.Matrix4[] };
+  /** The KAOS upgrades of round 2 (aurora, planets, a dragon …). */
+  readonly spectacle: Spectacle;
 
-  constructor(private renderer: THREE.WebGLRenderer) {
+  constructor(readonly renderer: THREE.WebGLRenderer) {
     this.scene.fog = new THREE.FogExp2('#0b1030', 0.0022);
     this.camera.position.set(0, 6, 30);
     this.camera.lookAt(0, 6, 0);
@@ -91,12 +121,16 @@ export class World3D {
         fog: false,
         uniforms: {
           uTime: { value: 0 },
+          uNebula: { value: 0 },
+          uRainbow: { value: 0 },
           uTop: { value: new THREE.Color('#050824') },
           uMid: { value: new THREE.Color('#1a1150') },
           uHorizon: { value: new THREE.Color('#4a2a6e') },
         },
       }),
     );
+    // drawn first, so nothing far away (planets, a galaxy …) is ever painted over by the sky
+    this.sky.renderOrder = -10;
     this.ambience.add(this.sky);
 
     // stars
@@ -130,6 +164,7 @@ export class World3D {
     );
     moon.position.set(-420, 380, -900);
     this.ambience.add(moon);
+    this.moon = moon;
 
     // snowy hills
     const groundGeo = new THREE.PlaneGeometry(2400, 2400, 160, 160);
@@ -149,8 +184,11 @@ export class World3D {
     );
     ground.receiveShadow = true;
     this.ambience.add(ground);
+    this.ground = ground;
 
-    this.ambience.add(this.makeCity());
+    const city = this.makeCity();
+    this.city = city;
+    this.ambience.add(city.mesh);
 
     // lights
     this.ambience.add(new THREE.HemisphereLight('#8fa8ff', '#1a1030', 0.7));
@@ -181,6 +219,8 @@ export class World3D {
     this.scene.add(this.content);
     this.fireworks.camera = this.camera;
 
+    this.spectacle = new Spectacle(this);
+
     this.composer = new EffectComposer(renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
     this.bloom = new UnrealBloomPass(new THREE.Vector2(1920, 1080), 0.75, 0.5, 0.72);
@@ -188,8 +228,7 @@ export class World3D {
     this.composer.addPass(new OutputPass());
   }
 
-  private makeCity(): THREE.Group {
-    const g = new THREE.Group();
+  private makeCity(): { mesh: THREE.InstancedMesh<THREE.BoxGeometry, THREE.MeshStandardMaterial>; base: THREE.Matrix4[] } {
     // window texture
     const c = document.createElement('canvas');
     c.width = 64;
@@ -219,7 +258,7 @@ export class World3D {
     box.translate(0, 0.5, 0);
     const count = 140;
     const mesh = new THREE.InstancedMesh(box, mat, count);
-    const m = new THREE.Matrix4();
+    const base: THREE.Matrix4[] = [];
     for (let i = 0; i < count; i++) {
       const angle = rand(-1.25, 1.25);
       const dist = rand(420, 620);
@@ -227,22 +266,24 @@ export class World3D {
       const z = -Math.cos(angle) * dist;
       const w = rand(14, 34);
       const h = rand(20, 110) * (1 - Math.abs(angle) * 0.35);
-      m.compose(
+      const m = new THREE.Matrix4().compose(
         new THREE.Vector3(x, -2, z),
         new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -angle),
         new THREE.Vector3(w, h, rand(14, 30)),
       );
       mesh.setMatrixAt(i, m);
+      base.push(m);
     }
-    g.add(mesh);
-    return g;
+    return { mesh, base };
   }
 
   setSize(w: number, h: number): void {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.composer.setSize(w, h);
-    this.bloom.resolution.set(w, h);
+    // the bloom blurs a fixed number of pixels: give it the same inner size on
+    // every screen (as if it were 1080p), so the glow spreads equally far everywhere
+    this.bloom.setSize(Math.round((1080 * w) / h), 1080);
     this.fireworks.setViewportHeight(h * this.renderer.getPixelRatio());
   }
 
@@ -255,11 +296,11 @@ export class World3D {
     const cx = this.camera.position.x;
     const cz = this.camera.position.z;
     for (let i = 0; i < sp.count; i++) {
-      let y = sp.getY(i) - this.snowVel[i] * dt;
+      let y = sp.getY(i) - this.snowVel[i] * dt * this.snowGravity;
       let x = sp.getX(i) + Math.sin(this.time + i) * 0.4 * dt;
       let z = sp.getZ(i);
-      if (y < 0) {
-        y = 80;
+      if (y < 0 || y > 80) {
+        y = y < 0 ? 80 : 0;
         x = cx + rand(-120, 120);
         z = cz + rand(-150, 30);
       }
@@ -267,10 +308,11 @@ export class World3D {
     }
     sp.needsUpdate = true;
 
-    if (this.autoFireworks > 0) {
+    const rate = this.autoFireworks + this.extraFireworks;
+    if (rate > 0) {
       this.fwTimer -= dt;
       if (this.fwTimer <= 0) {
-        this.fwTimer = rand(0.4, 1.6) / this.autoFireworks;
+        this.fwTimer = rand(0.4, 1.6) / rate;
         this.fireworks.launch({
           from: new THREE.Vector3(cx + rand(-250, 250), 0, cz - rand(250, 450)),
           to: new THREE.Vector3(cx + rand(-260, 260), rand(90, 190), cz - rand(260, 460)),
@@ -279,6 +321,7 @@ export class World3D {
       }
     }
     this.fireworks.update(dt);
+    this.spectacle.update(dt);
   }
 
   render(): void {

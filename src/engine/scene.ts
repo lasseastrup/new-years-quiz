@@ -22,6 +22,8 @@ export abstract class Scene {
   mode: StageMode = 'off';
   /** Escalation level 0–5, used for HUD styling and the "how wild are we" meter. */
   level = 0;
+  /** Keep the KAOS upgrades of round 2 running in the 3D world (cleared on every other scene). */
+  keepSpectacle = false;
   /** Show the scoreboard during this scene. */
   showScores = true;
   /** Seconds since the scene started (scene time). */

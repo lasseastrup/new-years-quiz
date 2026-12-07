@@ -36,6 +36,10 @@ export class Show {
     this.hud = new Hud(this);
     this.kurt = new Kurt(this);
     this.stage.onFireworkSound = (name, vol, delay) => this.audio.play(name, { vol, delay, pitch: rand(0.85, 1.15) });
+    this.stage.onWorld = (w) => {
+      w.spectacle.beatSource = () => this.audio.pulse();
+      w.spectacle.kurtSource = () => this.kurt3d.root;
+    };
     window.addEventListener('keydown', (e) => this.onKey(e));
     this.input.on((e) => this.current?.onPad(e));
     requestAnimationFrame(() => this.loop());
@@ -126,6 +130,7 @@ export class Show {
     this.stage.setMode(scene.mode);
     this.stage.backdrop.resetExtras();
     this.stage.fx.enabled = true;
+    if (this.stage.hasWorld && !scene.keepSpectacle) this.stage.world.spectacle.clear();
     document.body.dataset.level = String(scene.level);
     this.hud.setVisible(scene.showScores);
     try {

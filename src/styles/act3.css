@@ -64,3 +64,61 @@
   position: absolute; left: 50%; top: 250px; transform: translateX(-50%); font: 700 150px/1 var(--fun); color: #fff;
   text-shadow: 0 8px 0 #ff4d8d, 0 0 60px #ffd23f; animation: pop-in .6s cubic-bezier(.2, 1.6, .4, 1) both;
 }
+
+/* ───────────── Runde 2: KAOS-PAKKEN ("Opdatering 5 af 4") ───────────── */
+.k3-meter {
+  position: absolute; top: 20px; left: 50%; translate: -50% 0; z-index: 4;
+  display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 8px 18px 11px;
+  border-radius: 20px; background: rgba(12, 6, 36, .72); backdrop-filter: blur(6px);
+  border: 2px solid rgba(255, 77, 207, .85); box-shadow: 0 0 26px rgba(255, 77, 207, .45), inset 0 0 18px rgba(61, 225, 255, .22);
+  font: 700 22px/1 var(--fun); color: #fff; letter-spacing: 1px; transition: border-color .4s, box-shadow .4s;
+}
+.k3-meter.hidden { display: none; }
+.k3-meter.done { border-color: #ffd23f; box-shadow: 0 0 44px rgba(255, 210, 63, .8), inset 0 0 18px rgba(255, 210, 63, .3); }
+.k3-label { display: flex; gap: 14px; align-items: center; }
+.k3-label span { animation: k3-glitch 2.6s steps(1) infinite; }
+.k3-label b { color: #3de1ff; text-shadow: 0 0 12px rgba(61, 225, 255, .8); }
+.k3-meter.done .k3-label b { color: #ffd23f; text-shadow: 0 0 12px rgba(255, 210, 63, .9); }
+.k3-slots { display: flex; gap: 4px; }
+.k3-slots i {
+  width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; font: normal 17px/1 var(--emoji);
+  background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .16);
+}
+.k3-slots i.on { background: linear-gradient(135deg, #ffffff, #e9dcff); box-shadow: 0 0 10px rgba(255, 255, 255, .7); border-color: #fff; }
+.k3-slots i.pop { animation: pop-in .6s cubic-bezier(.2, 1.8, .4, 1) both; }
+@keyframes k3-glitch {
+  0%, 86%, 100% { text-shadow: none; transform: none; }
+  88% { text-shadow: 3px 0 #ff4dcf, -3px 0 #3de1ff; transform: translateX(2px) skewX(-6deg); }
+  92% { text-shadow: -3px 0 #ff4dcf, 3px 0 #3de1ff; transform: translateX(-2px); }
+}
+
+/* lower third: what just got installed */
+.k3-news {
+  position: absolute; left: 50%; bottom: 44px; translate: -50% 0; z-index: 5; display: flex; align-items: center; gap: 26px;
+  padding: 14px 38px 16px 30px; border-radius: 28px; color: #fff;
+  background: linear-gradient(100deg, rgba(106, 61, 245, .93), rgba(255, 77, 207, .93));
+  border: 3px solid #fff; box-shadow: 0 0 44px rgba(255, 77, 207, .7), 0 10px 30px rgba(0, 0, 0, .5);
+  animation: k3-news-in .55s cubic-bezier(.2, 1.6, .4, 1) both;
+}
+.k3-news.out { animation: k3-news-out .4s ease-in forwards; }
+.k3-news big { font: 700 54px/1 var(--fun); display: flex; align-items: center; gap: 14px; white-space: nowrap; text-shadow: 0 3px 0 rgba(0, 0, 0, .25); }
+.k3-news big i { font: normal 62px/1 var(--emoji); }
+.k3-news small { display: block; font: 700 19px/1 var(--fun); letter-spacing: 2px; opacity: .85; margin-bottom: 6px; }
+.k3-news em { display: block; font: 500 27px/1.25 var(--fun); font-style: normal; max-width: 720px; }
+@keyframes k3-news-in { from { transform: translateY(50px) scale(.7); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes k3-news-out { to { transform: translateY(30px) scale(.9); opacity: 0; } }
+
+/* the surprise installer – the same window as before, but hacked */
+.k3-inst { position: absolute; inset: 0; z-index: 9; display: grid; place-items: start center; padding-top: 130px; background: rgba(0, 0, 0, .35); }
+.k3-inst .inst-win {
+  width: 1120px; background: rgba(18, 10, 46, .96); color: #fff; border: 3px solid #ff4dcf;
+  box-shadow: 0 0 70px rgba(255, 77, 207, .55), 0 40px 120px rgba(0, 0, 0, .6);
+}
+.k3-inst .inst-bar { background: linear-gradient(90deg, #ff4dcf, #a66bff, #3de1ff); }
+.k3-inst .inst-body { padding: 28px 44px 30px; }
+.k3-inst .inst-title { animation: k3-glitch 1.4s steps(1) infinite; }
+.k3-inst .inst-progress { background: #2a1d55; }
+.k3-inst .inst-pct { color: #fff; }
+.k3-inst .inst-log { min-height: 150px; font-size: 30px; }
+.k3-inst .inst-log .err { color: #ff5c8a; font-weight: 700; }
+.k3-inst .inst-log .ok { color: #4ce0a0; font-weight: 700; }

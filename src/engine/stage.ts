@@ -219,6 +219,7 @@ export class Stage {
       const w = new World3D(this.renderer);
       this._world = w;
       w.setSize(window.innerWidth, window.innerHeight);
+      this.onWorld?.(w);
       // Fireworks are heard later the further away they are (sound is slow!).
       w.fireworks.onSound = (name, vol, delay, at) => {
         // only in full 3D – the 2023 slides are silent ("Ingen lyd!")
@@ -230,6 +231,9 @@ export class Stage {
     }
     return this._world;
   }
+
+  /** Set by the show: called once, when the 3D world has been created. */
+  onWorld: ((w: World3D) => void) | null = null;
 
   /** Set by the show: plays firework sounds. */
   onFireworkSound: ((name: 'launch' | 'boom' | 'crackle', vol: number, delay: number) => void) | null = null;
