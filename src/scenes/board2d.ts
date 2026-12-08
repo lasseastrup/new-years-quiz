@@ -4,6 +4,7 @@ import { LINES } from '../content/lines.ts';
 import { BOARD1 } from '../content/questions.ts';
 import { BOARD1_UPGRADES as UPS, upgradeLine, type Upgrade } from '../content/upgrades.ts';
 import type { Show } from '../engine/show.ts';
+import { DEFAULT_INTENSITY } from '../engine/audio.ts';
 import { Fx2D } from '../engine/fx2d.ts';
 import { el, esc, pick, rand, shuffle } from '../engine/util.ts';
 import { BTN_COLORS } from '../engine/input.ts';
@@ -247,6 +248,8 @@ export class Board2D extends BoardScene {
     this.pctEl.textContent = `${Math.round((this.ups / UPS.length) * 100)}%`;
     const a = this.show.audio;
     a.setMusic(this.has('synth') ? 'synthwave' : this.has('bass') ? 'groove' : this.has('music') ? 'lounge' : null, instant ? 0.3 : 1.2);
+    // and every upgrade adds a little more to the music
+    a.setIntensity(this.ups / UPS.length, instant ? 0 : 2);
   }
 
   private glideBackdrop(k: number): void {
@@ -554,5 +557,7 @@ export class Board2D extends BoardScene {
     const bc = document.body.classList;
     bc.remove('jb-nofont', 'jb-noround', 'jb-nocolor', 'jb-noshadow');
     this.show.stage.fx.enabled = true;
+    // the games (and whatever comes next) get the everyday music, not the board's
+    this.show.audio.setIntensity(DEFAULT_INTENSITY, 0);
   }
 }

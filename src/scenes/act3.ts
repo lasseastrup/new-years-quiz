@@ -6,6 +6,7 @@ import { LINES } from '../content/lines.ts';
 import { BOARD2 } from '../content/questions.ts';
 import { BOARD2_UPGRADES as KAOS, upgradeLine, type Upgrade } from '../content/upgrades.ts';
 import { Scene } from '../engine/scene.ts';
+import { DEFAULT_INTENSITY } from '../engine/audio.ts';
 import { CamRig } from '../engine/camrig.ts';
 import { ShatterWall } from '../engine/shatter.ts';
 import { TEAM_IDS } from '../engine/state.ts';
@@ -499,6 +500,8 @@ export class Board3D extends BoardScene {
     this.show.audio.setMusic('synthwave');
     this.loadState();
     this.ups = Math.min(KAOS.length, Object.keys(this.used).length, this.show.state.get<number>(this.k('ups'), 0));
+    // the music gets wilder with every KAOS upgrade, too
+    this.show.audio.setIntensity(this.ups / KAOS.length, 0);
     this.buildBoard();
     this.ui = this.html('r3');
     this.turnEl = el('div', 'b3-turn hidden');
@@ -1016,6 +1019,7 @@ export class Board3D extends BoardScene {
     }
     this.ups = Math.max(this.ups, i + 1);
     this.show.state.set(this.k('ups'), this.ups);
+    a.setIntensity(this.ups / KAOS.length);
     sp.install(u.id);
     this.updateMeter();
     a.play('install', { pitch: 1 + i * 0.03, vol: fast ? 0.5 : 1 });
@@ -1197,5 +1201,7 @@ export class Board3D extends BoardScene {
   exit(): void {
     super.exit();
     this.show.audio.setMusic('synthwave');
+    // the games (and whatever comes next) get the everyday music, not the board's
+    this.show.audio.setIntensity(DEFAULT_INTENSITY, 0);
   }
 }
