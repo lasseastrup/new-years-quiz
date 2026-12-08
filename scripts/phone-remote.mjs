@@ -15,7 +15,14 @@
 import { randomBytes } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
-import { renderSVG, renderUnicodeCompact } from 'uqr';
+
+/**
+ * The QR code library. If `npm install` wasn't run after an update it is
+ * missing: the show must still start, and the phone can still connect with
+ * the address and the code (just no QR picture).
+ * @type {Promise<typeof import('uqr') | null>}
+ */
+const qrLib = import('uqr').catch(() => null);
 
 const API = '/remote-api/';
 const KEY_FILE = new URL('../node_modules/.cache/phone-remote-key', import.meta.url);
@@ -102,6 +109,9 @@ export function phoneRemote() {
 
   const phoneUrl = (port) => lanAddresses().map((ip) => `http://${ip}:${port}/${PAGE}#k=${key}`);
 
+  /** @type {typeof import('uqr') | null} */
+  let qr = null;
+
   /** @type {import('vite').Connect.NextHandleFunction} */
   const handle = (req, res, next) => {
     const url = new URL(req.url ?? '/', 'http://x');
@@ -121,11 +131,11 @@ export function phoneRemote() {
       const urls = open ? phoneUrl(req.socket.localPort) : [];
       if (what === 'info') {
         const problem = !open ? 'host' : urls.length ? null : 'network';
-        return json(res, { key, url: urls[0] ?? null, alt: urls.slice(1), problem });
+        return json(res, { key, url: urls[0] ?? null, alt: urls.slice(1), problem, qr: !!qr });
       }
-      if (!urls.length) return deny(res, 404);
+      if (!urls.length || !qr) return deny(res, 404);
       res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-store' });
-      res.end(renderSVG(urls[0], { ecc: 'M', border: 2 }));
+      res.end(qr.renderSVG(urls[0], { ecc: 'M', border: 2 }));
       return;
     }
     if (url.searchParams.get('k') !== key) return deny(res, 403);
@@ -195,7 +205,8 @@ export function phoneRemote() {
         return;
       }
       console.log(`\n  📱 Fjernbetjening (scan med telefonen, på samme wifi):\n  ${urls[0]}\n`);
-      console.log(renderUnicodeCompact(urls[0], { border: 1 }).replace(/^/gm, '  '));
+      if (qr) console.log(qr.renderUnicodeCompact(urls[0], { border: 1 }).replace(/^/gm, '  '));
+      else console.log('  (Kør "npm install" for at få en QR-kode. Indtil da: skriv adressen på telefonen.)');
       for (const u of urls.slice(1)) console.log(`  Virker den ikke, så prøv: ${u}`);
       console.log('');
     };
@@ -203,11 +214,13 @@ export function phoneRemote() {
 
   return {
     name: 'kurt-phone-remote',
-    configureServer(server) {
+    async configureServer(server) {
+      qr = await qrLib;
       server.middlewares.use(handle);
       announce(server);
     },
-    configurePreviewServer(server) {
+    async configurePreviewServer(server) {
+      qr = await qrLib;
       server.middlewares.use(handle);
       announce(server);
     },

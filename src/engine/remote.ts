@@ -18,7 +18,7 @@ const KEY_CHAR: Record<string, string> = {
  */
 export class Remote {
   /** The phone's address and the secret, once the local server has answered. */
-  info: { key: string; url: string | null; alt: string[]; problem: 'host' | 'network' | null } | null = null;
+  info: { key: string; url: string | null; alt: string[]; problem: 'host' | 'network' | null; qr: boolean } | null = null;
   /** Phones connected right now. */
   phones = 0;
   readonly ready: Promise<void>;
@@ -165,10 +165,12 @@ export class Remote {
     if (!this.info.url) return '<div class="remote-qr">📱 Computeren er ikke på et netværk, så telefonen kan ikke forbinde.</div>';
     const page = this.info.url.replace(/remote\.html#.*$/, 'remote');
     const alt = this.info.alt.length ? `<br><small>Virker den ikke: ${this.info.alt.map((u) => esc(u.replace(/remote\.html#.*$/, 'remote'))).join(' · ')}</small>` : '';
-    return `<div class="remote-qr">
-      <img src="./remote-api/qr.svg" alt="">
-      <div><b>📱 Styr showet fra telefonen</b><br>Scan koden med telefonens kamera.<br>Telefonen skal være på samme wifi.
-        <small>Eller skriv ${esc(page)} · kode: ${esc(this.info.key)}</small>${alt}
+    const img = this.info.qr ? '<img src="./remote-api/qr.svg" alt="">' : '';
+    const how = this.info.qr
+      ? 'Scan koden med telefonens kamera.<br>Telefonen skal være på samme wifi.<small>Eller skriv'
+      : 'Telefonen skal være på samme wifi.<small>(Kør <b>npm install</b> for at få en QR-kode.) Skriv';
+    return `<div class="remote-qr">${img}
+      <div><b>📱 Styr showet fra telefonen</b><br>${how} ${esc(page)} · kode: ${esc(this.info.key)}</small>${alt}
         <div class="remote-status">${this.phones ? '✅ Telefonen er forbundet' : ''}</div></div>
     </div>`;
   }
