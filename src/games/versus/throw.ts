@@ -52,7 +52,7 @@ const WORLDS: Record<WorldId, ThrowWorld> = {
   slik: { slow: 1, arc: 1, bonus: 0, lob: false, splash: 0, sticky: true, crumble: false, run: 1 },
   skov: { slow: 1, arc: 1, bonus: 0, lob: false, splash: 0, sticky: false, crumble: true, run: 1 },
   hav: { slow: 1.15, arc: 1.1, bonus: 0, lob: false, splash: 1.8, sticky: false, crumble: false, run: 1 },
-  maane: { slow: 1, arc: 1, bonus: 0.55, lob: true, splash: 0, sticky: false, crumble: false, run: 0.92 },
+  maane: { slow: 1, arc: 1, bonus: 0.75, lob: true, splash: 0, sticky: false, crumble: false, run: 0.92 },
 };
 
 const INTRO: Record<WorldId, string> = {
@@ -568,8 +568,8 @@ export class ThrowGame extends VersusGame {
     let T: number;
     let peak: number;
     if (w.lob) {
-      T = 1.3 + d0 * 0.025;
-      peak = 4.5 + d0 * 0.22;
+      T = 0.9 + d0 * 0.025;
+      peak = 3.6 + d0 * 0.18;
     } else {
       T = (0.42 + d0 * 0.03) * w.slow;
       peak = (0.35 + d0 * 0.025) * w.arc;

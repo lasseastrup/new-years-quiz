@@ -77,7 +77,7 @@ export const CONFIG = {
     /** Farvekampen: løbefart (1 = normal). */
     paintSpeed: { kids: 1.1, adults: 1.0 },
     /** Farvekampen: hvor bred en stribe holdet maler (1 = normal). */
-    paintBrush: { kids: 1.3, adults: 1.0 },
+    paintBrush: { kids: 1.15, adults: 1.0 },
     /** Lynduellen: ekstra sekunder, der lægges oven i holdets reaktionstid. */
     duelHandicap: { kids: 0, adults: 0.15 },
   },
