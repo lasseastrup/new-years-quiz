@@ -140,6 +140,7 @@ const EYE = 1.62;
 const WALK = 7; // m/s
 const TURN = 2.4; // rad/s
 const PICK = 2.0; // walk this close to a chest to open it
+const CHEST_R = 0.85; // a chest is solid (it opens long before you touch it)
 const CLOSE = 9; // "TÆT PÅ!"
 
 interface Hunter {
@@ -721,6 +722,18 @@ export class HuntGame extends Scene {
       const d = Math.sqrt(d2) || 1e-3;
       h.x = s.x + (dx / d) * min;
       h.z = s.z + (dz / d) * min;
+    }
+    // you can't walk through a chest (and get the camera stuck in the gold) until it has sunk into the ground
+    for (const c of this.chests) {
+      if (c.gone || !c.root.visible || feet > 1) continue;
+      const dx = h.x - c.pos.x;
+      const dz = h.z - c.pos.z;
+      const min = CHEST_R + RADIUS;
+      const d2 = dx * dx + dz * dz;
+      if (d2 >= min * min) continue;
+      const d = Math.sqrt(d2) || 1e-3;
+      h.x = c.pos.x + (dx / d) * min;
+      h.z = c.pos.z + (dz / d) * min;
     }
     const E = this.def.extent;
     h.x = THREE.MathUtils.clamp(h.x, -E, E);
