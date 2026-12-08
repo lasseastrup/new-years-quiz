@@ -986,7 +986,7 @@ export class AudioEngine {
           u.voice = voice;
           u.lang = voice.lang;
           u.rate = 1.0;
-          u.pitch = 1.25;
+          u.pitch = 1.0;
           this.fakeMouthUntil = performance.now() + readingTime * 2;
           u.onend = () => resolve();
           u.onerror = () => resolve();
@@ -1005,9 +1005,16 @@ export class AudioEngine {
   }
 }
 
+/**
+ * The best Danish voice the browser has. Edge's online "Natural" voices and
+ * macOS's premium/enhanced ones sound far more human than the old built-in ones;
+ * a male voice is preferred because Kurt's AI voice is one.
+ */
 function danishVoice(): SpeechSynthesisVoice | null {
-  const voices = window.speechSynthesis.getVoices();
-  return voices.find((v) => v.lang?.toLowerCase().startsWith('da')) ?? null;
+  const danish = window.speechSynthesis.getVoices().filter((v) => v.lang?.toLowerCase().startsWith('da'));
+  const score = (v: SpeechSynthesisVoice) =>
+    (/natural|neural|online|premium|enhanced/i.test(v.name) ? 2 : 0) + (/jeppe|magnus/i.test(v.name) ? 1 : 0);
+  return danish.sort((a, b) => score(b) - score(a))[0] ?? null;
 }
 
 const sleep = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));

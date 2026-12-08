@@ -24,12 +24,12 @@ export function spokenLines(): string[] {
   for (const board of [BOARD1, BOARD2]) {
     for (const cat of board.categories) {
       for (const clue of cat.clues) {
-        if (clue.kind === 'claim') out.push(clue.claim.text, clue.claim.explain);
+        if (clue.kind === 'claim') out.push(clue.claim.text, SAY.reveal(clue.claim.truth, clue.claim.explain));
         else if (clue.kind === 'mcq') out.push(...mcqLines(clue.kids, true), ...mcqLines(clue.adults, false));
       }
     }
   }
-  for (const c of CLAIMS_EXTRA) out.push(c.text, c.explain);
+  for (const c of CLAIMS_EXTRA) out.push(c.text, SAY.reveal(c.truth, c.explain));
   for (const u of [...BOARD1_UPGRADES, ...BOARD2_UPGRADES]) out.push(upgradeLine(u));
   return [...new Set(out)];
 }

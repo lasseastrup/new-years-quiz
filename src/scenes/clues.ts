@@ -263,11 +263,11 @@ export class McqClue extends CluePlayer {
         this.h.onRight?.(t);
         this.show.input.rumble(t, 1, 1, 400);
         this.show.stage.fx.confetti(this.h.layout === 'full' ? 960 : 700, 260, 160);
-        await this.say(pick([LINES.right1, LINES.right2, LINES.right3, LINES.right4]), false);
+        await this.say(pick([LINES.right1, LINES.right2, LINES.right3, LINES.right4, LINES.right5, LINES.right6]), false);
       } else {
         a.play('wrong');
         this.h.onWrong?.();
-        await this.say(i >= 0 ? pick([LINES.wrong1, LINES.wrong2, LINES.wrong3]) : LINES.timeUp, false);
+        await this.say(i >= 0 ? pick([LINES.wrong1, LINES.wrong2, LINES.wrong3, LINES.wrong4]) : LINES.timeUp, false);
         if (token !== this.token) return;
         await this.say(SAY.rightAnswer(q.options[q.correct]), false);
       }
@@ -382,7 +382,7 @@ export class ClaimClue extends CluePlayer {
       const text = this.box.querySelector<HTMLElement>('.claim-text')!;
       text.className = 'claim-explain pop-in';
       text.innerHTML = `<b>${c.truth ? '✅ Sandt!' : '🤪 AI-sludder!'}</b>${esc(c.explain)}`;
-      await this.say(c.explain, false);
+      await this.say(SAY.reveal(c.truth, c.explain), false);
     });
   }
 

@@ -25,10 +25,10 @@ const MODEL = process.env.VOICE_MODEL || 'gpt-4o-mini-tts';
 const VOICE = process.env.VOICE || 'ash';
 /** How Kurt should sound (the TTS model follows these instructions). */
 const INSTRUCTIONS = [
-  'Du er Kunstige Kurt: en sjov, venlig og lidt fjollet robot, der er vært for en nytårsquiz for børn og voksne.',
-  'Tal dansk med en glad, varm og energisk stemme, som en begejstret tv-vært.',
-  'Tal tydeligt og ikke for hurtigt, så børn på 7 år kan følge med.',
-  'Spørgsmål skal lyde nysgerrige, og jokes må gerne have et lille glimt i øjet.',
+  'Du er Kunstige Kurt, en sjov og venlig vært for en nytårsquiz for en dansk familie: børn på 7-11 år mod deres forældre.',
+  'Kurt er en AI, men du må IKKE lyde som en robot. Tal som en levende, menneskelig dansk tv-vært: glad, varm og fuld af energi.',
+  'Variér tempo og tonefald naturligt, hold en lille pause ved "…" og tankestreger, og giv pointen i en joke et glimt i øjet.',
+  'Tal tydeligt og ikke for hurtigt, så børnene kan følge med. Spørgsmål skal lyde nysgerrige, og sejre begejstrede.',
 ].join(' ');
 
 const file = (id) => new URL(`${id}.mp3`, OUT);

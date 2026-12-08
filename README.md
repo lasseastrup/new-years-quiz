@@ -161,6 +161,8 @@ These are all set in `config.ts`:
 ## AI voice and pictures (optional)
 
 Without these, Kurt uses the browser's Danish voice (or just subtitles), and round 1 shows emoji.
+The built-in voices in Chrome sound robotic. Microsoft Edge has natural-sounding Danish voices
+(Christel and Jeppe, which need internet), and the show picks one of those by itself.
 With an OpenAI API key (and a few dollars of credit), two scripts make the real thing. Both need
 Node 22.6 or newer.
 
@@ -172,12 +174,14 @@ OPENAI_API_KEY=sk-... npm run voice
 OPENAI_API_KEY=sk-... npm run images
 ```
 
-- `npm run voice` makes one mp3 per line Kurt can say (about 350 lines, roughly $0.35).
+- `npm run voice` makes one mp3 per line Kurt can say (about 400 lines, roughly $0.42).
   The files go in `public/voice/`, and the show uses them automatically.
 - `npm run images` makes a picture for every claim in round 1 (13 images, roughly $0.55),
   in `public/img/`. The prompt for each picture is shown on screen, just like in 2023.
 - Add `-- --dry-run` to see what would be made and the cost, without spending anything.
   Both scripts skip files that already exist, so run them again after editing the texts.
+- Every line Kurt says is in `src/content/lines.ts` (plus the questions and upgrade jokes).
+  Write the way Kurt talks, not the way a manual reads, and read a line aloud before you save it.
 
 ## Handy URL options
 

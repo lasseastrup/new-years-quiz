@@ -186,7 +186,10 @@ export abstract class BoardScene extends Scene {
     this.show.audio.play('join');
     this.show.hud.pulse(this.turn);
     if (this.quietTurn) this.quietTurn = false;
-    else void this.run(() => this.say(this.turn === 'kids' ? LINES.turnKids : LINES.turnAdults, { bubble: false }));
+    else {
+      const line = this.turn === 'kids' ? pick([LINES.turnKids, LINES.turnKids2, LINES.turnKids3]) : pick([LINES.turnAdults, LINES.turnAdults2, LINES.turnAdults3]);
+      void this.run(() => this.say(line, { bubble: false }));
+    }
   }
 
   protected endTurn(): void {
