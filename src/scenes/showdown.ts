@@ -12,6 +12,7 @@ import {
   type Purchases,
   type UpgradeId,
 } from '../content/shop.ts';
+import { DEFAULT_INTENSITY } from '../engine/audio.ts';
 import { Scene } from '../engine/scene.ts';
 import { CamRig } from '../engine/camrig.ts';
 import { TEAM_IDS, otherTeam } from '../engine/state.ts';
@@ -546,6 +547,8 @@ export class BumperScene extends Scene {
     this.renderUps();
     const intense = this.golden || this.leg === FINALE_LEGS - 1;
     this.show.audio.setMusic(intense ? 'chiptune' : 'synthwave');
+    // every round a little wilder; the golden goal gets everything
+    this.show.audio.setIntensity(this.golden ? 1 : 0.4 + (0.6 * this.leg) / Math.max(1, FINALE_LEGS - 1));
     this.show.audio.play('whistle', { vol: 0.8 });
   }
 
@@ -958,5 +961,6 @@ export class BumperScene extends Scene {
   exit(): void {
     this.arena.dispose();
     this.show.stage.fx.clear();
+    this.show.audio.setIntensity(DEFAULT_INTENSITY, 0);
   }
 }

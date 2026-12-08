@@ -4,6 +4,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { CONFIG, type TeamId } from '../config.ts';
 import { CREDITS, LINES } from '../content/lines.ts';
+import { DEFAULT_INTENSITY } from '../engine/audio.ts';
 import { Scene } from '../engine/scene.ts';
 import { CamRig } from '../engine/camrig.ts';
 import { TEAM_IDS } from '../engine/state.ts';
@@ -306,6 +307,7 @@ export class FinaleScene extends Scene {
 
   exit(): void {
     this.envRT.dispose();
+    this.show.audio.setIntensity(DEFAULT_INTENSITY, 0);
   }
 
   private col(team: TeamId): Column {
@@ -432,6 +434,7 @@ export class FinaleScene extends Scene {
     a.play('drumroll');
     await this.wait(2.3);
     a.setMusic('tension');
+    a.setIntensity(0.25, 0);
     this.framing = true;
     await this.countUp();
     a.setMusic(null);
@@ -447,6 +450,8 @@ export class FinaleScene extends Scene {
     const n = Math.max(0, ...lens);
     for (let i = 0; i < n; i++) {
       for (const c of this.cols) if (i < c.parts.length) this.dropBlock(c, i);
+      // the music builds with the towers
+      this.show.audio.setIntensity(0.25 + (0.75 * (i + 1)) / n, 0.5);
       let left = Infinity;
       for (const L of lens) if (i < L) left = Math.min(left, L - 1 - i);
       await this.wait(left >= PACE.length ? 0.16 : PACE[left]);
@@ -550,6 +555,7 @@ export class FinaleScene extends Scene {
     a.play('stamp', { vol: 0.8 });
     a.play('fanfare');
     a.setMusic('finale');
+    a.setIntensity(1, 0);
     this.world.autoFireworks = 1.5;
     const winCol = tie ? null : this.col(this.winners[0]);
     const colors = tie ? ['#ff9f1c', '#3d8bff', '#ffd23f'] : [CONFIG.teams[this.winners[0]].color, '#ffd23f', '#ffffff'];
@@ -927,6 +933,8 @@ export class MidnightScene extends Scene {
   private phase: MidnightPhase = 'count';
   private lastSec = -1;
   private saidLast = false;
+  /** How wild the music is: it builds towards midnight. */
+  private musicLv = -1;
   private hands!: { h: THREE.Object3D; m: THREE.Object3D; s: THREE.Object3D };
   private panel!: HTMLElement;
   private timeEl!: HTMLElement;
@@ -936,6 +944,10 @@ export class MidnightScene extends Scene {
   private ui!: HTMLElement;
   private partyTimer = 0;
   private partyN = 0;
+
+  exit(): void {
+    this.show.audio.setIntensity(DEFAULT_INTENSITY, 0);
+  }
 
   enter(): void {
     const st = this.show.stage;
@@ -1109,6 +1121,12 @@ export class MidnightScene extends Scene {
     this.hintEl.classList.toggle('hidden', sec > 60);
     const a = this.show.audio;
     if (sec <= 60 && sec > 10) a.play('tick', { vol: 0.6 });
+    // calm while we wait, more three minutes before, more again in the last minute (the last ten seconds: everything)
+    const lv = this.phase !== 'count' ? 1 : sec <= 60 ? 0.75 : sec <= 180 ? 0.5 : 0.25;
+    if (lv !== this.musicLv) {
+      this.musicLv = lv;
+      a.setIntensity(lv);
+    }
 
     if (!this.saidLast && sec <= 12 && sec > 3) {
       this.saidLast = true;
@@ -1129,6 +1147,8 @@ export class MidnightScene extends Scene {
     this.phase = 'final';
     this.panel.classList.add('small');
     this.show.audio.setMusic('tension');
+    this.musicLv = 1;
+    this.show.audio.setIntensity(1, 0);
     void this.rig.to([FACE.x - 1.5, FACE.y - 3.8, 4], [FACE.x - 0.4, FACE.y - 2.9, FACE.z], 9, ease.inOutSine);
     const k = this.show.kurt3d;
     k.setMood('wow', 12);

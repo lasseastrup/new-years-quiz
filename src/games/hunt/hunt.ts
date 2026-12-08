@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { CONFIG, type TeamId } from '../../config.ts';
 import { LINES } from '../../content/lines.ts';
 import type { WorldId } from '../../content/questions.ts';
+import { DEFAULT_INTENSITY } from '../../engine/audio.ts';
 import type { PadEvent } from '../../engine/input.ts';
 import { Scene } from '../../engine/scene.ts';
 import type { Show } from '../../engine/show.ts';
@@ -495,6 +496,7 @@ export class HuntGame extends Scene {
     await this.countdown();
     this.phase = 'hunt';
     this.show.audio.setMusic('chiptune');
+    this.show.audio.setIntensity(0.5, 0);
   }
 
   private async countdown(): Promise<void> {
@@ -525,6 +527,7 @@ export class HuntGame extends Scene {
     a.play('fanfare');
     a.play('cheer', { vol: 0.8 });
     a.setMusic('groove');
+    a.setIntensity(0.8, 0);
     this.ui.classList.add('won');
     for (const h of this.hunters) h.msgEl.classList.remove('show');
     let banner: HTMLElement;
@@ -605,6 +608,7 @@ export class HuntGame extends Scene {
         this.lowSaid = true;
         this.timeEl.classList.add('low');
         this.show.audio.setMusic('tension');
+        this.show.audio.setIntensity(1);
         this.comment(LINES.huntLowTime, true);
       }
       if (this.hintT >= CONFIG.games.huntHintEvery && !this.pillar.active) this.hint();
@@ -835,6 +839,8 @@ export class HuntGame extends Scene {
     c.open();
     h.found++;
     this.hintT = 0;
+    // the music builds with every chest the leading team has (the last 20 seconds are flat out anyway)
+    if (!this.lowSaid) this.show.audio.setIntensity(0.5 + (0.5 * Math.max(...this.hunters.map((x) => x.found))) / this.toWin);
     if (this.pillar.active) this.pillar.hide();
     const top = c.top;
     this.glow.emit(top, { count: 80, jitter: 0.4, vel: tmpV.set(0, 6, 0), spread: 4.5, colors: GOLD, size: [0.1, 0.24], life: [0.7, 1.4], gravity: 9, drag: 0.6 });
@@ -1053,6 +1059,7 @@ export class HuntGame extends Scene {
   }
 
   exit(): void {
+    this.show.audio.setIntensity(DEFAULT_INTENSITY, 0);
     this.show.stage.renderer.toneMappingExposure = this.exposure0;
     this.show.stage.fx.clear();
     for (const h of this.hunters) h.avatar.dispose();

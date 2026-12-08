@@ -200,3 +200,7 @@ OPENAI_API_KEY=sk-... npm run images
 
 Vite, TypeScript and three.js (WebGL, bloom post-processing). Synthesized Web Audio for music and
 sound effects. No backend. `npm run build` makes a static site in `dist/`.
+
+The music is six procedural tracks that layer up with the show: every board upgrade, every race lap,
+every treasure chest and every Bumperbold round adds percussion, a counter-melody, fills and finally a
+riser, and the countdown builds towards midnight.

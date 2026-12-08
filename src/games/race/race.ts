@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { CONFIG, type TeamId } from '../../config.ts';
 import { LINES } from '../../content/lines.ts';
 import type { WorldId } from '../../content/questions.ts';
-import type { Motor } from '../../engine/audio.ts';
+import { DEFAULT_INTENSITY, type Motor } from '../../engine/audio.ts';
 import type { PadEvent } from '../../engine/input.ts';
 import { Scene } from '../../engine/scene.ts';
 import type { Show } from '../../engine/show.ts';
@@ -109,6 +109,8 @@ export class RaceGame extends Scene {
   private captionT = 0;
   private raceTime = 0;
   private laps = CONFIG.games.raceLaps;
+  /** How wild the music is (it builds lap by lap). */
+  private musicLv = 0;
   private winner: TeamId | null = null;
   private wonAt = 0;
   private resultsShown = false;
@@ -327,6 +329,15 @@ export class RaceGame extends Scene {
     await this.countdown();
     this.phase = 'race';
     this.show.audio.setMusic('chiptune');
+    this.raiseMusic(1);
+  }
+
+  /** The music builds lap by lap: on the last lap everything plays, with a riser into every phrase. */
+  private raiseMusic(lap: number): void {
+    const lv = this.laps > 1 ? 0.5 + (0.5 * (lap - 1)) / (this.laps - 1) : 1;
+    if (lv <= this.musicLv) return;
+    this.musicLv = lv;
+    this.show.audio.setIntensity(lv);
   }
 
   private async countdown(): Promise<void> {
@@ -350,6 +361,7 @@ export class RaceGame extends Scene {
     this.show.audio.play('fanfare');
     this.show.audio.play('cheer', { vol: 0.8 });
     this.show.audio.setMusic('groove');
+    this.show.audio.setIntensity(0.8, 0);
     const r = this.racer(team);
     this.show.stage.fx.confetti(r.idx === 0 ? 480 : 1440, 300, 260);
     const banner = el('div', 'rc-banner', `🏆 ${cfg.emoji} ${esc(cfg.name.toUpperCase())} VINDER! <b>+${pts}</b>`);
@@ -558,6 +570,7 @@ export class RaceGame extends Scene {
           this.finish(r);
         } else {
           this.show.audio.play('bell', { vol: 0.5 });
+          this.raiseMusic(lap);
           if (lap === this.laps) {
             this.flash(r, 'SIDSTE OMGANG!', 'good', 2);
             if (!r.finalLapSaid) {
@@ -1015,6 +1028,7 @@ export class RaceGame extends Scene {
 
   exit(): void {
     for (const r of this.racers) r.motor?.stop();
+    this.show.audio.setIntensity(DEFAULT_INTENSITY, 0);
     this.show.stage.renderer.toneMappingExposure = this.exposure0;
     this.show.stage.fx.clear();
     this.view.dispose();

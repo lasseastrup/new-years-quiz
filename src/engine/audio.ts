@@ -129,6 +129,12 @@ export class AudioEngine {
 
     this.buildMusic(ctx);
     void this.loadVoiceManifest();
+    // a track asked for before the sound was unlocked (a scene opened with ?scene=) starts now
+    const pending = this.track;
+    if (pending) {
+      this.track = null;
+      this.setMusic(pending, 0);
+    }
   }
 
   setMuted(m: boolean): void {
