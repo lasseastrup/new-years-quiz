@@ -121,13 +121,15 @@ export abstract class BoardScene extends Scene {
   }
 
   private pickDouble(): string {
-    const options: string[] = [];
+    // a quiz field if there is one (a doubled game is a lot of points) – round 2 is all games, so then a game
+    const quiz: string[] = [];
+    const games: string[] = [];
     this.def.categories.forEach((cat, c) =>
       cat.clues.forEach((clue, r) => {
-        if (r >= 1 && clue.kind !== 'game') options.push(`${c}-${r}`);
+        if (r >= 1) (clue.kind === 'game' ? games : quiz).push(`${c}-${r}`);
       }),
     );
-    return pick(options);
+    return pick(quiz.length ? quiz : games);
   }
 
   protected cell(c: number, r: number): Cell {

@@ -348,6 +348,8 @@ export interface GameWorld {
   spots: THREE.Vector3[];
   /** Point lights etc. that the game may want to dim. */
   lights: THREE.Light[];
+  /** The sea, if the world has one (Farvekampen's waves raise it). */
+  water: THREE.Mesh | null;
 }
 
 /** Build a whole world. Nothing is added to a scene – add `root` yourself. */
@@ -422,8 +424,9 @@ export function buildWorld(id: WorldId, o: WorldOpts): GameWorld {
     c.copy(lo).lerp(hi, k);
     if (theme.water) {
       const wl = theme.water.level;
-      c.lerp(wet, THREE.MathUtils.smoothstep(y, wl + 1.4, wl + 0.2) * 0.75);
-      c.lerp(under, THREE.MathUtils.smoothstep(y, wl - 0.1, wl - 2.5) * 0.8);
+      // (THREE's smoothstep needs its edges in order, unlike GLSL's: hence 1 − …)
+      c.lerp(wet, (1 - THREE.MathUtils.smoothstep(y, wl + 0.2, wl + 1.4)) * 0.75);
+      c.lerp(under, (1 - THREE.MathUtils.smoothstep(y, wl - 2.5, wl - 0.1)) * 0.8);
     }
     colors.set([c.r, c.g, c.b], i * 3);
   }
@@ -490,6 +493,7 @@ export function buildWorld(id: WorldId, o: WorldOpts): GameWorld {
     solids,
     spots,
     lights,
+    water,
     update(dt) {
       time += dt;
       sky.material.uniforms.uTime.value = time;

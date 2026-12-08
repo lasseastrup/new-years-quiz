@@ -153,9 +153,10 @@ function backOut(t: number): number {
 export class Explorer {
   readonly root = new THREE.Group();
   readonly shadow: THREE.Mesh;
-  private legs: THREE.Group[] = [];
-  private arms: THREE.Group[] = [];
-  private body = new THREE.Group();
+  /** Hips and shoulders (the versus games pose them: throwing, cheering …). */
+  readonly legs: THREE.Group[] = [];
+  readonly arms: THREE.Group[] = [];
+  readonly body = new THREE.Group();
   private mats: THREE.Material[] = [];
   private geos: THREE.BufferGeometry[] = [];
 

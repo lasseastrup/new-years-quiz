@@ -542,7 +542,8 @@ export class Board3D extends BoardScene {
         await this.say(LINES.b2intro2);
         await this.say(LINES.b2intro3);
         await this.kaosIntro();
-        await catchUpJoker(this, this.show);
+        // a joker only helps on question fields (round 2 is all games now)
+        if (this.def.categories.some((cat) => cat.clues.some((cl) => cl.kind !== 'game'))) await catchUpJoker(this, this.show);
         this.show.kurt.hide();
         this.markIntroDone();
       }

@@ -46,7 +46,7 @@ players' names, will be visible to anyone with the link.
 | 1 | Meet the teams and pair the controllers. Kurt's fair-play rules. |
 | 2 | **Round 1: Spillepladen**, a Jeopardy board in 2D (5 categories × 100–500 points: *Sandt eller AI-sludder?*, *Emoji-gåden*, *Dyr*, *Verden rundt*, *Film og spil*). It starts as a grey 2023 slide and upgrades itself with every field played. Update 3: the third dimension. |
 | 3 | The slide shatters into a 3D world and Kurt gets a body. Update 4: games. |
-| 4 | **Round 2: Kube-pladen**, a 5×5 board of 3D cubes (200–1000 points). Every field played adds a piece of the KAOS-PAKKEN spectacle. Some fields are games: *Kransekage-kampen* and *Champagne-proppen* hide behind *Nytår* fields, and the whole *Skattejagt* and *Racerløbet* columns are split-screen 3D games, each field in its own world (Stuen, Slikland, Skoven, Havet or Månen). |
+| 4 | **Round 2: Kube-pladen**, a 5×5 board of 3D cubes (200–1000 points). Every field played adds a piece of the KAOS-PAKKEN spectacle. Every field is a 3D game where the two teams play against each other, and the winner gets the field's points. The five columns are *Skattejagt*, *Racerløbet*, *Kastekampen*, *Farvekampen* and *Lynduellen*, and each field in a column happens in its own world (Stuen, Slikland, Skoven, Havet or Månen). |
 | 5 | **Finalerunden**, where everyone plays. First **Kurts opgraderings-butik**: both teams spend their points on upgrades at the same time. Then **Bumperbold**: two bumper cars on mirror ice push a giant "2026" ball into the other team's goal. Four rounds of 40 seconds (one for each member of the bigger team), and the controller is passed after every round, so everyone plays. |
 | 6 | **Kåringen** (the scores rain down as blocks and a trophy lands on the winner). **Rulletekster** (credits). **Nedtælling til midnat** (a real-time countdown with a clock tower, bells and "2027" in fireworks). |
 
@@ -99,7 +99,54 @@ screen. The kids also get a compass that points to the nearest chest; the parent
 "broken". If nobody finds anything for 25 seconds, Kurt points out a chest with a beam of light,
 the one nearest the team that is behind.
 
-Laps, time limits and the number of chests are under `games` in `config.ts`.
+### Kastekampen, Farvekampen and Lynduellen in detail
+
+These three are played on one shared screen, without the split: the kids on the left, the parents
+on the right.
+
+**Kastekampen** (a throwing fight). Each team has its own half of the court. Run with the left
+stick, and press any button (A, B, X, Y or a shoulder button) to throw. The throw aims by itself.
+Hide behind the cover. The first team to hit the other player 7 times wins. After a minute, the team
+with the most hits wins. If it is level, the next hit wins, and if nobody hits in 20 seconds, the
+teams share the points.
+
+| World | Twist |
+| --- | --- |
+| Stuen | Pillow fight: big, slow pillows, easier to hit with |
+| Slikland | Marshmallows: a hit makes you sticky and slow for a moment |
+| Skoven | Snowballs, and the snow walls fall apart after three hits |
+| Havet | Water balloons splash, so a near miss also counts |
+| Månen | The stones fly in high, slow arcs. A red ring shows where each one lands |
+
+**Farvekampen** (paint the floor). Everything you walk on turns your team's colour, and you can
+paint over the other team's colour. Pick up 💣 paint bombs (a big splash) and ⚡ turbo. After
+45 seconds, the team with the most of the floor wins.
+
+| World | Twist |
+| --- | --- |
+| Stuen | None: just paint |
+| Slikland | Gumdrops stand in the way |
+| Skoven | Mud slows you down, and flowers grow where you paint |
+| Havet | Every 10 seconds a wave washes the back of the court clean (with a warning first) |
+| Månen | Any button jumps, and the landing splashes paint all around |
+
+**Lynduellen** (a reaction duel). Both players press a button to say they're ready. Then "KLAR …",
+and a wait. When the signal comes, the fastest press wins the round. Pressing too early gives the
+round to the other team. The first team to win 3 rounds wins, and the controllers are passed on
+after every round.
+
+| World | The signal |
+| --- | --- |
+| Stuen | The lamp turns on |
+| Slikland | Sweets come out one at a time. Press only for the lollipop |
+| Skoven | The owl opens its eyes. Press the button with the same colour as the eyes |
+| Havet | The float goes under. Small nibbles don't count |
+| Månen | The rocket counts down from 8, and the screen goes dark at 4. Press exactly at zero: closest wins |
+
+Laps, time limits, the number of chests and how many hits or rounds win are under `games` in `config.ts`.
+
+*Kransekage-kampen* and *Champagne-proppen* are no longer on the board, but they still work. To bring
+one back, give a round-2 field `game('stack')` or `game('mash')` in `src/content/questions.ts`.
 
 To reorder or remove parts, edit `src/running-order.ts`.
 
@@ -196,7 +243,10 @@ These are all set in `config.ts`:
 - The kids get 10 extra seconds to answer.
 - In round 3 the kids get kids' questions, and Kurt reads their answer options aloud.
 - A team that falls 200 points behind gets a joker, which removes two wrong answers.
-- In the games, the kids' rings slide slower and their cork needs fewer presses.
+- In Kastekampen, the kids are harder to hit and throw a little faster.
+- In Farvekampen, the kids run 10 % faster and paint a wider stripe.
+- In Lynduellen, the parents get 0.15 seconds added to their reaction time (on the Moon, half of
+  that on their distance from zero).
 - In Racerløbet, the kids' kart is 6 % faster, catches up more when behind, and gets a little
   steering help.
 - In Skattejagt, the kids walk 10 % faster and have the only working compass.
@@ -236,7 +286,7 @@ OPENAI_API_KEY=sk-... npm run images
 | `?reset` | Clear saved points and progress |
 | `?midnight=60` | Rehearse the countdown with midnight 60 seconds away |
 | `?fast` | Keep animations in real time on slow computers |
-| `?bots` | Racerløbet and Skattejagt play themselves (for testing) |
+| `?bots` | The round-2 games play themselves (for testing) |
 | `?laps=1` | A one-lap Racerløbet (for testing) |
 
 ## Before the night

@@ -1,0 +1,134 @@
+/* ── The versus games of round 2: Kastekampen, Farvekampen, Lynduellen.
+      One shared camera (no split screen); reuses .rc-caption, .rc-banner, .rc-results and .rc-tag from race.css. ── */
+.versus { position: absolute; inset: 0; pointer-events: none; font-family: var(--fun); color: #fff; }
+.versus .vs-board, .versus .vs-help { opacity: 0; transition: opacity .6s; }
+.versus.on .vs-board, .versus.on .vs-help { opacity: 1; }
+.versus.won .vs-help, .versus.won .vs-msg { opacity: 0; }
+.versus .rc-caption { top: 150px; }
+.versus.won .rc-caption { top: 176px; }
+
+/* scoreboard: kids left, parents right, clock in the middle */
+.vs-board { position: absolute; top: 16px; left: 50%; translate: -50% 0; display: flex; align-items: stretch; gap: 14px; }
+.vs-team {
+  width: 470px; display: flex; align-items: center; gap: 16px; padding: 10px 22px 10px 18px; border-radius: 26px;
+  background: rgba(14, 10, 40, .74); border: 4px solid var(--team); box-shadow: 0 10px 30px rgba(0, 0, 0, .35);
+}
+.vs-team.adults { flex-direction: row-reverse; padding: 10px 18px 10px 22px; text-align: right; }
+.vs-team .who { flex: 1; min-width: 0; }
+.vs-team .nm { font: 700 34px/1.05 var(--fun); color: color-mix(in srgb, var(--team) 75%, #fff); white-space: nowrap; }
+.vs-team .holder { font: 500 25px/1.2 var(--fun); opacity: .88; white-space: nowrap; }
+.vs-team .sc {
+  min-width: 96px; text-align: center; font: 700 70px/1 var(--fun); font-variant-numeric: tabular-nums;
+  -webkit-text-stroke: 7px #120d2e; paint-order: stroke; color: #fff;
+}
+.vs-team .sc.bump { animation: vs-bump .45s cubic-bezier(.2, 1.7, .4, 1); }
+.vs-team .sc small { font-size: 36px; opacity: .8; }
+@keyframes vs-bump { from { transform: scale(1.7); color: #ffd23f; } }
+.vs-team .pips { display: flex; gap: 10px; }
+.vs-team .pips i {
+  width: 40px; height: 40px; border-radius: 50%; border: 4px solid rgba(255, 255, 255, .5); background: rgba(255, 255, 255, .08);
+}
+.vs-team .pips i.on { background: radial-gradient(circle at 35% 35%, #fff, var(--team) 60%); border-color: #fff; box-shadow: 0 0 18px var(--team); animation: pop-in .5s cubic-bezier(.2, 1.8, .4, 1) both; }
+.vs-team .ready {
+  font: 700 22px/1 var(--fun); padding: 6px 12px 7px; border-radius: 999px; background: rgba(255, 255, 255, .14); white-space: nowrap; display: none;
+}
+.vs-team .ready.show { display: block; }
+.vs-team .ready.ok { background: #2fd15a; box-shadow: 0 0 16px rgba(47, 209, 90, .8); }
+
+.vs-mid {
+  min-width: 160px; padding: 8px 22px; border-radius: 26px; display: grid; place-items: center; text-align: center;
+  background: rgba(14, 10, 40, .74); border: 4px solid rgba(255, 255, 255, .5);
+  font: 700 50px/1 var(--fun); font-variant-numeric: tabular-nums;
+}
+.vs-mid small { display: block; font-size: 22px; opacity: .8; letter-spacing: .05em; margin-top: 4px; }
+.vs-mid.low { color: #ff5d5d; border-color: #ff5d5d; animation: rc-warn .5s ease-in-out infinite alternate; }
+.vs-mid.sudden { color: #ffd23f; border-color: #ffd23f; }
+
+/* Farvekampen: how much of the court each team has painted */
+.vs-bar {
+  position: absolute; top: 132px; left: 50%; translate: -50% 0; width: 1100px; height: 34px; border-radius: 999px; overflow: hidden;
+  background: rgba(14, 10, 40, .6); border: 4px solid rgba(255, 255, 255, .7); box-shadow: 0 8px 24px rgba(0, 0, 0, .35);
+  opacity: 0; transition: opacity .6s;
+}
+.versus.on .vs-bar { opacity: 1; }
+.vs-bar i { position: absolute; top: 0; bottom: 0; transition: width .25s; }
+.vs-bar i.k { left: 0; background: linear-gradient(#ffd08a, var(--kids)); }
+.vs-bar i.a { right: 0; background: linear-gradient(#a8ccff, var(--adults)); }
+.vs-bar b { position: absolute; left: 50%; top: -6px; bottom: -6px; width: 4px; translate: -50% 0; background: #fff; }
+.versus .rc-caption.paint { top: 190px; }
+
+/* controls reminder at the bottom */
+.vs-help {
+  position: absolute; bottom: 22px; left: 50%; translate: -50% 0; padding: 10px 26px 12px; border-radius: 999px; white-space: nowrap;
+  background: rgba(14, 10, 40, .66); font: 500 28px/1 var(--fun);
+}
+.vs-help b { color: #ffd23f; }
+
+/* floating text over the court ("TRÆF!", "+1", "TYVSTART!") */
+.vs-pop {
+  position: absolute; left: 0; top: 0; translate: -50% -100%; white-space: nowrap; pointer-events: none;
+  font: 700 58px/1 var(--fun); color: #fff; -webkit-text-stroke: 8px #120d2e; paint-order: stroke;
+  animation: vs-pop 1.3s ease-out forwards;
+}
+.vs-pop.good { color: #ffd23f; }
+.vs-pop.bad { color: #ff5d5d; }
+.vs-pop.info { color: #8fe8ff; }
+.vs-pop.big { font-size: 84px; -webkit-text-stroke: 10px #120d2e; }
+@keyframes vs-pop {
+  0% { transform: translateY(24px) scale(.4); opacity: 0; }
+  14% { transform: translateY(0) scale(1.15); opacity: 1; }
+  24% { transform: scale(1); }
+  75% { opacity: 1; }
+  100% { transform: translateY(-70px); opacity: 0; }
+}
+
+/* a big message in the middle (e.g. "BØLGEN KOMMER!", "KLAR …") */
+.vs-msg {
+  position: absolute; left: 0; right: 0; top: 40%; text-align: center; font: 700 110px/1.05 var(--fun); color: #fff;
+  -webkit-text-stroke: 11px #120d2e; paint-order: stroke; opacity: 0; transform: scale(.5);
+  transition: opacity .2s, transform .3s cubic-bezier(.2, 1.6, .4, 1);
+}
+.vs-msg.show { opacity: 1; transform: none; }
+.vs-msg.warn { color: #ff5d5d; }
+.vs-msg.good { color: #ffd23f; }
+.vs-msg.info { color: #8fe8ff; }
+.vs-msg small { display: block; font-size: 52px; -webkit-text-stroke: 7px #120d2e; margin-top: 12px; color: #fff; }
+
+/* Lynduellen: who duels whom this round */
+.vs-matchup {
+  position: absolute; left: 50%; top: 170px; translate: -50% 0; display: flex; align-items: center; gap: 28px;
+  padding: 18px 40px 22px; border-radius: 34px; background: rgba(14, 10, 40, .84); border: 4px solid rgba(255, 255, 255, .7);
+  font: 700 58px/1 var(--fun); white-space: nowrap; box-shadow: 0 16px 50px rgba(0, 0, 0, .45);
+  animation: rc-banner .6s cubic-bezier(.2, 1.4, .4, 1) both;
+}
+.vs-matchup .p { padding: 10px 26px 14px; border-radius: 999px; background: var(--team); text-shadow: 0 3px 0 rgba(0, 0, 0, .3); }
+.vs-matchup .vs { color: #ffd23f; font-size: 70px; }
+.vs-matchup .rd { position: absolute; left: 50%; top: -26px; translate: -50% 0; padding: 6px 20px 8px; border-radius: 999px; background: #ffd23f; color: #1b1240; font-size: 30px; }
+.vs-matchup.out { animation: vs-out .35s ease-in forwards; }
+@keyframes vs-out { to { opacity: 0; transform: scale(.7); } }
+
+/* the four buttons by position, for the owl in Lynduellen */
+.vs-pad { position: absolute; width: 150px; height: 150px; }
+.vs-pad span {
+  position: absolute; width: 56px; height: 56px; border-radius: 50%; background: var(--c); border: 4px solid #fff;
+  display: grid; place-items: center; font: 700 26px/1 var(--fun); color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, .4);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, .35);
+}
+.vs-pad .A { left: 47px; bottom: 0; }
+.vs-pad .B { right: 0; top: 47px; }
+.vs-pad .X { left: 0; top: 47px; }
+.vs-pad .Y { left: 47px; top: 0; }
+
+/* Lynduellen on the Moon: the rocket's countdown */
+.vs-count {
+  position: absolute; left: 50%; top: 150px; translate: -50% 0; min-width: 220px; padding: 6px 40px 14px; border-radius: 34px; text-align: center;
+  background: rgba(8, 10, 24, .82); border: 5px solid #46e8ff; box-shadow: 0 0 40px rgba(70, 232, 255, .45);
+  font: 700 150px/1 var(--fun); font-variant-numeric: tabular-nums; color: #46e8ff; text-shadow: 0 0 30px rgba(70, 232, 255, .8);
+  opacity: 0; transition: opacity .25s;
+}
+.vs-count.show { opacity: 1; }
+.vs-count.dark { color: #3a4a66; border-color: #3a4a66; text-shadow: none; box-shadow: none; animation: rc-warn .6s ease-in-out infinite alternate; }
+.vs-count small { display: block; font-size: 28px; letter-spacing: .1em; color: #fff; text-shadow: none; }
+.versus .vs-pad { opacity: 0; transition: opacity .6s; }
+.versus.on .vs-pad { opacity: 1; }
+.versus.won .vs-pad { opacity: 0; }

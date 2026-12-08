@@ -70,9 +70,19 @@ export const CONFIG = {
     huntSpeed: { kids: 1.1, adults: 1.0 },
     /** Skattejagt: hvem har et kompas, der peger på den nærmeste skat? (Alle har varme/kulde-måleren.) */
     huntCompass: { kids: true, adults: false },
+    /** Kastekampen: sekunder mellem to kast. */
+    throwReload: { kids: 0.55, adults: 0.75 },
+    /** Kastekampen: hvor tæt på holdet (i meter) et kast skal komme for at ramme. Mindre = sværere at ramme. */
+    throwHitbox: { kids: 0.8, adults: 1.0 },
+    /** Farvekampen: løbefart (1 = normal). */
+    paintSpeed: { kids: 1.1, adults: 1.0 },
+    /** Farvekampen: hvor bred en stribe holdet maler (1 = normal). */
+    paintBrush: { kids: 1.3, adults: 1.0 },
+    /** Lynduellen: ekstra sekunder, der lægges oven i holdets reaktionstid. */
+    duelHandicap: { kids: 0, adults: 0.15 },
   },
 
-  /** Spillene i akt 4. */
+  /** Spillene på spillepladerne. */
   games: {
     /** Kransekage-kampen: spilletid i sekunder. */
     stackSeconds: 60,
@@ -92,6 +102,14 @@ export const CONFIG = {
     huntSeconds: 150,
     /** Skattejagt: Kurt viser vej med en lysstråle, når ingen har fundet noget i så mange sekunder. */
     huntHintEvery: 25,
+    /** Kastekampen: så mange gange skal et hold ramme for at vinde. */
+    throwToWin: 7,
+    /** Kastekampen: længste spilletid i sekunder (så vinder holdet med flest træffere). */
+    throwSeconds: 60,
+    /** Farvekampen: spilletid i sekunder. */
+    paintSeconds: 45,
+    /** Lynduellen: så mange runder skal et hold vinde. */
+    duelToWin: 3,
   },
 
   /** Finalerunden: Kurts butik + Bumperbold, hvor alle på holdet spiller. */

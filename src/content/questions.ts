@@ -40,8 +40,8 @@ export interface MCQ {
 }
 
 /** Spillene. Begge hold spiller – vinderen får feltets point. */
-export type GameKind = 'hunt' | 'race' | 'stack' | 'mash';
-/** Verdenerne til Skattejagt og Racerløbet (se src/games/worlds.ts). */
+export type GameKind = 'hunt' | 'race' | 'throw' | 'paint' | 'duel' | 'stack' | 'mash';
+/** Verdenerne, spillene i runde 2 foregår i (se src/games/worlds.ts). */
 export type WorldId = 'stue' | 'slik' | 'skov' | 'hav' | 'maane';
 
 export type Clue =
@@ -375,161 +375,22 @@ export const BOARD2: BoardDef = {
       clues: [game('race', 'slik'), game('race', 'stue'), game('race', 'maane'), game('race', 'skov'), game('race', 'hav')],
     },
     {
-      name: 'Nytår',
-      icon: '🎆',
-      color: '#ffd23f',
-      clues: [
-        mcq(
-          { q: 'Hvad hopper man ned fra, når klokken slår tolv?', options: ['Et tag', 'En stol', 'En hest', 'En trampolin'], correct: 1 },
-          {
-            q: 'Hvilket land fejrer nytår allerførst?',
-            options: ['Japan', 'New Zealand', 'Australien', 'Kiribati'],
-            correct: 3,
-            fact: 'Kiribati ligger lige ved datolinjen i Stillehavet. Der fejrer de nytår hele 13 timer før os!',
-          },
-        ),
-        game('mash'),
-        mcq(
-          {
-            q: 'Hvad spiser man ved midnat nytårsaften?',
-            options: ['Risalamande', 'Æbleskiver', 'Kransekage', 'Pebernødder'],
-            correct: 2,
-          },
-          {
-            q: 'Hvilke klokker kan man høre slå tolv i radio og tv?',
-            options: ['Big Ben', 'Rådhusuret i København', 'Vor Frue Kirke', 'Domkirken i Aarhus'],
-            correct: 1,
-          },
-        ),
-        game('stack'),
-        mcq(
-          {
-            q: 'Hvem holder tale i fjernsynet den 31. december klokken 18?',
-            options: ['Statsministeren', 'Julemanden', 'Kongen', 'Borgmesteren'],
-            correct: 2,
-          },
-          { q: 'Hvor mange ringe er der i en klassisk kransekage?', options: ['12', '15', '24', '18'], correct: 3 },
-        ),
-      ],
-    },
-    {
-      name: 'Rummet',
-      icon: '🚀',
-      color: '#a66bff',
-      clues: [
-        mcq(
-          { q: 'Hvilken planet kaldes "den røde planet"?', options: ['Jupiter', 'Mars', 'Venus', 'Saturn'], correct: 1 },
-          { q: 'Hvor mange planeter er der i vores solsystem?', options: ['7', '9', '8', '10'], correct: 2 },
-        ),
-        mcq(
-          { q: 'Hvilken planet har store ringe omkring sig?', options: ['Mars', 'Merkur', 'Jorden', 'Saturn'], correct: 3 },
-          {
-            q: 'Hvad hedder den første dansker i rummet?',
-            options: ['Andreas Mogensen', 'Tycho Brahe', 'Ole Rømer', 'Niels Bohr'],
-            correct: 0,
-          },
-        ),
-        mcq(
-          {
-            q: 'Hvem var den første person, der gik på Månen?',
-            options: ['Buzz Lightyear', 'Elon Musk', 'Neil Armstrong', 'Andreas Mogensen'],
-            correct: 2,
-          },
-          {
-            q: 'Hvad hed hunden, der som det første dyr kom i kredsløb om Jorden?',
-            options: ['Lassie', 'Laika', 'Bella', 'Fido'],
-            correct: 1,
-            fact: 'Laika fløj ud i rummet i 1957 i det sovjetiske rumskib Sputnik 2.',
-          },
-        ),
-        mcq(
-          { q: 'Hvad er Solen?', options: ['En stjerne', 'En planet', 'En måne', 'En komet'], correct: 0 },
-          {
-            q: 'Hvor mange måner har Mars?',
-            options: ['Ingen', '1', '5', '2'],
-            correct: 3,
-            fact: 'De hedder Phobos og Deimos – det betyder Frygt og Rædsel!',
-          },
-        ),
-        mcq(
-          {
-            q: 'Hvad hedder det, når Månen gemmer Solen væk midt på dagen?',
-            options: ['Et stjerneskud', 'En solformørkelse', 'En fuldmåne', 'Et nordlys'],
-            correct: 1,
-          },
-          {
-            q: 'Hvor lang tid tager det lyset fra Solen at nå Jorden?',
-            options: ['8 sekunder', '8 timer', '8 minutter', '8 dage'],
-            correct: 2,
-          },
-        ),
-      ],
-    },
-    {
-      name: 'AI og robotter',
-      icon: '🤖',
+      name: 'Kastekampen',
+      icon: '🎯',
       color: '#3ddcff',
-      clues: [
-        mcq(
-          {
-            q: 'Hvad står AI for på dansk?',
-            options: ['Alle Is’er', 'Automatisk ishockey', 'Kunstig intelligens', 'Aber i Indien'],
-            correct: 2,
-          },
-          { q: 'Hvilket år kom ChatGPT ud?', options: ['2019', '2022', '2020', '2023'], correct: 1 },
-        ),
-        mcq(
-          {
-            q: 'Hvad kalder man beskeden, man skriver til en AI for at få den til at lave noget?',
-            options: ['En pude', 'En prompt', 'En pølse', 'En pixel'],
-            correct: 1,
-          },
-          {
-            q: 'Hvad hedder testen, hvor en computer skal narre et menneske til at tro, at den også er et menneske?',
-            options: ['Einstein-testen', 'Matrix-testen', 'Bohr-testen', 'Turing-testen'],
-            correct: 3,
-            fact: 'Den er opkaldt efter Alan Turing, der fandt på den i 1950.',
-          },
-        ),
-        mcq(
-          {
-            q: 'Hvad hedder den lille robot, der rydder op på Jorden i en film fra Pixar?',
-            options: ['R2-D2', 'Baymax', 'Robocop', 'WALL-E'],
-            correct: 3,
-          },
-          {
-            q: 'Hvad hed computeren, der i 1997 slog verdensmesteren i skak, Garry Kasparov?',
-            options: ['Deep Blue', 'Watson', 'AlphaGo', 'Siri'],
-            correct: 0,
-          },
-        ),
-        mcq(
-          {
-            q: 'Hvad skal en AI bruge for at blive klog?',
-            options: ['Gulerødder', 'En pegepind', 'Masser af eksempler', 'En lur'],
-            correct: 2,
-          },
-          {
-            q: 'Hvad hedder den snakkende computer i filmen “Rumrejsen år 2001”?',
-            options: ['KITT', 'HAL 9000', 'Skynet', 'Jarvis'],
-            correct: 1,
-          },
-        ),
-        mcq(
-          {
-            q: 'Kan en AI tage fejl?',
-            options: ['Ja', 'Nej', 'Kun om tirsdagen', 'Kun når den er træt'],
-            correct: 0,
-            fact: 'Ja! En AI kan sagtens tage fejl. Også mig. Derfor skal man altid tjekke efter.',
-          },
-          {
-            q: 'Ordet "robot" kommer fra tjekkisk. Hvad betyder det oprindeligt?',
-            options: ['Maskine', 'Metalmand', 'Tjener', 'Tvangsarbejde'],
-            correct: 3,
-            fact: 'Ordet blev brugt første gang i et tjekkisk teaterstykke fra 1920.',
-          },
-        ),
-      ],
+      clues: [game('throw', 'stue'), game('throw', 'slik'), game('throw', 'skov'), game('throw', 'hav'), game('throw', 'maane')],
+    },
+    {
+      name: 'Farvekampen',
+      icon: '🎨',
+      color: '#a66bff',
+      clues: [game('paint', 'stue'), game('paint', 'hav'), game('paint', 'slik'), game('paint', 'skov'), game('paint', 'maane')],
+    },
+    {
+      name: 'Lynduellen',
+      icon: '⚡',
+      color: '#4ce0a0',
+      clues: [game('duel', 'stue'), game('duel', 'hav'), game('duel', 'slik'), game('duel', 'skov'), game('duel', 'maane')],
     },
   ],
 };
