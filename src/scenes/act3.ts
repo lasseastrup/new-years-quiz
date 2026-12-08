@@ -680,9 +680,9 @@ export class Board3D extends BoardScene {
     this.world.content.attach(b.mesh);
     this.hero = b;
     const from = b.mesh.position.clone();
-    const to = isGame ? this.camPoint(0, 0.4, 9) : this.camPoint(-1.68, 2.1, 7.5);
+    const to = isGame ? this.camPoint(0, 0.4, 9) : this.camPoint(-1.68, 1.95, 7.5);
     const s0 = b.mesh.scale.x;
-    const s1 = isGame ? 1 : 0.62;
+    const s1 = isGame ? 1 : 0.57;
     const rx0 = b.mesh.rotation.x;
     const ry0 = b.mesh.rotation.y;
     if (!isGame) {

@@ -105,6 +105,26 @@ export const LINES = {
   mashWinAdults: `${V} fik proppen op først! Der er vist nogen, der har øvet sig.`,
   mashOutro: 'Skål! Det var nogle flotte propper. Tilbage til spillepladen!',
 
+  // ── Racerløbet ──
+  raceIntroSlik: 'Racerløb i Slikland! Vejen er lavet af chokolade, og autoværnet er bolsjer. Lad være med at slikke på banen.',
+  raceIntroStue: 'Racerløb i stuen! Banen går lige under sofabordet og op over bøgerne. Pas på chipsene.',
+  raceIntroMaane: 'Racerløb på Månen! Tyngdekraften er svag heroppe, så hoppene bliver kæmpestore.',
+  raceIntroSkov: 'Racerløb i skoven ved solnedgang. Hold øje med svampene. De er større, end de ser ud.',
+  raceIntroHav: 'Racerløb ved havet! Banen går ud ad molen og rundt om fyrtårnet. Lad være med at køre i vandet.',
+  raceIntro2: `${CONFIG.games.raceLaps} omgange! Bilen kører selv. Styr med pinden, A bruger en gave, og B bremser. Hold B nede i et sving for at drifte og få turbo!`,
+  raceLeadKids: `${K} tager føringen!`,
+  raceLeadAdults: `${V} tager føringen!`,
+  raceFinalLap: 'Sidste omgang!',
+  raceHit: 'Av! Lige i dækket!',
+  raceConfettiHit: 'Bum! Lige ind i konfettien!',
+  raceStar: 'Stjerneskud! Nu kan ingen stoppe dem!',
+  raceWrongWay: 'Øhm … I kører den forkerte vej!',
+  raceJump: 'Se dem flyve!',
+  raceWinKids: `${K} vinder racerløbet! Forældrene så kun baglygterne.`,
+  raceWinAdults: `${V} vinder racerløbet! Gammel bil, men den kører stadig.`,
+  raceTimeUp: 'Tiden er gået! Den, der ligger forrest, vinder.',
+  raceOutro: 'Sikke et løb! Parkér bilerne. Tilbage til spillepladen!',
+
   // ── Finalerunden: Kurts butik ──
   shop1: 'Velkommen til Kurts Opgraderings-butik! Før finalen må I bruge jeres point på opgraderinger.',
   shop2: `Men pas på: De point, I bruger, er væk! Til gengæld giver hvert mål i finalen ${GOAL_PTS} point. Og vinderen får ${WIN_PTS} point ekstra.`,

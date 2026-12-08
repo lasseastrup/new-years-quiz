@@ -60,6 +60,12 @@ export const CONFIG = {
     goalWidth: { kids: 0.85, adults: 1.0 },
     /** Holdet der er bagud med mindst så mange point, får sin første opgradering gratis i butikken (0 = aldrig). */
     freeUpgradeWhenBehindBy: 1000,
+    /** Racerløbet: holdets topfart (1 = normal). */
+    raceSpeed: { kids: 1.06, adults: 1.0 },
+    /** Racerløbet: ekstra fart til den, der ligger bagerst (0.18 = op til 18 % hurtigere). */
+    raceCatchUp: { kids: 0.18, adults: 0.06 },
+    /** Racerløbet: styrehjælp, der holder bilen på banen (0 = ingen, 1 = kører næsten selv). */
+    raceAssist: { kids: 0.35, adults: 0 },
   },
 
   /** Spillene i akt 4. */
@@ -70,6 +76,10 @@ export const CONFIG = {
     stackPoints: 500,
     /** Point til holdet, der først får champagneproppen til at springe. */
     mashPoints: 300,
+    /** Racerløbet: antal omgange. */
+    raceLaps: 3,
+    /** Racerløbet: længste spilletid i sekunder (så vinder den, der ligger forrest). */
+    raceSeconds: 240,
   },
 
   /** Finalerunden: Kurts butik + Bumperbold, hvor alle på holdet spiller. */

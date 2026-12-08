@@ -14,6 +14,13 @@ export type SfxName =
 
 export type TrackName = 'lounge' | 'groove' | 'synthwave' | 'chiptune' | 'tension' | 'finale';
 
+/** A running engine sound (see AudioEngine.motor). */
+export interface Motor {
+  /** speed 0 … ~1.4 (1 = top speed), boost 0 … 1. */
+  set(speed: number, boost: number, vol?: number): void;
+  stop(): void;
+}
+
 const NOTE = (n: number) => 440 * Math.pow(2, (n - 69) / 12); // MIDI → Hz
 
 export class AudioEngine {
@@ -153,6 +160,66 @@ export class AudioEngine {
     src.connect(f).connect(g).connect(dest);
     src.start(t, Math.random() * 1.5);
     src.stop(t + dur + 0.1);
+  }
+
+  /**
+   * A continuous engine hum for a kart (racing game). `pan` −1 … 1.
+   * Returns null while audio is still locked.
+   */
+  motor(pan = 0): Motor | null {
+    const ctx = this.ctx;
+    if (!ctx) return null;
+    const t = ctx.currentTime;
+    const a = ctx.createOscillator();
+    const b = ctx.createOscillator();
+    a.type = 'sawtooth';
+    b.type = 'square';
+    a.frequency.value = 50;
+    b.frequency.value = 25;
+    b.detune.value = 7;
+    const wob = ctx.createOscillator();
+    const wobGain = ctx.createGain();
+    wob.frequency.value = 9;
+    wobGain.gain.value = 3;
+    wob.connect(wobGain);
+    wobGain.connect(a.frequency);
+    const f = ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.value = 400;
+    f.Q.value = 2;
+    const g = ctx.createGain();
+    g.gain.value = 0;
+    const sub = ctx.createGain();
+    sub.gain.value = 0.6;
+    const p = ctx.createStereoPanner();
+    p.pan.value = pan;
+    a.connect(f);
+    b.connect(sub).connect(f);
+    f.connect(g).connect(p).connect(this.sfxBus);
+    a.start(t);
+    b.start(t);
+    wob.start(t);
+    let stopped = false;
+    return {
+      set(speed: number, boost: number, vol = 1) {
+        if (stopped) return;
+        const now = ctx.currentTime;
+        const s = Math.max(0, speed);
+        const freq = 42 + s * 105 + boost * 40;
+        a.frequency.setTargetAtTime(freq, now, 0.08);
+        b.frequency.setTargetAtTime(freq / 2, now, 0.08);
+        f.frequency.setTargetAtTime(280 + s * 1300 + boost * 900, now, 0.08);
+        wob.frequency.setTargetAtTime(7 + s * 18, now, 0.1);
+        g.gain.setTargetAtTime((0.035 + Math.min(1, s) * 0.05 + boost * 0.03) * vol, now, 0.1);
+      },
+      stop() {
+        if (stopped) return;
+        stopped = true;
+        const now = ctx.currentTime;
+        g.gain.setTargetAtTime(0, now, 0.08);
+        for (const o of [a, b, wob]) o.stop(now + 0.5);
+      },
+    };
   }
 
   // ───────────────────────────── SFX ─────────────────────────────

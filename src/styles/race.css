@@ -1,0 +1,115 @@
+/* ── Racerløbet ── */
+.race { position: absolute; inset: 0; pointer-events: none; font-family: var(--fun); color: #fff; }
+.race .rc-half, .race .rc-map, .race .rc-time, .race .rc-divider { opacity: 0; transition: opacity .6s; }
+.race.on .rc-half, .race.on .rc-map, .race.on .rc-time, .race.on .rc-divider { opacity: 1; }
+
+.rc-divider { position: absolute; left: 957px; top: 0; bottom: 0; width: 6px; background: #120d2e; box-shadow: 0 0 18px rgba(0, 0, 0, .6); }
+
+.rc-half { position: absolute; top: 0; bottom: 0; width: 960px; overflow: hidden; }
+.rc-half.left { left: 0; }
+.rc-half.right { left: 960px; }
+
+.rc-lap {
+  position: absolute; top: 24px; left: 26px; padding: 10px 24px 12px; border-radius: 20px;
+  background: rgba(14, 10, 40, .62); font: 700 34px/1 var(--fun); letter-spacing: .04em;
+  border: 3px solid color-mix(in srgb, var(--team) 70%, #fff);
+}
+.rc-lap b { font-size: 52px; color: var(--team); -webkit-text-stroke: 3px #120d2e; paint-order: stroke; }
+.rc-half.right .rc-lap { left: auto; right: 260px; }
+.rc-half.left .rc-lap { left: 26px; }
+
+.rc-name {
+  position: absolute; top: 28px; padding: 10px 24px 12px; border-radius: 999px; background: var(--team);
+  font: 700 32px/1 var(--fun); box-shadow: 0 6px 0 rgba(0, 0, 0, .3); text-shadow: 0 2px 0 rgba(0, 0, 0, .3);
+}
+.rc-half.left .rc-name { right: 150px; }
+.rc-half.right .rc-name { left: 150px; }
+
+.rc-pos {
+  position: absolute; bottom: 22px; font: 700 160px/.9 var(--fun);
+  -webkit-text-stroke: 10px #120d2e; paint-order: stroke; text-shadow: 0 10px 24px rgba(0, 0, 0, .45);
+  transition: color .3s;
+}
+.rc-half.left .rc-pos { right: 40px; }
+.rc-half.right .rc-pos { right: 40px; }
+.rc-pos small { font-size: 70px; }
+.rc-pos.p1 { color: #ffd23f; }
+.rc-pos.p2 { color: #d6dbe6; }
+
+.rc-item {
+  position: absolute; bottom: 30px; left: 34px; width: 150px; height: 150px; border-radius: 34px;
+  background: rgba(14, 10, 40, .66); border: 6px solid rgba(255, 255, 255, .9); display: grid; place-items: center;
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--team) 80%, transparent), 0 12px 30px rgba(0, 0, 0, .45);
+  transition: opacity .3s, transform .3s;
+}
+.rc-item .icon { font-size: 92px; line-height: 1; }
+.rc-item .charges { position: absolute; top: -18px; right: -22px; font: 700 40px/1 var(--fun); color: #ffd23f; -webkit-text-stroke: 6px #120d2e; paint-order: stroke; }
+.rc-item .key {
+  position: absolute; right: -16px; bottom: -16px; width: 58px; height: 58px; border-radius: 50%; background: #2fbf4a;
+  font: 700 32px/58px var(--fun); text-align: center; border: 4px solid #fff; box-shadow: 0 4px 0 rgba(0, 0, 0, .35);
+}
+.rc-item.empty { opacity: .4; transform: scale(.9); }
+.rc-item.empty .key { display: none; }
+.rc-item.rolling { animation: rc-roll .18s linear infinite; }
+@keyframes rc-roll { 50% { transform: scale(1.06) rotate(3deg); } }
+
+.rc-msg {
+  position: absolute; top: 30%; left: 0; right: 0; text-align: center; font: 700 84px/1.05 var(--fun); color: #fff;
+  -webkit-text-stroke: 9px #120d2e; paint-order: stroke; opacity: 0; transform: scale(.5); transition: opacity .2s, transform .3s cubic-bezier(.2, 1.6, .4, 1);
+}
+.rc-msg.show { opacity: 1; transform: none; }
+.rc-msg.good { color: #ffd23f; }
+.rc-msg.warn { color: #ff5d5d; animation: rc-warn .5s ease-in-out infinite alternate; }
+.rc-msg.info { color: #8fe8ff; }
+@keyframes rc-warn { to { transform: scale(1.08); } }
+
+.rc-map {
+  position: absolute; left: 50%; top: 14px; translate: -50% 0; width: 216px; height: 216px; display: grid; place-items: center;
+  border-radius: 30px; background: rgba(14, 10, 40, .7); border: 4px solid rgba(255, 255, 255, .55);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+}
+.rc-time {
+  position: absolute; left: 50%; top: 242px; translate: -50% 0; padding: 6px 20px 8px; border-radius: 999px;
+  background: rgba(14, 10, 40, .7); font: 700 32px/1 var(--fun); font-variant-numeric: tabular-nums;
+}
+
+.rc-tag {
+  position: absolute; left: 0; top: 0; translate: -50% -100%; transform-origin: 50% 100%; padding: 6px 18px 8px;
+  border-radius: 999px; background: var(--team); font: 700 28px/1 var(--fun); white-space: nowrap;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, .3); will-change: transform;
+}
+.rc-tag::after {
+  content: ''; position: absolute; left: 50%; bottom: -12px; translate: -50% 0; border: 8px solid transparent; border-top: 8px solid var(--team);
+}
+.rc-tag.hidden { display: none; }
+
+.rc-caption {
+  position: absolute; left: 50%; top: 300px; translate: -50% -14px; max-width: 900px; padding: 14px 30px 16px; border-radius: 22px;
+  background: rgba(14, 10, 40, .82); font: 500 34px/1.25 var(--fun); text-align: center; opacity: 0; transition: opacity .3s, translate .3s;
+  border: 3px solid rgba(61, 220, 255, .6);
+}
+.rc-caption b { color: #3ddcff; font-weight: 700; }
+.rc-caption.show { opacity: 1; translate: -50% 0; }
+
+.race.won .rc-map, .race.won .rc-time { opacity: 0; }
+/* once the winner banner is up, Kurt's caption and the results own the screen */
+.race.won .rc-msg.show { opacity: 0; }
+.rc-banner {
+  position: absolute; left: 50%; top: 40px; translate: -50% 0; padding: 22px 50px 26px; border-radius: 34px; white-space: nowrap;
+  background: color-mix(in srgb, var(--team) 88%, #000); font: 700 72px/1 var(--fun); text-shadow: 0 5px 0 rgba(0, 0, 0, .35);
+  box-shadow: 0 0 0 8px #fff, 0 20px 60px rgba(0, 0, 0, .5); animation: rc-banner .7s cubic-bezier(.2, 1.6, .4, 1) both;
+}
+.rc-banner b { color: #ffd23f; margin-left: 16px; }
+@keyframes rc-banner { from { transform: scale(.3) rotate(-6deg); opacity: 0; } }
+
+.rc-results {
+  position: absolute; left: 50%; top: 470px; translate: -50% 0; min-width: 760px; padding: 26px 40px 30px; border-radius: 30px;
+  background: rgba(14, 10, 40, .88); border: 4px solid rgba(255, 255, 255, .7); animation: rc-banner .6s cubic-bezier(.2, 1.4, .4, 1) both;
+}
+.rc-results .hd { font: 700 44px/1 var(--fun); text-align: center; margin-bottom: 18px; color: #ffd23f; }
+.rc-row { display: flex; align-items: center; gap: 24px; padding: 10px 18px; margin-top: 10px; border-radius: 18px; background: color-mix(in srgb, var(--team) 35%, transparent); font: 700 42px/1 var(--fun); }
+.rc-row .pl { width: 60px; color: #ffd23f; }
+.rc-row .nm { flex: 1; }
+.rc-row .tm { font-variant-numeric: tabular-nums; }
+
+.rc-title { top: 220px; }

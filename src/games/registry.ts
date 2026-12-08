@@ -3,6 +3,7 @@ import type { SceneDef } from '../engine/scene.ts';
 import { MashGame, StackGame } from '../scenes/act4.ts';
 import type { GameCell } from './common.ts';
 import { HostJudgedGame } from './placeholder.ts';
+import { RaceGame } from './race/race.ts';
 
 type GameClue = Extract<Clue, { kind: 'game' }>;
 
@@ -16,6 +17,6 @@ export function gameScene(clue: GameClue, cell: GameCell): SceneDef {
     case 'hunt':
       return { id: `hunt-${clue.world}`, title: 'Spil: Skattejagt', create: (s) => new HostJudgedGame(s, cell, '🔍 SKATTEJAGT') };
     case 'race':
-      return { id: `race-${clue.world}`, title: 'Spil: Racerløbet', create: (s) => new HostJudgedGame(s, cell, '🏎️ RACERLØBET') };
+      return { id: `race-${clue.world}`, title: 'Spil: Racerløbet', create: (s) => new RaceGame(s, { ...cell, world: cell.world ?? clue.world }) };
   }
 }
