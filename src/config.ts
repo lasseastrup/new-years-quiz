@@ -54,6 +54,12 @@ export const CONFIG = {
     stackSpeed: { kids: 0.85, adults: 1.0 },
     /** Champagne-spillet: antal tryk før proppen springer. */
     mashTarget: { kids: 50, adults: 65 },
+    /** Bumperbold (finalen): hvor hurtigt holdets bil kører (1 = normal). */
+    podSpeed: { kids: 1.15, adults: 1.0 },
+    /** Bumperbold: bredden på det mål, holdet selv forsvarer (1 = normal). Mindre = sværere at score på. */
+    goalWidth: { kids: 0.85, adults: 1.0 },
+    /** Holdet der er bagud med mindst så mange point, får sin første opgradering gratis i butikken (0 = aldrig). */
+    freeUpgradeWhenBehindBy: 1000,
   },
 
   /** Spillene i akt 4. */
@@ -64,6 +70,24 @@ export const CONFIG = {
     stackPoints: 500,
     /** Point til holdet, der først får champagneproppen til at springe. */
     mashPoints: 300,
+  },
+
+  /** Finalerunden: Kurts butik + Bumperbold, hvor alle på holdet spiller. */
+  finale: {
+    /** Antal runder. 0 = lige så mange som det største hold har medlemmer (så alle får en tur). */
+    legs: 0,
+    /** Sekunder pr. runde. */
+    legSeconds: 40,
+    /** Point for hvert mål. */
+    goalPoints: 500,
+    /** Ekstra point til holdet, der vinder Bumperbold (uafgjort = halvdelen til hver). */
+    winBonus: 2000,
+    /** Står det lige til sidst, spilles der "gyldent mål" i så mange sekunder (0 = slået fra). */
+    goldenGoalSeconds: 30,
+    /** Hvor mange opgraderinger hvert hold kan købe. */
+    slots: 3,
+    /** Spejlblank is med spejlinger. Slå den fra, hvis computeren hakker. */
+    mirrorIce: true,
   },
 
   audio: {

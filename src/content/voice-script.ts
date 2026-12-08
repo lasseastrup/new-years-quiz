@@ -19,7 +19,8 @@ function mcqLines(q: MCQ, kids: boolean): string[] {
 
 export function spokenLines(): string[] {
   const out: string[] = [...Object.values(LINES)];
-  for (const t of TEAMS) out.push(SAY.joker(CONFIG.teams[t].name));
+  for (const t of TEAMS) out.push(SAY.joker(CONFIG.teams[t].name), SAY.shopFree(CONFIG.teams[t].name));
+  for (const k of CONFIG.teams.kids.members) for (const a of CONFIG.teams.adults.members) out.push(SAY.matchup(k, a));
   for (const board of [BOARD1, BOARD2]) {
     for (const cat of board.categories) {
       for (const clue of cat.clues) {

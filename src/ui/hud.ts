@@ -45,7 +45,7 @@ export class Hud {
     this.toastBox = el('div', 'hud-toasts');
     this.root.appendChild(this.toastBox);
     show.state.onScore((e) => {
-      if (e.delta !== 0 && e.reason !== 'reset') this.floatPoints(e.team, e.delta);
+      if (e.delta !== 0 && e.reason !== 'reset' && e.reason !== 'silent') this.floatPoints(e.team, e.delta);
       if (e.reason === 'reset') this.pills[e.team].shown = 0;
       this.renderStatic();
     });

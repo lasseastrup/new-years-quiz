@@ -341,6 +341,7 @@ export class Show {
         <tr><td>Næste to gange hurtigt</td><td>Stop et spil før tid (i spillene)</td></tr>
         <tr><td>E to gange</td><td>Afslut en runde før tid (på spillepladen)</td></tr>
         <tr><td>Piletaster</td><td>Flyt markøren på spillepladen (Mellemrum = vælg)</td></tr>
+        <tr><td>B</td><td>Ny bold (i Bumperbold, hvis bolden sidder fast)</td></tr>
         <tr><td>S</td><td>Prøv midnat om 15 sekunder (i nedtællingen)</td></tr>
         <tr><td>P</td><td>Pointpanel (ret point, jokere, controller-holder)</td></tr>
         <tr><td>G</td><td>Gå til en bestemt del af showet</td></tr>

@@ -83,8 +83,10 @@ export class GameState {
     return this.holderName(team);
   }
 
+  /** A stored value, or the fallback when there is none (a key cleared to undefined/null counts as none). */
   get<T>(key: string, fallback: T): T {
-    return (key in this.data ? (this.data[key] as T) : fallback);
+    const v = this.data[key];
+    return v === undefined || v === null ? fallback : (v as T);
   }
 
   set(key: string, value: unknown): void {

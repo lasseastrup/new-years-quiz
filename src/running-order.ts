@@ -7,6 +7,7 @@ import { TeamsScene, FairnessScene } from './scenes/act1.ts';
 import { Board2D } from './scenes/board2d.ts';
 import { Enter3D, Board3D } from './scenes/act3.ts';
 import { CreditsScene, FinaleScene, MidnightScene } from './scenes/act5.ts';
+import { BumperScene, ShopScene } from './scenes/showdown.ts';
 import { LINES } from './content/lines.ts';
 
 export const RUNNING_ORDER: SceneDef[] = [
@@ -100,8 +101,14 @@ export const RUNNING_ORDER: SceneDef[] = [
   // startes fra felterne på pladen og vender tilbage hertil bagefter.
   { id: 'board2', title: 'Runde 2: Kube-pladen med spil', create: (s) => new Board3D(s) },
 
-  // ── AKT 5: Finalen ──
-  { id: 'finale', title: 'Finalen: Hvem vinder?', create: (s) => new FinaleScene(s) },
+  // ── AKT 5: FINALERUNDEN – alle på holdene spiller ──
+  // Først bruger holdene deres point i Kurts butik (opgraderinger til finalen),
+  // så spiller de Bumperbold mod hinanden. Controlleren går videre efter hver runde.
+  { id: 'shop', title: 'Finalerunden: Kurts butik', create: (s) => new ShopScene(s) },
+  { id: 'bumper', title: 'Finalerunden: Bumperbold', create: (s) => new BumperScene(s) },
+
+  // ── AKT 6: Kåringen ──
+  { id: 'finale', title: 'Kåringen: Hvem vinder?', create: (s) => new FinaleScene(s) },
   { id: 'credits', title: 'Rulletekster', create: (s) => new CreditsScene(s) },
   { id: 'midnight', title: 'Nedtælling til midnat', create: (s) => new MidnightScene(s) },
 ];

@@ -9,7 +9,8 @@ import { clamp, hash, voiceText } from './util.ts';
 export type SfxName =
   | 'click' | 'type' | 'glitch' | 'boot' | 'install' | 'correct' | 'wrong' | 'buzz' | 'lock' | 'tick'
   | 'whoosh' | 'pop' | 'boom' | 'crackle' | 'launch' | 'fanfare' | 'drumroll' | 'coin' | 'stamp'
-  | 'thud' | 'perfect' | 'beep' | 'error' | 'sparkle' | 'shatter' | 'join' | 'swoosh-up' | 'tada' | 'bell';
+  | 'thud' | 'perfect' | 'beep' | 'error' | 'sparkle' | 'shatter' | 'join' | 'swoosh-up' | 'tada' | 'bell'
+  | 'whistle' | 'bump' | 'kick' | 'freeze' | 'cheer';
 
 export type TrackName = 'lounge' | 'groove' | 'synthwave' | 'chiptune' | 'tension' | 'finale';
 
@@ -302,6 +303,58 @@ export class AudioEngine {
       case 'join':
         [523, 784, 1047].forEach((f, i) => this.osc('square', f * p, t + i * 0.07, 0.12, 0.1 * v, out, { filter: 4000 }));
         break;
+      case 'whistle': {
+        // referee's pea whistle: a high tone with a fast trill
+        const ctx = this.ctx;
+        const len = 0.5;
+        const o = ctx.createOscillator();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(2750 * p, t);
+        const lfo = ctx.createOscillator();
+        lfo.frequency.value = 31;
+        const depth = ctx.createGain();
+        depth.gain.value = 230 * p;
+        lfo.connect(depth).connect(o.frequency);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(0.16 * v, t + 0.02);
+        g.gain.setValueAtTime(0.16 * v, t + len - 0.08);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+        o.connect(g).connect(out);
+        o.start(t);
+        lfo.start(t);
+        o.stop(t + len + 0.05);
+        lfo.stop(t + len + 0.05);
+        this.noise(t, len, 0.05 * v, out, { type: 'bandpass', freq: 3200, q: 3, attack: 0.02 });
+        break;
+      }
+      case 'bump':
+        // rubbery "boing" when two cars hit each other
+        this.osc('sine', 260 * p, t, 0.2, 0.5 * v, out, { slideTo: 95 * p });
+        this.osc('square', 130 * p, t, 0.07, 0.1 * v, out, { filter: 900 });
+        this.noise(t, 0.05, 0.2 * v, out, { type: 'lowpass', freq: 1200 });
+        break;
+      case 'kick':
+        this.osc('sine', 170 * p, t, 0.14, 0.7 * v, out, { slideTo: 55 });
+        this.noise(t, 0.06, 0.45 * v, out, { type: 'bandpass', freq: 1700 * p, q: 1.4 });
+        break;
+      case 'freeze':
+        this.osc('sine', 3200 * p, t, 0.7, 0.12 * v, out, { slideTo: 500 * p });
+        this.osc('triangle', 1600 * p, t + 0.05, 0.6, 0.08 * v, out, { slideTo: 3000 * p });
+        this.noise(t, 0.7, 0.28 * v, out, { type: 'highpass', freq: 3500, freqTo: 9000, attack: 0.02 });
+        for (let i = 0; i < 8; i++) this.osc('sine', (2500 + Math.random() * 3500) * p, t + 0.1 + i * 0.06, 0.25, 0.05 * v, out);
+        break;
+      case 'cheer': {
+        // a stadium crowd: a swell of noise plus lots of little "yaaay"s
+        this.noise(t, 2.6, 0.3 * v, out, { type: 'bandpass', freq: 900, q: 0.6, attack: 0.25 });
+        this.noise(t, 2.2, 0.16 * v, out, { type: 'bandpass', freq: 2400, q: 0.9, attack: 0.3 });
+        for (let i = 0; i < 18; i++) {
+          const tt = t + Math.random() * 1.3;
+          const f0 = (330 + Math.random() * 520) * p;
+          this.osc('sawtooth', f0, tt, 0.3 + Math.random() * 0.4, 0.022 * v, out, { filter: 1500, slideTo: f0 * (1.15 + Math.random() * 0.4), attack: 0.06 });
+        }
+        break;
+      }
       case 'bell': {
         // big tower bell: inharmonic partials, the low ones ring longest
         const f = 196 * p;

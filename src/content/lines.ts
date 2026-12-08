@@ -4,10 +4,16 @@
 //  AI-stemmefiler (ellers bruges browserens stemme / undertekster).
 // ─────────────────────────────────────────────────────────────────────────────
 import { CONFIG } from '../config.ts';
+import { formatPoints } from '../engine/util.ts';
 
 const K = CONFIG.teams.kids.name;
 const V = CONFIG.teams.adults.name;
 const HOST = CONFIG.hostName;
+const GOAL_PTS = formatPoints(CONFIG.finale.goalPoints);
+const WIN_PTS = formatPoints(CONFIG.finale.winBonus);
+/** Number of rounds in the finale (everybody gets a turn). */
+export const FINALE_LEGS =
+  CONFIG.finale.legs || Math.max(CONFIG.teams.kids.members.length, CONFIG.teams.adults.members.length, 1);
 
 export const LINES = {
   // ── Akt 0: Kurt overtager det kedelige diasshow ──
@@ -63,7 +69,7 @@ export const LINES = {
   b2kaos2: 'Den er også for stor til at installere på én gang. Så vi gør ligesom sidst: Ét stykke, hver gang I har spillet et felt. Jeg aner ikke, hvad der sker. Det bliver spændende!',
   b2rest: 'Der er stadig noget af KAOS-PAKKEN tilbage. Jeg installerer resten på én gang. Hold fast!',
   b2done: 'KAOS-PAKKEN er installeret! Det er det vildeste, jeg nogensinde har set. Og jeg har set hele internettet.',
-  b2outro: 'Puha! Det var det sidste felt. Jeg slukker lige for kaosset, før computeren smelter. Og nu skal vi finde ud af, hvem der har vundet!',
+  b2outro: 'Puha! Det var det sidste felt. Jeg slukker lige for kaosset, før computeren smelter. Men vi er ikke færdige endnu. Nu kommer FINALEN!',
   turnKids: `${K}! Det er jeres tur. Vælg et felt.`,
   turnAdults: `${V}! Det er jeres tur. Vælg et felt.`,
   double: 'DOBBELT OP! Det her felt giver dobbelt point!',
@@ -98,6 +104,31 @@ export const LINES = {
   mashWinKids: `${K} fik proppen op først! Små fingre er hurtige fingre!`,
   mashWinAdults: `${V} fik proppen op først! Der er vist nogen, der har øvet sig.`,
   mashOutro: 'Skål! Det var nogle flotte propper. Tilbage til spillepladen!',
+
+  // ── Finalerunden: Kurts butik ──
+  shop1: 'Velkommen til Kurts Opgraderings-butik! Før finalen må I bruge jeres point på opgraderinger.',
+  shop2: `Men pas på: De point, I bruger, er væk! Til gengæld giver hvert mål i finalen ${GOAL_PTS} point. Og vinderen får ${WIN_PTS} point ekstra.`,
+  shop3: `Hvert hold har plads til ${CONFIG.finale.slots} opgraderinger. Vælg med pinden. A køber, B fortryder, og Y betyder: Vi er færdige!`,
+  shopDone: 'Tak for handlen! Butikken lukker nu. Og så er det tid til … FINALEN!',
+  shopHat: 'Og til jer med guldhatten: Den gør stadig ingenting. Men I ser fantastiske ud!',
+  shopNone: 'Der er nogen, der ikke har købt noget. Det er modigt! Eller også er det bare nærigt.',
+
+  // ── Finalerunden: Bumperbold ──
+  bb1: 'Velkommen til finalen: BUMPERBOLD! Det er fodbold. På is. Med bumperbiler.',
+  bb2: `Den store kugle er det gamle år, ${CONFIG.year}. Skub den ind i de andres mål. Det hedder at skyde det gamle år ud!`,
+  bb3: `Styr med pinden, og tryk på A for at lave et turbo-bump. Hvert mål giver ${GOAL_PTS} point!`,
+  bb4: `Der er ${FINALE_LEGS} runder. Efter hver runde skal controlleren videre, så alle på holdet kommer til at spille!`,
+  bbFreeze: 'Og har I købt frysestrålen, så tryk på X. Den virker én gang i hver runde.',
+  bbZap: 'Ingen parkering foran jeres eget mål! Det må kun snemænd og små robotter.',
+  bbLast: 'Sidste runde! Nu gælder det!',
+  bbGolden: 'Det står lige! Så spiller vi GYLDENT MÅL. Det første mål vinder!',
+  bbGoal1: 'MÅÅÅL!',
+  bbGoal2: 'Sikke et skud!',
+  bbGoal3: 'Det gamle år er skudt ud!',
+  bbGoal4: 'Lige i nettet!',
+  bbWinKids: `${K} vinder Bumperbold! Det giver ${WIN_PTS} point ekstra!`,
+  bbWinAdults: `${V} vinder Bumperbold! Det giver ${WIN_PTS} point ekstra!`,
+  bbTie: `Uafgjort! Så deler I bonussen, og begge hold får ${formatPoints(Math.round(CONFIG.finale.winBonus / 2 / 50) * 50)} point.`,
 
   // ── Finale ──
   finale1: 'Mine damer og herrer, børn og forældre, robotter og støvsugere. Nu skal vi finde vinderen af Nytårsquizzen 2026!',
@@ -153,4 +184,6 @@ export const SAY = {
   gameWin: (team: string, value: number) => `${team} vinder ${value} point!`,
   rightAnswer: (answer: string) => `Det rigtige svar er: ${answer}.`,
   options: (o: readonly string[]) => `A: ${o[0]}. B: ${o[1]}. X: ${o[2]}. Eller Y: ${o[3]}?`,
+  shopFree: (team: string) => `Fair-play: ${team} er bagud, så de får deres første opgradering helt gratis!`,
+  matchup: (kid: string, adult: string) => `${kid} mod ${adult}! Er I klar?`,
 };

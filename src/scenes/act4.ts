@@ -139,7 +139,7 @@ class Garland {
 }
 
 /** Big "KLAR – PARAT – START" style countdown in the middle of the screen. */
-async function countdown(sc: Scene, show: Show, words: string[], beat = 0.85): Promise<void> {
+export async function countdown(sc: Scene, show: Show, words: string[], beat = 0.85): Promise<void> {
   const box = el('div', 'g-count');
   sc.root.appendChild(box);
   for (let i = 0; i < words.length; i++) {
@@ -153,7 +153,7 @@ async function countdown(sc: Scene, show: Show, words: string[], beat = 0.85): P
 }
 
 /** Small "+1"-style message that floats up from a DOM element. */
-function popText(parent: HTMLElement, html: string, kind: string): void {
+export function popText(parent: HTMLElement, html: string, kind: string): void {
   const p = el('div', `g-pop ${kind}`, html);
   parent.appendChild(p);
   window.setTimeout(() => p.remove(), 1500);

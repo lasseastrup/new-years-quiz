@@ -41,11 +41,34 @@ players' names, will be visible to anyone with the link.
 | Act | What happens |
 | --- | --- |
 | 0 | *Det kedelige diasshow*: grey 2023 slides. Kurt glitches in and takes over. Update 1: colour. |
-| 1 | Meet the teams and pair the controllers. Kurt's fair-play rules. **Round 1: Sandt eller AI-sludder?** (secret A/B votes). Update 2: motion and music. |
-| 2 | **Round 2: Emoji-gåden** (buzzer round, the host judges with R/F). Update 3: the third dimension. |
-| 3 | The slide shatters into a 3D world and Kurt gets a body. **Round 3: Kube-quizzen** (3D Jeopardy, with a kids' question and an adults' question on every cube). Update 4: games. |
-| 4 | **Kransekage-kampen** (both teams stack marzipan rings at once, for one minute). **Champagne-proppen** (mash A to pop the cork). |
-| 5 | **Finalen** (the scores rain down as blocks and a trophy lands on the winner). **Rulletekster** (credits). **Nedtælling til midnat** (a real-time countdown with a clock tower, bells and "2027" in fireworks). |
+| 1 | Meet the teams and pair the controllers. Kurt's fair-play rules. |
+| 2 | **Round 1: Spillepladen**, a Jeopardy board in 2D (5 categories × 100–500 points: *Sandt eller AI-sludder?*, *Emoji-gåden*, *Dyr*, *Verden rundt*, *Film og spil*). It starts as a grey 2023 slide and upgrades itself with every field played. Update 3: the third dimension. |
+| 3 | The slide shatters into a 3D world and Kurt gets a body. Update 4: games. |
+| 4 | **Round 2: Kube-pladen**, a 5×5 board of 3D cubes (200–1000 points). Every field played adds a piece of the KAOS-PAKKEN spectacle. Some fields are games: *Kransekage-kampen* and *Champagne-proppen* hide behind *Nytår* fields. *Skattejagt* and *Racerløbet* are placeholders for now (the host picks the winner). |
+| 5 | **Finalerunden**, where everyone plays. First **Kurts opgraderings-butik**: both teams spend their points on upgrades at the same time. Then **Bumperbold**: two bumper cars on mirror ice push a giant "2026" ball into the other team's goal. Four rounds of 40 seconds (one for each member of the bigger team), and the controller is passed after every round, so everyone plays. |
+| 6 | **Kåringen** (the scores rain down as blocks and a trophy lands on the winner). **Rulletekster** (credits). **Nedtælling til midnat** (a real-time countdown with a clock tower, bells and "2027" in fireworks). |
+
+### Finalerunden in detail
+
+**The shop.** Each team has 3 slots. Buying takes the points off the score straight away, and B gives
+them back. Y (or START) means "done". The shop closes when both teams are done.
+
+| Upgrade | Price | Does |
+| --- | --- | --- |
+| 🚀 Turbo | 1.000 | 25 % faster car, quicker dash |
+| 🐘 Kæmpe-bil | 1.000 | A huge, heavy car |
+| 💥 Kanonskud | 750 | A dash into the ball shoots it twice as hard |
+| ❄️ Frysestråle | 750 | X freezes the other car for 3 seconds (once per round) |
+| ⛄ Snemand | 500 | A snowman guards your goal |
+| 🤖 Mini-Kurt på mål | 1.500 | A small robot keeper |
+| 🥅 Kæmpe-mål | 1.500 | The other team's goal gets much wider |
+| 🎩 Guldhat | 100 | Does nothing. Looks great. |
+
+**Bumperbold.** Steer with the left stick. A, B, RB or RT is a dash. There is no parking in front of
+your own goal: a car that stays in its own half-circle for more than a second blinks red and then
+gets towed out, spinning. Each goal is worth 500 points, and the team with the most goals gets 2.000 bonus points. If it is level after four rounds, a
+30-second *gyldent mål* round follows, where the first goal wins. If nobody scores, the bonus is split.
+Lengths, points and the mirror ice are set under `finale` in `config.ts` (turn `mirrorIce` off on a slow computer).
 
 To reorder or remove parts, edit `src/running-order.ts`.
 
@@ -73,7 +96,8 @@ Press **H** during the show to see these on screen.
 | R / F | Right / wrong (buzzer round) |
 | Arrows | Move around the cube board (round 3), then Space to pick |
 | T | Skip Kurt's current line |
-| Next twice quickly | Stop a game early |
+| Next twice quickly | Stop a game early (in Bumperbold: end the current round) |
+| B | Bumperbold: drop a new ball (if it gets stuck) |
 | P | Score panel (fix points, give jokers, change who holds the controller) |
 | G | Jump to any part of the show |
 | S | In the midnight countdown: rehearse with midnight 15 seconds away |
@@ -86,7 +110,8 @@ Press **H** during the show to see these on screen.
 | --- | --- |
 | `src/config.ts` | Team names, **members' names** (shown when the controller is passed), colours, fairness numbers, game points, sound settings |
 | `src/content/lines.ts` | Everything Kurt says, plus the end credits |
-| `src/content/questions.ts` | All questions for the three rounds |
+| `src/content/questions.ts` | All questions and both boards |
+| `src/content/shop.ts` | The upgrades in Kurt's shop (names, prices, texts) |
 | `src/running-order.ts` | The order of the show |
 
 ### Fair play: 3 parents vs 4 kids
@@ -98,6 +123,8 @@ These are all set in `config.ts`:
 - In round 3 the kids get kids' questions, and Kurt reads their answer options aloud.
 - A team that falls 200 points behind gets a joker, which removes two wrong answers.
 - In the games, the kids' rings slide slower and their cork needs fewer presses.
+- In Bumperbold, the kids' car is 15 % faster and their goal is 15 % narrower.
+- A team that is 1.000 points behind when the shop opens gets its first upgrade free.
 
 ## AI voice and pictures (optional)
 
@@ -113,7 +140,7 @@ OPENAI_API_KEY=sk-... npm run voice
 OPENAI_API_KEY=sk-... npm run images
 ```
 
-- `npm run voice` makes one mp3 per line Kurt can say (about 160 lines, roughly $0.20).
+- `npm run voice` makes one mp3 per line Kurt can say (about 350 lines, roughly $0.35).
   The files go in `public/voice/`, and the show uses them automatically.
 - `npm run images` makes a picture for every claim in round 1 (13 images, roughly $0.55),
   in `public/img/`. The prompt for each picture is shown on screen, just like in 2023.
