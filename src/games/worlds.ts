@@ -365,7 +365,18 @@ export function buildWorld(id: WorldId, o: WorldOpts): GameWorld {
   const craters: { x: number; z: number; r: number }[] = [];
   if (id === 'maane') {
     for (let i = 0; i < 46; i++) {
-      craters.push({ x: rng.range(-o.extent * 1.6, o.extent * 1.6), z: rng.range(-o.extent * 1.6, o.extent * 1.6), r: rng.range(6, 26) });
+      const c = { x: rng.range(-o.extent * 1.6, o.extent * 1.6), z: rng.range(-o.extent * 1.6, o.extent * 1.6), r: rng.range(6, 26) };
+      // never under a landmark (the rocket's launch pad would float over the hole): push the crater out of its space
+      for (const h of o.heroes ?? []) {
+        const need = c.r * 1.3 + (h.r ?? 10) * 0.8;
+        const dx = c.x - h.x;
+        const dz = c.z - h.z;
+        const d = Math.hypot(dx, dz);
+        if (d >= need) continue;
+        c.x = h.x + (d > 0.01 ? dx / d : 1) * need;
+        c.z = h.z + (d > 0.01 ? dz / d : 0) * need;
+      }
+      craters.push(c);
     }
   }
   const heightAt = (x: number, z: number): number => {

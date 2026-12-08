@@ -202,6 +202,15 @@ export class Input {
     return { x, y };
   }
 
+  /** The right stick (gamepads only), e.g. for turning in Skattejagt. */
+  stick2(team: TeamId): { x: number; y: number } {
+    const gp = this.padOf(team);
+    if (!gp) return { x: 0, y: 0 };
+    const x = gp.axes[2] ?? 0;
+    const y = gp.axes[3] ?? 0;
+    return Math.hypot(x, y) > DEADZONE ? { x, y } : { x: 0, y: 0 };
+  }
+
   /** Is a button currently held down? */
   held(team: TeamId, btn: Btn, keyboardOnly = false): boolean {
     for (const [code, [t, b]] of Object.entries(KEYBOARD)) {

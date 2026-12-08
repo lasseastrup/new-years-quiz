@@ -66,6 +66,10 @@ export const CONFIG = {
     raceCatchUp: { kids: 0.18, adults: 0.06 },
     /** Racerløbet: styrehjælp, der holder bilen på banen (0 = ingen, 1 = kører næsten selv). */
     raceAssist: { kids: 0.35, adults: 0 },
+    /** Skattejagt: gåfart (1 = normal). */
+    huntSpeed: { kids: 1.1, adults: 1.0 },
+    /** Skattejagt: hvem har et kompas, der peger på den nærmeste skat? (Alle har varme/kulde-måleren.) */
+    huntCompass: { kids: true, adults: false },
   },
 
   /** Spillene i akt 4. */
@@ -80,6 +84,14 @@ export const CONFIG = {
     raceLaps: 3,
     /** Racerløbet: længste spilletid i sekunder (så vinder den, der ligger forrest). */
     raceSeconds: 240,
+    /** Skattejagt: antal gemte skattekister. */
+    huntChests: 7,
+    /** Skattejagt: så mange kister skal et hold finde for at vinde med det samme. */
+    huntToWin: 4,
+    /** Skattejagt: længste spilletid i sekunder (så vinder holdet med flest kister). */
+    huntSeconds: 150,
+    /** Skattejagt: Kurt viser vej med en lysstråle, når ingen har fundet noget i så mange sekunder. */
+    huntHintEvery: 25,
   },
 
   /** Finalerunden: Kurts butik + Bumperbold, hvor alle på holdet spiller. */

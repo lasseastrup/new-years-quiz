@@ -44,7 +44,7 @@ players' names, will be visible to anyone with the link.
 | 1 | Meet the teams and pair the controllers. Kurt's fair-play rules. |
 | 2 | **Round 1: Spillepladen**, a Jeopardy board in 2D (5 categories × 100–500 points: *Sandt eller AI-sludder?*, *Emoji-gåden*, *Dyr*, *Verden rundt*, *Film og spil*). It starts as a grey 2023 slide and upgrades itself with every field played. Update 3: the third dimension. |
 | 3 | The slide shatters into a 3D world and Kurt gets a body. Update 4: games. |
-| 4 | **Round 2: Kube-pladen**, a 5×5 board of 3D cubes (200–1000 points). Every field played adds a piece of the KAOS-PAKKEN spectacle. Some fields are games: *Kransekage-kampen* and *Champagne-proppen* hide behind *Nytår* fields. *Skattejagt* and *Racerløbet* are placeholders for now (the host picks the winner). |
+| 4 | **Round 2: Kube-pladen**, a 5×5 board of 3D cubes (200–1000 points). Every field played adds a piece of the KAOS-PAKKEN spectacle. Some fields are games: *Kransekage-kampen* and *Champagne-proppen* hide behind *Nytår* fields, and the whole *Skattejagt* and *Racerløbet* columns are split-screen 3D games, each field in its own world (Stuen, Slikland, Skoven, Havet or Månen). |
 | 5 | **Finalerunden**, where everyone plays. First **Kurts opgraderings-butik**: both teams spend their points on upgrades at the same time. Then **Bumperbold**: two bumper cars on mirror ice push a giant "2026" ball into the other team's goal. Four rounds of 40 seconds (one for each member of the bigger team), and the controller is passed after every round, so everyone plays. |
 | 6 | **Kåringen** (the scores rain down as blocks and a trophy lands on the winner). **Rulletekster** (credits). **Nedtælling til midnat** (a real-time countdown with a clock tower, bells and "2027" in fireworks). |
 
@@ -69,6 +69,35 @@ your own goal: a car that stays in its own half-circle for more than a second bl
 gets towed out, spinning. Each goal is worth 500 points, and the team with the most goals gets 2.000 bonus points. If it is level after four rounds, a
 30-second *gyldent mål* round follows, where the first goal wins. If nobody scores, the bonus is split.
 Lengths, points and the mirror ice are set under `finale` in `config.ts` (turn `mirrorIce` off on a slow computer).
+
+### Racerløbet and Skattejagt in detail
+
+Both are played on one TV with the screen split in two: the kids on the left, the parents on the
+right. Each of the five fields in a column happens in a different world.
+
+**Racerløbet** (a go-kart race, 3 laps). The kart drives by itself: steer with the left stick, hold B
+to brake, and hold B in a turn to drift and charge a mini-turbo. Boost pads and ramps are on the
+track. Driving through a present gives an item; A (or X, RB, RT) uses it:
+
+| Item | Does |
+| --- | --- |
+| 🚀 Turbo / Tredobbelt turbo | A burst of speed (three of them) |
+| 🎉 Konfettibombe | Drops a confetti mine behind you |
+| 🍾 Champagneprop | Flies after the kart in front and spins it out |
+| ⭐ Stjerneskud | A few seconds of top speed, and nothing can stop you |
+
+The team that is behind gets better presents. The first team over the line after the last lap wins.
+After 4 minutes the team in front wins.
+
+**Skattejagt** (a treasure hunt, first person). Walk with the left stick: up goes forward, left and
+right turn (the right stick turns too). A or B jumps (very high on the Moon). Seven treasure chests
+are hidden behind the scenery. Walk into one to open it. The first team to find four wins. After
+2½ minutes, the team with the most chests wins. Each team has a hot/cold meter at the bottom of its
+screen. The kids also get a compass that points to the nearest chest; the parents' compass is
+"broken". If nobody finds anything for 25 seconds, Kurt points out a chest with a beam of light,
+the one nearest the team that is behind.
+
+Laps, time limits and the number of chests are under `games` in `config.ts`.
 
 To reorder or remove parts, edit `src/running-order.ts`.
 
@@ -123,6 +152,9 @@ These are all set in `config.ts`:
 - In round 3 the kids get kids' questions, and Kurt reads their answer options aloud.
 - A team that falls 200 points behind gets a joker, which removes two wrong answers.
 - In the games, the kids' rings slide slower and their cork needs fewer presses.
+- In Racerløbet, the kids' kart is 6 % faster, catches up more when behind, and gets a little
+  steering help.
+- In Skattejagt, the kids walk 10 % faster and have the only working compass.
 - In Bumperbold, the kids' car is 15 % faster and their goal is 15 % narrower.
 - A team that is 1.000 points behind when the shop opens gets its first upgrade free.
 
@@ -155,6 +187,8 @@ OPENAI_API_KEY=sk-... npm run images
 | `?reset` | Clear saved points and progress |
 | `?midnight=60` | Rehearse the countdown with midnight 60 seconds away |
 | `?fast` | Keep animations in real time on slow computers |
+| `?bots` | Racerløbet and Skattejagt play themselves (for testing) |
+| `?laps=1` | A one-lap Racerløbet (for testing) |
 
 ## Before the night
 
