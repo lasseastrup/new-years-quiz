@@ -18,10 +18,13 @@ export interface PadEvent {
   pad: number;
 }
 
-/** Keyboard stand-ins for the two controllers (handy for testing). */
+/**
+ * Keyboard stand-ins for the two controllers (handy for testing). No E: that is
+ * the host's "end the round" key, and as RB it would buzz in for Børnene.
+ */
 const KEYBOARD: Record<string, [TeamId, Btn]> = {
   Digit1: ['kids', 'A'], Digit2: ['kids', 'B'], Digit3: ['kids', 'X'], Digit4: ['kids', 'Y'],
-  KeyQ: ['kids', 'LB'], KeyE: ['kids', 'RB'],
+  KeyQ: ['kids', 'LB'],
   KeyW: ['kids', 'UP'], KeyA: ['kids', 'LEFT'], KeyS: ['kids', 'DOWN'], KeyD: ['kids', 'RIGHT'],
   Digit7: ['adults', 'A'], Digit8: ['adults', 'B'], Digit9: ['adults', 'X'], Digit0: ['adults', 'Y'],
   KeyU: ['adults', 'LB'], KeyO: ['adults', 'RB'],

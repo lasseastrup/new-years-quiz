@@ -9,6 +9,7 @@ import { BTN_COLORS, type Btn, type PadEvent } from '../engine/input.ts';
 import { FONT_FUN, canvasTexture } from '../engine/textures.ts';
 import { clamp, el, esc, ease, lerp, rand } from '../engine/util.ts';
 import type { Show } from '../engine/show.ts';
+import { STOPS, type SceneHostInfo } from '../remote/protocol.ts';
 import { finishGame, pointsFor, type GameCell } from '../games/common.ts';
 
 type V3 = [number, number, number];
@@ -942,6 +943,10 @@ export class StackGame extends Scene {
     if (this.phase === 'play') this.drop(this.tower(e.team));
   }
 
+  hostInfo(): SceneHostInfo {
+    return { stop: this.phase === 'play' ? STOPS.stack : null };
+  }
+
   next(): boolean {
     switch (this.phase) {
       case 'intro':
@@ -1538,6 +1543,10 @@ export class MashGame extends Scene {
   onPad(e: PadEvent): void {
     if (!e.team || e.btn !== 'A') return;
     this.press(this.bottle(e.team));
+  }
+
+  hostInfo(): SceneHostInfo {
+    return { stop: this.phase === 'go' ? STOPS.abort : null };
   }
 
   next(): boolean {

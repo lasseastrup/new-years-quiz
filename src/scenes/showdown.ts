@@ -19,6 +19,7 @@ import { TEAM_IDS, otherTeam } from '../engine/state.ts';
 import { BTN_COLORS, type Btn, type PadEvent } from '../engine/input.ts';
 import { clamp, el, esc, ease, formatPoints, pick, rand } from '../engine/util.ts';
 import type { Show } from '../engine/show.ts';
+import { STOPS, type SceneHostInfo } from '../remote/protocol.ts';
 import { Arena, HL, HW, SIDE, type Controls, type HitKind } from './arena.ts';
 import { countdown, popText } from './act4.ts';
 
@@ -304,6 +305,10 @@ export class ShopScene extends Scene {
     this.rig.update(dt);
     const k = this.show.kurt3d;
     k.eyeLook.multiplyScalar(Math.exp(-dt * 1.5));
+  }
+
+  hostInfo(): SceneHostInfo {
+    return { stop: this.phase === 'shop' ? STOPS.shop : null };
   }
 
   next(): boolean {
@@ -919,6 +924,10 @@ export class BumperScene extends Scene {
       popText(this.tags[target], 'FROSSET! 🥶', 'pass');
       this.renderUps();
     }
+  }
+
+  hostInfo(): SceneHostInfo {
+    return { stop: this.phase === 'play' ? STOPS.round : null, newBall: this.phase === 'play' || this.phase === 'goal' };
   }
 
   onKey(e: KeyboardEvent): boolean {

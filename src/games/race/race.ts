@@ -7,6 +7,7 @@ import { DEFAULT_INTENSITY, type Motor } from '../../engine/audio.ts';
 import type { PadEvent } from '../../engine/input.ts';
 import { Scene } from '../../engine/scene.ts';
 import type { Show } from '../../engine/show.ts';
+import { STOPS, type SceneHostInfo } from '../../remote/protocol.ts';
 import { TEAM_IDS } from '../../engine/state.ts';
 import { ease, el, esc } from '../../engine/util.ts';
 import { finishGame, pointsFor, type GameCell } from '../common.ts';
@@ -994,6 +995,10 @@ export class RaceGame extends Scene {
       const r = this.racer(e.team);
       if (!r.bot) this.useItem(r);
     }
+  }
+
+  hostInfo(): SceneHostInfo {
+    return { stop: this.phase === 'race' ? STOPS.abort : null };
   }
 
   next(): boolean {

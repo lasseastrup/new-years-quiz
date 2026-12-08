@@ -1,0 +1,181 @@
+import { CONFIG, type TeamId } from '../config.ts';
+import { REMOTE_KEYS, type RemoteCmd, type RemoteState, type ServerMsg, type TeamInfo } from '../remote/protocol.ts';
+import { TEAM_IDS } from './state.ts';
+import type { Show } from './show.ts';
+import { esc } from './util.ts';
+
+/** `key` values for the host keys the phone presses. */
+const KEY_CHAR: Record<string, string> = {
+  Space: ' ', ArrowLeft: 'ArrowLeft', KeyR: 'r', KeyF: 'f', KeyT: 't', KeyB: 'b', KeyM: 'm', KeyS: 's', KeyE: 'e', Escape: 'Escape',
+};
+
+/**
+ * Kurts fjernbetjening, the show's side. When the show runs from the local
+ * server (scripts/phone-remote.mjs), it listens for the host's phone, which
+ * presses the same host keys as the keyboard, and it tells the phone what is
+ * going on: the part of the show, scores, whose turn, the answer on screen.
+ * Anywhere else (GitHub Pages) the server isn't there and nothing happens.
+ */
+export class Remote {
+  /** The phone's address and the secret, once the local server has answered. */
+  info: { key: string; url: string | null; alt: string[]; problem: 'host' | 'network' | null } | null = null;
+  /** Phones connected right now. */
+  phones = 0;
+  readonly ready: Promise<void>;
+  private sent = '';
+
+  constructor(private show: Show) {
+    this.ready = this.start();
+  }
+
+  private async start(): Promise<void> {
+    try {
+      const res = await fetch('./remote-api/info', { cache: 'no-store' });
+      if (!res.ok || !res.headers.get('content-type')?.includes('json')) return;
+      this.info = await res.json();
+    } catch {
+      return; // not running from the local server
+    }
+    const es = new EventSource(`./remote-api/events?role=game&k=${encodeURIComponent(this.info!.key)}`);
+    es.onmessage = (e) => {
+      try {
+        this.onMessage(JSON.parse(e.data) as RemoteCmd | ServerMsg);
+      } catch (err) {
+        console.warn('Fjernbetjening:', err);
+      }
+    };
+    window.setInterval(() => this.publish(), 250);
+  }
+
+  private onMessage(m: RemoteCmd | ServerMsg): void {
+    if (m.type === 'remotes') {
+      if (m.count > this.phones) this.show.hud.toast('📱 Telefonen er forbundet', 2500);
+      this.phones = m.count;
+      this.sent = '';
+      for (const s of document.querySelectorAll('.remote-status')) {
+        s.textContent = m.count ? '✅ Telefonen er forbundet' : '';
+      }
+      return;
+    }
+    if (m.type === 'game') return;
+    // The show starts with a key press on the computer: only that lets the browser play sound.
+    if (document.body.dataset.boot) return;
+    const state = this.show.state;
+    const team = (t: unknown): t is TeamId => TEAM_IDS.includes(t as TeamId);
+    switch (m.type) {
+      case 'hello':
+        this.sent = '';
+        break;
+      case 'key':
+        if ((REMOTE_KEYS as readonly string[]).includes(m.code)) this.press(m.code);
+        break;
+      case 'score':
+        if (team(m.team) && Number.isFinite(m.delta) && Math.abs(m.delta) <= 5000) state.addScore(m.team, Math.round(m.delta), 'host');
+        this.show.refreshPanel();
+        break;
+      case 'joker':
+        if (team(m.team)) {
+          const t = state.teams[m.team];
+          t.jokers = Math.max(0, t.jokers + (m.delta > 0 ? 1 : -1));
+          state.save();
+        }
+        this.show.refreshPanel();
+        break;
+      case 'pass':
+        if (team(m.team)) state.passController(m.team);
+        this.show.refreshPanel();
+        break;
+      case 'goto':
+        if (Number.isInteger(m.index) && m.index >= 0 && m.index < this.show.scenes.length) {
+          this.show.closePanel();
+          this.show.goto(m.index);
+        }
+        break;
+      case 'stop':
+        // "next" twice quickly, like on the keyboard – only while that ends something
+        if (this.show.panelOpen || !this.show.current?.hostInfo()?.stop) break;
+        this.press('Space');
+        window.setTimeout(() => this.press('Space'), 150);
+        break;
+      case 'endRound':
+        if (this.show.panelOpen || !this.show.current?.hostInfo()?.canEndRound) break;
+        this.press('KeyE');
+        window.setTimeout(() => this.press('KeyE'), 150);
+        break;
+    }
+    window.setTimeout(() => this.publish(), 50);
+  }
+
+  /** Press and release a host key, exactly as if it came from the keyboard (S and E are also controller stand-ins). */
+  private press(code: string): void {
+    const init = { code, key: KEY_CHAR[code] ?? code, bubbles: true, cancelable: true };
+    window.dispatchEvent(new KeyboardEvent('keydown', init));
+    window.dispatchEvent(new KeyboardEvent('keyup', init));
+  }
+
+  private snapshot(): RemoteState {
+    const show = this.show;
+    const def = show.scenes[show.index];
+    const info = show.current?.hostInfo() ?? null;
+    const toast = show.hud.lastToast;
+    const teams = {} as Record<TeamId, TeamInfo>;
+    for (const t of TEAM_IDS) {
+      const c = CONFIG.teams[t];
+      const s = show.state.teams[t];
+      teams[t] = { name: c.name, emoji: c.emoji, color: c.color, score: s.score, jokers: s.jokers, holder: show.state.holderName(t) };
+    }
+    return {
+      type: 'state',
+      boot: !!document.body.dataset.boot,
+      part: { index: show.index, id: def?.id ?? '', title: def?.title ?? '' },
+      game: show.subInfo,
+      parts: show.scenes.map((s) => s.title),
+      teams,
+      turn: info?.turn ?? null,
+      clue: info?.clue ?? null,
+      canEndRound: info?.canEndRound ?? false,
+      stop: info?.stop ?? null,
+      newBall: info?.newBall ?? false,
+      toast: toast && toast.until > performance.now() ? { id: toast.id, text: toast.text } : null,
+      speaking: show.kurt.speaking,
+      muted: show.audio.muted,
+      panel: document.body.dataset.panel ?? null,
+    };
+  }
+
+  /** Send the state to the phones when it has changed. */
+  private publish(): void {
+    if (!this.info || !this.phones) return;
+    const s = JSON.stringify(this.snapshot());
+    if (s === this.sent) return;
+    this.sent = s;
+    fetch(`./remote-api/send?k=${encodeURIComponent(this.info.key)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: `{"to":"remote","msg":${s}}`,
+    }).catch(() => {
+      this.sent = ''; // try again next time
+    });
+  }
+
+  /** The QR code for the phone (start screen and help panel). Empty without the local server. */
+  qrHtml(): string {
+    if (!this.info) return '';
+    if (this.info.problem === 'host') return '<div class="remote-qr">📱 Vil du styre showet fra telefonen? Start det med <b>npm run dev</b>.</div>';
+    if (!this.info.url) return '<div class="remote-qr">📱 Computeren er ikke på et netværk, så telefonen kan ikke forbinde.</div>';
+    const page = this.info.url.replace(/remote\.html#.*$/, 'remote');
+    const alt = this.info.alt.length ? `<br><small>Virker den ikke: ${this.info.alt.map((u) => esc(u.replace(/remote\.html#.*$/, 'remote'))).join(' · ')}</small>` : '';
+    return `<div class="remote-qr">
+      <img src="./remote-api/qr.svg" alt="">
+      <div><b>📱 Styr showet fra telefonen</b><br>Scan koden med telefonens kamera.<br>Telefonen skal være på samme wifi.
+        <small>Eller skriv ${esc(page)} · kode: ${esc(this.info.key)}</small>${alt}
+        <div class="remote-status">${this.phones ? '✅ Telefonen er forbundet' : ''}</div></div>
+    </div>`;
+  }
+
+  /** Add the QR code to an element (the start screen) once the server has answered. */
+  async addQr(box: HTMLElement): Promise<void> {
+    await this.ready;
+    if (box.isConnected && this.info) box.insertAdjacentHTML('beforeend', this.qrHtml());
+  }
+}

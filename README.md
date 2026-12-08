@@ -26,6 +26,8 @@ turns the sound on (browsers only allow sound after a key press).
 Progress and points are saved in the browser. Reloading continues where you were. On the start
 screen, **N** starts from scratch.
 
+Want to host from your phone instead of the keyboard? See [Phone remote](#phone-remote) below.
+
 ### Or try it online (GitHub Pages)
 
 Every push is built and published to **https://lasseastrup.github.io/new-years-quiz/** by
@@ -125,6 +127,7 @@ Press **H** during the show to see these on screen.
 | R / F | Right / wrong (buzzer round) |
 | Arrows | Move around the cube board (round 3), then Space to pick |
 | T | Skip Kurt's current line |
+| E twice | End a board round early (the fields left are skipped) |
 | Next twice quickly | Stop a game early (in Bumperbold: end the current round) |
 | B | Bumperbold: drop a new ball (if it gets stuck) |
 | P | Score panel (fix points, give jokers, change who holds the controller) |
@@ -132,6 +135,48 @@ Press **H** during the show to see these on screen.
 | S | In the midnight countdown: rehearse with midnight 15 seconds away |
 | M | Sound on/off |
 | Shift+F | Full screen |
+
+## Phone remote
+
+You can host the show from your phone instead of the keyboard. It works when the show runs from
+the computer with `npm run dev`. Nothing goes over the internet; the phone talks to the computer
+over your home Wi-Fi.
+
+1. Put the computer and the phone on the **same Wi-Fi**.
+2. Start the show with `npm run dev`. The start screen on the TV shows a QR code. The terminal
+   prints the same QR code.
+3. Scan it with the phone's camera. The remote opens in the phone's browser and remembers the
+   secret code in the QR code, so it reconnects by itself later. If scanning doesn't work, type
+   the address shown under the QR code (like `http://192.168.1.20:5173/remote`), then the code.
+4. Press **Space on the computer's keyboard** to start. Browsers only allow sound and full screen
+   after a real key press on the computer itself. From then on, the phone can do the rest.
+
+On the phone:
+
+- A big **Næste** button, plus **Tilbage** and **Spring replik over**.
+- Which part of the show it is, both scores, and whose turn it is.
+- During a question, **the right answer**. It is only on your phone, never on the TV.
+- In the emoji round, **Rigtigt / Forkert** when a team buzzes in. On Android the phone also
+  vibrates when someone buzzes.
+- While a game, a Bumperbold round or the shop is running, Næste is paused, so two quick taps
+  can't end it by accident. A separate stop button asks first. Bumperbold also has **Ny bold**.
+- Below that: points ±100, jokers, passing the controller, ending the board round, and jumping to
+  any part of the show. Anything you can't undo asks first.
+- Sound on/off. In the midnight countdown, a rehearsal with midnight 15 seconds away.
+
+The keyboard keeps working alongside the phone. **H** shows the QR code again.
+
+Good to know:
+
+- **Windows** asks once whether Node.js may use the network. Allow it on **private networks**.
+  On a Mac, allow incoming connections for node if it asks. Without that, the phone can't connect.
+- Guest Wi-Fi networks often keep devices apart. Use your main network.
+- Only a phone with the code from the TV or the terminal can control the show. The code stays the
+  same between restarts. To change it, delete `node_modules/.cache/phone-remote-key`.
+- `npm run preview` (after `npm run build`) has the remote too. The GitHub Pages version doesn't:
+  there's no server to talk to, so it shows no QR code.
+- If the phone's screen locks, the remote reconnects when you unlock it. A longer auto-lock time
+  for the evening helps.
 
 ## Making it yours
 
@@ -199,11 +244,13 @@ OPENAI_API_KEY=sk-... npm run images
 - Do a full test run on the actual TV with `?reset`. Check the sound, and that both controllers pair.
 - The countdown uses the computer's clock, so make sure it is correct.
 - Charge the controllers. Have the keyboard nearby as a backup.
+- Using the phone remote? Test it on the same Wi-Fi you'll use on the night, and charge the phone.
 
 ## Tech
 
 Vite, TypeScript and three.js (WebGL, bloom post-processing). Synthesized Web Audio for music and
-sound effects. No backend. `npm run build` makes a static site in `dist/`.
+sound effects. No backend: the phone remote is a small relay inside the local Vite server
+(`scripts/phone-remote.mjs`, event stream + POST). `npm run build` makes a static site in `dist/`.
 
 The music is six procedural tracks that layer up with the show: every board upgrade, every race lap,
 every treasure chest and every Bumperbold round adds percussion, a counter-melody, fills and finally a

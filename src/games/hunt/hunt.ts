@@ -8,6 +8,7 @@ import { DEFAULT_INTENSITY } from '../../engine/audio.ts';
 import type { PadEvent } from '../../engine/input.ts';
 import { Scene } from '../../engine/scene.ts';
 import type { Show } from '../../engine/show.ts';
+import { STOPS, type SceneHostInfo } from '../../remote/protocol.ts';
 import { TEAM_IDS } from '../../engine/state.ts';
 import { ease, el, esc } from '../../engine/util.ts';
 import { finishGame, pointsFor, type GameCell } from '../common.ts';
@@ -1025,6 +1026,10 @@ export class HuntGame extends Scene {
     const h = this.hunter(e.team);
     if (h.bot) return;
     if (e.btn === 'B' || e.btn === 'A' || e.btn === 'Y') this.jump(h);
+  }
+
+  hostInfo(): SceneHostInfo {
+    return { stop: this.phase === 'hunt' ? STOPS.abort : null };
   }
 
   next(): boolean {

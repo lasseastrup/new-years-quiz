@@ -6,6 +6,7 @@ import { GameState, TEAM_IDS } from './state.ts';
 import { Hud } from '../ui/hud.ts';
 import { Kurt } from '../ui/kurt.ts';
 import { Kurt3D } from './kurt3d.ts';
+import { Remote } from './remote.ts';
 import type { Scene, SceneDef } from './scene.ts';
 import { el, esc, rand } from './util.ts';
 
@@ -20,6 +21,8 @@ export class Show {
   readonly state = new GameState();
   readonly hud: Hud;
   readonly kurt: Kurt;
+  /** The host's phone (only when the show runs from the local server). */
+  readonly remote: Remote;
   index = -1;
   current: Scene | null = null;
   private last = performance.now();
@@ -28,13 +31,14 @@ export class Show {
   private menuIndex = 0;
 
   private _kurt3d: Kurt3D | null = null;
-  private sub: { returnTo: number; id: string } | null = null;
+  private sub: { returnTo: number; id: string; title: string } | null = null;
   /** Longest frame step. `?fast` raises it so slow test machines keep real-time pacing. */
   private maxDt = new URLSearchParams(location.search).has('fast') ? 0.15 : 0.05;
 
   constructor(readonly scenes: SceneDef[]) {
     this.hud = new Hud(this);
     this.kurt = new Kurt(this);
+    this.remote = new Remote(this);
     this.stage.onFireworkSound = (name, vol, delay) => this.audio.play(name, { vol, delay, pitch: rand(0.85, 1.15) });
     this.stage.onWorld = (w) => {
       w.spectacle.beatSource = () => this.audio.pulse();
@@ -77,6 +81,7 @@ export class Show {
       </div>
       <div class="host-start-pads">Controllere fundet: <span id="pad-count">0</span></div>`;
     this.stage.hostLayer.appendChild(box);
+    void this.remote.addQr(box);
     document.body.dataset.boot = '1';
     const count = window.setInterval(() => {
       const n = (navigator.getGamepads?.() ?? []).filter((g) => g && g.connected).length;
@@ -160,7 +165,7 @@ export class Show {
   playSub(def: SceneDef): void {
     const returnTo = this.sub?.returnTo ?? this.index;
     this.teardown();
-    this.sub = { returnTo, id: def.id };
+    this.sub = { returnTo, id: def.id, title: def.title };
     this.mount(def);
     console.info(`▶ [spil] ${def.id} – ${def.title}`);
   }
@@ -168,6 +173,11 @@ export class Show {
   /** The id of the running sub-scene (a game), if any. */
   get subId(): string | null {
     return this.sub?.id ?? null;
+  }
+
+  /** The running sub-scene (a game), if any. */
+  get subInfo(): { id: string; title: string } | null {
+    return this.sub ? { id: this.sub.id, title: this.sub.title } : null;
   }
 
   next(): void {
@@ -252,7 +262,17 @@ export class Show {
     }
   }
 
-  private closePanel(): void {
+  /** A host panel (P / G / H) is open on the TV. */
+  get panelOpen(): boolean {
+    return this.panel !== null;
+  }
+
+  /** Redraw the score panel, if it is open (the phone changed the points). */
+  refreshPanel(): void {
+    if (this.panel?.dataset.kind === 'score') this.renderScorePanel();
+  }
+
+  closePanel(): void {
     this.panel?.remove();
     this.panel = null;
     delete document.body.dataset.panel;
@@ -333,7 +353,7 @@ export class Show {
   private openHelp(): void {
     const panel = el('div', 'host-panel host-help');
     panel.innerHTML = `<h2>Værtens taster</h2>
-      <table>
+      <div class="help-cols"><table class="help-keys">
         <tr><td>Mellemrum / → / Enter / PageDown</td><td>Næste</td></tr>
         <tr><td>← / Backspace / PageUp</td><td>Tilbage</td></tr>
         <tr><td>R / F</td><td>Rigtigt / Forkert (i buzzer-runder)</td></tr>
@@ -348,12 +368,13 @@ export class Show {
         <tr><td>M</td><td>Lyd til/fra</td></tr>
         <tr><td>Shift+F</td><td>Fuld skærm</td></tr>
       </table>
-      <h2>Uden controllere (test)</h2>
-      <table>
-        <tr><td>${esc(CONFIG.teams.kids.name)}</td><td>1 2 3 4 = A B X Y · WASD = styr · Q = joker</td></tr>
-        <tr><td>${esc(CONFIG.teams.adults.name)}</td><td>7 8 9 0 = A B X Y · IJKL = styr · U = joker</td></tr>
-      </table>
-      <p>Esc = luk</p>`;
+      <div class="help-side">${this.remote.qrHtml()}
+        <h3>Uden controllere (test)</h3>
+        <table>
+          <tr><td>${esc(CONFIG.teams.kids.name)}</td><td>1 2 3 4 = A B X Y · WASD = styr · Q = joker</td></tr>
+          <tr><td>${esc(CONFIG.teams.adults.name)}</td><td>7 8 9 0 = A B X Y · IJKL = styr · U = joker</td></tr>
+        </table>
+        <p>Esc = luk</p></div></div>`;
     this.mountPanel(panel, 'help');
   }
 }

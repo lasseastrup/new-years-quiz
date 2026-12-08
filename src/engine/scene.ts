@@ -6,6 +6,7 @@ import type { StageMode } from './stage.ts';
 import type { Show } from './show.ts';
 import type { World3D } from './world.ts';
 import type { SayOpts } from '../ui/kurt.ts';
+import type { SceneHostInfo } from '../remote/protocol.ts';
 
 /** Thrown inside scene scripts when the host has already moved on. */
 const DEAD = Symbol('scene-dead');
@@ -48,6 +49,10 @@ export abstract class Scene {
   /** Host keys that scenes may use (e.g. R = rigtigt, F = forkert). Return true if handled. */
   onKey(_e: KeyboardEvent): boolean {
     return false;
+  }
+  /** What the host's phone shows for this scene: whose turn it is, the answer on screen … */
+  hostInfo(): SceneHostInfo | null {
+    return null;
   }
 
   // ── helpers ──

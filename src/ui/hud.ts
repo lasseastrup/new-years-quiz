@@ -79,9 +79,13 @@ export class Hud {
     this.pulse(team);
   }
 
+  /** The newest toast and until when it shows (performance.now()), for the host's phone. */
+  lastToast: { id: number; text: string; until: number } | null = null;
+
   toast(html: string, ms = 1800): void {
     const t = el('div', 'hud-toast', html);
     this.toastBox.appendChild(t);
+    this.lastToast = { id: (this.lastToast?.id ?? 0) + 1, text: t.textContent ?? '', until: performance.now() + ms };
     window.setTimeout(() => t.classList.add('out'), ms);
     window.setTimeout(() => t.remove(), ms + 500);
   }

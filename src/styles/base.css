@@ -31,6 +31,20 @@ body[data-stage="off"] #gl { visibility: hidden; }
 .host-start-title { font-size: 44px; color: #bbb; }
 .host-start b { color: #fff; }
 .host-start-pads { font-size: 26px; color: #666; }
+/* Kurts fjernbetjening: the QR code for the host's phone */
+.remote-qr { display: flex; gap: 28px; align-items: center; text-align: left; font-size: 24px; line-height: 1.45; color: #aaa; }
+.remote-qr img { width: 220px; height: 220px; border-radius: 12px; background: #fff; flex: none; }
+.remote-qr b { color: #fff; font-size: 28px; }
+.remote-qr small { display: block; margin-top: 8px; font-size: 19px; color: #888; }
+.remote-status { margin-top: 8px; color: #6f6; font-weight: bold; }
+.host-panel.host-help { width: 1780px; font-size: 24px; }
+.help-cols { display: grid; grid-template-columns: 1fr 640px; gap: 48px; align-items: start; }
+.help-side { border-left: 1px solid #444; padding-left: 40px; }
+.help-side h3 { margin: 28px 0 8px; font-size: 28px; color: #fff; }
+.help-side td:first-child { white-space: nowrap; }
+.host-help .remote-qr { flex-direction: column; align-items: flex-start; gap: 16px; font-size: 22px; }
+.host-help .remote-qr img { width: 200px; height: 200px; }
+.host-help .remote-qr b { font-size: 26px; }
 .host-panel {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); min-width: 1100px; max-height: 900px;
   background: rgba(10, 10, 20, 0.94); color: #eee; border: 3px solid #555; border-radius: 24px; padding: 30px 44px;

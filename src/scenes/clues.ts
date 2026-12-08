@@ -7,6 +7,7 @@ import type { Scene } from '../engine/scene.ts';
 import type { Show } from '../engine/show.ts';
 import { TEAM_IDS, otherTeam } from '../engine/state.ts';
 import { el, esc, pick, shuffle } from '../engine/util.ts';
+import type { ClueInfo } from '../remote/protocol.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  The three kinds of questions that hide behind a field on the boards:
@@ -79,6 +80,13 @@ export abstract class CluePlayer {
   /** Has the result been given out? */
   get hasResult(): boolean {
     return this.reported;
+  }
+  /** The question and its answer, for the host's phone. */
+  abstract hostInfo(): ClueInfo;
+
+  /** "Dyr · 300 point" (+ DOBBELT OP). */
+  protected hostLabel(): string {
+    return `${this.h.cat.name} · ${this.h.value} point${this.h.double ? ' · DOBBELT OP' : ''}`;
   }
 
   dispose(): void {
@@ -278,6 +286,12 @@ export class McqClue extends CluePlayer {
     });
   }
 
+  hostInfo(): ClueInfo {
+    const q = this.q;
+    const answer = `${FACE_BTNS[q.correct]}: ${q.options[q.correct]}`;
+    return { kind: 'mcq', label: this.hostLabel(), team: this.h.team, question: q.q, answer, phase: this.phase, buzzed: null, out: [] };
+  }
+
   onPad(e: PadEvent): void {
     if (e.team !== this.h.team || this.phase !== 'question') return;
     if (e.btn === 'LB') this.useJoker();
@@ -335,6 +349,11 @@ export class ClaimClue extends CluePlayer {
       if (this.first) await this.say(LINES.claimHow);
       if (this.phase === 'vote') await this.say(c.text, false);
     });
+  }
+
+  hostInfo(): ClueInfo {
+    const c = this.c;
+    return { kind: 'claim', label: this.hostLabel(), team: null, question: c.text, answer: c.truth ? 'Sandt' : 'AI-sludder', phase: this.phase, buzzed: null, out: [] };
   }
 
   onPad(e: PadEvent): void {
@@ -466,6 +485,20 @@ export class EmojiClue extends CluePlayer {
     const fuse = this.box.querySelector<HTMLElement>('.buzzer.adults .fuse');
     if (fuse) fuse.style.width = `${k * 100}%`;
     if (k >= 1) this.setText('adults', 'TRYK NU!');
+  }
+
+  hostInfo(): ClueInfo {
+    const p = this.p;
+    return {
+      kind: 'emoji',
+      label: `${this.hostLabel()} · ${p.category}`,
+      team: null,
+      question: p.emojis.join(' '),
+      answer: p.answer,
+      phase: this.phase,
+      buzzed: this.buzzedBy,
+      out: [...this.out],
+    };
   }
 
   onPad(e: PadEvent): void {

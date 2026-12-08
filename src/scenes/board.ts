@@ -7,6 +7,7 @@ import { otherTeam, type GameState } from '../engine/state.ts';
 import type { PadEvent } from '../engine/input.ts';
 import { el, pick } from '../engine/util.ts';
 import { ClaimClue, EmojiClue, McqClue, type CluePlayer, type ClueHost } from './clues.ts';
+import type { SceneHostInfo } from '../remote/protocol.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  Shared logic for the two quiz boards (round 1 in 2D, round 2 in 3D):
@@ -341,6 +342,15 @@ export abstract class BoardScene extends Scene {
   onPad(e: PadEvent): void {
     if (this.phase === 'clue') this.clue?.onPad(e);
     else if (this.phase === 'board' && e.team === this.turn && e.btn === 'A') this.pick();
+  }
+
+  hostInfo(): SceneHostInfo {
+    const playing = this.phase === 'board' || this.phase === 'opening' || this.phase === 'clue' || this.phase === 'closing';
+    return {
+      turn: playing ? this.turn : null,
+      clue: this.clue?.hostInfo() ?? null,
+      canEndRound: this.phase === 'board' || this.phase === 'clue',
+    };
   }
 
   onKey(e: KeyboardEvent): boolean {
