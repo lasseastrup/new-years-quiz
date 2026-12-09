@@ -24,6 +24,7 @@
 //  ELEVENLABS_SIMILARITY, ELEVENLABS_STYLE, ELEVENLABS_SPEED (ellers stemmens egne
 //  indstillinger), ELEVENLABS_CONCURRENCY (standard 2 ad gangen).
 // ─────────────────────────────────────────────────────────────────────────────
+import './env.mjs'; // API-nøgler fra .env – skal stå først
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, readdir, unlink, writeFile } from 'node:fs/promises';
 import { spokenLines } from '../src/content/voice-script.ts';

@@ -13,6 +13,7 @@
 //
 //  Kræver OPENAI_API_KEY. Valgfrit: IMAGE_MODEL (standard "gpt-image-1"), IMAGE_QUALITY.
 // ─────────────────────────────────────────────────────────────────────────────
+import './env.mjs'; // API-nøgler fra .env – skal stå først
 import { existsSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { BOARD1, BOARD2, CLAIMS_EXTRA } from '../src/content/questions.ts';

@@ -1,10 +1,10 @@
-// The ElevenLabs side of `npm run voice -- --elevenlabs`: one line of speech
-// at a time with retries, plus the account checks the script makes before it
-// spends anything. No dependencies – just Node's fetch.
+// The ElevenLabs side of `npm run voice -- --elevenlabs`, on ElevenLabs' own SDK
+// (@elevenlabs/elevenlabs-js): one line of speech at a time with retries, plus the
+// account checks the script makes before it spends anything.
 // API: https://elevenlabs.io/docs/api-reference/text-to-speech/convert
 import { StopError } from './openai.mjs';
 
-const BASE = (process.env.ELEVENLABS_BASE_URL || 'https://api.elevenlabs.io').replace(/\/+$/, '');
+const BASE = (process.env.ELEVENLABS_BASE_URL ?? '').trim().replace(/\/+$/, ''); // only for tests
 const KEY = process.env.ELEVENLABS_API_KEY ?? '';
 export const VOICE_ID = (process.env.ELEVENLABS_VOICE ?? '').trim();
 export const MODEL = (process.env.ELEVENLABS_MODEL ?? '').trim() || 'eleven_v4';
@@ -12,7 +12,7 @@ export const MODEL = (process.env.ELEVENLABS_MODEL ?? '').trim() || 'eleven_v4';
 export const CREDITS_PER_CHAR = /flash|turbo/.test(MODEL) ? 0.5 : 1;
 export const CONCURRENCY = Math.max(1, Number(process.env.ELEVENLABS_CONCURRENCY) || 2);
 
-/** Voice settings asked for in the environment; the rest stay as the voice has them. */
+/** Voice settings asked for in the environment (API names); the rest stay as the voice has them. */
 export const SETTINGS = (() => {
   const out = {};
   for (const [key, env, lo, hi] of [
@@ -32,6 +32,10 @@ export const SETTINGS = (() => {
   }
   return out;
 })();
+/** The same settings with the SDK's names. */
+const SDK_SETTINGS = Object.fromEntries(
+  Object.entries(SETTINGS).map(([k, v]) => [k.replace(/_(\w)/g, (_, c) => c.toUpperCase()), v]),
+);
 
 const HELP = {
   key:
@@ -69,10 +73,11 @@ export function haveElevenKey() {
       '  1. Lav en konto på https://elevenlabs.io og en API-nøgle (Developers → API Keys).',
       '     Giv den adgang til "Text to Speech", og gerne "Voices" og "User" (læse), så scriptet',
       '     kan tjekke stemmen og dine credits, før det bruger nogen.',
-      '  2. Vælg en stemme (se README) og kør med nøglen og stemmens Voice ID, fx:',
-      '       ELEVENLABS_API_KEY=... ELEVENLABS_VOICE=... npm run voice -- --elevenlabs --sample 6',
-      '     (Windows PowerShell:',
-      '       $env:ELEVENLABS_API_KEY="..."; $env:ELEVENLABS_VOICE="..."; npm run voice -- --elevenlabs --sample 6)',
+      '  2. Læg nøglen i en fil, der hedder .env, i projektmappen (git ignorerer den):',
+      '       ELEVENLABS_API_KEY=...',
+      '     eller sæt den i terminalen. Vælg en stemme (se README) og kør med dens Voice ID, fx:',
+      '       ELEVENLABS_VOICE=... npm run voice -- --elevenlabs --sample 6',
+      '     (Windows PowerShell:  $env:ELEVENLABS_VOICE="..."; npm run voice -- --elevenlabs --sample 6)',
       '',
     ].join('\n'),
   );
@@ -81,31 +86,69 @@ export function haveElevenKey() {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function call(path, { method = 'GET', body } = {}) {
+/** The SDK, loaded the first time it's needed, so the OpenAI voice works even before `npm install`. */
+let sdk = null;
+async function client() {
+  if (sdk) return sdk;
+  let mod;
+  try {
+    mod = await import('@elevenlabs/elevenlabs-js');
+  } catch {
+    throw new StopError('ElevenLabs\' SDK (@elevenlabs/elevenlabs-js) er ikke installeret.', 'Kør npm install og prøv igen.');
+  }
+  sdk = {
+    // the SDK's own retries are off: speech() retries itself, and knows which errors aren't worth it
+    el: new mod.ElevenLabsClient({ apiKey: KEY, ...(BASE ? { baseUrl: BASE } : {}), maxRetries: 0, timeoutInSeconds: 120 }),
+    ElevenLabsError: mod.ElevenLabsError,
+    TimeoutError: mod.ElevenLabsTimeoutError,
+  };
+  return sdk;
+}
+
+/**
+ * One call through the SDK: `{ value }`, or `{ error }` when ElevenLabs answers
+ * with an error (see problem). No answer at all is tried a few times, then the run stops.
+ */
+async function api(call) {
+  const { el, ElevenLabsError, TimeoutError } = await client();
   for (let attempt = 0; ; attempt++) {
     try {
-      return await fetch(`${BASE}${path}`, {
-        method,
-        headers: { 'xi-api-key': KEY, ...(body ? { 'Content-Type': 'application/json' } : {}) },
-        body: body ? JSON.stringify(body) : undefined,
-      });
+      return { value: await call(el) };
     } catch (e) {
-      if (attempt >= 3) throw new StopError(`Kan ikke nå ElevenLabs (${e.cause?.code ?? e.message}).`, HELP.network);
+      if (e instanceof ElevenLabsError && e.statusCode) return { error: problem(e) };
+      if (!(e instanceof ElevenLabsError) && !(e instanceof TimeoutError)) throw e;
+      if (attempt >= 3) {
+        throw new StopError(`Kan ikke nå ElevenLabs (${e.cause?.cause?.code ?? e.cause?.code ?? e.message}).`, HELP.network);
+      }
       await sleep(1500 * 2 ** attempt);
     }
   }
 }
 
-/** What an error answer says: `code` (like "quota_exceeded") and a readable message. */
-async function problem(res) {
-  const raw = await res.text().catch(() => '');
-  let detail = null;
+/**
+ * For the checks before the run, which may be skipped: an answer the SDK can't
+ * read (an account field it doesn't know, say) skips the check; the first line will tell.
+ */
+async function peek(call) {
   try {
-    const json = JSON.parse(raw);
-    detail = json.detail ?? json.error ?? json;
-  } catch {
-    /* not JSON */
+    return await api(call);
+  } catch (e) {
+    if (e instanceof StopError) throw e;
+    return { error: { status: 0, code: '', message: String(e?.message ?? e).split('\n')[0], text: '' } };
   }
+}
+
+/** What an error answer says: status, `code` (like "quota_exceeded"), a readable message, and when to retry. */
+function problem(e) {
+  let detail = e.body;
+  if (typeof detail === 'string') {
+    try {
+      detail = JSON.parse(detail);
+    } catch {
+      /* not JSON */
+    }
+  }
+  detail = detail?.detail ?? detail?.error ?? detail;
   let code = '';
   let message = '';
   if (Array.isArray(detail)) {
@@ -116,13 +159,14 @@ async function problem(res) {
   } else if (typeof detail === 'string') {
     message = detail;
   }
-  if (!message) message = raw.slice(0, 300) || res.statusText || 'intet svar';
-  return { code, message, text: `${code} ${message}`.toLowerCase() };
+  if (!message) message = (typeof e.body === 'string' && e.body.slice(0, 300)) || e.message || 'intet svar';
+  const retryAfter = Number(e.rawResponse?.headers?.get?.('retry-after')) || 0;
+  return { status: e.statusCode, code, message, text: `${code} ${message}`.toLowerCase(), retryAfter };
 }
 
 /** Problems that would hit every line stop the whole run instead of failing 400 times. */
-function stopIfFatal(status, p, sent = {}) {
-  const t = p.text;
+function stopIfFatal(p, sent = {}) {
+  const { status, text: t } = p;
   const why = `${status}: ${p.message.replace(/\.\s*$/, '')}`;
   if (/quota|insufficient|not enough credits|credits? (left|remaining)/.test(t)) {
     throw new StopError(`ElevenLabs-kontoen har ikke credits nok til flere repliker (${why}).`, HELP.quota);
@@ -138,7 +182,7 @@ function stopIfFatal(status, p, sent = {}) {
   if (status === 404 || /voice.?not.?found|voice_id/.test(t)) {
     throw new StopError(`ElevenLabs kender ikke stemmen "${VOICE_ID}" (${why}).`, HELP.voice);
   }
-  if ((status === 400 || status === 422) && sent.voice_settings && /stability|similarity|style|speed|voice_settings/.test(t)) {
+  if ((status === 400 || status === 422) && sent.voiceSettings && /stability|similarity|style|speed|voice_settings/.test(t)) {
     throw new StopError(`ElevenLabs vil ikke have de stemme-indstillinger (${why}).`, HELP.settings);
   }
   if ((status === 400 || status === 422) && /model/.test(t)) {
@@ -146,7 +190,7 @@ function stopIfFatal(status, p, sent = {}) {
   }
 }
 
-/** Danish, said out loud – unless the model is one that won't take a language code (learnt on the fly too). */
+/** Danish, said out loud – the multilingual v2 models don't take a language code (and others may not: learnt on the fly). */
 let language = /multilingual_v2|monolingual/.test(MODEL) ? null : 'da';
 let languageNoted = false;
 /** The voice settings sent with every line (null: the voice's own). See prepareSettings. */
@@ -155,20 +199,16 @@ let voiceSettings = null;
 /** One line of Kurt as an mp3 (44.1 kHz, 128 kbit/s). */
 export async function speech(text) {
   for (let attempt = 0; ; attempt++) {
-    const body = { text, model_id: MODEL };
-    if (language) body.language_code = language;
-    if (voiceSettings) body.voice_settings = voiceSettings;
-    const res = await call(`/v1/text-to-speech/${encodeURIComponent(VOICE_ID)}?output_format=mp3_44100_128`, {
-      method: 'POST',
-      body,
-    });
-    if (res.ok) {
-      const mp3 = Buffer.from(await res.arrayBuffer());
-      if (mp3.length < 500) throw new Error(`svaret var kun ${mp3.length} bytes`);
-      return mp3;
+    const request = { text, modelId: MODEL, outputFormat: 'mp3_44100_128' };
+    if (language) request.languageCode = language;
+    if (voiceSettings) request.voiceSettings = voiceSettings;
+    const r = await api(async (el) => Buffer.from(await new Response(await el.textToSpeech.convert(VOICE_ID, request)).arrayBuffer()));
+    if (r.value) {
+      if (r.value.length < 500) throw new Error(`svaret var kun ${r.value.length} bytes`);
+      return r.value;
     }
-    const p = await problem(res);
-    if (body.language_code && (res.status === 400 || res.status === 422) && /language/.test(p.text)) {
+    const p = r.error;
+    if (request.languageCode && (p.status === 400 || p.status === 422) && /language/.test(p.text)) {
       language = null;
       if (!languageNoted) {
         languageNoted = true;
@@ -177,24 +217,16 @@ export async function speech(text) {
       attempt--;
       continue;
     }
-    stopIfFatal(res.status, p, body);
-    if ((res.status === 429 || res.status >= 500) && attempt < 8) {
-      const after = Number(res.headers.get('retry-after'));
-      await sleep(after > 0 ? after * 1000 : 1000 * 2 ** Math.min(attempt, 5) + Math.random() * 500);
+    stopIfFatal(p, request);
+    if ((p.status === 429 || p.status >= 500) && attempt < 8) {
+      await sleep(p.retryAfter > 0 ? p.retryAfter * 1000 : 1000 * 2 ** Math.min(attempt, 5) + Math.random() * 500);
       continue;
     }
-    throw new Error(`ElevenLabs svarede ${res.status}: ${p.message}`);
+    throw new Error(`ElevenLabs svarede ${p.status}: ${p.message}`);
   }
 }
 
-/** GET some JSON; on an error answer, `{ error: status, ...problem }` instead. */
-async function getJson(path) {
-  const res = await call(path);
-  if (res.ok) return res.json();
-  return { error: res.status, ...(await problem(res)) };
-}
-
-const missingPermission = (r) => r?.error && /permission/.test(r.text);
+const missingPermission = (p) => /permission/.test(p?.text ?? '');
 
 /**
  * Before anything is spent: is the voice there, and how many credits are left?
@@ -202,29 +234,30 @@ const missingPermission = (r) => r?.error && /permission/.test(r.text);
  * voices or the account just skips those checks.
  */
 export async function checkAccount(needed) {
-  const voice = await getJson(`/v1/voices/${encodeURIComponent(VOICE_ID)}`);
+  const voice = await peek((el) => el.voices.get(VOICE_ID));
   let name = null;
-  if (!voice.error) {
-    name = voice.name ?? null;
-    console.log(`Stemme: ${name ? `"${name}"` : VOICE_ID}${voice.category ? ` (${voice.category})` : ''} · model ${MODEL}`);
-  } else if (missingPermission(voice)) {
+  if (voice.value) {
+    name = voice.value.name ?? null;
+    const category = voice.value.category ? ` (${voice.value.category})` : '';
+    console.log(`Stemme: ${name ? `"${name}"` : VOICE_ID}${category} · model ${MODEL}`);
+  } else if (missingPermission(voice.error)) {
     console.log(`Stemme: ${VOICE_ID} · model ${MODEL} (nøglen må ikke læse stemmer, så den tjekkes først ved første replik)`);
-  } else if (voice.error === 401 || voice.error === 403) {
-    stopIfFatal(voice.error, voice);
-  } else if (voice.error === 404) {
+  } else if (voice.error.status === 401 || voice.error.status === 403) {
+    stopIfFatal(voice.error);
+  } else if (voice.error.status === 404) {
     console.log(
       `  ⚠ Stemmen ${VOICE_ID} er ikke i My Voices. Er den fra Voice Library, så tilføj den til My Voices på elevenlabs.io.`,
     );
   }
 
-  const sub = await getJson('/v1/user/subscription');
-  if (!sub.error && Number.isFinite(sub.character_limit) && Number.isFinite(sub.character_count)) {
-    const left = Math.max(0, sub.character_limit - sub.character_count);
-    const reset = sub.next_character_count_reset_unix
-      ? ` – fornyes ${new Date(sub.next_character_count_reset_unix * 1000).toLocaleDateString('da-DK', { day: 'numeric', month: 'long' })}`
+  const sub = (await peek((el) => el.user.subscription.get())).value;
+  if (sub && Number.isFinite(sub.characterLimit) && Number.isFinite(sub.characterCount)) {
+    const left = Math.max(0, sub.characterLimit - sub.characterCount);
+    const reset = sub.nextCharacterCountResetUnix
+      ? ` – fornyes ${new Date(sub.nextCharacterCountResetUnix * 1000).toLocaleDateString('da-DK', { day: 'numeric', month: 'long' })}`
       : '';
     console.log(
-      `Konto${sub.tier ? ` (${sub.tier})` : ''}: ${num(sub.character_count)} af ${num(sub.character_limit)} credits brugt, ` +
+      `Konto${sub.tier ? ` (${sub.tier})` : ''}: ${num(sub.characterCount)} af ${num(sub.characterLimit)} credits brugt, ` +
         `${num(left)} tilbage${reset}.`,
     );
     if (needed > left) {
@@ -243,30 +276,34 @@ export async function checkAccount(needed) {
  * settings with the asked-for ones changed, so the rest stay as the voice has them.
  */
 export async function prepareSettings() {
-  if (!Object.keys(SETTINGS).length) return;
-  const stored = await getJson(`/v1/voices/${encodeURIComponent(VOICE_ID)}/settings`);
-  voiceSettings = stored.error ? { ...SETTINGS } : { ...stored, ...SETTINGS };
+  if (!Object.keys(SDK_SETTINGS).length) return;
+  const stored = (await peek((el) => el.voices.settings.get(VOICE_ID))).value;
+  voiceSettings = { ...(stored ?? {}), ...SDK_SETTINGS };
 }
 
 /** Prints the voices the key can see (My Voices), with their ids. */
 export async function listVoices() {
-  const res = await getJson('/v1/voices');
+  const res = await peek((el) => el.voices.getAll());
   if (res.error) {
-    if (missingPermission(res)) {
+    if (missingPermission(res.error)) {
       console.error('  Nøglen må ikke læse stemmer. Kopiér Voice ID fra My Voices på elevenlabs.io i stedet.');
       return false;
     }
-    stopIfFatal(res.error, res);
-    console.error(`  ElevenLabs svarede ${res.error}: ${res.message}`);
+    stopIfFatal(res.error);
+    console.error(
+      res.error.status
+        ? `  ElevenLabs svarede ${res.error.status}: ${res.error.message}`
+        : `  Kunne ikke læse listen fra ElevenLabs (${res.error.message}).`,
+    );
     return false;
   }
-  const voices = [...(res.voices ?? [])].sort(
+  const voices = [...(res.value.voices ?? [])].sort(
     (a, b) => String(a.category).localeCompare(String(b.category)) || String(a.name).localeCompare(String(b.name)),
   );
   console.log(`Stemmerne på din ElevenLabs-konto (My Voices), ${voices.length} i alt:`);
   for (const v of voices) {
     const labels = Object.values(v.labels ?? {}).filter(Boolean).join(', ');
-    console.log(`  ${String(v.name).slice(0, 28).padEnd(28)} ${v.voice_id}  ${String(v.category ?? '').padEnd(12)} ${labels}`);
+    console.log(`  ${String(v.name).slice(0, 28).padEnd(28)} ${v.voiceId}  ${String(v.category ?? '').padEnd(12)} ${labels}`);
   }
   console.log(
     [

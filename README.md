@@ -275,21 +275,28 @@ OPENAI_API_KEY=sk-... npm run images
   in `public/img/`. The prompt for each picture is shown on screen, just like in 2023.
 - Add `-- --dry-run` to see what would be made and the cost, without spending anything.
   Both scripts skip files that already exist, so run them again after editing the texts.
+- Instead of typing a key every time, put it in a file called `.env` next to `package.json`, one
+  per line: `OPENAI_API_KEY=sk-...` and `ELEVENLABS_API_KEY=...`. Git ignores that file, so the
+  keys never end up on GitHub. A key given on the command line wins over the file.
 - Every line Kurt says is in `src/content/lines.ts` (plus the questions and upgrade jokes).
   Write the way Kurt talks, not the way a manual reads, and read a line aloud before you save it.
 
 ### Kurt's voice with ElevenLabs
 
 [ElevenLabs](https://elevenlabs.io) has very natural voices, Danish ones too. The same script
-makes them with `--elevenlabs`. They go in their own folder, `public/voice-elevenlabs/`, so the
-OpenAI voice stays and you can compare the two.
+makes them with `--elevenlabs`, through ElevenLabs' own SDK (`@elevenlabs/elevenlabs-js`, which
+`npm install` adds). They go in their own folder, `public/voice-elevenlabs/`, so the OpenAI voice
+stays and you can compare the two.
+
+Six sample lines are already made with Noam ("Noam - Engaging and Clear", a Danish voice from
+the Voice Library, voice ID `V34B5u5UbLdNJVEkcgXp`). Listen to them as step 4 says.
 
 1. Make an account and an API key (Developers → API Keys). Give the key access to Text to Speech,
    and let it read Voices and User so the script can check the voice and your credits first.
 2. Pick a voice: in the Voice Library, filter on Danish, listen, and add the one you like to
    My Voices. Copy its voice ID. On the free plan, Voice Library voices don't work through the API.
    Use one of ElevenLabs' own voices instead (`npm run voice -- --elevenlabs --voices` lists them).
-3. Make six sample lines, spread over the show (about 500 credits):
+3. Make six sample lines, spread over the show (about 450 credits):
 
    ```bash
    ELEVENLABS_API_KEY=... ELEVENLABS_VOICE=<voice id> npm run voice -- --elevenlabs --sample 6
@@ -315,8 +322,10 @@ OpenAI voice stays and you can compare the two.
   Kurt never changes voice halfway through the show.
 - `ELEVENLABS_STABILITY`, `ELEVENLABS_SIMILARITY`, `ELEVENLABS_STYLE` and `ELEVENLABS_SPEED`
   change the voice's own settings, if you want him calmer, livelier or slower.
-- In a cloud session, start the command with `NODE_USE_ENV_PROXY=1`. ElevenLabs may block free
-  accounts from cloud servers ("unusual activity"). Then run it on your own computer.
+- In a cloud session, start the command with `NODE_USE_ENV_PROXY=1`. If the key is saved as the
+  environment's network secret, the proxy adds it, so give `ELEVENLABS_API_KEY` any placeholder.
+  ElevenLabs may block free accounts from cloud servers ("unusual activity"). Then run it on your
+  own computer.
 
 ## Handy URL options
 
