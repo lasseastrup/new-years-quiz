@@ -594,8 +594,12 @@ export class Board3D extends BoardScene {
     fill.position.set(9, 2, 10);
     this.ring = new THREE.Mesh(
       new THREE.TorusGeometry(CUBE * 0.82, 0.08, 12, 80),
-      new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }),
+      // The top of the ring passes the column name over a top-row cube. Drawn after the solid
+      // things but before the names (renderOrder 10), and without writing depth, so the name
+      // stays readable on top of the ring instead of being cut in half by it.
+      new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false, transparent: true, depthWrite: false }),
     );
+    this.ring.renderOrder = 5;
     this.ring.visible = false;
     this.board.add(keyLight, fill, this.ring, this.ringLight);
     this.add3D(this.board);
