@@ -54,6 +54,13 @@ export const LINES = {
   padDone: 'Perfekt! Begge controllere virker. I må godt trykke løs på alle knapperne – bare for sjov.',
 
   fair1: 'Inden vi går i gang, skal I lige høre mine fair-play-regler. Jeg er nemlig en meget retfærdig robot.',
+  // Kurt læser reglerne op, én ad gangen, mens de kommer frem på skærmen
+  fairRule1: `Første regel: ${K} får børnespørgsmål, og ${V.toLowerCase()} får voksenspørgsmål.`,
+  fairRule2: `Anden regel: Når man skal være hurtigst, har ${V.toLowerCase()} gammel-hjerne-forsinkelse. Deres knap virker først efter ${duration(CONFIG.fairness.adultBuzzDelaySec)}.`,
+  fairRule3: `Tredje regel: ${K} får ${duration(CONFIG.fairness.kidsExtraSeconds)} ekstra til at svare.`,
+  fairRule4: 'Fjerde regel: Holdet, der er bagud, får en joker. Den fjerner to forkerte svar.',
+  fairRule5: 'Femte regel: I skiftes til at holde controlleren. Alle skal være med!',
+  fairRule6: 'Sjette og sidste regel: Det er mig, der er dommer.',
   fair2: 'Og bare rolig: Jeg er hundrede procent retfærdig. Jeg er jo en computer, og computere snyder aldrig. … Næsten aldrig.',
 
   // ── Opdatering 3: 3D ──

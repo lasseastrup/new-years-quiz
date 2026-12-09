@@ -146,13 +146,14 @@ export class FairnessScene extends Scene {
   mode = 'backdrop' as const;
   private shown = 0;
   private list!: HTMLElement;
+  /** [icon, text on the card, small print, what Kurt says] */
   private rules = [
-    ['🧒', `${CONFIG.teams.kids.name} får børnespørgsmål. ${CONFIG.teams.adults.name} får voksenspørgsmål.`, ''],
-    ['🐢', `Når man skal være hurtigst, har ${CONFIG.teams.adults.name.toLowerCase()} "gammel-hjerne-forsinkelse".`, `Deres knap virker først efter ${String(CONFIG.fairness.adultBuzzDelaySec).replace('.', ',')} sekunder.`],
-    ['⏱️', `${CONFIG.teams.kids.name} får ${CONFIG.fairness.kidsExtraSeconds} sekunder ekstra til at svare.`, ''],
-    ['🃏', 'Holdet, der er bagud, får en joker.', 'Jokeren fjerner to forkerte svar.'],
-    ['🎮', 'I skiftes til at holde controlleren. Alle skal være med!', ''],
-    ['🤖', 'Kurt er dommer. Kurt er 100 % retfærdig.*', '*næsten'],
+    ['🧒', `${CONFIG.teams.kids.name} får børnespørgsmål. ${CONFIG.teams.adults.name} får voksenspørgsmål.`, '', LINES.fairRule1],
+    ['🐢', `Når man skal være hurtigst, har ${CONFIG.teams.adults.name.toLowerCase()} "gammel-hjerne-forsinkelse".`, `Deres knap virker først efter ${String(CONFIG.fairness.adultBuzzDelaySec).replace('.', ',')} sekunder.`, LINES.fairRule2],
+    ['⏱️', `${CONFIG.teams.kids.name} får ${CONFIG.fairness.kidsExtraSeconds} sekunder ekstra til at svare.`, '', LINES.fairRule3],
+    ['🃏', 'Holdet, der er bagud, får en joker.', 'Jokeren fjerner to forkerte svar.', LINES.fairRule4],
+    ['🎮', 'I skiftes til at holde controlleren. Alle skal være med!', '', LINES.fairRule5],
+    ['🤖', 'Kurt er dommer. Kurt er 100 % retfærdig.*', '*næsten', LINES.fairRule6],
   ];
 
   enter(): void {
@@ -167,11 +168,17 @@ export class FairnessScene extends Scene {
   next(): boolean {
     if (this.skipLine()) return true;
     if (this.shown < this.rules.length) {
-      const [icon, text, small] = this.rules[this.shown++];
+      const [icon, text, small, spoken] = this.rules[this.shown++];
       const r = el('div', 'rule pop-in', `<div class="ri">${icon}</div><div>${esc(text)}${small ? `<small>${esc(small)}</small>` : ''}</div>`);
       this.list.appendChild(r);
       this.show.audio.play('pop', { pitch: 0.8 + this.shown * 0.1 });
-      if (this.shown === this.rules.length) this.run(() => this.say(LINES.fair2));
+      // Kurt reads the rule out. The card is the subtitle, so no speech bubble to cover
+      // the list; after the last rule comes the joke the last card already shows.
+      const last = this.shown === this.rules.length;
+      void this.run(async () => {
+        await this.say(spoken, { bubble: false });
+        if (last) await this.say(LINES.fair2, { bubble: false });
+      });
       return true;
     }
     return false;
