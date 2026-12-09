@@ -133,9 +133,11 @@ export class DuelGame extends VersusGame {
   }
 
   protected rulesLines(): string[] {
-    const lines = [this.worldId === 'maane' ? LINES.duelRulesMaane : LINES.duelRules];
-    if (CONFIG.fairness.duelHandicap.adults > CONFIG.fairness.duelHandicap.kids) lines.push(LINES.duelFair);
-    return lines;
+    return [this.worldId === 'maane' ? LINES.duelRulesMaane : LINES.duelRules];
+  }
+
+  protected fairLines(): string[] {
+    return CONFIG.fairness.duelHandicap.adults > CONFIG.fairness.duelHandicap.kids ? [LINES.duelFair] : [];
   }
 
   protected helpHtml(): string {

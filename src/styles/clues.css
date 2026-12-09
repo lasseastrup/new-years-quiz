@@ -33,7 +33,8 @@
 .legend .btn-dot { width: 54px; height: 54px; margin: 0 8px; }
 
 /* round 2 */
-.emoji-cat { position: absolute; top: 160px; left: 50%; transform: translateX(-50%); background: var(--yellow); color: var(--ink); font-size: 40px; font-weight: 700; padding: 8px 36px; border-radius: 999px; }
+/* centred with margin auto: the pop-in animation owns `transform` (translateX(-50%) would be thrown away) */
+.emoji-cat { position: absolute; top: 160px; left: 0; right: 0; margin: 0 auto; width: fit-content; background: var(--yellow); color: var(--ink); font-size: 40px; font-weight: 700; padding: 8px 36px; border-radius: 999px; }
 .emoji-row { position: absolute; top: 250px; left: 0; right: 0; display: flex; justify-content: center; gap: 50px; }
 .emoji-row span { font: 230px/1 var(--emoji); filter: drop-shadow(0 16px 20px rgba(0, 0, 0, .35)); }
 .emoji-row span.pop { animation: pop-in .55s cubic-bezier(.2, 1.8, .4, 1) both; }
@@ -47,8 +48,9 @@
 .buzzer.buzzed { background: var(--team); transform: scale(1.06); box-shadow: 0 0 80px var(--team); transition: transform .2s; }
 .buzzer.out { opacity: .35; filter: grayscale(1); }
 .answer-reveal {
-  position: absolute; left: 50%; top: 610px; transform: translateX(-50%); background: #fff; color: var(--ink); border-radius: 40px;
-  padding: 24px 60px; font-size: 84px; font-weight: 700; white-space: nowrap; box-shadow: 0 14px 0 rgba(0, 0, 0, .25);
+  position: absolute; left: 0; right: 0; margin: 0 auto; width: fit-content; max-width: 1760px; top: 610px; background: #fff; color: var(--ink);
+  border-radius: 40px; padding: 24px 60px; font-size: 84px; font-weight: 700; line-height: 1.1; text-align: center; text-wrap: balance;
+  box-shadow: 0 14px 0 rgba(0, 0, 0, .25);
 }
 .host-hint { position: absolute; right: 40px; bottom: 16px; font: 22px Arial, sans-serif; color: rgba(255, 255, 255, .45); }
 

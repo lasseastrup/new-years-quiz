@@ -1,9 +1,10 @@
 // ─────────────────────────────────────────────────────────────────────────────
 //  SPØRGSMÅL OG SPILLEPLADER. Ret, slet og tilføj frit.
 //
-//  Quizzen er to runder med hver sin spilleplade: 5 kategorier × 5 felter.
+//  Quizzen er to runder med hver sin spilleplade. Runde 1: 5 kategorier ×
+//  4 felter (100–400 point). Runde 2: 6 spil × 3 felter (600–1000 point).
 //  Holdene skiftes til at vælge et felt. Jo højere tal, jo sværere – og jo
-//  flere point. Runde 2 giver dobbelt point.
+//  flere point.
 //
 //  Billeder til "Sandt eller AI-sludder": læg en fil i public/img/<id>.webp
 //  (eller kør `npm run images`), så vises den i stedet for emojien.
@@ -40,7 +41,7 @@ export interface MCQ {
 }
 
 /** Spillene. Begge hold spiller – vinderen får feltets point. */
-export type GameKind = 'hunt' | 'race' | 'throw' | 'paint' | 'duel' | 'stack' | 'mash';
+export type GameKind = 'hunt' | 'race' | 'throw' | 'paint' | 'duel' | 'bowl' | 'stack' | 'mash';
 /** Verdenerne, spillene i runde 2 foregår i (se src/games/worlds.ts). */
 export type WorldId = 'stue' | 'slik' | 'skov' | 'hav' | 'maane';
 
@@ -54,13 +55,13 @@ export interface BoardCategory {
   name: string;
   icon: string;
   color: string;
-  /** Fem felter – det billigste først. */
+  /** Ét felt pr. række i `values` – det billigste først. */
   clues: Clue[];
 }
 
 export interface BoardDef {
   id: 'board1' | 'board2';
-  /** Pointværdien for række 1–5. */
+  /** Pointværdien for hver række (række 1 først). */
   values: number[];
   categories: BoardCategory[];
 }
@@ -104,7 +105,11 @@ const CLAIMS: Record<string, Claim> = {
     emoji: '🐾💩🧊',
     prompt: 'A cute wombat proudly looking at a neat little stack of brown cube-shaped poops like building blocks, funny colorful children’s book illustration, no text',
   },
-  shark: {
+};
+
+/** Ekstra påstande – byt dem ind på pladen, hvis I vil. */
+export const CLAIMS_EXTRA: Claim[] = [
+  {
     id: 'r1-shark',
     text: 'Hajer har levet på Jorden længere end træer.',
     truth: true,
@@ -112,10 +117,6 @@ const CLAIMS: Record<string, Claim> = {
     emoji: '🦈🌳',
     prompt: 'A friendly old shark with reading glasses and a walking cane next to a tiny baby tree sapling, colorful children’s book illustration, no text',
   },
-};
-
-/** Ekstra påstande – byt dem ind på pladen, hvis I vil. */
-export const CLAIMS_EXTRA: Claim[] = [
   {
     id: 'r1-goldfish',
     text: 'En guldfisk kan kun huske noget i tre sekunder.',
@@ -192,19 +193,20 @@ export const EMOJI_EXTRA: EmojiPuzzle[] = [
   { emojis: ['🐼', '🥋'], category: 'Film', answer: 'Kung Fu Panda' },
   { emojis: ['🦖', '🏝️'], category: 'Film', answer: 'Jurassic Park' },
   { emojis: ['🚀', '👨‍🚀', '🌕'], category: 'Historie', answer: 'Månelandingen' },
+  { emojis: ['🍫', '🏭', '🎫'], category: 'Film og bøger', answer: 'Charlie og chokoladefabrikken' },
 ];
 
 // ═════════════════════════════ RUNDE 1 ═════════════════════════════
 
 export const BOARD1: BoardDef = {
   id: 'board1',
-  values: [100, 200, 300, 400, 500],
+  values: [100, 200, 300, 400],
   categories: [
     {
       name: 'Sandt eller AI-sludder?',
       icon: '🤥',
       color: '#ff4d8d',
-      clues: [CLAIMS.penguin, CLAIMS.octopus, CLAIMS.wall, CLAIMS.wombat, CLAIMS.shark].map((claim) => ({ kind: 'claim', claim }) as const),
+      clues: [CLAIMS.penguin, CLAIMS.octopus, CLAIMS.wall, CLAIMS.wombat].map((claim) => ({ kind: 'claim', claim }) as const),
     },
     {
       name: 'Emoji-gåden',
@@ -215,7 +217,6 @@ export const BOARD1: BoardDef = {
         emoji(['⛏️', '🟩', '🧟'], 'Spil', 'Minecraft'),
         emoji(['❄️', '👸', '⛄'], 'Film', 'Frost'),
         emoji(['🧽', '🟨', '👖'], 'Tegnefilm', 'SvampeBob Firkant'),
-        emoji(['🍫', '🏭', '🎫'], 'Film og bøger', 'Charlie og chokoladefabrikken'),
       ],
     },
     {
@@ -252,20 +253,6 @@ export const BOARD1: BoardDef = {
             options: ['9 måneder', '1 år', 'Næsten 2 år', '3 år'],
             correct: 2,
             fact: 'En elefantmor går med sin unge i omkring 22 måneder. Det er rekord blandt landdyr!',
-          },
-        ),
-        mcq(
-          {
-            q: 'Hvilket dyr er det hurtigste på land?',
-            options: ['Løven', 'Geparden', 'Hesten', 'Strudsen'],
-            correct: 1,
-            fact: 'En gepard kan løbe over 100 kilometer i timen – næsten lige så hurtigt som en bil på motorvejen!',
-          },
-          {
-            q: 'Hvilket dyr har de største øjne i hele dyreriget?',
-            options: ['Elefanten', 'Blåhvalen', 'Strudsen', 'Kæmpeblæksprutten'],
-            correct: 3,
-            fact: 'Kæmpeblækspruttens øjne kan være lige så store som en fodbold!',
           },
         ),
       ],
@@ -306,15 +293,6 @@ export const BOARD1: BoardDef = {
             fact: 'Indien overhalede Kina i 2023. Der bor nu over 1,4 milliarder mennesker i landet!',
           },
         ),
-        mcq(
-          { q: 'Hvilket land ligner en støvle på landkortet?', options: ['Norge', 'Italien', 'Japan', 'Brasilien'], correct: 1 },
-          {
-            q: 'Hvilket land har flest tidszoner?',
-            options: ['Rusland', 'USA', 'Frankrig', 'Kina'],
-            correct: 2,
-            fact: 'Frankrig har hele 12 tidszoner, fordi landet også har øer over hele verden.',
-          },
-        ),
       ],
     },
     {
@@ -343,14 +321,6 @@ export const BOARD1: BoardDef = {
           { q: 'Hvad hedder cowboy-dukken i Toy Story?', options: ['Woody', 'Buzz', 'Rex', 'Slinky'], correct: 0 },
           { q: 'Hvilken dansk film vandt en Oscar i 2021?', options: ['Jagten', 'Festen', 'Flugt', 'Druk'], correct: 3 },
         ),
-        mcq(
-          { q: 'Hvad hedder Harry Potters ugle?', options: ['Errol', 'Hedvig', 'Fawkes', 'Gnaver'], correct: 1 },
-          {
-            q: 'Hvem instruerede filmen Jurassic Park?',
-            options: ['George Lucas', 'James Cameron', 'Steven Spielberg', 'Ridley Scott'],
-            correct: 2,
-          },
-        ),
       ],
     },
   ],
@@ -360,37 +330,43 @@ export const BOARD1: BoardDef = {
 
 export const BOARD2: BoardDef = {
   id: 'board2',
-  values: [200, 400, 600, 800, 1000],
+  values: [600, 800, 1000],
   categories: [
     {
       name: 'Skattejagt',
       icon: '🔍',
       color: '#ffb703',
-      clues: [game('hunt', 'stue'), game('hunt', 'slik'), game('hunt', 'skov'), game('hunt', 'hav'), game('hunt', 'maane')],
+      clues: [game('hunt', 'stue'), game('hunt', 'skov'), game('hunt', 'maane')],
     },
     {
       name: 'Racerløbet',
       icon: '🏎️',
       color: '#ff5a5f',
-      clues: [game('race', 'slik'), game('race', 'stue'), game('race', 'maane'), game('race', 'skov'), game('race', 'hav')],
+      clues: [game('race', 'slik'), game('race', 'hav'), game('race', 'skov')],
     },
     {
       name: 'Kastekampen',
       icon: '🎯',
       color: '#3ddcff',
-      clues: [game('throw', 'stue'), game('throw', 'slik'), game('throw', 'skov'), game('throw', 'hav'), game('throw', 'maane')],
+      clues: [game('throw', 'stue'), game('throw', 'hav'), game('throw', 'skov')],
     },
     {
       name: 'Farvekampen',
       icon: '🎨',
       color: '#a66bff',
-      clues: [game('paint', 'stue'), game('paint', 'hav'), game('paint', 'slik'), game('paint', 'skov'), game('paint', 'maane')],
+      clues: [game('paint', 'hav'), game('paint', 'slik'), game('paint', 'maane')],
     },
     {
       name: 'Lynduellen',
       icon: '⚡',
       color: '#4ce0a0',
-      clues: [game('duel', 'stue'), game('duel', 'hav'), game('duel', 'slik'), game('duel', 'skov'), game('duel', 'maane')],
+      clues: [game('duel', 'stue'), game('duel', 'hav'), game('duel', 'maane')],
+    },
+    {
+      name: 'Keglekampen',
+      icon: '🎳',
+      color: '#ff7ac8',
+      clues: [game('bowl', 'slik'), game('bowl', 'skov'), game('bowl', 'maane')],
     },
   ],
 };

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BOARD_CAM, boardSky, glowSprite, lookAt, smooth } from './common.ts';
 import type { Effect } from './types.ts';
+import { MOON_AT, MOON_R } from './sky.ts';
 import { rand } from '../engine/util.ts';
 
 // ───────────────────────────── Rumhvaler ─────────────────────────────
@@ -170,11 +171,23 @@ export function spaceWhales(): Effect {
 // ───────────────────────────── Nytårsdrage ─────────────────────────────
 
 const SEGMENTS = 64;
+/** Out by the moon everything is far away, so the dragon is built this much bigger than it would be close up. */
+const DRAGON_SCALE = 6.5;
+const ORBIT_R = MOON_R + 30;
+/** How far back round the orbit each body segment trails the one before (radians). */
+const SPACING = 0.036;
+/** Radians per second round the moon (about half a minute a lap). */
+const SPEED = 0.2;
 
+/**
+ * The dragon chases the moon. Its orbit is tilted towards the board camera, so it swoops across the top of the moon
+ * and loops away behind it (where the moon, the tree and the clock tower hide it), and it never comes near the board.
+ */
 export function dragon(): Effect {
   const g = new THREE.Group();
   let body: THREE.InstancedMesh | null = null;
   let spikes: THREE.InstancedMesh | null = null;
+  let halo: THREE.Sprite | null = null;
   const head = new THREE.Group();
   const m = new THREE.Matrix4();
   const look = new THREE.Matrix4();
@@ -183,28 +196,35 @@ export function dragon(): Effect {
   const pos = new THREE.Vector3();
   const nxt = new THREE.Vector3();
   const tan = new THREE.Vector3();
+  const top = new THREE.Vector3();
+  const dir = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0);
-  const off = new THREE.Vector3();
-  let breath = 4;
-  let t0: number | null = null;
-  // a loop: in from the left, high over the back of the board, out to the right, low round the front
-  const path = (u: number, out: THREE.Vector3) => {
-    const th = u * 0.26;
-    return out.set(
-      -Math.cos(th) * 72 + Math.sin(u * 0.53) * 8,
-      40 + Math.sin(th) * 19 + Math.sin(u * 0.37) * 6,
-      -82 - Math.sin(th) * 42 + Math.sin(u * 0.44) * 8,
-    );
+  // the orbit's axes: `across` runs left–right on screen (rolled a little), `round` goes up and towards the camera
+  const fwd = MOON_AT.clone().sub(BOARD_CAM).normalize();
+  const side = new THREE.Vector3().crossVectors(fwd, up).normalize();
+  const lift = new THREE.Vector3().crossVectors(side, fwd);
+  const ROLL = 0.17;
+  const TILT = 1.05;
+  const across = side.clone().multiplyScalar(Math.cos(ROLL)).addScaledVector(lift, Math.sin(ROLL));
+  const round = lift.clone().multiplyScalar(Math.cos(ROLL)).addScaledVector(side, -Math.sin(ROLL));
+  round.multiplyScalar(Math.cos(TILT)).addScaledVector(fwd, -Math.sin(TILT));
+  // 0 is the right-hand end, π/2 in front of the top of the moon, π the left-hand end, 3π/2 behind it
+  const path = (th: number, out: THREE.Vector3) => {
+    const r = ORBIT_R + Math.sin(th * 7) * 8;
+    return out.copy(MOON_AT).addScaledVector(across, Math.cos(th) * r).addScaledVector(round, Math.sin(th) * r);
   };
-  const radius = (i: number) => 3.0 * (1 - i / SEGMENTS) ** 0.7 + 0.45;
+  const radius = (i: number) => (3.0 * (1 - i / SEGMENTS) ** 0.7 + 0.45) * DRAGON_SCALE;
+  let th = 0;
+  let live = false;
+  let breath = 3;
   return {
     id: 'dragon',
-    look: lookAt(new THREE.Vector3(0, 46, -95), [0, 9, 34]),
+    look: lookAt(MOON_AT, [-8, 14, 36]),
     build(c) {
       const scaleMat = new THREE.MeshStandardMaterial({
-        color: '#d81e1e', emissive: '#ff2200', emissiveIntensity: 0.55, roughness: 0.35, metalness: 0.35, envMap: c.env(), flatShading: true,
+        color: '#d81e1e', emissive: '#ff2200', emissiveIntensity: 0.55, roughness: 0.35, metalness: 0.35, envMap: c.env(), flatShading: true, fog: false,
       });
-      const gold = new THREE.MeshStandardMaterial({ color: '#ffcc33', emissive: '#ffaa00', emissiveIntensity: 0.9, roughness: 0.3, metalness: 0.8, envMap: c.env() });
+      const gold = new THREE.MeshStandardMaterial({ color: '#ffcc33', emissive: '#ffaa00', emissiveIntensity: 0.9, roughness: 0.3, metalness: 0.8, envMap: c.env(), fog: false });
       body = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), scaleMat, SEGMENTS);
       const spikeGeo = new THREE.ConeGeometry(0.32, 1.5, 5);
       spikeGeo.translate(0, 0.75, 0);
@@ -226,7 +246,7 @@ export function dragon(): Effect {
         const horn = new THREE.Mesh(new THREE.ConeGeometry(0.35, 3.2, 8), gold);
         horn.position.set(s * 1.1, 1.8, -1.0);
         horn.rotation.set(-1.0, 0, s * -0.35);
-        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 10), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.6, 0.4) }));
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 10), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.6, 0.4), fog: false }));
         eye.position.set(s * 1.25, 0.65, 1.55);
         const curve = new THREE.CatmullRomCurve3([
           new THREE.Vector3(s * 0.9, -0.3, 4.4),
@@ -234,7 +254,7 @@ export function dragon(): Effect {
           new THREE.Vector3(s * 5.2, -1.2, 3.6),
           new THREE.Vector3(s * 6.6, -0.4, 1.8),
         ]);
-        const whisker = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.09, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.8, 0.4) }));
+        const whisker = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.09, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.8, 0.4), fog: false }));
         head.add(horn, eye, whisker);
       }
       for (let k = 0; k < 7; k++) {
@@ -244,55 +264,71 @@ export function dragon(): Effect {
         mane.rotation.set(-1.9, 0, -a * 0.9);
         head.add(mane);
       }
-      head.add(glowSprite('#ff6a00', 9, 0.35));
+      halo = glowSprite('#ff6a00', 9, 0.25);
+      head.add(halo);
       g.add(body, spikes, head);
       return g;
     },
     update(dt, a, c) {
       if (!body || !spikes) return;
       if (a <= 0) {
-        t0 = null;
+        live = false;
+        g.visible = false;
         return;
       }
-      t0 ??= c.time;
+      if (!live) {
+        live = true;
+        // it comes out from behind the moon's right-hand edge (or is already well on its way, if it was switched on at once)
+        th = a >= 1 ? 1.3 : -0.35;
+      }
       const e = smooth(Math.min(1, a));
-      // starts coming in from the left when the upgrade arrives
-      const u0 = -1.9 + (c.time - t0) * (1.25 + c.amount('max') * 0.5);
-      // fly in from far behind the city
-      off.set(0, (1 - e) * 60, -(1 - e) * 700);
+      // it hurries a bit while it arrives
+      th += dt * SPEED * (1 + (1 - e) * 2.5);
+      const grow = smooth(Math.min(1, a * 2));
       for (let i = 0; i < SEGMENTS; i++) {
-        const u = u0 - (i + 1.9) * 0.13;
-        path(u, pos).add(off);
-        path(u + 0.05, nxt).add(off);
+        const u = th - (i + 1.5) * SPACING;
+        path(u, pos);
+        path(u + 0.01, nxt);
         tan.subVectors(nxt, pos).normalize();
         look.lookAt(pos, nxt.copy(pos).sub(tan), up);
         q.setFromRotationMatrix(look);
-        const r = radius(i);
+        const r = radius(i) * Math.max(0.001, grow);
         sc.set(r, r * 0.9, r * 1.35);
         m.compose(pos, q, sc);
         body.setMatrixAt(i, m);
         sc.setScalar(r * 0.75);
-        const top = pos.clone().add(new THREE.Vector3(0, r * 0.75, 0).applyQuaternion(q));
+        top.set(0, r * 0.75, 0).applyQuaternion(q).add(pos);
         m.compose(top, q, sc);
         spikes.setMatrixAt(i, m);
       }
       body.instanceMatrix.needsUpdate = true;
       spikes.instanceMatrix.needsUpdate = true;
-      path(u0, pos).add(off);
-      path(u0 + 0.05, nxt).add(off);
+      path(th, pos);
+      path(th + 0.01, nxt);
       head.position.copy(pos);
       head.lookAt(nxt);
-      head.scale.setScalar(Math.max(0.001, e * 1.4));
-      g.visible = e > 0.01;
-      // fire!
+      head.scale.setScalar(Math.max(0.001, grow * 1.4 * DRAGON_SCALE));
+      g.visible = grow > 0.01;
+      if (halo) halo.material.opacity = 0.25 * c.glow;
+      // now and then it breathes fire, while it's out in front of the moon
       breath -= dt;
-      if (breath <= 0 && e > 0.9) {
-        breath = rand(3.5, 6);
+      const inFront = Math.sin(th) > 0.35;
+      if (breath <= 0 && e > 0.9 && inFront) {
+        breath = rand(8, 12);
         const fw = c.world.fireworks;
-        const dir = new THREE.Vector3(0, -0.15, 1).applyQuaternion(head.quaternion);
+        dir.set(0, -0.15, 1).applyQuaternion(head.quaternion);
+        // a short orange puff (not too many sparks: piled up, they bloom into a white blob)
         for (let k = 0; k < 5; k++) {
-          const at = head.position.clone().addScaledVector(dir, 5 + k * 3.5);
-          fw.emit(at, { count: 90, speed: 2.5 + k * 0.8, size: 0.5, colors: ['#ffd27a', '#ff7a1a', '#ff3d00', '#fff2c0'], life: 0.9, grav: -0.2, drag: 2 });
+          const at = head.position.clone().addScaledVector(dir, (5 + k * 3.5) * DRAGON_SCALE);
+          fw.emit(at, {
+            count: 22,
+            speed: (2.5 + k * 0.8) * DRAGON_SCALE,
+            size: 0.5 * DRAGON_SCALE,
+            colors: ['#ffb347', '#ff7a1a', '#ff3d00', '#ff9a3c'],
+            life: 0.9,
+            grav: -0.2 * DRAGON_SCALE,
+            drag: 2,
+          });
         }
       }
     },
@@ -328,8 +364,8 @@ const HOLO_FRAG = /* glsl */ `
   varying vec2 vUv;
   void main() {
     float fr = pow(1.0 - abs(dot(normalize(vN), vV)), 2.0);
-    float scan = 0.6 + 0.4 * sin(vW.y * 1.2 - uTime * 6.0);
-    float flick = 0.88 + 0.12 * sin(uTime * 37.0) * sin(uTime * 13.0);
+    float scan = 0.7 + 0.3 * sin(vW.y * 1.2 - uTime * 2.0);
+    float flick = 0.95 + 0.05 * sin(uTime * 37.0) * sin(uTime * 13.0);
     float tex = 0.0;
     if (uHasMap > 0.5) { vec4 t = texture2D(uMap, vUv); tex = dot(t.rgb, vec3(0.3, 0.59, 0.11)) * t.a; }
     vec3 col = uColor * (0.12 + fr * 1.6 + tex * 1.8) * scan * flick;
@@ -337,8 +373,9 @@ const HOLO_FRAG = /* glsl */ `
   }
 `;
 
-/** To the right of the board, standing behind the city. */
-const GIANT_AT = boardSky(31, 0, 720);
+/** Off to the right of the board, standing behind the city (and the Ferris wheel). */
+const GIANT_AT = boardSky(34, 0, 720);
+const GIANT_H = 290;
 
 export function giantKurt(): Effect {
   const g = new THREE.Group();
@@ -348,7 +385,7 @@ export function giantKurt(): Effect {
   let size = 1;
   return {
     id: 'giant',
-    look: lookAt(new THREE.Vector3(GIANT_AT.x, 140, GIANT_AT.z), [-6, 6, 32]),
+    look: lookAt(new THREE.Vector3(GIANT_AT.x, 115, GIANT_AT.z), [-6, 6, 32]),
     build(c) {
       const src = c.kurt();
       if (!src) return g;
@@ -386,7 +423,7 @@ export function giantKurt(): Effect {
       const hover = model.children.find((o) => o.children.length > 4);
       arm = hover?.children.filter((o) => !(o as THREE.Mesh).isMesh && o.children.length === 2)[1] ?? null;
       const box = new THREE.Box3().setFromObject(model);
-      size = 360 / Math.max(0.001, box.max.y - box.min.y);
+      size = GIANT_H / Math.max(0.001, box.max.y - box.min.y);
       model.position.y = -box.min.y;
       g.add(model, glowSprite('#3de1ff', 4, 0.25));
       return g;
@@ -397,12 +434,13 @@ export function giantKurt(): Effect {
       g.position.set(GIANT_AT.x, -28 - (1 - e) * 330 + Math.sin(c.time * 0.7) * 5, GIANT_AT.z);
       g.rotation.y = Math.atan2(BOARD_CAM.x - GIANT_AT.x, BOARD_CAM.z - GIANT_AT.z) + Math.sin(c.time * 0.3) * 0.1;
       if (arm) {
-        arm.rotation.z = 2.5 + Math.sin(c.time * 1.3) * 0.15;
-        arm.rotation.x = Math.sin(c.time * 4) * 0.5;
+        arm.rotation.z = 2.5 + Math.sin(c.time * 1.1) * 0.12;
+        arm.rotation.x = Math.sin(c.time * 2.2) * 0.45;
       }
       for (const m of mats) {
         m.uniforms.uTime.value = c.time;
-        m.uniforms.uAmt.value = e;
+        // a ghost of a Kurt: bright enough to see, not so bright that it outshines the board
+        m.uniforms.uAmt.value = e * 0.6;
       }
     },
   };

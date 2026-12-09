@@ -268,9 +268,7 @@ export class HuntGame extends Scene {
     scene.add(this.gw.root);
     scene.fog = new THREE.FogExp2(theme.fog[0], theme.fog[1] * 1.25);
     this.view.clearColor.set(theme.fog[0]);
-    this.view.bloom.strength = theme.bloom[0];
-    this.view.bloom.radius = theme.bloom[1];
-    this.view.bloom.threshold = theme.bloom[2];
+    this.view.setBloom(theme.bloom);
     this.exposure0 = st.renderer.toneMappingExposure;
     st.renderer.toneMappingExposure = theme.exposure * (def.exposure ?? 1);
     if (def.fill) {
@@ -491,7 +489,8 @@ export class HuntGame extends Scene {
     await this.say(LINES.huntIntro2);
     const kidsOnly = CONFIG.fairness.huntCompass.kids && !CONFIG.fairness.huntCompass.adults;
     const both = CONFIG.fairness.huntCompass.kids && CONFIG.fairness.huntCompass.adults;
-    if (kidsOnly || both) await this.say(kidsOnly ? LINES.huntCompassKids : LINES.huntCompassBoth);
+    // the compass is explained the first time only
+    if ((kidsOnly || both) && this.show.state.firstTime('fair:hunt')) await this.say(kidsOnly ? LINES.huntCompassKids : LINES.huntCompassBoth);
     this.show.kurt.hide();
     this.phase = 'ready';
     await this.countdown();

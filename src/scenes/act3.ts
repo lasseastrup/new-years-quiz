@@ -16,6 +16,7 @@ import { el, esc, ease, pick, rand, shuffle } from '../engine/util.ts';
 import type { Show } from '../engine/show.ts';
 import { BoardScene, catchUpJoker, resultTeams, type Cell, type CellResult } from './board.ts';
 import { gameScene } from '../games/registry.ts';
+import { ROCKET_FLIGHT } from '../spectacle/landmarks.ts';
 
 type V3 = [number, number, number];
 const FONT_EMOJI = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
@@ -379,7 +380,7 @@ export class Enter3D extends Scene {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-//  Runde 2 – the 3D board: 5 categories × 5 cubes (200–1000 points).
+//  Runde 2 – the 3D board: 6 game categories × 3 cubes (600–1000 points).
 //  Questions hover next to the chosen cube; game fields dive *into* the cube
 //  and start a split-screen game, which returns here when it's over.
 // ═══════════════════════════════════════════════════════════════════════════
@@ -399,16 +400,20 @@ interface Pending {
   team: TeamId;
 }
 
-const CUBE = 1.9;
-const SPACING_X = 2.95;
-const SPACING_Y = 2.3;
-const ROW0_Y = 11.0;
+const CUBE = 2.3;
+const SPACING_X = 3.25;
+const SPACING_Y = 2.8;
+/** The top row (the board is centred a little above the camera's aim, clear of the turn banner). */
+const ROW0_Y = 8.7;
 const CAM_POS: V3 = [0, 7.4, 21.5];
 const CAM_TARGET: V3 = [0, 6.7, 0];
-const KURT_BOARD: V3 = [10.8, 0.3, 1.5];
+const KURT_BOARD: V3 = [12, 0.3, 1.8];
 /** Far enough back to see the whole KAOS. */
 const WIDE_POS: V3 = [0, 13, 58];
 const WIDE_TARGET: V3 = [0, 30, -60];
+/** Up over the board, to see the giant rocket go. */
+const LAUNCH_POS: V3 = [0, 30, 70];
+const LAUNCH_TARGET: V3 = [0, 40, -64];
 const WHITE = new THREE.Color(1, 1, 1);
 
 function faceCanvas(draw: (g: CanvasRenderingContext2D) => void, bg: string): THREE.CanvasTexture {
@@ -477,11 +482,7 @@ export class Board3D extends BoardScene {
   private meter!: HTMLElement;
   private slots: HTMLElement[] = [];
   private news: HTMLElement | null = null;
-  private beatWas = 0;
-  private beats = 0;
   private crystalOn = false;
-  private readonly tint = new THREE.Color();
-  private readonly tint2 = new THREE.Color();
 
   constructor(show: Show) {
     super(show, BOARD2);
@@ -491,7 +492,9 @@ export class Board3D extends BoardScene {
     const st = this.show.stage;
     st.warmUp();
     const w = this.world;
-    w.autoFireworks = 0.3;
+    // a few fireworks far off, without the flash that lights up the whole board each time
+    w.autoFireworks = 0.15;
+    w.autoFireworksFlash = 0.25;
     w.camera.fov = 50;
     w.camera.updateProjectionMatrix();
     this.rig = new CamRig(w.camera, this.tl).set([0, 11, 36], CAM_TARGET);
@@ -530,7 +533,8 @@ export class Board3D extends BoardScene {
     void this.run(async () => {
       let title: HTMLElement | null = null;
       if (fresh) {
-        title = this.html('r3-title', `<div class="pop-in">RUNDE 2</div><div class="pop-in" style="animation-delay:.3s">DOBBELT POINT! 🧊</div>`);
+        const v = this.def.values;
+        title = this.html('r3-title', `<div class="pop-in">RUNDE 2</div><div class="pop-in" style="animation-delay:.3s">${v[0]}–${v[v.length - 1]} POINT! 🧊</div>`);
         this.show.audio.play('fanfare');
         this.meter.classList.add('hidden');
       }
@@ -556,10 +560,10 @@ export class Board3D extends BoardScene {
     const cats = this.def.categories;
     cats.forEach((cat, c) => {
       const x = (c - (cats.length - 1) / 2) * SPACING_X;
-      const icon = textMesh(cat.icon, 1.15, { font: FONT_EMOJI, size: 140, padding: 10 });
-      icon.position.set(x, ROW0_Y + 2.75, 0);
-      const name = textMesh(cat.name, 0.62, { size: 84, color: '#1b1240', bg: cat.color, radius: 40, padding: 22 });
-      name.position.set(x, ROW0_Y + 1.7, 0);
+      const icon = textMesh(cat.icon, 1.3, { font: FONT_EMOJI, size: 140, padding: 10 });
+      icon.position.set(x, ROW0_Y + CUBE / 2 + 2.0, 0);
+      const name = textMesh(cat.name, 0.68, { size: 84, color: '#1b1240', bg: cat.color, radius: 40, padding: 22 });
+      name.position.set(x, ROW0_Y + CUBE / 2 + 0.8, 0);
       this.board.add(icon, name);
       for (let r = 0; r < this.rows; r++) {
         const cell = this.cell(c, r);
@@ -589,7 +593,7 @@ export class Board3D extends BoardScene {
     const fill = new THREE.PointLight('#a66bff', 15, 45, 1.2);
     fill.position.set(9, 2, 10);
     this.ring = new THREE.Mesh(
-      new THREE.TorusGeometry(1.55, 0.07, 12, 80),
+      new THREE.TorusGeometry(CUBE * 0.82, 0.08, 12, 80),
       new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }),
     );
     this.ring.visible = false;
@@ -911,10 +915,39 @@ export class Board3D extends BoardScene {
       await this.wait(0.11);
     }
     await this.wait(1.2);
+    await this.launchRocket();
     // everything glides out again while Kurt talks
+    void this.rig.to(CAM_POS, CAM_TARGET, 2, ease.inOutCubic);
     this.world.spectacle.setActive([]);
     this.meter.classList.add('hidden');
     await this.say(LINES.b2outro);
+  }
+
+  /** The KAOS-PAKKE's last trick: everyone counts down and the giant rocket behind the board takes off. */
+  private async launchRocket(): Promise<void> {
+    const sp = this.world.spectacle;
+    if (sp.amount('rocket') < 0.5) return;
+    const a = this.show.audio;
+    await this.rig.to(LAUNCH_POS, LAUNCH_TARGET, 2.2, ease.inOutCubic);
+    const count = this.html('r3-title');
+    for (const n of ['3', '2', '1']) {
+      count.innerHTML = `<div class="pop-in">${n}</div>`;
+      a.play('beep', { pitch: 0.9 });
+      await this.wait(0.85);
+    }
+    count.innerHTML = '<div class="pop-in">AFFYR! 🚀</div>';
+    sp.act('rocket', 'launch');
+    a.play('launch', { pitch: 0.45, vol: 1.2 });
+    a.play('boom', { pitch: 0.35, vol: 0.8 });
+    this.rig.shake(0.5);
+    await this.wait(1.2);
+    count.remove();
+    await this.wait(ROCKET_FLIGHT - 1.2);
+    a.play('boom', { vol: 1.2 });
+    a.play('tada', { delay: 0.3 });
+    this.world.fireworks.salvo(6, 1.4);
+    this.rig.shake(0.35);
+    await this.wait(2.6);
   }
 
   // ───────────────────────────── KAOS-PAKKEN ─────────────────────────────
@@ -946,7 +979,7 @@ export class Board3D extends BoardScene {
         <div class="inst-bar"><div class="inst-dots"><i></i><i></i><i></i></div>Kurt-Opdatering 5 af 4 ⚠️</div>
         <div class="inst-body">
           <div class="inst-title">KAOS-PAKKEN 🤯</div>
-          <div class="inst-sub">25 vanvittige opgraderinger · ikke testet · ingen garanti</div>
+          <div class="inst-sub">${KAOS.length} vanvittige opgraderinger · ikke testet · ingen garanti</div>
           <div class="inst-progress"><div class="inst-fill"></div><div class="inst-pct">0%</div></div>
           <div class="inst-log"></div>
         </div>
@@ -1042,47 +1075,62 @@ export class Board3D extends BoardScene {
     if (how === 'normal') await this.rig.to(CAM_POS, CAM_TARGET, 1.3, ease.inOutCubic);
   }
 
-  /** Extra fun the moment some upgrades arrive. */
+  /** Extra fun the moment some upgrades arrive (the delays match their fade-ins in the spectacle). */
   private special(u: Upgrade): void {
     const a = this.show.audio;
-    const fw = this.world.fireworks;
     const k = this.show.kurt3d;
     switch (u.id) {
-      case 'fireworks':
-        fw.salvo(8, 1.4);
+      case 'snowman':
+        a.play('bump', { pitch: 0.6, delay: 0.5 });
         break;
+      case 'tree':
+        a.play('bell', { delay: 1.3, vol: 0.35, pitch: 2 });
+        break;
+      case 'penguins':
+        for (let i = 0; i < 5; i++) a.play('pop', { delay: 0.25 + i * 0.22, pitch: 1.1 + i * 0.12, vol: 0.5 });
+        break;
+      case 'presents':
+        for (let i = 0; i < 7; i++) a.play('thud', { delay: 0.3 + i * 0.2, vol: 0.35, pitch: rand(0.9, 1.4) });
+        break;
+      case 'airballoon':
       case 'moon':
       case 'planets':
-      case 'galaxy':
+      case 'whales':
         a.play('whoosh', { pitch: 0.55 });
         break;
-      case 'disco':
-      case 'max':
-        a.play('tada');
+      case 'wheel':
+      case 'carousel':
+        a.play('tada', { delay: 1.2, vol: 0.5 });
         k.twirl();
-        if (u.id === 'max') this.rig.shake(0.4);
         break;
-      case 'lasers':
+      case 'train':
+        a.play('choo', { delay: 0.9 });
+        a.play('choo', { delay: 1.85 });
+        break;
+      case 'champagne':
+        a.play('pop', { delay: 1.3, pitch: 0.75, vol: 1.3 });
+        a.play('sparkle', { delay: 1.4 });
+        break;
+      case 'crystal':
+        a.play('freeze', { vol: 0.6 });
+        break;
+      case 'clock':
+        a.play('boom', { vol: 0.5, pitch: 0.5 });
+        this.rig.shake(0.2);
+        a.play('bell', { delay: 2.2, vol: 0.8 });
+        break;
+      case 'ufo':
+        a.play('freeze', { pitch: 0.6 });
+        a.play('swoosh-up', { pitch: 1.4, delay: 0.6 });
+        break;
       case 'giant':
         a.play('boot', { vol: 0.5, pitch: 0.8 });
         break;
       case 'dragon':
-      case 'blackhole':
+      case 'rocket':
         a.play('boom', { vol: 0.7, pitch: 0.5 });
         a.play('whoosh', { pitch: 0.4, delay: 0.2 });
         this.rig.shake(0.25);
-        break;
-      case 'warp':
-        a.play('swoosh-up', { pitch: 0.5 });
-        a.play('whoosh', { delay: 0.3 });
-        break;
-      case 'confetti':
-      case 'balloons':
-        a.play('pop');
-        a.play('pop', { delay: 0.15, pitch: 1.3 });
-        break;
-      case 'float':
-        k.bounce();
         break;
     }
   }
@@ -1101,35 +1149,17 @@ export class Board3D extends BoardScene {
       .then(() => n.remove());
   }
 
-  /** The board's own share of the KAOS: rainbow and crystal cubes, no gravity, pumping to the beat. */
-  private kaosBoard(): { float: number; pump: number; shine: number } {
+  /**
+   * The board's own share of the KAOS: the crystal cubes. Returns how much
+   * brighter their numbers glow (glass lets the dark sky through).
+   */
+  private kaosBoard(): number {
     const sp = this.world.spectacle;
-    const rainbow = sp.amount('rainbow');
     const crystal = sp.amount('crystal');
-    const float = sp.amount('float');
-    const max = sp.amount('max');
-    const beat = max > 0 ? this.show.audio.pulse() : 0;
-    // a camera kick and a hop from Kurt on the beat
-    if (max > 0.5 && beat > 0.9 && this.beatWas < 0.6) {
-      this.beats++;
-      this.rig.shake(0.07 * max);
-      if (this.beats % 4 === 0 && this.phase === 'board') this.show.kurt3d.bounce();
-    }
-    this.beatWas = beat;
-    this.rig.sway = 0.12 + 0.25 * max;
     const crystalOn = crystal > 0.01;
+    if (!crystalOn && !this.crystalOn) return 1;
     for (const b of this.blocks.values()) {
       const m = b.mesh.material;
-      const used = this.used[b.cell.key];
-      if (!used) {
-        this.tint.set(b.cell.cat.color);
-        if (rainbow > 0) {
-          // in sRGB, like CSS colours: the same lightness in linear light comes out pastel
-          this.tint2.setHSL((b.cell.c * 0.13 + b.cell.r * 0.07 + this.time * 0.16) % 1, 0.95, 0.55, THREE.SRGBColorSpace);
-          this.tint.lerp(this.tint2, rainbow);
-        }
-        m.color.copy(cubeColor(this.tint));
-      }
       if (crystalOn !== this.crystalOn) m.needsUpdate = true;
       if (crystalOn) {
         m.transmission = crystal;
@@ -1142,36 +1172,33 @@ export class Board3D extends BoardScene {
         m.attenuationDistance = 4;
         if (!m.envMap) m.envMap = sp.env();
         m.envMapIntensity = 1.3 * crystal;
-      } else if (this.crystalOn) {
+      } else {
         m.transmission = 0;
         m.iridescence = 0;
       }
     }
     this.crystalOn = crystalOn;
-    // glass lets the dark sky through, and the bloom only takes the hottest things when
-    // it's crowded: crystal cubes shine a little brighter to keep up
-    return { float, pump: 1 + max * beat * 0.07, shine: 1 + 0.3 * sp.crowd * crystal };
+    return 1 + 0.3 * sp.crowd * crystal;
   }
 
   update(dt: number): void {
     super.update(dt);
-    const kaos = this.kaosBoard();
+    const shine = this.kaosBoard();
     const cursor = this.phase === 'board' ? this.blocks.get(`${this.cur.c}-${this.cur.r}`) : undefined;
     for (const b of this.blocks.values()) {
       if (!b.free) continue;
       const sel = b === cursor;
       b.hl += ((sel ? 1 : 0) - b.hl) * (1 - Math.exp(-dt * 10));
-      const fl = kaos.float * (1 - b.hl);
-      const bob = Math.sin(this.time * 1.4 + b.phase) * (0.07 + fl * 0.45);
+      const bob = Math.sin(this.time * 1.4 + b.phase) * 0.07;
       const used = !!this.used[b.cell.key];
-      b.mesh.position.set(b.home.x + Math.sin(this.time * 0.6 + b.phase * 2) * fl * 0.25, b.home.y + bob, b.home.z + b.hl * 1.1 + Math.cos(this.time * 0.5 + b.phase) * fl * 0.4);
-      b.mesh.scale.setScalar((used ? 0.78 : 1) * (1 + b.hl * 0.14) * kaos.pump);
+      b.mesh.position.set(b.home.x, b.home.y + bob, b.home.z + b.hl * 1.1);
+      b.mesh.scale.setScalar((used ? 0.78 : 1) * (1 + b.hl * 0.14));
       b.mesh.rotation.set(
-        Math.sin(this.time * 0.9 + b.phase) * (0.06 + fl * 0.5) + b.hl * Math.sin(this.time * 3) * 0.08,
-        Math.sin(this.time * 0.7 + b.phase) * (0.16 + fl * 0.6) + b.hl * Math.sin(this.time * 2.2) * 0.22,
-        Math.sin(this.time * 0.45 + b.phase * 3) * fl * 0.35,
+        Math.sin(this.time * 0.9 + b.phase) * 0.06 + b.hl * Math.sin(this.time * 3) * 0.08,
+        Math.sin(this.time * 0.7 + b.phase) * 0.16 + b.hl * Math.sin(this.time * 2.2) * 0.22,
+        0,
       );
-      if (!used) b.mesh.material.emissiveIntensity = (0.9 + b.hl * 0.4) * (1 - this.dim * 0.55) * kaos.shine;
+      if (!used) b.mesh.material.emissiveIntensity = (0.9 + b.hl * 0.4) * (1 - this.dim * 0.55) * shine;
     }
     if (cursor) {
       const col = CONFIG.teams[this.turn].color;
@@ -1201,6 +1228,7 @@ export class Board3D extends BoardScene {
 
   exit(): void {
     super.exit();
+    this.world.autoFireworksFlash = 1;
     this.show.audio.setMusic('synthwave');
     // the games (and whatever comes next) get the everyday music, not the board's
     this.show.audio.setIntensity(DEFAULT_INTENSITY, 0);

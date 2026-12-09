@@ -564,6 +564,9 @@ export class EmojiClue extends CluePlayer {
   next(): boolean {
     if (this.h.scene.skipLine()) return true;
     if (this.phase === 'revealed') return false;
+    // The emojis are still coming in (or Kurt is between two lines of his explanation):
+    // a press meant to hurry Kurt along must not give the answer away before the riddle is shown.
+    if (this.phase === 'emojis') return true;
     this.show.audio.duck(false);
     this.revealAnswer();
     return true;

@@ -1,42 +1,33 @@
 import * as THREE from 'three';
 import type { World3D } from '../engine/world.ts';
 import { BOARD2_UPGRADES } from '../content/upgrades.ts';
-import { LOOK, type Effect, type SpecCtx } from './types.ts';
-import { aurora, blackHole, galaxy, giantMoon, meteors, planets, shootingStars, skyDial, warp } from './sky.ts';
-import { balloons, confettiSnow, crystalSparkles, discoBall, lasers, neonFloor, portals } from './party.ts';
+import type { Effect, SpecCtx } from './types.ts';
+import { giantMoon, planets } from './sky.ts';
 import { dragon, giantKurt, spaceWhales } from './creatures.ts';
-
-/** An upgrade that only turns knobs (handled below, or by the board itself). */
-const knob = (id: string, look: Effect['look']): Effect => ({ id, look, build: () => null, update() {} });
+import { champagne, crystalSparkles, penguins, presents, snowman, train, tree } from './props.ts';
+import { airBalloon, carousel, clockTower, ferrisWheel, giantRocket, ufo } from './landmarks.ts';
 
 /** Every KAOS upgrade, in the order of BOARD2_UPGRADES. */
 function registry(): Effect[] {
   return [
-    aurora(),
-    shootingStars(),
-    knob('fireworks', LOOK.sky), // the world launches more rockets
-    lasers(),
+    snowman(),
+    tree(),
+    penguins(),
+    presents(),
+    airBalloon(),
     giantMoon(),
-    discoBall(),
-    knob('rainbow', LOOK.board), // the board colours its cubes
-    confettiSnow(),
-    knob('city', { pos: [0, 10, 40], target: [0, 40, -500] }), // the skyline dances (below)
-    planets(),
-    skyDial('nebula', 'uNebula', LOOK.high),
-    balloons(),
-    neonFloor(),
-    spaceWhales(),
-    portals(),
-    giantKurt(),
-    meteors(),
-    galaxy(),
-    dragon(),
+    ferrisWheel(),
+    train(),
+    champagne(),
     crystalSparkles(),
-    knob('float', LOOK.wide), // snow, buildings, balloons and cubes lose their weight
-    blackHole(),
-    warp(),
-    skyDial('rainbowsky', 'uRainbow', LOOK.high),
-    knob('max', LOOK.wide), // more bloom, more rockets, faster everything
+    spaceWhales(),
+    carousel(),
+    clockTower(),
+    ufo(),
+    dragon(),
+    planets(),
+    giantKurt(),
+    giantRocket(),
   ];
 }
 
@@ -55,9 +46,9 @@ const RISE = 0.45;
 const FALL = 0.6;
 
 /**
- * The KAOS-PAKKE of round 2: 25 effects that pile up in the 3D world, one per
- * picked field. They live in the world (not in a scene), are built the first
- * time they're needed and glide in and out smoothly.
+ * The KAOS-PAKKE of round 2: one prop (or creature, or planet …) more in the 3D
+ * world for every field played. They live in the world (not in a scene), are
+ * built the first time they're needed and glide in and out smoothly.
  */
 export class Spectacle {
   readonly root = new THREE.Group();
@@ -78,17 +69,6 @@ export class Spectacle {
   private bufSize = new THREE.Vector2();
   private bloomBase = { strength: 0, threshold: 0 };
   private bloomLive = false;
-  private cityLive = false;
-  private cityParts: { p: THREE.Vector3; q: THREE.Quaternion; s: THREE.Vector3 }[] = [];
-  private readonly tmp = {
-    m: new THREE.Matrix4(),
-    p: new THREE.Vector3(),
-    q: new THREE.Quaternion(),
-    s: new THREE.Vector3(),
-    e: new THREE.Euler(),
-    tq: new THREE.Quaternion(),
-    c: new THREE.Color(),
-  };
 
   constructor(private world: World3D) {
     this.root.name = 'kaos';
@@ -142,6 +122,12 @@ export class Spectacle {
     return this.slots.get(id)?.e.look;
   }
 
+  /** Ask an effect for its big moment (the giant rocket's 'launch'). */
+  act(id: string, what: string): void {
+    const s = this.slots.get(id);
+    if (s?.built && s.amount > 0) s.e.act?.(what);
+  }
+
   /** Is anything switched on (or still fading out)? */
   get busy(): boolean {
     for (const s of this.slots.values()) if (s.target > 0 || s.amount > 0) return true;
@@ -150,7 +136,7 @@ export class Spectacle {
 
   /** Everything off at once (for scenes that don't want the KAOS). */
   clear(): void {
-    if (!this.busy && !this.bloomLive && !this.cityLive) return;
+    if (!this.busy && !this.bloomLive) return;
     for (const s of this.slots.values()) {
       s.target = 0;
       s.amount = 0;
@@ -236,13 +222,12 @@ export class Spectacle {
     this.knobs();
   }
 
-  /** The upgrades that change the world itself instead of adding things to it. */
+  /**
+   * The more that's on, the less each big glow may shine (and the less bloom),
+   * so the night stays a night and the board stays easy to read.
+   */
   private knobs(): void {
     const w = this.world;
-    const max = this.amount('max');
-    w.extraFireworks = this.amount('fireworks') * 1.1 + max * 2;
-    w.snowGravity = 1 - 2 * this.amount('float');
-    // the more that's on, the less each big glow may shine (and the less bloom), or it all turns white
     let crowd = 0;
     for (const s of this.slots.values()) crowd += s.amount;
     crowd /= this.slots.size;
@@ -251,61 +236,9 @@ export class Spectacle {
     if (crowd > 0 || this.bloomLive) {
       const b = w.bloom;
       if (!this.bloomLive) this.bloomBase = { strength: b.strength, threshold: b.threshold };
-      // only the really hot things may glow when it's crowded, or the bloom
-      // smears all the layers into a milky haze. ALT PÅ MAX: it pumps with the beat
-      b.strength = this.bloomBase.strength * (1 - 0.25 * crowd) + 0.22 * max * this.ctx.beat;
-      b.threshold = this.bloomBase.threshold + 0.5 * crowd;
+      b.strength = this.bloomBase.strength * (1 - 0.2 * crowd);
+      b.threshold = this.bloomBase.threshold + 0.3 * crowd;
       this.bloomLive = crowd > 0;
     }
-    this.cityDance(this.amount('city'), this.amount('float'));
-  }
-
-  /** The skyline bounces to the beat in disco colours, and floats away without gravity. */
-  private cityDance(dance: number, float: number): void {
-    const on = dance > 0 || float > 0;
-    if (!on && !this.cityLive) return;
-    this.cityLive = on;
-    const { mesh, base } = this.world.city;
-    const { m, p, q, s, e, tq, c } = this.tmp;
-    if (!this.cityParts.length) {
-      this.cityParts = base.map((b) => {
-        const part = { p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3() };
-        b.decompose(part.p, part.q, part.s);
-        return part;
-      });
-      // tint the lit windows with the per-building colour
-      mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(base.length * 3).fill(1), 3);
-      mesh.material.onBeforeCompile = (sh) => {
-        sh.fragmentShader = sh.fragmentShader.replace(
-          '#include <emissivemap_fragment>',
-          '#include <emissivemap_fragment>\n#ifdef USE_COLOR\n  totalEmissiveRadiance *= vColor.rgb;\n#endif',
-        );
-      };
-      mesh.material.needsUpdate = true;
-    }
-    const t = this.ctx.time;
-    const beat = this.ctx.beat;
-    const white = new THREE.Color(1, 1, 1);
-    this.cityParts.forEach((part, i) => {
-      const ph = i * 1.7;
-      p.copy(part.p);
-      q.copy(part.q);
-      s.copy(part.s);
-      // a bouncing wave across the skyline
-      const wave = 0.5 + 0.5 * Math.sin(p.x * 0.012 - t * 3);
-      s.y *= 1 + dance * (beat * 0.32 * (0.4 + wave) + 0.07 * Math.sin(t * 2.2 + ph));
-      // weightless: up, up and away, tumbling slowly
-      p.y += float * (22 + 34 * (0.5 + 0.5 * Math.sin(t * 0.4 + ph)));
-      e.set(Math.sin(t * 0.5 + ph) * 0.16 * float, 0, Math.cos(t * 0.37 + ph) * 0.16 * float);
-      q.multiply(tq.setFromEuler(e));
-      m.compose(p, q, s);
-      mesh.setMatrixAt(i, m);
-      c.setHSL((i * 0.137 + t * 0.12) % 1, 1, 0.6, THREE.SRGBColorSpace).multiplyScalar(1.4).lerp(white, 1 - dance);
-      c.multiplyScalar(1 + dance * beat * 1.1);
-      mesh.setColorAt(i, c);
-    });
-    mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-    mesh.computeBoundingSphere();
   }
 }

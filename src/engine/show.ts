@@ -39,7 +39,8 @@ export class Show {
     this.hud = new Hud(this);
     this.kurt = new Kurt(this);
     this.remote = new Remote(this);
-    this.stage.onFireworkSound = (name, vol, delay) => this.audio.play(name, { vol, delay, pitch: rand(0.85, 1.15) });
+    this.stage.onFireworkSound = (name, vol, delay) =>
+      this.audio.play(name, { vol: vol * CONFIG.audio.fireworksVolume, delay, pitch: rand(0.85, 1.15) });
     this.stage.onWorld = (w) => {
       w.spectacle.beatSource = () => this.audio.pulse();
       w.spectacle.kurtSource = () => this.kurt3d.root;

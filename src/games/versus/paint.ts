@@ -122,7 +122,11 @@ export class PaintGame extends VersusGame {
   }
 
   protected rulesLines(): string[] {
-    return [LINES.paintRules, LINES.paintFair];
+    return [LINES.paintRules];
+  }
+
+  protected fairLines(): string[] {
+    return [LINES.paintFair];
   }
 
   protected helpHtml(): string {

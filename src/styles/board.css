@@ -21,7 +21,7 @@ body.jb-noshadow .hud-team, body.jb-noshadow .ht-score { box-shadow: none; text-
 
 .jb-grid {
   position: absolute; left: 90px; right: 90px; top: 140px; bottom: 84px; z-index: 1;
-  display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: 150px repeat(5, 1fr); gap: 0;
+  display: grid; grid-template-columns: repeat(var(--cols, 5), 1fr); grid-template-rows: 150px repeat(var(--rows, 5), 1fr); gap: 0;
   transition: filter .5s, scale .5s, opacity .5s, gap .8s; transform-origin: 50% 60%;
 }
 .jb.up-round .jb-grid { gap: 14px 16px; }
@@ -47,15 +47,6 @@ body.jb-noshadow .hud-team, body.jb-noshadow .ht-score { box-shadow: none; text-
   background: linear-gradient(180deg, color-mix(in srgb, var(--cat) 85%, #fff), color-mix(in srgb, var(--cat) 80%, #000));
   box-shadow: 0 8px 0 color-mix(in srgb, var(--cat) 40%, #000), inset 0 3px 0 rgba(255, 255, 255, .5);
 }
-.jb.up-neon .jb-head {
-  color: #fff; background: rgba(10, 6, 30, .82); border: 3px solid var(--cat);
-  box-shadow: 0 0 26px var(--cat), inset 0 0 26px color-mix(in srgb, var(--cat) 55%, transparent);
-}
-.jb.up-neon .jb-head span { text-shadow: 0 0 6px #fff, 0 0 16px var(--cat), 0 0 36px var(--cat); animation: neon-flicker 7s infinite; animation-delay: var(--d); }
-.jb.up-neon .jb-head i { filter: drop-shadow(0 0 14px var(--cat)); }
-.jb.upgrading.just-neon .jb-head span { animation: neon-on 1.4s steps(1) both; animation-delay: var(--wave); }
-@keyframes neon-flicker { 0%, 100% { opacity: 1; } 2% { opacity: .35; } 3% { opacity: 1; } 5% { opacity: .5; } 6% { opacity: 1; } }
-@keyframes neon-on { 0% { opacity: 0; } 15% { opacity: 1; } 22% { opacity: .1; } 30% { opacity: 1; } 38% { opacity: .2; } 50%, 100% { opacity: 1; } }
 .jb-head.drop { animation: head-drop .6s cubic-bezier(.2, 1.5, .4, 1) both; }
 @keyframes head-drop { from { transform: translateY(-260px); opacity: 0; } to { transform: none; opacity: 1; } }
 
@@ -68,7 +59,6 @@ body.jb-noshadow .hud-team, body.jb-noshadow .ht-score { box-shadow: none; text-
   transition: transform .25s, box-shadow .5s, opacity .3s, background .6s, border-color .6s, border-radius .6s, border-width .6s;
 }
 .jb-val { position: relative; z-index: 1; font-size: 72px; font-weight: 400; color: #fff; letter-spacing: 1px; transition: color .6s, font-size .6s; }
-.jb-holo { position: absolute; inset: 0; display: none; pointer-events: none; }
 .jb.up-color .jb-tile { border-color: color-mix(in srgb, var(--cat) 80%, #fff); border-width: 3px; }
 .jb.up-color .jb-val { color: #ffd23f; }
 .jb.up-font .jb-val { font-weight: 700; font-size: 82px; }
@@ -89,21 +79,6 @@ body.jb-noshadow .hud-team, body.jb-noshadow .ht-score { box-shadow: none; text-
 .jb.up-stars .jb-tile:not(.used) {
   background: linear-gradient(160deg, color-mix(in srgb, var(--cat) 48%, rgba(26, 11, 61, .35)), color-mix(in srgb, var(--cat) 14%, rgba(8, 4, 30, .45)));
 }
-.jb-tile::after {
-  content: ''; position: absolute; inset: -50%; pointer-events: none; display: none;
-  background: linear-gradient(110deg, transparent 42%, rgba(255, 255, 255, .3) 50%, transparent 58%);
-  transform: translateX(-60%); animation: shimmer 7s linear infinite; animation-delay: var(--d);
-}
-.jb.up-shine .jb-tile:not(.used)::after { display: block; }
-@keyframes shimmer { 0% { transform: translateX(-60%); } 16%, 100% { transform: translateX(60%); } }
-.jb.up-holo .jb-tile:not(.used) .jb-holo {
-  display: block; mix-blend-mode: screen; opacity: .5;
-  background: linear-gradient(115deg, transparent 22%, rgba(255, 77, 141, .55) 31%, rgba(255, 210, 63, .55) 38%, rgba(76, 224, 160, .55) 45%,
-    rgba(61, 220, 255, .55) 52%, rgba(166, 107, 255, .55) 59%, transparent 68%) 0 0 / 260% 100%;
-  animation: holo 4.5s ease-in-out infinite alternate; animation-delay: calc(var(--d) * -1);
-}
-@keyframes holo { from { background-position: 100% 0; } to { background-position: 0% 0; } }
-.jb.up-float .jb-tile:not(.sel):not(.used):not(.flip-in) { animation: float 3.4s ease-in-out infinite; animation-delay: calc(var(--d) * -1); }
 @keyframes float { 0%, 100% { transform: translateY(-5px) rotate(-.7deg); } 50% { transform: translateY(6px) rotate(.7deg); } }
 .jb.up-rainbow .jb-tile:not(.used) {
   border-color: transparent;
@@ -175,7 +150,7 @@ body.jb-noshadow .hud-team, body.jb-noshadow .ht-score { box-shadow: none; text-
 .jb.upgrading .jb-val, .jb.upgrading .jb-head span, .jb.upgrading .jb-res { animation: val-pulse .55s ease-out both; animation-delay: var(--wave); }
 @keyframes val-pulse { 0% { scale: 1; } 40% { scale: 1.35; } 100% { scale: 1; } }
 
-/* the update meter at the bottom: 25 slots, one per upgrade */
+/* the update meter at the bottom: one slot per upgrade */
 .jb-meter {
   position: absolute; left: 50%; bottom: 16px; translate: -50% 0; z-index: 3; display: flex; align-items: center; gap: 14px;
   padding: 6px 20px; border-radius: 999px; border: 1px solid var(--line); background: #2b2b2b; color: #ddd; font-size: 22px; font-weight: 600;

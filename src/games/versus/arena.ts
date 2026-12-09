@@ -20,7 +20,7 @@ import { THEMES, buildWorld, type GameWorld, type Theme } from '../worlds.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  Shared stage for the versus games of round 2 (Kastekampen, Farvekampen,
-//  Lynduellen): both teams on one court in one of the five worlds, seen by a
+//  Lynduellen, Keglekampen): both teams on one court in one of the five worlds, seen by a
 //  single TV camera. This file builds the world around the court, flies the
 //  camera in, runs the scoreboard and handles the end of the game; each game
 //  adds its own court, rules and controls.
@@ -61,7 +61,7 @@ export interface Fighter {
   tag: HTMLElement;
   bot: boolean;
   /** Poses on top of the walk cycle, set every frame by the game (0 = off). */
-  pose: { throw?: number; slam?: number; cheer?: number; dizzy?: number; fall?: number; ready?: number };
+  pose: { throw?: number; slam?: number; bowl?: number; hold?: number; cheer?: number; dizzy?: number; fall?: number; ready?: number };
   /** Blink (invulnerable after a hit). */
   hidden?: boolean;
 }
@@ -146,6 +146,8 @@ export interface VersusOpts {
 }
 
 const DEG = Math.PI / 180;
+/** The right arm while holding a bowling ball (see Fighter.pose.hold). */
+export const HOLD_ARM = -1.0;
 const tmpV = new THREE.Vector3();
 const tmpV2 = new THREE.Vector3();
 
@@ -213,6 +215,10 @@ export abstract class VersusGame extends Scene {
   protected abstract introLine(): string;
   /** The rules, said once the camera is down at the court. */
   protected abstract rulesLines(): string[];
+  /** Kurt's fair-play rule for this game, after the rules – only the first time the game is played. */
+  protected fairLines(): string[] {
+    return [];
+  }
   /** Controls reminder at the bottom of the screen. */
   protected abstract helpHtml(): string;
   /** The game itself, after the rules (countdown, rounds …). Call end() when someone wins. */
@@ -290,10 +296,7 @@ export abstract class VersusGame extends Scene {
     scene.add(this.gw.root);
     scene.fog = new THREE.FogExp2(theme.fog[0], theme.fog[1] * 1.1);
     this.view.clearColor.set(theme.fog[0]);
-    const bloom = stadium.bloom ?? [0.25, 0.35, 1.2];
-    this.view.bloom.strength = bloom[0];
-    this.view.bloom.radius = bloom[1];
-    this.view.bloom.threshold = bloom[2];
+    this.view.setBloom(stadium.bloom ?? [0.25, 0.35, 1.2]);
     this.exposure0 = st.renderer.toneMappingExposure;
     st.renderer.toneMappingExposure = theme.exposure * stadium.exposure;
     if (stadium.fill !== 1) {
@@ -468,6 +471,8 @@ export abstract class VersusGame extends Scene {
     this.help.innerHTML = this.helpHtml();
     this.ui.classList.add('on');
     for (const line of this.rulesLines()) await this.say(line);
+    const fair = this.fairLines();
+    if (fair.length && this.show.state.firstTime(`fair:${this.title}`)) for (const line of fair) await this.say(line);
     this.show.kurt.hide();
   }
 
@@ -703,6 +708,27 @@ export abstract class VersusGame extends Scene {
       const a = k < 0.35 ? THREE.MathUtils.lerp(0, 2.7, ease.outCubic(k / 0.35)) : k < 0.6 ? THREE.MathUtils.lerp(2.7, -1.3, (k - 0.35) / 0.25) : THREE.MathUtils.lerp(-1.3, 0, (k - 0.6) / 0.4);
       av.arms[0].rotation.x = a;
       av.body.rotation.y = k < 0.35 ? -0.35 * (k / 0.35) : -0.35 + 0.7 * Math.min(1, (k - 0.35) / 0.25);
+    }
+    if (p.hold) {
+      // a bowling ball held out in front (right hand), the other hand ready to help
+      av.arms[0].rotation.x = HOLD_ARM * p.hold;
+      av.arms[1].rotation.x = -0.45 * p.hold;
+    }
+    if (p.bowl !== undefined && p.bowl > 0 && p.bowl < 1) {
+      // bowling: from the hold the arm swings down and back, then low and forward past the
+      // ankle (the ball leaves the hand at the bottom, k ≈ 0.65), with a bend at the knees
+      const k = p.bowl;
+      const L = THREE.MathUtils.lerp;
+      const a =
+        k < 0.12 ? L(HOLD_ARM, -1.25, ease.outCubic(k / 0.12))
+        : k < 0.45 ? L(-1.25, 1.45, ease.inOutCubic((k - 0.12) / 0.33))
+        : k < 0.7 ? L(1.45, -1.7, ease.inCubic((k - 0.45) / 0.25))
+        : L(-1.7, -0.15, ease.inOutCubic((k - 0.7) / 0.3));
+      av.arms[0].rotation.x = a;
+      av.arms[1].rotation.x = k < 0.45 ? L(-0.45, 0.5, k / 0.45) : L(0.5, 0, (k - 0.45) / 0.55);
+      const bend = Math.sin(Math.min(1, k / 0.66) * Math.PI * 0.5) * (k < 0.66 ? 1 : 1 - (k - 0.66) / 0.34);
+      av.body.rotation.x = 0.4 * bend;
+      av.body.position.y -= 0.22 * bend;
     }
     if (p.slam !== undefined && p.slam > 0 && p.slam < 1) {
       // both hands up … and down on the buzzer

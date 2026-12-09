@@ -103,9 +103,11 @@ export abstract class BoardScene extends Scene {
   protected loadState(): void {
     const st = this.show.state;
     this.used = { ...st.get<Record<string, CellResult>>(this.k('used'), {}) };
+    // a show saved before the board changed size: forget fields that are gone
+    for (const key of Object.keys(this.used)) if (!this.onBoard(key)) delete this.used[key];
     this.turn = st.get<TeamId>(this.k('turn'), this.firstTeam());
     this.doubleKey = st.get<string>(this.k('double'), '');
-    if (!this.doubleKey) {
+    if (!this.onBoard(this.doubleKey)) {
       this.doubleKey = this.pickDouble();
       st.set(this.k('double'), this.doubleKey);
     }
@@ -138,6 +140,12 @@ export abstract class BoardScene extends Scene {
     const double = key === this.doubleKey;
     const base = this.def.values[r];
     return { c, r, key, cat, clue: cat.clues[r], value: double ? base * 2 : base, double };
+  }
+
+  /** Is `key` ("c-r") a field on this board? */
+  private onBoard(key: string): boolean {
+    const [c, r] = key.split('-').map(Number);
+    return c >= 0 && c < this.cols && r >= 0 && r < this.rows;
   }
 
   protected cellOf(key: string): Cell {

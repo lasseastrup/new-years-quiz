@@ -34,15 +34,6 @@ export interface Effect {
   build(ctx: SpecCtx): THREE.Object3D | null;
   /** Every frame once built; `a` glides 0 → 1 when on and back to 0 when off. */
   update(dt: number, a: number, ctx: SpecCtx): void;
+  /** Something big the scene can ask for (the giant rocket's 'launch'). */
+  act?(what: string): void;
 }
-
-/** Common camera moves for showing upgrades off (the board camera is at [0, 7.4, 21.5]). */
-export const LOOK = {
-  sky: { pos: [0, 5, 30], target: [0, 120, -400] },
-  high: { pos: [0, 4, 28], target: [0, 260, -700] },
-  left: { pos: [6, 6, 30], target: [-300, 170, -700] },
-  right: { pos: [-6, 6, 30], target: [300, 170, -700] },
-  wide: { pos: [0, 15, 52], target: [0, 24, -80] },
-  ground: { pos: [0, 24, 50], target: [0, 0, -50] },
-  board: { pos: [0, 8.2, 17.5], target: [0, 7.4, 0] },
-} as const satisfies Record<string, Effect['look']>;

@@ -80,6 +80,10 @@ export const CONFIG = {
     paintBrush: { kids: 1.15, adults: 1.0 },
     /** Lynduellen: ekstra sekunder, der lægges oven i holdets reaktionstid. */
     duelHandicap: { kids: 0, adults: 0.15 },
+    /** Keglekampen: bander langs banen, så kuglen ikke kan ryge i rendestenen. */
+    bowlBumpers: { kids: true, adults: false },
+    /** Keglekampen: hvor hurtigt sigtepilen svinger frem og tilbage (1 = normal). Mindre = lettere at ramme. */
+    bowlAimSpeed: { kids: 0.8, adults: 1.0 },
   },
 
   /** Spillene på spillepladerne. */
@@ -110,6 +114,8 @@ export const CONFIG = {
     paintSeconds: 45,
     /** Lynduellen: så mange runder skal et hold vinde. */
     duelToWin: 3,
+    /** Keglekampen: kast pr. hold (alle ti kegler står klar til hvert kast). */
+    bowlRolls: 4,
   },
 
   /** Finalerunden: Kurts butik + Bumperbold, hvor alle på holdet spiller. */
@@ -130,10 +136,18 @@ export const CONFIG = {
     mirrorIce: true,
   },
 
+  /** Billedet i 3D. */
+  look: {
+    /** Hvor meget lyse ting "gløder" (bloom). 1 = fuld styrke, 0 = slet ikke. */
+    bloom: 0.6,
+  },
+
   audio: {
     music: true,
     musicVolume: 0.32,
     sfxVolume: 0.7,
+    /** Fyrværkeriet i baggrunden i forhold til de andre lydeffekter (1 = fuld styrke). */
+    fireworksVolume: 0.45,
     /**
      * Kurts stemme:
      *  'auto'    = brug AI-lydfiler hvis de findes, ellers browserens danske stemme

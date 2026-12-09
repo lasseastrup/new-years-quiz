@@ -44,11 +44,33 @@ players' names, will be visible to anyone with the link.
 | --- | --- |
 | 0 | *Det kedelige diasshow*: grey 2023 slides. Kurt glitches in and takes over. Update 1: colour. |
 | 1 | Meet the teams and pair the controllers. Kurt's fair-play rules. |
-| 2 | **Round 1: Spillepladen**, a Jeopardy board in 2D (5 categories × 100–500 points: *Sandt eller AI-sludder?*, *Emoji-gåden*, *Dyr*, *Verden rundt*, *Film og spil*). It starts as a grey 2023 slide and upgrades itself with every field played. Update 3: the third dimension. |
+| 2 | **Round 1: Spillepladen**, a Jeopardy board in 2D (5 categories × 100–400 points: *Sandt eller AI-sludder?*, *Emoji-gåden*, *Dyr*, *Verden rundt*, *Film og spil*). It starts as a grey 2023 slide and upgrades itself with every field played. Update 3: the third dimension. |
 | 3 | The slide shatters into a 3D world and Kurt gets a body. Update 4: games. |
-| 4 | **Round 2: Kube-pladen**, a 5×5 board of 3D cubes (200–1000 points). Every field played adds a piece of the KAOS-PAKKEN spectacle. Every field is a 3D game where the two teams play against each other, and the winner gets the field's points. The five columns are *Skattejagt*, *Racerløbet*, *Kastekampen*, *Farvekampen* and *Lynduellen*, and each field in a column happens in its own world (Stuen, Slikland, Skoven, Havet or Månen). |
+| 4 | **Round 2: Kube-pladen**, a 6×3 board of 3D cubes (600, 800 and 1000 points: 18 games). Every field is a 3D game where the two teams play against each other, and the winner gets the field's points. The six columns are *Skattejagt*, *Racerløbet*, *Kastekampen*, *Farvekampen*, *Lynduellen* and *Keglekampen*, and each field in a column happens in its own world. After every game the KAOS-PAKKEN puts a new prop around the board, and when the round is over, everyone counts down and the giant rocket behind the board takes off. |
 | 5 | **Finalerunden**, where everyone plays. First **Kurts opgraderings-butik**: both teams spend their points on upgrades at the same time. Then **Bumperbold**: two bumper cars on mirror ice push a giant "2026" ball into the other team's goal. Four rounds of 40 seconds (one for each member of the bigger team), and the controller is passed after every round, so everyone plays. |
 | 6 | **Kåringen** (the scores rain down as blocks and a trophy lands on the winner). **Rulletekster** (credits). **Nedtælling til midnat** (a real-time countdown with a clock tower, bells and "2027" in fireworks). |
+
+### Kube-pladen (round 2)
+
+| | 600 | 800 | 1000 |
+| --- | --- | --- | --- |
+| Skattejagt | Stuen | Skoven | Månen |
+| Racerløbet | Slikland | Havet | Skoven |
+| Kastekampen | Stuen | Havet | Skoven |
+| Farvekampen | Havet | Slikland | Månen |
+| Lynduellen | Stuen | Havet | Månen |
+| Keglekampen | Slikland | Skoven | Månen |
+
+Every game works in all five worlds (Stuen, Slikland, Skoven, Havet and Månen). To swap one,
+change its `game(…)` in `BOARD2` in `src/content/questions.ts`.
+
+**KAOS-PAKKEN.** After each game the camera flies off to meet a new prop, and Kurt says what it is:
+⛄ a giant snowman, 🎄 a New Year's tree, 🐧 penguins doing the conga, 🎁 a mountain of presents,
+🎈 a hot-air balloon, 🌕 a giant moon, 🎡 a Ferris wheel, 🚂 a train round the tree, 🍾 a bottle of
+children's bubbly (mind the cork), 💎 crystal cubes, 🐋 space whales, 🎠 a carousel, 🕛 a clock tower
+that shows the real time, 🛸 a UFO, 🐉 a dragon chasing the moon, 🪐 planets, 🤖 a giant hologram
+of Kurt and 🚀 the giant rocket. They are props, not light shows, so the board stays easy to read
+as it fills up. Their names and Kurt's jokes are in `src/content/upgrades.ts`.
 
 ### Finalerunden in detail
 
@@ -99,9 +121,9 @@ screen. The kids also get a compass that points to the nearest chest; the parent
 "broken". If nobody finds anything for 25 seconds, Kurt points out a chest with a beam of light,
 the one nearest the team that is behind.
 
-### Kastekampen, Farvekampen and Lynduellen in detail
+### Kastekampen, Farvekampen, Lynduellen and Keglekampen in detail
 
-These three are played on one shared screen, without the split: the kids on the left, the parents
+These four are played on one shared screen, without the split: the kids on the left, the parents
 on the right.
 
 **Kastekampen** (a throwing fight). Each team has its own half of the court. Run with the left
@@ -143,7 +165,21 @@ after every round.
 | Havet | The float goes under. Small nibbles don't count |
 | Månen | The rocket counts down from 8, and the screen goes dark at 4. Press exactly at zero: closest wins |
 
-Laps, time limits, the number of chests and how many hits or rounds win are under `games` in `config.ts`.
+**Keglekampen** (bowling). Two lanes side by side, and both teams bowl at the same time, at all ten
+pins every roll. Walk along the line with the left stick, and press a button when the swinging
+arrow points the right way (after 15 seconds the ball goes by itself). While the ball rolls, the
+stick puts a little spin on it. The controller is passed on after every roll. After four rolls
+each, the team with the most pins down wins. If it is level, the teams share the points.
+
+| World | Twist |
+| --- | --- |
+| Stuen | Two wooden lanes across the living-room floor |
+| Slikland | Candy pins and a giant gumball |
+| Skoven | An ice lane, snowman pins and a snowball |
+| Havet | A lane of planks from an old pirate ship, and a beach ball |
+| Månen | Low gravity: the pins fly high and take their time coming down |
+
+Laps, time limits, the number of chests, how many hits or rounds win and the number of rolls are under `games` in `config.ts`.
 
 *Kransekage-kampen* and *Champagne-proppen* are no longer on the board, but they still work. To bring
 one back, give a round-2 field `game('stack')` or `game('mash')` in `src/content/questions.ts`.
@@ -172,7 +208,7 @@ Press **H** during the show to see these on screen.
 | Space / → / Enter / PageDown | Next |
 | ← / Backspace / PageUp | Back |
 | R / F | Right / wrong (buzzer round) |
-| Arrows | Move around the cube board (round 3), then Space to pick |
+| Arrows | Move around the board (rounds 1 and 2), then Space to pick |
 | T | Skip Kurt's current line |
 | E twice | End a board round early (the fields left are skipped) |
 | Next twice quickly | Stop a game early (in Bumperbold: end the current round) |
@@ -229,10 +265,11 @@ Good to know:
 
 | File | What is in it |
 | --- | --- |
-| `src/config.ts` | Team names, **members' names** (shown when the controller is passed), colours, fairness numbers, game points, sound settings |
+| `src/config.ts` | Team names, **members' names** (shown when the controller is passed), colours, fairness numbers, game points, how much things glow (`look.bloom`), sound settings (the fireworks have their own `fireworksVolume`) |
 | `src/content/lines.ts` | Everything Kurt says, plus the end credits |
 | `src/content/questions.ts` | All questions and both boards |
 | `src/content/shop.ts` | The upgrades in Kurt's shop (names, prices, texts) |
+| `src/content/upgrades.ts` | What the boards add as you play: round 1's upgrades and round 2's KAOS-PAKKEN props (names and Kurt's jokes) |
 | `src/running-order.ts` | The order of the show |
 
 ### Fair play: 3 parents vs 4 kids
@@ -241,17 +278,21 @@ These are all set in `config.ts`:
 
 - The parents' buzzer opens 1.5 seconds later ("gammel-hjerne-forsinkelse").
 - The kids get 10 extra seconds to answer.
-- In round 3 the kids get kids' questions, and Kurt reads their answer options aloud.
+- In round 1 the kids get kids' questions, and Kurt reads their answer options aloud.
 - A team that falls 200 points behind gets a joker, which removes two wrong answers.
 - In Kastekampen, the kids are harder to hit and throw a little faster.
 - In Farvekampen, the kids run 10 % faster and paint a wider stripe.
 - In Lynduellen, the parents get 0.15 seconds added to their reaction time (on the Moon, half of
   that on their distance from zero).
+- In Keglekampen, the kids' lane has bumpers, so their ball can't end up in the gutter, and their
+  aim arrow swings 20 % slower.
 - In Racerløbet, the kids' kart is 6 % faster, catches up more when behind, and gets a little
   steering help.
 - In Skattejagt, the kids walk 10 % faster and have the only working compass.
 - In Bumperbold, the kids' car is 15 % faster and their goal is 15 % narrower.
 - A team that is 1.000 points behind when the shop opens gets its first upgrade free.
+
+Kurt explains a game's fair-play rule the first time that game is played, not every time.
 
 ## AI voice and pictures (optional)
 

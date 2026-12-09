@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /** Value noise + fbm for shaders. */
 export const NOISE_GLSL = /* glsl */ `
@@ -45,111 +46,6 @@ export function glowSprite(color: THREE.ColorRepresentation, size: number, opaci
   return s;
 }
 
-const STREAK_VERT = /* glsl */ `
-  attribute vec3 color;
-  attribute float alpha;
-  varying vec2 vUv;
-  varying vec3 vCol;
-  varying float vA;
-  void main() {
-    vUv = uv; vCol = color; vA = alpha;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`;
-const STREAK_FRAG = /* glsl */ `
-  varying vec2 vUv;
-  varying vec3 vCol;
-  varying float vA;
-  uniform float uHead;
-  void main() {
-    float across = 1.0 - abs(vUv.y * 2.0 - 1.0);
-    float along = pow(vUv.x, uHead);
-    float core = pow(across, 6.0);
-    float a = (pow(across, 2.0) * 0.7 + core) * along * vA;
-    gl_FragColor = vec4(vCol * (0.6 + core * 2.5) * a, 1.0);
-  }
-`;
-
-/**
- * Camera-facing glowing ribbons, all in one draw call: shooting stars,
- * meteors, lasers, warp lines. The tail fades out; the head is brightest.
- */
-export class Streaks {
-  readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
-  private pos: Float32Array;
-  private col: Float32Array;
-  private alpha: Float32Array;
-  private tmp = { dir: new THREE.Vector3(), view: new THREE.Vector3(), side: new THREE.Vector3() };
-
-  constructor(readonly max: number, head = 1.6) {
-    const g = new THREE.BufferGeometry();
-    this.pos = new Float32Array(max * 4 * 3);
-    this.col = new Float32Array(max * 4 * 3);
-    this.alpha = new Float32Array(max * 4);
-    const uv = new Float32Array(max * 4 * 2);
-    const idx: number[] = [];
-    for (let i = 0; i < max; i++) {
-      uv.set([0, 0, 0, 1, 1, 0, 1, 1], i * 8);
-      const o = i * 4;
-      idx.push(o, o + 2, o + 1, o + 1, o + 2, o + 3);
-    }
-    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
-    g.setAttribute('color', new THREE.BufferAttribute(this.col, 3).setUsage(THREE.DynamicDrawUsage));
-    g.setAttribute('alpha', new THREE.BufferAttribute(this.alpha, 1).setUsage(THREE.DynamicDrawUsage));
-    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-    g.setIndex(idx);
-    this.mesh = new THREE.Mesh(
-      g,
-      new THREE.ShaderMaterial({
-        vertexShader: STREAK_VERT,
-        fragmentShader: STREAK_FRAG,
-        uniforms: { uHead: { value: head } },
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        side: THREE.DoubleSide,
-      }),
-    );
-    this.mesh.frustumCulled = false;
-  }
-
-  /** Streak `i` from `tail` to `head`. */
-  set(i: number, tail: THREE.Vector3, head: THREE.Vector3, width: number, color: THREE.Color, alpha: number, cam: THREE.Vector3): void {
-    const { dir, view, side } = this.tmp;
-    dir.subVectors(head, tail);
-    view.subVectors(cam, head);
-    side.crossVectors(dir, view).normalize().multiplyScalar(width / 2);
-    const p = this.pos;
-    const o = i * 12;
-    p[o] = tail.x - side.x; p[o + 1] = tail.y - side.y; p[o + 2] = tail.z - side.z;
-    p[o + 3] = tail.x + side.x; p[o + 4] = tail.y + side.y; p[o + 5] = tail.z + side.z;
-    p[o + 6] = head.x - side.x; p[o + 7] = head.y - side.y; p[o + 8] = head.z - side.z;
-    p[o + 9] = head.x + side.x; p[o + 10] = head.y + side.y; p[o + 11] = head.z + side.z;
-    for (let k = 0; k < 4; k++) {
-      color.toArray(this.col, i * 12 + k * 3);
-      this.alpha[i * 4 + k] = alpha;
-    }
-  }
-
-  hide(i: number): void {
-    for (let k = 0; k < 4; k++) this.alpha[i * 4 + k] = 0;
-  }
-
-  commit(): void {
-    const a = this.mesh.geometry.attributes;
-    a.position.needsUpdate = true;
-    a.color.needsUpdate = true;
-    a.alpha.needsUpdate = true;
-  }
-}
-
-/** Points on a sphere around the origin: direction from azimuth/elevation in degrees. */
-export function skyPoint(azimuthDeg: number, elevationDeg: number, dist: number): THREE.Vector3 {
-  const az = THREE.MathUtils.degToRad(azimuthDeg);
-  const el = THREE.MathUtils.degToRad(elevationDeg);
-  return new THREE.Vector3(Math.sin(az) * Math.cos(el) * dist, Math.sin(el) * dist, -Math.cos(az) * Math.cos(el) * dist);
-}
-
 /** The camera position of the 3D board (round 2). */
 export const BOARD_CAM = new THREE.Vector3(0, 7.4, 21.5);
 
@@ -171,3 +67,115 @@ export function lookAt(target: THREE.Vector3, from: THREE.Vector3Tuple = [0, 6, 
 
 export const smooth = (t: number): number => t * t * (3 - 2 * t);
 export const PARTY = ['#ff4d8d', '#ffd23f', '#3ddcff', '#4ce0a0', '#a66bff', '#ff9f1c'];
+
+// ───────────────────────────── building props ─────────────────────────────
+
+/** A lit material for the props (give dark ones a little `emissive`, or they vanish at night). */
+export function std(color: THREE.ColorRepresentation, o: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial {
+  return new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o });
+}
+
+/** A copy of `geo`, scaled, turned and moved: one piece for merge(). */
+export function part(geo: THREE.BufferGeometry, pos: THREE.Vector3Tuple = [0, 0, 0], scale: THREE.Vector3Tuple | number = 1, rot: THREE.Vector3Tuple = [0, 0, 0]): THREE.BufferGeometry {
+  const s = typeof scale === 'number' ? new THREE.Vector3(scale, scale, scale) : new THREE.Vector3(...scale);
+  const m = new THREE.Matrix4().compose(new THREE.Vector3(...pos), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), s);
+  return (geo.index ? geo.toNonIndexed() : geo.clone()).applyMatrix4(m);
+}
+
+/** Many pieces as one geometry (one draw call). */
+export function merge(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  const g = mergeGeometries(parts);
+  if (!g) throw new Error('merge: the pieces have different attributes');
+  for (const p of parts) p.dispose();
+  return g;
+}
+
+/** One step of a fade-in: 0 → 1 while `a` goes from `from` to `from + span`. */
+export const stage = (a: number, from: number, span: number): number => THREE.MathUtils.clamp((a - from) / span, 0, 1);
+
+/** Overshoots a little, then settles: for things that pop into place. */
+export const pop = (t: number): number => (t <= 0 ? 0 : t >= 1 ? 1 : 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2);
+
+let blobTex: THREE.Texture | null = null;
+/** A soft shadow on the snow under a prop. */
+export function blob(radius: number, opacity = 0.5): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> {
+  blobTex ??= canvasTexture(128, 128, (ctx) => {
+    const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    g.addColorStop(0, 'rgba(14,16,48,1)');
+    g.addColorStop(0.5, 'rgba(14,16,48,0.6)');
+    g.addColorStop(1, 'rgba(14,16,48,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
+  });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(radius * 2, radius * 2), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, opacity, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2;
+  m.position.y = 0.05;
+  return m;
+}
+
+/** Turn something standing at `at` so its front (+z) faces the board camera. */
+export function faceBoard(obj: THREE.Object3D, at: THREE.Vector3): void {
+  obj.rotation.y = Math.atan2(BOARD_CAM.x - at.x, BOARD_CAM.z - at.z);
+}
+
+let puffTex: THREE.Texture | null = null;
+/** A soft round puff (smoke, steam, a cloud of snow). */
+export function puffTexture(): THREE.Texture {
+  puffTex ??= canvasTexture(64, 64, (ctx) => {
+    const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, 'rgba(255,255,255,0.95)');
+    g.addColorStop(0.45, 'rgba(255,255,255,0.6)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 64, 64);
+  });
+  return puffTex;
+}
+
+/** A pool of smoke puffs that rise, grow and fade. */
+export class Puffs {
+  readonly group = new THREE.Group();
+  private list: { s: THREE.Sprite; t: number; life: number; v: THREE.Vector3; grow: number }[] = [];
+  private next = 0;
+
+  constructor(n: number, color: THREE.ColorRepresentation = '#e6ebff', private opacity = 0.55) {
+    for (let i = 0; i < n; i++) {
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTexture(), color, transparent: true, opacity: 0, depthWrite: false }));
+      s.visible = false;
+      this.group.add(s);
+      this.list.push({ s, t: 0, life: 0, v: new THREE.Vector3(), grow: 1 });
+    }
+  }
+
+  emit(at: THREE.Vector3, v: THREE.Vector3, size: number, life: number, grow = 1): void {
+    const p = this.list[this.next];
+    this.next = (this.next + 1) % this.list.length;
+    p.s.position.copy(at);
+    p.s.scale.setScalar(size);
+    p.s.visible = true;
+    p.t = 0;
+    p.life = life;
+    p.v.copy(v);
+    p.grow = grow;
+  }
+
+  update(dt: number): void {
+    for (const p of this.list) {
+      if (!p.s.visible) continue;
+      p.t += dt;
+      if (p.t >= p.life) {
+        p.s.visible = false;
+        continue;
+      }
+      const k = p.t / p.life;
+      p.s.position.addScaledVector(p.v, dt);
+      p.v.multiplyScalar(Math.exp(-dt * 0.8));
+      p.s.scale.multiplyScalar(1 + dt * p.grow);
+      p.s.material.opacity = this.opacity * Math.min(1, k * 6) * (1 - k);
+    }
+  }
+
+  clear(): void {
+    for (const p of this.list) p.s.visible = false;
+  }
+}

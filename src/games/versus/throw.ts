@@ -153,7 +153,11 @@ export class ThrowGame extends VersusGame {
   }
 
   protected rulesLines(): string[] {
-    return [LINES.throwRules, LINES.throwFair];
+    return [LINES.throwRules];
+  }
+
+  protected fairLines(): string[] {
+    return [LINES.throwFair];
   }
 
   protected helpHtml(): string {

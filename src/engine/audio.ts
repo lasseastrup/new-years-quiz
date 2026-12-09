@@ -10,7 +10,7 @@ export type SfxName =
   | 'click' | 'type' | 'glitch' | 'boot' | 'install' | 'correct' | 'wrong' | 'buzz' | 'lock' | 'tick'
   | 'whoosh' | 'pop' | 'boom' | 'crackle' | 'launch' | 'fanfare' | 'drumroll' | 'coin' | 'stamp'
   | 'thud' | 'perfect' | 'beep' | 'error' | 'sparkle' | 'shatter' | 'join' | 'swoosh-up' | 'tada' | 'bell'
-  | 'whistle' | 'bump' | 'kick' | 'freeze' | 'cheer';
+  | 'whistle' | 'bump' | 'kick' | 'freeze' | 'cheer' | 'pin' | 'roll' | 'choo';
 
 export type TrackName = 'lounge' | 'groove' | 'synthwave' | 'chiptune' | 'tension' | 'finale';
 
@@ -451,6 +451,50 @@ export class AudioEngine {
       case 'kick':
         this.osc('sine', 170 * p, t, 0.14, 0.7 * v, out, { slideTo: 55 });
         this.noise(t, 0.06, 0.45 * v, out, { type: 'bandpass', freq: 1700 * p, q: 1.4 });
+        break;
+      case 'pin': {
+        // a wooden bowling pin knocked over: a hollow "tok" and a short clatter
+        const f = (900 + Math.random() * 700) * p;
+        this.osc('triangle', f, t, 0.08, 0.2 * v, out, { slideTo: f * 0.75 });
+        this.osc('sine', f * 2.6, t, 0.045, 0.07 * v, out);
+        this.noise(t, 0.04, 0.32 * v, out, { type: 'bandpass', freq: (2200 + Math.random() * 1600) * p, q: 2.2 });
+        break;
+      }
+      case 'choo': {
+        // a steam train's whistle: a breathy three-note chord that swoops up, holds and fades
+        const ctx = this.ctx;
+        const len = 0.85;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(0.06 * v, t + 0.06);
+        g.gain.setValueAtTime(0.06 * v, t + len - 0.25);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = 2400;
+        g.connect(lp).connect(out);
+        const oscs = [1, 1.19, 1.5].map((m) => {
+          const o = ctx.createOscillator();
+          o.type = 'sawtooth';
+          o.frequency.setValueAtTime(420 * m * p * 0.9, t);
+          o.frequency.exponentialRampToValueAtTime(420 * m * p, t + 0.12);
+          o.connect(g);
+          o.start(t);
+          o.stop(t + len + 0.05);
+          return o;
+        });
+        oscs[0].onended = () => {
+          for (const o of oscs) o.disconnect();
+          g.disconnect();
+          lp.disconnect();
+        };
+        this.noise(t, len, 0.1 * v, out, { type: 'bandpass', freq: 1500 * p, q: 1.4, attack: 0.05 });
+        break;
+      }
+      case 'roll':
+        // a heavy ball rumbling away down a lane
+        this.noise(t, 1.1, 0.55 * v, out, { type: 'lowpass', freq: 340 * p, freqTo: 150 * p, attack: 0.06 });
+        this.osc('sine', 55 * p, t, 0.9, 0.28 * v, out, { attack: 0.06 });
         break;
       case 'freeze':
         this.osc('sine', 3200 * p, t, 0.7, 0.12 * v, out, { slideTo: 500 * p });

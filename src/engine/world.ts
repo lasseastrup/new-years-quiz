@@ -3,10 +3,10 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { CONFIG } from '../config.ts';
 import { Fireworks } from './fireworks.ts';
 import { disposeObject } from './textures.ts';
 import { rand } from './util.ts';
-import { NOISE_GLSL } from '../spectacle/common.ts';
 import { Spectacle } from '../spectacle/spectacle.ts';
 
 const SKY_VERT = /* glsl */ `
@@ -19,12 +19,9 @@ const SKY_VERT = /* glsl */ `
 const SKY_FRAG = /* glsl */ `
   varying vec3 vDir;
   uniform float uTime;
-  uniform float uNebula;
-  uniform float uRainbow;
   uniform vec3 uTop;
   uniform vec3 uMid;
   uniform vec3 uHorizon;
-  ${NOISE_GLSL}
   void main() {
     float h = vDir.y;
     vec3 col = mix(uHorizon, uMid, smoothstep(-0.05, 0.25, h));
@@ -33,22 +30,6 @@ const SKY_FRAG = /* glsl */ `
     float a = sin(vDir.x * 6.0 + uTime * 0.15) * 0.5 + sin(vDir.z * 9.0 - uTime * 0.1) * 0.5;
     float band = smoothstep(0.18, 0.0, abs(h - 0.48 - a * 0.06));
     col += vec3(0.05, 0.35, 0.25) * band * 0.22;
-    // KAOS: a colourful nebula …
-    if (uNebula > 0.0) {
-      vec2 q = vec2(atan(vDir.x, -vDir.z) * 1.7, h * 3.2);
-      float n = fbm(q * 1.2 + vec2(uTime * 0.012, 0.0));
-      float n2 = fbm(q * 2.6 - vec2(0.0, uTime * 0.016) + n * 1.5);
-      vec3 neb = mix(vec3(1.0, 0.18, 0.55), vec3(0.2, 0.45, 1.0), n2) * smoothstep(0.4, 0.85, n) * 0.85;
-      neb += vec3(0.75, 0.45, 1.0) * pow(n2, 5.0) * 1.4;
-      col += neb * uNebula * smoothstep(-0.02, 0.3, h);
-    }
-    // … and a sky that has eaten far too much candy
-    if (uRainbow > 0.0) {
-      float ang = atan(vDir.x, -vDir.z);
-      float hue = fract(ang / 6.2832 * 2.0 + h * 0.9 + uTime * 0.05 + 0.08 * sin(h * 9.0 + uTime * 0.4));
-      vec3 rb = clamp(abs(mod(hue * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
-      col = mix(col, rb * 0.42 + col * 0.5, uRainbow * 0.8 * smoothstep(-0.1, 0.35, h));
-    }
     gl_FragColor = vec4(col, 1.0);
   }
 `;
@@ -90,10 +71,8 @@ export class World3D {
   readonly ambience = new THREE.Group();
   /** Rockets per second launched automatically in the background. */
   autoFireworks = 0.25;
-  /** Extra rockets per second (the KAOS upgrades). */
-  extraFireworks = 0;
-  /** Snow falls with this factor (negative = it rises). */
-  snowGravity = 1;
+  /** How much those fireworks light up the scene when they burst (1 = full flash). */
+  autoFireworksFlash = 1;
   private fwTimer = 0;
   readonly snow: THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>;
   private snowVel: Float32Array;
@@ -102,7 +81,7 @@ export class World3D {
   readonly moon: THREE.Mesh;
   readonly ground: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial>;
   readonly city: { mesh: THREE.InstancedMesh<THREE.BoxGeometry, THREE.MeshStandardMaterial>; base: THREE.Matrix4[] };
-  /** The KAOS upgrades of round 2 (aurora, planets, a dragon …). */
+  /** The KAOS upgrades of round 2 (a snowman, a Ferris wheel, a dragon …). */
   readonly spectacle: Spectacle;
 
   constructor(readonly renderer: THREE.WebGLRenderer) {
@@ -121,8 +100,6 @@ export class World3D {
         fog: false,
         uniforms: {
           uTime: { value: 0 },
-          uNebula: { value: 0 },
-          uRainbow: { value: 0 },
           uTop: { value: new THREE.Color('#050824') },
           uMid: { value: new THREE.Color('#1a1150') },
           uHorizon: { value: new THREE.Color('#4a2a6e') },
@@ -209,7 +186,7 @@ export class World3D {
     snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
     this.snow = new THREE.Points(
       snowGeo,
-      new THREE.PointsMaterial({ color: '#ffffff', size: 0.35, transparent: true, opacity: 0.8, depthWrite: false }),
+      new THREE.PointsMaterial({ color: '#ffffff', map: flakeTexture(), size: 0.35, transparent: true, opacity: 0.8, depthWrite: false }),
     );
     this.snow.frustumCulled = false;
     this.ambience.add(this.snow);
@@ -223,7 +200,7 @@ export class World3D {
 
     this.composer = new EffectComposer(renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(1920, 1080), 0.75, 0.5, 0.72);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(1920, 1080), 0.75 * CONFIG.look.bloom, 0.5, 0.72);
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
   }
@@ -296,7 +273,7 @@ export class World3D {
     const cx = this.camera.position.x;
     const cz = this.camera.position.z;
     for (let i = 0; i < sp.count; i++) {
-      let y = sp.getY(i) - this.snowVel[i] * dt * this.snowGravity;
+      let y = sp.getY(i) - this.snowVel[i] * dt;
       let x = sp.getX(i) + Math.sin(this.time + i) * 0.4 * dt;
       let z = sp.getZ(i);
       if (y < 0 || y > 80) {
@@ -308,7 +285,7 @@ export class World3D {
     }
     sp.needsUpdate = true;
 
-    const rate = this.autoFireworks + this.extraFireworks;
+    const rate = this.autoFireworks;
     if (rate > 0) {
       this.fwTimer -= dt;
       if (this.fwTimer <= 0) {
@@ -317,6 +294,7 @@ export class World3D {
           from: new THREE.Vector3(cx + rand(-250, 250), 0, cz - rand(250, 450)),
           to: new THREE.Vector3(cx + rand(-260, 260), rand(90, 190), cz - rand(260, 460)),
           size: rand(2.2, 3.5),
+          flash: this.autoFireworksFlash,
         });
       }
     }
@@ -335,4 +313,20 @@ export class World3D {
       disposeObject(child);
     }
   }
+}
+
+/** A soft round snowflake (without one, points are drawn as squares, which shows on flakes close to the camera). */
+function flakeTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = c.height = 32;
+  const ctx = c.getContext('2d')!;
+  const g = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.45, 'rgba(255,255,255,0.85)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 32, 32);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
 }

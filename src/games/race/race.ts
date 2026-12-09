@@ -164,9 +164,7 @@ export class RaceGame extends Scene {
     scene.add(this.gw.root);
     scene.fog = new THREE.FogExp2(theme.fog[0], theme.fog[1]);
     this.view.clearColor.set(theme.fog[0]);
-    this.view.bloom.strength = theme.bloom[0];
-    this.view.bloom.radius = theme.bloom[1];
-    this.view.bloom.threshold = theme.bloom[2];
+    this.view.setBloom(theme.bloom);
     this.exposure0 = st.renderer.toneMappingExposure;
     st.renderer.toneMappingExposure = theme.exposure;
 

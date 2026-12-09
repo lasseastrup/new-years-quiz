@@ -61,7 +61,7 @@
 .b3-clue { position: absolute; inset: 0; }
 .b3-flash { position: absolute; inset: 0; background: #fff; z-index: 30; pointer-events: none; }
 .b3-surprise {
-  position: absolute; left: 50%; top: 250px; transform: translateX(-50%); font: 700 150px/1 var(--fun); color: #fff;
+  position: absolute; left: 50%; top: 250px; translate: -50% 0; font: 700 150px/1 var(--fun); color: #fff; white-space: nowrap;
   text-shadow: 0 8px 0 #ff4d8d, 0 0 60px #ffd23f; animation: pop-in .6s cubic-bezier(.2, 1.6, .4, 1) both;
 }
 

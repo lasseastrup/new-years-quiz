@@ -94,6 +94,17 @@ export class GameState {
     this.save();
   }
 
+  /**
+   * True the first time it's asked about `what`, false ever after (also after a
+   * reload, until the show is reset): for things Kurt only needs to explain once.
+   */
+  firstTime(what: string): boolean {
+    const key = `once:${what}`;
+    if (this.get<boolean>(key, false)) return false;
+    this.set(key, true);
+    return true;
+  }
+
   save(): void {
     const s: Saved = { sceneIndex: this.sceneIndex, teams: this.teams, data: this.data };
     try {

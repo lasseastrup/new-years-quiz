@@ -3,6 +3,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { Pass } from 'three/addons/postprocessing/Pass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { CONFIG } from '../config.ts';
 import type { StageView } from '../engine/stage.ts';
 import { disposeObject } from '../engine/textures.ts';
 
@@ -94,7 +95,7 @@ export class SplitView implements StageView {
   constructor(private renderer: THREE.WebGLRenderer) {
     this.composer = new EffectComposer(renderer);
     this.composer.addPass(new SplitPass(this));
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(1920, 1080), 0.55, 0.45, 0.82);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(1920, 1080), 0.55 * CONFIG.look.bloom, 0.45, 0.82);
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
     this.setSize(window.innerWidth, window.innerHeight);
@@ -128,6 +129,13 @@ export class SplitView implements StageView {
     out.copy(p).project(this.cams[i]);
     const visible = out.z < 1 && Math.abs(out.x) < 1.2 && Math.abs(out.y) < 1.2 && r.w > 2;
     return { x: r.x + ((out.x + 1) / 2) * r.w, y: r.y + ((1 - out.y) / 2) * r.h, visible };
+  }
+
+  /** A game world's bloom: [strength, radius, threshold], the strength toned by CONFIG.look.bloom. */
+  setBloom([strength, radius, threshold]: readonly [number, number, number]): void {
+    this.bloom.strength = strength * CONFIG.look.bloom;
+    this.bloom.radius = radius;
+    this.bloom.threshold = threshold;
   }
 
   update(dt: number): void {

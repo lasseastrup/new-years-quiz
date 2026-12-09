@@ -6,7 +6,7 @@ import { BOARD1_UPGRADES as UPS, upgradeLine, type Upgrade } from '../content/up
 import type { Show } from '../engine/show.ts';
 import { DEFAULT_INTENSITY } from '../engine/audio.ts';
 import { Fx2D } from '../engine/fx2d.ts';
-import { el, esc, pick, rand, shuffle } from '../engine/util.ts';
+import { el, esc, rand, shuffle } from '../engine/util.ts';
 import { BTN_COLORS } from '../engine/input.ts';
 import { BoardScene, catchUpJoker, resultTeams, type Cell, type CellResult } from './board.ts';
 
@@ -16,7 +16,7 @@ const SHOWCASE = new Set(['bg', 'stars', 'beams', 'synth', 'fireworks']);
 const RES_TEXT: Record<CellResult, string> = { kids: 'BØRN', adults: 'VOKSNE', both: 'BEGGE', none: '–' };
 
 /**
- * Round 1: a 2D board (5 categories × 100–500 points) that starts out as a
+ * Round 1: a 2D board (5 categories × 100–400 points) that starts out as a
  * plain grey 2023 slide. Every field that is played installs one upgrade
  * (content/upgrades.ts) – by the last field it is a glowing, tilting,
  * firework-filled 3D-ish monster. Picking a tile zooms it up to fill the screen.
@@ -50,7 +50,8 @@ export class Board2D extends BoardScene {
   }
 
   private has(id: string): boolean {
-    return idx(id) < this.ups;
+    const i = idx(id);
+    return i >= 0 && i < this.ups;
   }
 
   enter(): void {
@@ -77,7 +78,7 @@ export class Board2D extends BoardScene {
       if (fresh) {
         this.grid.classList.add('empty');
         this.meter.classList.add('hidden');
-        const title = el('div', 'jb-title', `<div>RUNDE 1</div><div class="sub">5 kategorier · 25 felter</div>`);
+        const title = el('div', 'jb-title', `<div>RUNDE 1</div><div class="sub">${this.cols} kategorier · ${this.cols * this.rows} felter</div>`);
         jb.appendChild(title);
         this.show.audio.play('click');
         await this.say(LINES.b1intro1);
@@ -101,6 +102,8 @@ export class Board2D extends BoardScene {
   // ───────────────────────────── building ─────────────────────────────
 
   private buildGrid(): void {
+    this.grid.style.setProperty('--cols', String(this.cols));
+    this.grid.style.setProperty('--rows', String(this.rows));
     this.def.categories.forEach((cat, c) => {
       const h = el('div', 'jb-head', `<i>${cat.icon}</i><span>${esc(cat.name)}</span>`);
       h.style.setProperty('--cat', cat.color);
@@ -111,7 +114,7 @@ export class Board2D extends BoardScene {
     for (let r = 0; r < this.rows; r++) {
       for (let c = 0; c < this.cols; c++) {
         const cell = this.cell(c, r);
-        const t = el('div', 'jb-tile', `<span class="jb-holo"></span><span class="jb-val">${this.def.values[r]}</span>`);
+        const t = el('div', 'jb-tile', `<span class="jb-val">${this.def.values[r]}</span>`);
         // one-shot animations must not replay when the cursor class comes and goes
         t.addEventListener('animationend', (e) => {
           if (e.animationName === 'flip-in' || e.animationName === 'land') t.classList.remove('flip-in', 'land');
@@ -171,7 +174,7 @@ export class Board2D extends BoardScene {
         <div class="inst-bar"><div class="inst-dots"><i></i><i></i><i></i></div>Kurt-Opdatering 2 af 4</div>
         <div class="inst-body">
           <div class="inst-title">SPILLEPLADE-PAKKEN 🎲</div>
-          <div class="inst-sub">25 opgraderinger til en meget grå spilleplade</div>
+          <div class="inst-sub">${UPS.length} opgraderinger til en meget grå spilleplade</div>
           <div class="inst-progress"><div class="inst-fill"></div><div class="inst-pct">0%</div></div>
           <div class="inst-log"></div>
         </div>
@@ -190,9 +193,9 @@ export class Board2D extends BoardScene {
     const a = this.show.audio;
     a.play('boot', { vol: 0.6 });
     await this.tl.tween(0.45, (v) => (win.style.transform = `scale(${0.6 + 0.4 * v})`));
-    line('Pakker 25 opgraderinger ud …');
+    line(`Pakker ${UPS.length} opgraderinger ud …`);
     await this.tl.tween(1.0, (v) => setPct(v * 4));
-    line('Måler spillepladen … 5 × 5 felter, 100 % grå');
+    line(`Måler spillepladen … ${this.cols} × ${this.rows} felter, 100 % grå`);
     await this.wait(0.8);
     a.play('error');
     line('⚠️ FEJL: Opdateringen er for stor til at installere på én gang!', 'err');
@@ -327,9 +330,6 @@ export class Board2D extends BoardScene {
       case 'deep':
         a.play('whoosh', { pitch: 0.6 });
         a.play('thud', { delay: 0.5 });
-        break;
-      case 'neon':
-        a.play('buzz', { vol: 0.3 });
         break;
     }
   }
@@ -490,21 +490,6 @@ export class Board2D extends BoardScene {
     return { x: (r.left - f.left) / s, y: (r.top - f.top) / s, w: r.width / s, h: r.height / s };
   }
 
-  /** The comet cursor leaves a trail of glitter between two fields. */
-  private comet(from: HTMLElement, to: HTMLElement): void {
-    const a = this.rectOf(from);
-    const b = this.rectOf(to);
-    const ax = a.x + a.w / 2;
-    const ay = a.y + a.h / 2;
-    const bx = b.x + b.w / 2;
-    const by = b.y + b.h / 2;
-    const colors = ['#ffffff', '#ffd23f', CONFIG.teams[this.turn].color];
-    for (let k = 0; k <= 18; k++) {
-      const t = k / 18;
-      this.show.stage.fx.twinkle(ax + (bx - ax) * t + rand(-16, 16), ay + (by - ay) * t + rand(-16, 16), pick(colors));
-    }
-  }
-
   update(dt: number): void {
     super.update(dt);
     const key = this.phase === 'board' ? `${this.cur.c}-${this.cur.r}` : '';
@@ -513,7 +498,6 @@ export class Board2D extends BoardScene {
       const to = key ? this.tiles.get(key) : undefined;
       from?.classList.remove('sel');
       to?.classList.add('sel');
-      if (from && to && this.has('trail')) this.comet(from, to);
       this.lastSel = key;
       if (key) this.turnEl.classList.remove('hidden');
     }
@@ -523,8 +507,8 @@ export class Board2D extends BoardScene {
     // the board leans towards the cursor
     if (this.has('tilt')) {
       const on = this.phase === 'board';
-      const ry = on ? (this.cur.c - 2) * -2.6 : 0;
-      const rx = on ? (this.cur.r - 2) * 1.8 : 0;
+      const ry = on ? (this.cur.c - (this.cols - 1) / 2) * -2.6 : 0;
+      const rx = on ? (this.cur.r - (this.rows - 1) / 2) * 1.8 : 0;
       const k = Math.min(1, dt * 3.2);
       this.tilt.x += (rx - this.tilt.x) * k;
       this.tilt.y += (ry - this.tilt.y) * k;
