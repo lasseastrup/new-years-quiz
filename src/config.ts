@@ -144,11 +144,11 @@ export const CONFIG = {
     voice: 'auto' as 'auto' | 'files' | 'browser' | 'off',
     /**
      * Hvilke AI-stemmefiler Kurt bruger (se README):
+     *  'elevenlabs' = public/voice-elevenlabs/ (stemmen Noam; repliker, der mangler dér, tages fra public/voice/)
      *  'openai'     = public/voice/
-     *  'elevenlabs' = public/voice-elevenlabs/ (repliker, der mangler dér, tages fra public/voice/)
-     * Kan også vælges i adressen: ?voices=elevenlabs eller ?voices=openai
+     * Kan også vælges i adressen: ?voices=openai eller ?voices=elevenlabs
      */
-    voiceFiles: 'openai' as 'openai' | 'elevenlabs',
+    voiceFiles: 'elevenlabs' as 'openai' | 'elevenlabs',
   },
 
   /** Knapnavne på skærmen: 'auto' gætter ud fra controlleren. */

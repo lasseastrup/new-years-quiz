@@ -76,6 +76,92 @@ export function voiceText(text: string): string {
     .trim();
 }
 
+/**
+ * How loud recorded speech is, in dBFS: the mean power of its 50 ms blocks, pauses left
+ * out (blocks more than 30 dB below the loudest, or below -60 dBFS). null for silence.
+ */
+export function speechLevel(channels: readonly Float32Array[], sampleRate: number): number | null {
+  if (!channels.length) return null;
+  const step = Math.max(1, Math.round(sampleRate * 0.05));
+  const length = Math.min(...channels.map((c) => c.length));
+  const blocks = new Float64Array(Math.floor(length / step));
+  for (const c of channels) {
+    for (let k = 0; k < blocks.length; k++) {
+      let sum = 0;
+      for (let j = k * step, end = j + step; j < end; j++) sum += c[j] * c[j];
+      blocks[k] += sum / (step * channels.length);
+    }
+  }
+  const loudest = blocks.reduce((a, b) => Math.max(a, b), 0);
+  const speech = blocks.filter((p) => p > 1e-6 && p > loudest / 1000);
+  if (!speech.length) return null;
+  return 10 * Math.log10(speech.reduce((a, b) => a + b, 0) / speech.length);
+}
+
+/** The speech level Kurt's voice files are evened out to: where the OpenAI ones sit, which the mix was made with. */
+export const VOICE_LEVEL = -14.5;
+
+/**
+ * The gain for one of Kurt's voice files (speechLevel → linear gain), so every line
+ * sits at about the same loudness. The AI voices say some lines softly and shout
+ * others, and ElevenLabs' files are quieter overall than OpenAI's. It goes most of
+ * the way to VOICE_LEVEL, so a little of the soft and loud stays, and at most 6 dB
+ * down or 10 dB up.
+ */
+export function voiceGain(level: number | null): number {
+  if (level === null) return 1;
+  return 10 ** (clamp((VOICE_LEVEL - level) * 0.8, -6, 10) / 20);
+}
+
+/** The highest a voice sample may go after levelVoice: -1 dBFS. */
+export const VOICE_CEILING = 10 ** (-1 / 20);
+
+/**
+ * Evens out one of Kurt's voice files in place (its decoded samples, one array per
+ * channel): turns it up or down by voiceGain, and keeps every sample under
+ * VOICE_CEILING with a look-ahead limiter. Turned up, the spiky consonants would
+ * otherwise crackle; the limiter turns down just those few milliseconds instead,
+ * gliding down over about 2 ms before a spike and back up over about 80 ms after it.
+ */
+export function levelVoice(channels: Float32Array[], sampleRate: number): void {
+  if (!channels.length) return;
+  const gain = voiceGain(speechLevel(channels, sampleRate));
+  const n = Math.min(...channels.map((c) => c.length));
+  // each sample's loudest channel
+  const env = new Float64Array(n);
+  let peak = 0;
+  for (const c of channels) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.abs(c[i]);
+      if (a > env[i]) env[i] = a;
+      if (a > peak) peak = a;
+    }
+  }
+  if (peak * gain > VOICE_CEILING) {
+    // the most each sample may be multiplied by: backwards it glides down ahead of a
+    // spike, forwards back up after it. Every step only lowers it, so no sample ends
+    // up over the ceiling.
+    const attack = Math.exp(-1 / (sampleRate * 0.002));
+    const release = Math.exp(-1 / (sampleRate * 0.08));
+    let next = gain;
+    for (let i = n - 1; i >= 0; i--) {
+      let e = env[i] * gain > VOICE_CEILING ? VOICE_CEILING / env[i] : gain;
+      const glide = gain - (gain - next) * attack;
+      if (glide < e) e = glide;
+      env[i] = next = e;
+    }
+    let prev = gain;
+    for (let i = 0; i < n; i++) {
+      const glide = gain - (gain - prev) * release;
+      if (glide < env[i]) env[i] = glide;
+      prev = env[i];
+    }
+    for (const c of channels) for (let i = 0; i < n; i++) c[i] *= env[i];
+  } else if (gain !== 1) {
+    for (const c of channels) for (let i = 0; i < n; i++) c[i] *= gain;
+  }
+}
+
 export function formatPoints(n: number): string {
   return Math.round(n).toLocaleString('da-DK');
 }

@@ -1,5 +1,5 @@
 import { CONFIG } from '../config.ts';
-import { clamp, hash, voiceText } from './util.ts';
+import { clamp, hash, levelVoice, voiceText } from './util.ts';
 
 /**
  * All sound is synthesized live with the Web Audio API – no sound files.
@@ -971,6 +971,11 @@ export class AudioEngine {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const buf = await this.ctx.decodeAudioData(await res.arrayBuffer());
         if (token !== this.speakingToken) return;
+        // every line at about the same loudness, whichever AI voice made it (see levelVoice)
+        levelVoice(
+          Array.from({ length: buf.numberOfChannels }, (_, i) => buf.getChannelData(i)),
+          buf.sampleRate,
+        );
         const src = this.ctx.createBufferSource();
         src.buffer = buf;
         src.connect(this.voiceBus);

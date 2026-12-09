@@ -270,7 +270,8 @@ OPENAI_API_KEY=sk-... npm run images
 ```
 
 - `npm run voice` makes one mp3 per line Kurt can say (about 400 lines, roughly $0.42).
-  The files go in `public/voice/`, and the show uses them automatically.
+  The files go in `public/voice/`. The show plays Kurt's ElevenLabs voice (below) first, and
+  these files for any line that voice doesn't have yet.
 - `npm run images` makes a picture for every claim in round 1 (13 images, roughly $0.55),
   in `public/img/`. The prompt for each picture is shown on screen, just like in 2023.
 - Add `-- --dry-run` to see what would be made and the cost, without spending anything.
@@ -288,8 +289,20 @@ makes them with `--elevenlabs`, through ElevenLabs' own SDK (`@elevenlabs/eleven
 `npm install` adds). They go in their own folder, `public/voice-elevenlabs/`, so the OpenAI voice
 stays and you can compare the two.
 
-Six sample lines are already made with Noam ("Noam - Engaging and Clear", a Danish voice from
-the Voice Library, voice ID `V34B5u5UbLdNJVEkcgXp`). Listen to them as step 4 says.
+Kurt's voice in the show is made this way, with Noam ("Noam - Engaging and Clear", a Danish
+voice from the Voice Library, voice ID `V34B5u5UbLdNJVEkcgXp`), and every line is already made.
+After you edit or add lines, make the new ones with the same voice (the rest are skipped):
+
+```bash
+ELEVENLABS_VOICE=V34B5u5UbLdNJVEkcgXp npm run voice -- --elevenlabs
+```
+
+Add `--prune` to delete the files of lines that no longer exist. The steps below are for setting
+it up from scratch, or trying another voice.
+
+The show evens out the loudness of every line as it plays it (`levelVoice` in
+`src/engine/util.ts`), so soft and loud lines, and both voices, come out at about the same level
+without crackling. `voices.html` plays the files as they are.
 
 1. Make an account and an API key (Developers → API Keys). Give the key access to Text to Speech,
    and let it read Voices and User so the script can check the voice and your credits first.
@@ -309,14 +322,16 @@ the Voice Library, voice ID `V34B5u5UbLdNJVEkcgXp`). Listen to them as step 4 sa
    ```
 
 4. Listen: with `npm run dev` running, <http://localhost:5173/voices.html> plays every line with
-   both voices side by side. <http://localhost:5173/?voices=elevenlabs> plays the show with it.
+   both voices side by side. <http://localhost:5173/?voices=elevenlabs> plays the show with it,
+   and <http://localhost:5173/?voices=openai> with the OpenAI voice.
 5. Make the rest with the same command without `--sample`, then commit `public/voice-elevenlabs/`.
    The whole show is about 24,000 characters. That's 24,000 credits with the default model,
    `eleven_v4`; `ELEVENLABS_MODEL=eleven_v4_turbo` costs half. The free plan's 10,000 credits a
    month cover samples, not the whole show. The script shows your credits before it starts, and
    if they run out, it carries on where it stopped next time.
-6. To use it on the night, set `voiceFiles: 'elevenlabs'` under `audio` in `src/config.ts`.
-   A line that has no ElevenLabs file yet uses the OpenAI one, then the browser's voice.
+6. The show uses these files because `voiceFiles` under `audio` in `src/config.ts` is
+   `'elevenlabs'` (set it to `'openai'` to go back). A line that has no ElevenLabs file yet uses
+   the OpenAI one, then the browser's voice.
 
 - To try another voice, add `--force`. The old files are deleted once the new voice works, so
   Kurt never changes voice halfway through the show.
@@ -336,7 +351,7 @@ the Voice Library, voice ID `V34B5u5UbLdNJVEkcgXp`). Listen to them as step 4 sa
 | `?midnight=60` | Rehearse the countdown with midnight 60 seconds away |
 | `?fast` | Keep animations in real time on slow computers |
 | `?bots` | The round-2 games play themselves (for testing) |
-| `?voices=elevenlabs` | Kurt uses the ElevenLabs voice files (`?voices=openai`: the OpenAI ones) |
+| `?voices=openai` | Kurt uses the OpenAI voice files instead of ElevenLabs' (`?voices=elevenlabs`: back again) |
 | `?laps=1` | A one-lap Racerløbet (for testing) |
 
 ## Before the night
