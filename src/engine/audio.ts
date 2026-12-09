@@ -74,7 +74,8 @@ export class AudioEngine {
   private pumpUntil = 0;
 
   // voice
-  private voiceManifest: Record<string, string> | null = null;
+  /** Kurt's voice files, best first (see loadVoiceSets). */
+  private voiceSets: VoiceSet[] = [];
   private voiceSource: AudioBufferSourceNode | null = null;
   private fakeMouthUntil = 0;
   private speakingToken = 0;
@@ -128,7 +129,7 @@ export class AudioEngine {
     this.reverbSend.connect(this.reverb).connect(this.master);
 
     this.buildMusic(ctx);
-    void this.loadVoiceManifest();
+    void this.loadVoiceSets();
     // a track asked for before the sound was unlocked (a scene opened with ?scene=) starts now
     const pending = this.track;
     if (pending) {
@@ -899,13 +900,19 @@ export class AudioEngine {
 
   // ───────────────────────────── VOICE ─────────────────────────────
 
-  private async loadVoiceManifest(): Promise<void> {
-    try {
-      const res = await fetch(`${import.meta.env.BASE_URL}voice/manifest.json`, { cache: 'no-cache' });
-      if (res.ok) this.voiceManifest = (await res.json()) as Record<string, string>;
-    } catch {
-      this.voiceManifest = null;
-    }
+  /** Reads the manifest of each voice-file folder in use (see voiceDirs); a folder without one is left out. */
+  private async loadVoiceSets(): Promise<void> {
+    const sets = await Promise.all(
+      voiceDirs().map(async (dir): Promise<VoiceSet | null> => {
+        try {
+          const res = await fetch(`${import.meta.env.BASE_URL}${dir}/manifest.json`, { cache: 'no-cache' });
+          return res.ok ? { dir, lines: (await res.json()) as Record<string, string> } : null;
+        } catch {
+          return null; // no files yet (or the dev server's index page instead of JSON)
+        }
+      }),
+    );
+    this.voiceSets = sets.filter((s): s is VoiceSet => s !== null);
   }
 
   /** Current mouth openness 0..1 while Kurt speaks. */
@@ -941,9 +948,10 @@ export class AudioEngine {
   }
 
   /**
-   * Speak a line. Uses a pre-generated AI voice file (public/voice/<hash>.mp3)
-   * if one exists for exactly this text, otherwise the browser's Danish voice,
-   * otherwise stays silent. Resolves when finished (or when a reader would be done).
+   * Speak a line. Uses a pre-generated AI voice file (public/voice/<hash>.mp3, or
+   * public/voice-elevenlabs/ first when that's chosen) if one exists for exactly
+   * this text, otherwise the browser's Danish voice, otherwise stays silent.
+   * Resolves when finished (or when a reader would be done).
    */
   async speak(text: string): Promise<void> {
     this.stopVoice();
@@ -956,9 +964,11 @@ export class AudioEngine {
       return;
     }
     const id = hash(plain);
-    if ((mode === 'auto' || mode === 'files') && this.voiceManifest && id in this.voiceManifest) {
+    for (const set of mode === 'auto' || mode === 'files' ? this.voiceSets : []) {
+      if (!(id in set.lines)) continue;
       try {
-        const res = await fetch(`${import.meta.env.BASE_URL}voice/${id}.mp3`);
+        const res = await fetch(`${import.meta.env.BASE_URL}${set.dir}/${id}.mp3`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const buf = await this.ctx.decodeAudioData(await res.arrayBuffer());
         if (token !== this.speakingToken) return;
         const src = this.ctx.createBufferSource();
@@ -974,9 +984,10 @@ export class AudioEngine {
         this.duck(false);
         return;
       } catch (e) {
-        console.warn('Kunne ikke afspille stemmefil', id, e);
+        console.warn('Kunne ikke afspille stemmefil', `${set.dir}/${id}.mp3`, e);
       }
     }
+    if (token !== this.speakingToken) return;
     if ((mode === 'auto' || mode === 'browser') && 'speechSynthesis' in window) {
       const voice = danishVoice();
       if (voice) {
@@ -1003,6 +1014,24 @@ export class AudioEngine {
     this.fakeMouthUntil = performance.now() + Math.min(readingTime, 4000);
     await sleep(readingTime);
   }
+}
+
+/** A folder of voice files in public/ and the lines it has (its manifest.json: id → text). */
+interface VoiceSet {
+  dir: string;
+  lines: Record<string, string>;
+}
+
+/**
+ * The folders in public/ that Kurt's voice files are taken from, best first:
+ * ElevenLabs' when it's chosen (CONFIG.audio.voiceFiles, or ?voices=elevenlabs
+ * in the address), then OpenAI's – so a line ElevenLabs hasn't got yet still
+ * gets an AI voice.
+ */
+function voiceDirs(): string[] {
+  const asked = new URLSearchParams(location.search).get('voices');
+  const which = asked === 'elevenlabs' || asked === 'openai' ? asked : CONFIG.audio.voiceFiles;
+  return which === 'elevenlabs' ? ['voice-elevenlabs', 'voice'] : ['voice'];
 }
 
 /**

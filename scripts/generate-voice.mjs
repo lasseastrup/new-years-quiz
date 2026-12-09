@@ -1,29 +1,49 @@
 // ─────────────────────────────────────────────────────────────────────────────
-//  npm run voice  –  Kunstige Kurts stemme, lavet af en AI (OpenAI tekst-til-tale).
+//  npm run voice  –  Kunstige Kurts stemme, lavet af en AI.
 //
 //  Tager alt hvad Kurt kan sige (src/content/voice-script.ts) og laver én mp3
-//  pr. replik i public/voice/, plus public/voice/manifest.json som showet læser.
-//  Filer, der allerede findes, springes over – så kør bare scriptet igen, når
-//  du har rettet i teksterne.
+//  pr. replik plus en manifest.json, som showet læser. Filer, der allerede
+//  findes, springes over – så kør bare scriptet igen, når du har rettet i teksterne.
 //
-//    npm run voice -- --dry-run   vis hvad der mangler, og hvad det cirka koster (gratis)
-//    npm run voice                lav de manglende stemmefiler
-//    npm run voice -- --force     lav alle stemmefiler forfra (fx med en ny stemme)
-//    npm run voice -- --prune     slet stemmefiler til repliker, der ikke findes længere
+//  To slags AI-stemme, hver i sin egen mappe:
+//    OpenAI      →  public/voice/              kræver OPENAI_API_KEY
+//    ElevenLabs  →  public/voice-elevenlabs/   tilføj --elevenlabs; kræver ELEVENLABS_API_KEY
+//                                              og ELEVENLABS_VOICE (stemmens Voice ID)
+//  Showet bruger OpenAI-filerne, medmindre CONFIG.audio.voiceFiles eller
+//  adressen (?voices=elevenlabs) siger ElevenLabs. Hør dem side om side på /voices.html.
 //
-//  Kræver OPENAI_API_KEY. Valgfrit: VOICE (standard "ash"), VOICE_MODEL.
+//    npm run voice -- --dry-run      vis hvad der mangler, og hvad det cirka koster (gratis)
+//    npm run voice                   lav de manglende stemmefiler
+//    npm run voice -- --sample 6     lav kun 6 prøver spredt over showet, til at høre stemmen
+//    npm run voice -- --force        lav dem forfra (fx med en ny stemme)
+//    npm run voice -- --prune        slet stemmefiler til repliker, der ikke findes længere
+//    npm run voice -- --elevenlabs --voices   vis stemmerne på din ElevenLabs-konto
+//
+//  OpenAI, valgfrit: VOICE (standard "ash"), VOICE_MODEL.
+//  ElevenLabs, valgfrit: ELEVENLABS_MODEL (standard "eleven_v4"), ELEVENLABS_STABILITY,
+//  ELEVENLABS_SIMILARITY, ELEVENLABS_STYLE, ELEVENLABS_SPEED (ellers stemmens egne
+//  indstillinger), ELEVENLABS_CONCURRENCY (standard 2 ad gangen).
 // ─────────────────────────────────────────────────────────────────────────────
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, readdir, unlink, writeFile } from 'node:fs/promises';
 import { spokenLines } from '../src/content/voice-script.ts';
 import { hash, voiceText } from '../src/engine/util.ts';
-import { haveKey, openai, reportStop, runPool } from './openai.mjs';
+import * as eleven from './elevenlabs.mjs';
+import { haveKey, openai, reportStop, runPool, StopError } from './openai.mjs';
 
-const OUT = new URL('../public/voice/', import.meta.url);
-const args = new Set(process.argv.slice(2));
+const argv = process.argv.slice(2);
+const has = (flag) => argv.includes(flag);
+const ELEVEN = has('--elevenlabs');
+const DRY = has('--dry-run');
+let force = has('--force');
+const sampleArg = argv.find((a) => a.startsWith('--sample'));
+const sample = sampleArg ? Number(sampleArg.split('=')[1] ?? argv[argv.indexOf(sampleArg) + 1]) || 6 : 0;
+
+const FOLDER = ELEVEN ? 'public/voice-elevenlabs/' : 'public/voice/';
+const OUT = new URL(`../${FOLDER}`, import.meta.url);
 const MODEL = process.env.VOICE_MODEL || 'gpt-4o-mini-tts';
 const VOICE = process.env.VOICE || 'ash';
-/** How Kurt should sound (the TTS model follows these instructions). */
+/** How Kurt should sound (OpenAI's model follows these instructions; ElevenLabs gets it from the voice). */
 const INSTRUCTIONS = [
   'Du er Kunstige Kurt, en sjov og venlig vært for en nytårsquiz for en dansk familie: børn på 7-11 år mod deres forældre.',
   'Kurt er en AI, men du må IKKE lyde som en robot. Tal som en levende, menneskelig dansk tv-vært: glad, varm og fuld af energi.',
@@ -32,6 +52,7 @@ const INSTRUCTIONS = [
 ].join(' ');
 
 const file = (id) => new URL(`${id}.mp3`, OUT);
+const short = (text) => (text.length > 70 ? `${text.slice(0, 67)}…` : text);
 
 // every distinct line, keyed the same way the show looks them up
 const lines = new Map();
@@ -40,49 +61,172 @@ for (const text of spokenLines()) {
   if (plain) lines.set(hash(plain), plain);
 }
 
-await mkdir(OUT, { recursive: true });
-const todo = [...lines].filter(([id]) => args.has('--force') || !existsSync(file(id)));
-const chars = todo.reduce((n, [, t]) => n + t.length, 0);
-const minutes = chars / 14 / 60;
-console.log(
-  `Kurt har ${lines.size} repliker. ${todo.length} mangler en stemmefil ` +
-    `(${chars} tegn ≈ ${minutes.toFixed(1)} min. tale ≈ $${Math.max(0.01, minutes * 0.015).toFixed(2)} med ${MODEL}).`,
-);
+/** `n` ordinary-length lines spread evenly over the show: a fair taste of the voice. */
+function spread(entries, n) {
+  const pool = entries.filter(([, t]) => t.length >= 40 && t.length <= 160);
+  const from = pool.length >= n ? pool : entries;
+  return Array.from({ length: Math.min(n, from.length) }, (_, k) => from[Math.floor(((k + 0.5) * from.length) / n)]);
+}
 
-if (args.has('--prune')) {
-  for (const name of await readdir(OUT)) {
-    const m = name.match(/^([0-9a-f]{8})\.mp3$/);
-    if (m && !lines.has(m[1])) {
+await mkdir(OUT, { recursive: true });
+
+if (ELEVEN && has('--voices')) {
+  if (!eleven.haveElevenKey()) process.exit(1);
+  process.exit((await stopOnError(eleven.listVoices)) ? 0 : 1);
+}
+
+// ElevenLabs: one voice per folder. Files from another voice, model or settings
+// only go when you say --force, so Kurt never switches voice halfway through the show.
+const VOICE_JSON = new URL('voice.json', OUT);
+const fingerprint = ELEVEN ? { voice: eleven.VOICE_ID, model: eleven.MODEL, settings: eleven.SETTINGS } : null;
+const mp3s = (await readdir(OUT)).filter((n) => /^[0-9a-f]{8}\.mp3$/.test(n));
+const old = ELEVEN ? readJson(VOICE_JSON) : null;
+let oldVoice = null;
+if (ELEVEN && eleven.VOICE_ID && mp3s.length) {
+  const same = old && JSON.stringify([old.voice, old.model, old.settings ?? {}]) === JSON.stringify(Object.values(fingerprint));
+  if (!same) {
+    oldVoice = old ?? { voice: '(ukendt)' };
+    const what = `${FOLDER} har ${mp3s.length} stemmefiler med ${describe(oldVoice)}, men nu er det ${describe(fingerprint)}.`;
+    if (!force && !DRY) {
+      console.error(
+        `\n  ${what}\n  Kør med --force for at skifte: så slettes de gamle filer, og de nye laves forfra,\n` +
+          '  så Kurt ikke skifter stemme midt i showet.\n',
+      );
+      process.exit(1);
+    }
+    console.log(`${what}${force ? ' --force: de gamle slettes, så snart den nye virker.' : ' (Med --force laves de forfra.)'}`);
+    force = true;
+  }
+}
+
+const all = [...lines];
+const wanted = sample ? spread(all, sample) : all;
+const todo = wanted.filter(([id]) => force || !existsSync(file(id)));
+const chars = todo.reduce((n, [, t]) => n + t.length, 0);
+const allChars = all.reduce((n, [, t]) => n + t.length, 0);
+if (sample) console.log(`Prøver: ${wanted.length} repliker spredt over showet.`);
+if (ELEVEN) {
+  console.log(
+    `Kurt har ${lines.size} repliker. ${todo.length} skal laves til ${FOLDER} ` +
+      `(${eleven.num(chars)} tegn ≈ ${eleven.num(chars * eleven.CREDITS_PER_CHAR)} credits med ${eleven.MODEL}).`,
+  );
+  if (sample) console.log(`Hele showet er ${eleven.num(allChars)} tegn ≈ ${eleven.num(allChars * eleven.CREDITS_PER_CHAR)} credits.`);
+} else {
+  const minutes = chars / 14 / 60;
+  console.log(
+    `Kurt har ${lines.size} repliker. ${todo.length} mangler en stemmefil ` +
+      `(${chars} tegn ≈ ${minutes.toFixed(1)} min. tale ≈ $${Math.max(0.01, minutes * 0.015).toFixed(2)} med ${MODEL}).`,
+  );
+}
+
+if (has('--prune')) {
+  for (const name of mp3s) {
+    if (!lines.has(name.slice(0, 8))) {
       await unlink(new URL(name, OUT));
       console.log(`  slettede ${name} (replikken findes ikke længere)`);
     }
   }
 }
 
-async function writeManifest() {
-  const manifest = {};
-  for (const [id, text] of lines) if (existsSync(file(id))) manifest[id] = text;
-  await writeFile(new URL('manifest.json', OUT), `${JSON.stringify(manifest, null, 1)}\n`);
-  return Object.keys(manifest).length;
-}
-
-if (args.has('--dry-run')) {
+if (DRY) {
   for (const [id, text] of todo) console.log(`  ${id}  ${text}`);
-  process.exit(0);
+  if (ELEVEN && process.env.ELEVENLABS_API_KEY && eleven.VOICE_ID) {
+    await stopOnError(() => eleven.checkAccount(chars * eleven.CREDITS_PER_CHAR));
+  }
+  process.exit(process.exitCode ?? 0);
 }
-if (todo.length && !haveKey()) process.exit(1);
 
 let done = 0;
-const { quota, failures } = await runPool(todo, 4, async ([id, text]) => {
-  const mp3 = await openai(
-    'audio/speech',
-    { model: MODEL, voice: VOICE, input: text, instructions: INSTRUCTIONS, response_format: 'mp3' },
-    { binary: true },
-  );
-  await writeFile(file(id), mp3);
+const total = todo.length;
+if (ELEVEN) {
+  if (!eleven.haveElevenKey()) process.exit(1);
+  if (!eleven.VOICE_ID) {
+    console.error('\n  Vælg en stemme: sæt ELEVENLABS_VOICE til stemmens Voice ID.\n');
+    await stopOnError(eleven.listVoices);
+    process.exit(1);
+  }
+  if (todo.length) {
+    const account = await stopOnError(() => eleven.checkAccount(chars * eleven.CREDITS_PER_CHAR));
+    if (!account) process.exit(1);
+    await stopOnError(eleven.prepareSettings);
+    if (oldVoice) {
+      // the first line with the new voice comes before the old files go, so a typo in the
+      // voice or the model costs nothing
+      const [id, text] = todo.shift();
+      const first = await stopOnError(() => eleven.speech(text));
+      for (const name of mp3s) if (existsSync(new URL(name, OUT))) await unlink(new URL(name, OUT));
+      await writeFile(file(id), first);
+      done++;
+      console.log(`  ✓ ${String(done).padStart(3)}/${total}  ${short(text)}`);
+    }
+    const name = account.name ?? (oldVoice ? null : (old?.name ?? null));
+    await writeFile(VOICE_JSON, `${JSON.stringify({ ...fingerprint, name, made: today() }, null, 1)}\n`);
+  }
+} else if (todo.length && !haveKey()) {
+  process.exit(1);
+}
+
+const speak = ELEVEN
+  ? (text) => eleven.speech(text)
+  : (text) =>
+      openai(
+        'audio/speech',
+        { model: MODEL, voice: VOICE, input: text, instructions: INSTRUCTIONS, response_format: 'mp3' },
+        { binary: true },
+      );
+const { stop, failures } = await runPool(todo, ELEVEN ? eleven.CONCURRENCY : 4, async ([id, text]) => {
+  await writeFile(file(id), await speak(text));
   done++;
-  console.log(`  ✓ ${String(done).padStart(3)}/${todo.length}  ${text.length > 70 ? `${text.slice(0, 67)}…` : text}`);
+  console.log(`  ✓ ${String(done).padStart(3)}/${total}  ${short(text)}`);
 });
 const have = await writeManifest();
-console.log(`manifest.json: ${have} af ${lines.size} repliker har en AI-stemme.`);
-reportStop(quota, failures, ([id, text]) => `${id} "${text.slice(0, 50)}"`);
+console.log(`manifest.json: ${have} af ${lines.size} repliker har en ${ELEVEN ? 'ElevenLabs-' : 'AI-'}stemme.`);
+reportStop(stop, failures, ([id, text]) => `${id} "${text.slice(0, 50)}"`);
+if (ELEVEN && done) {
+  console.log(
+    [
+      '',
+      'Hør dem (start showet med npm run dev først):',
+      '  side om side med OpenAI-stemmen:  http://localhost:5173/voices.html',
+      '  i showet:                         http://localhost:5173/?voices=elevenlabs',
+    ].join('\n'),
+  );
+}
+
+/** manifest.json: id → text for every line that has a file, in show order. */
+async function writeManifest() {
+  // written by hand, because an object would put the ids that look like numbers first
+  const have = [...lines].filter(([id]) => existsSync(file(id)));
+  const body = have.map(([id, text]) => ` ${JSON.stringify(id)}: ${JSON.stringify(text)}`).join(',\n');
+  await writeFile(new URL('manifest.json', OUT), have.length ? `{\n${body}\n}\n` : '{}\n');
+  return have.length;
+}
+
+/** Runs `fn`; if it fails (wrong key, no credits …), says why and ends the script. */
+async function stopOnError(fn) {
+  try {
+    return await fn();
+  } catch (e) {
+    if (e instanceof StopError) reportStop(e, [], () => '');
+    else console.error(`\n  ✗ ${e.message}\n`);
+    if (!DRY) await writeManifest(); // the files on disk may have changed (--prune)
+    process.exit(1);
+  }
+}
+
+function readJson(url) {
+  try {
+    return JSON.parse(readFileSync(url, 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+function describe(v) {
+  const settings = Object.entries(v.settings ?? {}).map(([k, x]) => `${k} ${x}`);
+  return [`stemmen ${v.name ? `"${v.name}" (${v.voice})` : v.voice}`, v.model, ...settings].filter(Boolean).join(', ');
+}
+
+function today() {
+  return new Date().toISOString().slice(0, 10);
+}

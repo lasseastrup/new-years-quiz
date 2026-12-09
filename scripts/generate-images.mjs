@@ -39,7 +39,7 @@ if (flags.has('--dry-run')) {
 }
 if (todo.length && !haveKey()) process.exit(1);
 
-const { quota, failures } = await runPool(todo, 3, async (p) => {
+const { stop, failures } = await runPool(todo, 3, async (p) => {
   const res = await openai('images/generations', {
     model: MODEL,
     prompt: p.prompt,
@@ -54,4 +54,4 @@ const { quota, failures } = await runPool(todo, 3, async (p) => {
   await writeFile(file(p.id), Buffer.from(b64, 'base64'));
   console.log(`  ✓ public/img/${p.id}.webp`);
 });
-reportStop(quota, failures, (p) => p.id);
+reportStop(stop, failures, (p) => p.id);

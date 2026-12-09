@@ -142,6 +142,13 @@ export const CONFIG = {
      *  'off'     = kun undertekster
      */
     voice: 'auto' as 'auto' | 'files' | 'browser' | 'off',
+    /**
+     * Hvilke AI-stemmefiler Kurt bruger (se README):
+     *  'openai'     = public/voice/
+     *  'elevenlabs' = public/voice-elevenlabs/ (repliker, der mangler dér, tages fra public/voice/)
+     * Kan også vælges i adressen: ?voices=elevenlabs eller ?voices=openai
+     */
+    voiceFiles: 'openai' as 'openai' | 'elevenlabs',
   },
 
   /** Knapnavne på skærmen: 'auto' gætter ud fra controlleren. */

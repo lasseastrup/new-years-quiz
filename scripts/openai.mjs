@@ -1,7 +1,24 @@
 // Small shared helper for the asset scripts: one POST to the OpenAI API with
 // retries, plus a tiny worker pool. No dependencies – just Node's fetch.
 
-export class QuotaError extends Error {}
+/** Stops the whole run (no point trying the rest); `help` says what to do about it. */
+export class StopError extends Error {
+  constructor(message, help = '') {
+    super(message);
+    this.help = help;
+  }
+}
+
+/** The OpenAI account has no credit left. */
+export class QuotaError extends StopError {
+  constructor(detail) {
+    super(
+      `OpenAI-kontoen er løbet tør for kreditter (${detail})`,
+      'Sæt penge ind på https://platform.openai.com/settings/organization/billing og kør scriptet igen –\n' +
+        'det fortsætter, hvor det slap.',
+    );
+  }
+}
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -54,34 +71,31 @@ export async function openai(path, body, { binary = false } = {}) {
   }
 }
 
-/** Run `fn` over `items` with at most `n` at a time. Stops early on QuotaError. */
+/** Run `fn` over `items` with at most `n` at a time. Stops early on a StopError. */
 export async function runPool(items, n, fn) {
   let next = 0;
-  let quota = null;
+  let stop = null;
   const failures = [];
   const worker = async () => {
-    while (next < items.length && !quota) {
+    while (next < items.length && !stop) {
       const item = items[next++];
       try {
         await fn(item);
       } catch (e) {
-        if (e instanceof QuotaError) quota = e;
+        if (e instanceof StopError) stop ??= e;
         else failures.push([item, e]);
       }
     }
   };
   await Promise.all(Array.from({ length: Math.min(n, items.length) }, worker));
-  return { quota, failures };
+  return { stop, failures };
 }
 
-export function reportStop(quota, failures, label) {
+export function reportStop(stop, failures, label) {
   for (const [item, e] of failures) console.error(`  ✗ ${label(item)}: ${e.message}`);
-  if (quota) {
-    console.error(
-      `\n  OpenAI-kontoen er løbet tør for kreditter (${quota.message})\n` +
-        '  Sæt penge ind på https://platform.openai.com/settings/organization/billing og kør scriptet igen –\n' +
-        '  det fortsætter, hvor det slap.\n',
-    );
+  if (stop) {
+    const indent = (text) => text.replace(/^/gm, '  ');
+    console.error(`\n${indent(stop.message)}\n${stop.help ? `${indent(stop.help)}\n` : ''}`);
   }
-  if (quota || failures.length) process.exitCode = 1;
+  if (stop || failures.length) process.exitCode = 1;
 }

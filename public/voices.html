@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kurts stemmer – side om side</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #14121d; color: #ecebf3; }
+  header { position: sticky; top: 0; z-index: 1; padding: 18px 24px 14px; background: rgba(20, 18, 29, 0.94); border-bottom: 1px solid #2c2940; backdrop-filter: blur(6px); }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  .sub { color: #a9a6bd; font-size: 14px; }
+  .sub b { color: #ecebf3; font-weight: 600; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin-top: 12px; }
+  input[type="search"] { flex: 1; min-width: 220px; padding: 8px 12px; border: 1px solid #3a3655; border-radius: 8px; background: #1d1a2a; color: inherit; font: inherit; }
+  label { color: #c9c6da; font-size: 14px; user-select: none; }
+  .cols, .row { display: grid; grid-template-columns: minmax(0, 1fr) 280px 280px; gap: 16px; align-items: center; padding: 10px 24px; }
+  .cols { color: #8d89a6; font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; padding-top: 14px; padding-bottom: 4px; }
+  .row { border-bottom: 1px solid #221f31; }
+  .row:hover { background: #1a1826; }
+  .text { white-space: pre-wrap; }
+  .id { color: #6f6b88; font: 12px ui-monospace, monospace; margin-left: 6px; }
+  audio { width: 100%; height: 36px; }
+  .none { color: #5d5a73; font-size: 14px; }
+  .note { margin: 28px 24px; max-width: 780px; color: #c9c6da; }
+  code { background: #221f31; padding: 1px 6px; border-radius: 4px; font-size: 14px; }
+  @media (max-width: 900px) { .cols { display: none; } .row { grid-template-columns: 1fr; gap: 6px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Kurts stemmer – side om side</h1>
+  <div class="sub" id="sub">Henter stemmefilerne …</div>
+  <div class="bar">
+    <input type="search" id="q" placeholder="Søg i replikkerne …" autocomplete="off">
+    <label><input type="checkbox" id="all"> Vis alle repliker</label>
+  </div>
+</header>
+<div class="cols"><div>Replik</div><div>OpenAI</div><div>ElevenLabs</div></div>
+<main id="rows"></main>
+<script type="module">
+  // The two folders of AI voice files that `npm run voice` makes (see README, "Kurt's voice").
+  const SETS = [
+    { dir: 'voice', label: 'OpenAI' },
+    { dir: 'voice-elevenlabs', label: 'ElevenLabs' },
+  ];
+  const $ = (id) => document.getElementById(id);
+
+  /** The parsed file, and its `order`: the ids as the file lists them (in show order). */
+  async function json(url) {
+    try {
+      const res = await fetch(url, { cache: 'no-cache' });
+      if (!res.ok) return null;
+      const raw = await res.text();
+      const data = JSON.parse(raw);
+      // an object would put the ids that look like numbers first
+      const order = [...raw.matchAll(/"([0-9a-f]{8})"\s*:/g)].map((m) => m[1]).filter((id) => id in data);
+      return { data, order };
+    } catch {
+      return null; // missing (the dev server answers with the show's page, which isn't JSON)
+    }
+  }
+
+  const [openai, eleven, about] = await Promise.all([
+    json('voice/manifest.json'),
+    json('voice-elevenlabs/manifest.json'),
+    json('voice-elevenlabs/voice.json').then((r) => r?.data ?? null),
+  ]);
+  const manifests = [openai?.data ?? {}, eleven?.data ?? {}];
+  const texts = { ...manifests[0], ...manifests[1] };
+  const order = [...new Set([...(eleven?.order ?? []), ...(openai?.order ?? [])])];
+  const elevenCount = Object.keys(manifests[1]).length;
+
+  const parts = [`OpenAI: <b>${Object.keys(manifests[0]).length}</b> repliker`, `ElevenLabs: <b>${elevenCount}</b> repliker`];
+  if (about) {
+    const settings = Object.entries(about.settings ?? {}).map(([k, v]) => `${k} ${v}`).join(', ');
+    const who = about.name ? `“${esc(about.name)}”` : esc(about.voice);
+    parts[1] += ` – stemmen ${who}, ${esc(about.model)}${settings ? `, ${esc(settings)}` : ''}${about.made ? ` (lavet ${esc(about.made)})` : ''}`;
+  }
+  if (!elevenCount) {
+    parts[1] += ' – lav et par prøver med <code>npm run voice -- --elevenlabs --sample 6</code> (se README)';
+    $('all').checked = true;
+  }
+  $('sub').innerHTML = parts.join(' · ');
+
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  }
+
+  function player(set, id, has) {
+    const cell = document.createElement('div');
+    if (has) {
+      const audio = document.createElement('audio');
+      audio.controls = true;
+      audio.preload = 'none';
+      audio.src = `${set.dir}/${id}.mp3`;
+      audio.title = `${set.label}: ${set.dir}/${id}.mp3`;
+      cell.append(audio);
+    } else {
+      cell.className = 'none';
+      cell.textContent = 'ingen fil endnu';
+    }
+    return cell;
+  }
+
+  function render() {
+    const q = $('q').value.trim().toLowerCase();
+    const showAll = $('all').checked;
+    const rows = $('rows');
+    rows.replaceChildren();
+    let n = 0;
+    for (const id of order) {
+      const text = texts[id];
+      if (!showAll && !(id in manifests[1])) continue;
+      if (q && !text.toLowerCase().includes(q) && !id.includes(q)) continue;
+      const row = document.createElement('div');
+      row.className = 'row';
+      const t = document.createElement('div');
+      t.className = 'text';
+      t.textContent = text;
+      const tag = document.createElement('span');
+      tag.className = 'id';
+      tag.textContent = id;
+      t.append(tag);
+      row.append(t, ...SETS.map((set, i) => player(set, id, id in manifests[i])));
+      rows.append(row);
+      n++;
+    }
+    if (!n) {
+      const note = document.createElement('div');
+      note.className = 'note';
+      note.textContent = q ? 'Ingen repliker passer til søgningen.' : 'Ingen stemmefiler endnu.';
+      rows.append(note);
+    }
+  }
+
+  // one voice at a time
+  document.addEventListener('play', (e) => {
+    for (const a of document.querySelectorAll('audio')) if (a !== e.target) a.pause();
+  }, true);
+  $('q').addEventListener('input', render);
+  $('all').addEventListener('change', render);
+  render();
+</script>
+</body>
+</html>

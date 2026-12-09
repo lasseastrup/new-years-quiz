@@ -278,6 +278,46 @@ OPENAI_API_KEY=sk-... npm run images
 - Every line Kurt says is in `src/content/lines.ts` (plus the questions and upgrade jokes).
   Write the way Kurt talks, not the way a manual reads, and read a line aloud before you save it.
 
+### Kurt's voice with ElevenLabs
+
+[ElevenLabs](https://elevenlabs.io) has very natural voices, Danish ones too. The same script
+makes them with `--elevenlabs`. They go in their own folder, `public/voice-elevenlabs/`, so the
+OpenAI voice stays and you can compare the two.
+
+1. Make an account and an API key (Developers → API Keys). Give the key access to Text to Speech,
+   and let it read Voices and User so the script can check the voice and your credits first.
+2. Pick a voice: in the Voice Library, filter on Danish, listen, and add the one you like to
+   My Voices. Copy its voice ID. On the free plan, Voice Library voices don't work through the API.
+   Use one of ElevenLabs' own voices instead (`npm run voice -- --elevenlabs --voices` lists them).
+3. Make six sample lines, spread over the show (about 500 credits):
+
+   ```bash
+   ELEVENLABS_API_KEY=... ELEVENLABS_VOICE=<voice id> npm run voice -- --elevenlabs --sample 6
+   ```
+
+   In Windows PowerShell:
+
+   ```powershell
+   $env:ELEVENLABS_API_KEY="..."; $env:ELEVENLABS_VOICE="<voice id>"; npm run voice -- --elevenlabs --sample 6
+   ```
+
+4. Listen: with `npm run dev` running, <http://localhost:5173/voices.html> plays every line with
+   both voices side by side. <http://localhost:5173/?voices=elevenlabs> plays the show with it.
+5. Make the rest with the same command without `--sample`, then commit `public/voice-elevenlabs/`.
+   The whole show is about 24,000 characters. That's 24,000 credits with the default model,
+   `eleven_v4`; `ELEVENLABS_MODEL=eleven_v4_turbo` costs half. The free plan's 10,000 credits a
+   month cover samples, not the whole show. The script shows your credits before it starts, and
+   if they run out, it carries on where it stopped next time.
+6. To use it on the night, set `voiceFiles: 'elevenlabs'` under `audio` in `src/config.ts`.
+   A line that has no ElevenLabs file yet uses the OpenAI one, then the browser's voice.
+
+- To try another voice, add `--force`. The old files are deleted once the new voice works, so
+  Kurt never changes voice halfway through the show.
+- `ELEVENLABS_STABILITY`, `ELEVENLABS_SIMILARITY`, `ELEVENLABS_STYLE` and `ELEVENLABS_SPEED`
+  change the voice's own settings, if you want him calmer, livelier or slower.
+- In a cloud session, start the command with `NODE_USE_ENV_PROXY=1`. ElevenLabs may block free
+  accounts from cloud servers ("unusual activity"). Then run it on your own computer.
+
 ## Handy URL options
 
 | URL | Does |
@@ -287,6 +327,7 @@ OPENAI_API_KEY=sk-... npm run images
 | `?midnight=60` | Rehearse the countdown with midnight 60 seconds away |
 | `?fast` | Keep animations in real time on slow computers |
 | `?bots` | The round-2 games play themselves (for testing) |
+| `?voices=elevenlabs` | Kurt uses the ElevenLabs voice files (`?voices=openai`: the OpenAI ones) |
 | `?laps=1` | A one-lap Racerløbet (for testing) |
 
 ## Before the night
