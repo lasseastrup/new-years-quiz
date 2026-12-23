@@ -4,6 +4,7 @@ import type { Show } from '../engine/show.ts';
 import { MashGame, StackGame } from '../scenes/act4.ts';
 import { BombGame } from './arcade/bomb.ts';
 import { DanceGame } from './arcade/dance.ts';
+import { MicroGame } from './arcade/micro.ts';
 import { PongGame } from './arcade/pong.ts';
 import { WormGame } from './arcade/worm.ts';
 import type { GameCell } from './common.ts';
@@ -21,7 +22,7 @@ export const GAMES: Record<GameKind, { title: string; scene: Maker }> = {
   pong: { title: 'Pong-krigen', scene: PongGame },
   worm: { title: 'Ormefesten', scene: WormGame },
   bomb: { title: 'Kanonslag', scene: BombGame },
-  micro: { title: 'Hurlumhej', scene: PongGame },
+  micro: { title: 'Hurlumhej', scene: MicroGame },
   dance: { title: 'Diskodysten', scene: DanceGame },
   hunt: { title: 'Skattejagt', scene: HuntGame },
   race: { title: 'Racerløbet', scene: RaceGame },

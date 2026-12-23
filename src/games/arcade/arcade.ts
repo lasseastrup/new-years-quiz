@@ -820,6 +820,19 @@ export abstract class ArcadeGame extends Scene {
     this.home.fov = f.fov;
   }
 
+  /** Or place the camera by hand. */
+  protected setHome(pos: THREE.Vector3, look: THREE.Vector3, fov: number): void {
+    this.home.pos.copy(pos);
+    this.home.look.copy(look);
+    this.home.fov = fov;
+    const cam = this.view.cam;
+    cam.fov = fov;
+    cam.position.copy(pos);
+    cam.lookAt(look);
+    cam.updateProjectionMatrix();
+    cam.updateMatrixWorld(true);
+  }
+
   /** Send the camera somewhere else (the winners, a detail). `speed` = how fast it glides; 0 = cut. */
   protected look(pos: THREE.Vector3, look: THREE.Vector3, fov = this.home.fov, speed = 2.5): void {
     this.shot.pos.copy(pos);

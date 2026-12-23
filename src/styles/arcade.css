@@ -166,3 +166,31 @@
 .ar:is([data-style='onebit'], [data-style='gameboy'], [data-style='eightbit'], [data-style='crt'], [data-style='ascii']) .da-strip { font-size: 21px; padding: 10px 16px; border-radius: 0; }
 .ar:is([data-style='onebit'], [data-style='gameboy'], [data-style='eightbit'], [data-style='crt'], [data-style='ascii']) .da-combo { display: none; }
 .ar[data-style='gameboy'] .da-strip { background: #a9c31e; color: #0f380f; border-color: #0f380f; }
+
+/* ─────────────── Hurlumhej: ordet, der braser ind, og lunten forneden ─────────────── */
+.mi-word { position: absolute; left: 0; right: 0; top: 440px; text-align: center; pointer-events: none; z-index: 8; opacity: 0; transform: scale(2.6) rotate(-7deg); }
+.mi-word.on { opacity: 1; transform: scale(1) rotate(-3deg); transition: transform .26s cubic-bezier(.2, 1.7, .4, 1), opacity .1s; }
+.mi-word.off { opacity: 0; transform: translateY(330px) scale(.32) rotate(2deg); transition: transform .24s ease-in, opacity .1s .14s; }
+.mi-w { display: inline-flex; align-items: center; gap: 36px; font-size: 196px; line-height: 1.05; font-weight: 700; color: #fff; -webkit-text-stroke: 30px #1b0f3d; paint-order: stroke fill; filter: drop-shadow(0 14px 0 rgba(20, 8, 50, .55)); }
+.mi-word.long .mi-w { font-size: 136px; -webkit-text-stroke-width: 24px; }
+.mi-word.long .mi-w span { font-size: 128px; }
+.mi-w span { font-family: var(--emoji); font-size: 160px; -webkit-text-stroke: 0; }
+.mi-x2 { display: inline-block; margin-top: 6px; padding: 6px 40px 10px; border-radius: 60px; font-size: 66px; font-weight: 700; color: #1b0f3d; background: linear-gradient(#fff3a0, #ffc21f); border: 8px solid #1b0f3d; animation: mi-x2 .5s infinite alternate ease-in-out; }
+@keyframes mi-x2 { from { transform: scale(1) rotate(2deg); } to { transform: scale(1.08) rotate(3deg); } }
+.mi-bar { position: absolute; left: 50%; bottom: 22px; width: 1120px; height: 92px; transform: translate(-50%, 160px); display: flex; align-items: center; gap: 24px; padding: 0 34px 14px; border-radius: 50px; background: rgba(18, 8, 44, .88); border: 5px solid #fff; transition: transform .3s cubic-bezier(.3, 1.3, .5, 1); z-index: 6; }
+.mi-bar.on { transform: translate(-50%, 0); }
+.mi-ico { font-family: var(--emoji); font-size: 50px; }
+.mi-hint { font-size: 42px; font-weight: 600; white-space: nowrap; }
+.mi-fuse { position: absolute; left: 40px; right: 40px; bottom: 11px; height: 11px; border-radius: 8px; background: rgba(255, 255, 255, .16); --k: 100%; }
+.mi-fuse i { position: absolute; left: 0; top: 0; bottom: 0; width: var(--k); border-radius: 8px; background: linear-gradient(90deg, #ff4fa0, #ffe14d); }
+.mi-fuse b { position: absolute; left: var(--k); top: 50%; width: 34px; height: 34px; margin: -17px; border-radius: 50%; background: radial-gradient(#fff 12%, #ffe14d 36%, rgba(255, 122, 31, 0) 70%); animation: mi-spark .11s infinite alternate; }
+.mi-fuse.low i { background: linear-gradient(90deg, #ff3d5a, #ff8a1f); }
+@keyframes mi-spark { from { transform: scale(.85) rotate(0); } to { transform: scale(1.25) rotate(40deg); } }
+.ar:is([data-style='onebit'], [data-style='gameboy'], [data-style='eightbit'], [data-style='crt'], [data-style='ascii']) .mi-w { font-size: 112px; -webkit-text-stroke-width: 22px; }
+.ar:is([data-style='onebit'], [data-style='gameboy'], [data-style='eightbit'], [data-style='crt'], [data-style='ascii']) .mi-w span { font-size: 118px; }
+.ar:is([data-style='onebit'], [data-style='gameboy'], [data-style='eightbit'], [data-style='crt'], [data-style='ascii']) .mi-x2 { font-size: 36px; padding: 18px 34px; border-radius: 0; }
+.ar:is([data-style='onebit'], [data-style='gameboy'], [data-style='eightbit'], [data-style='crt'], [data-style='ascii']) .mi-hint { font-size: 24px; }
+.ar:is([data-style='onebit'], [data-style='gameboy'], [data-style='eightbit'], [data-style='crt'], [data-style='ascii']) .mi-bar { border-radius: 0; }
+.ar[data-style='gameboy'] .mi-bar { background: #9bbc0f; color: #0f380f; border-color: #0f380f; }
+.ar[data-style='gameboy'] .mi-w { color: #d6ea5c; -webkit-text-stroke-color: #0f380f; }
+.ar.micro .ar-gen { bottom: auto; top: 136px; }
