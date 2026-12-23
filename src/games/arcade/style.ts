@@ -33,6 +33,7 @@ const FRAG = /* glsl */ `
   uniform float uTiles;   // > 1: several copies of the picture
   uniform vec3 uTeamA;
   uniform float uSharp;
+  uniform float uFine;    // smaller pixels in the oldest looks, for games full of small things
 
   float lum(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
   float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -67,7 +68,7 @@ const FRAG = /* glsl */ `
 
   // ── 2023: clip art in shades of grey ──
   vec3 powerpoint(vec2 uv) {
-    Px p = grid(uv, 300.0);
+    Px p = grid(uv, 300.0 * uFine);
     vec3 c = src(p.uv, p.lod);
     float l = lum(c) + team(c) * 0.3;
     l = floor(clamp(l * 1.08, 0.0, 0.999) * 5.0) / 4.0;
@@ -78,7 +79,7 @@ const FRAG = /* glsl */ `
 
   // ── 1980: a dot is either on or off ──
   vec3 onebit(vec2 uv) {
-    Px p = grid(uv, 216.0);
+    Px p = grid(uv, 216.0 * uFine);
     vec3 c = src(p.uv, p.lod);
     float t = team(c);
     float l = lum(c);
@@ -94,12 +95,14 @@ const FRAG = /* glsl */ `
 
   // ── 1989: four greens on a small screen ──
   vec3 gameboy(vec2 uv) {
-    Px p = grid(uv, 180.0);
+    Px p = grid(uv, 180.0 * uFine);
     vec3 c = src(p.uv, p.lod);
     float t = team(c);
     float l = smoothstep(0.04, 0.8, lum(c)) + t * 0.32;
     float e = edge(p.uv, 1.0 / p.n, p.lod);
-    l = mix(l, 0.0, smoothstep(0.24, 0.5, e) * 0.85);
+    // outlines: dark on what's light, light on what's dark
+    float around = lum(src(uv, p.lod + 2.5));
+    l = mix(l, mix(1.0, 0.0, smoothstep(0.05, 0.2, around)), smoothstep(0.24, 0.5, e) * 0.85);
     float q = clamp(floor(l * 4.0 + (bayer(p.id) - 0.5) * 0.75), 0.0, 3.0);
     vec3 col = q < 0.5 ? vec3(0.06, 0.22, 0.06) : q < 1.5 ? vec3(0.19, 0.38, 0.19) : q < 2.5 ? vec3(0.55, 0.67, 0.06) : vec3(0.66, 0.78, 0.12);
     // you can see the pixels, and each throws a tiny shadow on the glass
@@ -394,6 +397,7 @@ export class StylePass {
       uTiles: { value: 1 },
       uTeamA: { value: new THREE.Color('#ff9f1c') },
       uSharp: { value: 0.35 },
+      uFine: { value: 1 },
     },
   });
   private readonly quad = new FullScreenQuad(this.mat);
@@ -407,6 +411,10 @@ export class StylePass {
   zoom = 1;
   mirror = false;
   tiles = 1;
+  /** How fine the pixels of the oldest looks are (1 = as coarse as they were). */
+  set fine(k: number) {
+    this.mat.uniforms.uFine.value = k;
+  }
   /** Where the picture is on the screen: the centre (0–1) and the size (1 = everywhere). */
   readonly window = { x: 0.5, y: 0.5, size: 1 };
   /** Lights out, except in these circles: x, y (0–1, from the bottom left), radius (in screen heights). */

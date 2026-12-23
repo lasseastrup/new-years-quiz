@@ -117,6 +117,8 @@ export class DanceGame extends ArcadeGame {
   private said = new Set<string>();
   private strips!: HTMLElement;
   private glowPower = 1;
+  private plain = false;
+  private readonly candy = new THREE.Color();
 
   protected describe(): ArcadeSpec {
     const r = this.row;
@@ -145,6 +147,7 @@ export class DanceGame extends ArcadeGame {
     const floor = this.makeFloor({ w: 38, h: 30, tile: 1.27, base: '#0b0818', gap: '#020107', idle: '#5a2bd0', idleK: 0.05, roughness: 0.18 });
     this.stage.add(floor.mesh);
     this.view.pipe.setBloom([0.95, 0.6, 1.05]);
+    this.view.style.fine = 1.75;
 
     // from left to right: the kids' two, the parents' two
     const order = [...this.players].sort((a, b) => (a.team === b.team ? a.slot - b.slot : a.team === 'kids' ? -1 : 1));
@@ -184,6 +187,9 @@ export class DanceGame extends ArcadeGame {
         uT: { value: 0 },
         uWave: { value: 0 },
         uPower: { value: 1 },
+        uFlat: { value: 0 },
+        uFlatCol: { value: new THREE.Color() },
+        uInk: { value: 0 },
         uFlash: { value: [0, 0, 0, 0] },
         uCol: { value: COLORS.map((c) => new THREE.Color(c)) },
       },
@@ -407,7 +413,20 @@ export class DanceGame extends ArcadeGame {
   }
 
   protected onDress(style: StyleName): void {
-    this.glowPower = DRESS[style].plain ? 0.25 : 1;
+    const flat = DRESS[style].plain;
+    this.plain = !!flat;
+    this.glowPower = this.plain ? 0.25 : 1;
+    // four shades of green can't tell deep blue from black: a flat road, and candies in black and white
+    const light = !!flat && new THREE.Color(flat).getHSL({ h: 0, s: 0, l: 0 }).l > 0.35;
+    this.candy.set(light ? '#0a0612' : '#ffffff');
+    for (const t of this.tracks) {
+      (t.arrows.material as THREE.MeshBasicMaterial).color.set(this.plain && !light ? '#05030a' : '#ffffff').multiplyScalar(1.15);
+      t.pads.forEach((p, i) => p.ring.color.set(this.plain ? '#ffffff' : COLORS[i]));
+      const u = t.road.uniforms;
+      u.uFlat.value = this.plain ? 1 : 0;
+      u.uFlatCol.value.set(flat ?? '#000000');
+      u.uInk.value = light ? 0 : 0.8;
+    }
     this.wall.uniforms.uPower.value = this.glowPower;
     for (const t of this.tracks) t.road.uniforms.uPower.value = this.glowPower;
     for (const b of this.beams) b.m.visible = !DRESS[style].plain;
@@ -922,7 +941,7 @@ export class DanceGame extends ArcadeGame {
         const x = (n.dir - 1.5) * this.lane + bend(z);
         const grow = Math.min(1, (this.pos + AHEAD - n.b) * 1.6);
         const lost = n.st === 2 ? Math.max(0, 1 - (this.pos - n.b) * 1.5) : 1;
-        const size = grow * lost * (1 - mini * 0.52) * (1 + Math.pow(1 - f, 4) * 0.06);
+        const size = grow * lost * (1 - mini * 0.52) * (1 + Math.pow(1 - f, 4) * 0.06) * (this.plain ? 1.16 : 1);
         if (n.len && l < 16) {
           const end = Math.min(HIT + 99, HIT - (n.b + n.len - this.pos) * U);
           const far = Math.max(end, HIT - LEN);
@@ -946,7 +965,7 @@ export class DanceGame extends ArcadeGame {
         m.compose(at.set(x, 0.16, z), q, sc.setScalar(size));
         tr.gems.setMatrixAt(a, m);
         const star = n.kind === 'star';
-        tr.gems.setColorAt(a, n.st === 2 ? col.set('#4b4663') : star ? col.set('#e89400').lerp(WHITE, 0.22 + 0.22 * Math.sin(t * 10 + n.b * 3)) : col.set(DEEP[n.dir]));
+        tr.gems.setColorAt(a, n.st === 2 ? col.set('#4b4663') : this.plain ? this.candy : star ? col.set('#e89400').lerp(WHITE, 0.22 + 0.22 * Math.sin(t * 10 + n.b * 3)) : col.set(DEEP[n.dir]));
         q.setFromEuler(e.set(0.3, 0, 0)).multiply(Q.setFromAxisAngle(UPV, TURN[n.dir]));
         m.compose(at, q, sc);
         tr.arrows.setMatrixAt(a, m);
@@ -1025,7 +1044,8 @@ const ROAD_VERT = /* glsl */ `
   }`;
 
 const ROAD_FRAG = /* glsl */ `
-  uniform float uPos, uUnit, uLane, uFire, uBeat, uT, uPower;
+  uniform float uPos, uUnit, uLane, uFire, uBeat, uT, uPower, uFlat, uInk;
+  uniform vec3 uFlatCol;
   uniform vec3 uTeam; uniform float uFlash[4]; uniform vec3 uCol[4];
   varying vec2 vP;
   float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
@@ -1057,6 +1077,11 @@ const ROAD_FRAG = /* glsl */ `
     float n = noise(fp) * 0.55 + noise(fp * 2.3 + 5.0) * 0.3 + noise(fp * 4.9 + 9.0) * 0.15;
     float fl = smoothstep(0.48, 1.0, n * 0.75 + pow(lick, 2.6) * 0.62) * uFire * inside;
     c += mix(hot * 0.9, vec3(1.6, 1.1, 0.35), fl * fl) * fl * 1.5 * uPower;
+    if (uFlat > 0.5) {
+      // old computers: a flat road with drawn lines
+      c = mix(uFlatCol, vec3(uInk), clamp(sep * 0.5 + rail + smoothstep(0.09, 0.0, q) * inside * mix(0.25, 0.7, bar), 0.0, 1.0));
+      c = mix(c, vec3(1.0 - uInk), uFlash[i] * inside * exp(-max(d, 0.0) * 0.35) * 0.5);
+    }
     float far = smoothstep(${LEN.toFixed(1)}, ${(LEN - 4.5).toFixed(1)}, d);
     float near = smoothstep(-1.7, -0.9, d);
     gl_FragColor = vec4(c, far * near * mix(0.86, 1.0, rail));
