@@ -12,7 +12,7 @@ export type SfxName =
   | 'thud' | 'perfect' | 'beep' | 'error' | 'sparkle' | 'shatter' | 'join' | 'swoosh-up' | 'tada' | 'bell'
   | 'whistle' | 'bump' | 'kick' | 'freeze' | 'cheer' | 'pin' | 'roll' | 'choo';
 
-export type TrackName = 'lounge' | 'groove' | 'synthwave' | 'chiptune' | 'tension' | 'finale';
+export type TrackName = 'lounge' | 'groove' | 'synthwave' | 'chiptune' | 'tension' | 'finale' | 'disko';
 
 /** The music's intensity (see AudioEngine.setIntensity) in scenes that don't set their own. */
 export const DEFAULT_INTENSITY = 0.6;
@@ -791,6 +791,12 @@ export class AudioEngine {
   get tempo(): number {
     return this.bpm;
   }
+  /** Play the current track faster or slower from the next 16th on (the disco game speeds up). */
+  setTempo(bpm: number): void {
+    if (!this.ctx || !this.track || this.seqTimer === null) return;
+    this.trackT0 = this.nextStepTime - ((this.step / 4) * 60) / bpm;
+    this.bpm = bpm;
+  }
 
   /** Duck music under speech. */
   duck(on: boolean): void {
@@ -805,7 +811,7 @@ export class AudioEngine {
     const track = this.track;
     if (!track) return;
     const spec = TRACKS[track];
-    const sd = 60 / spec.bpm / 4;
+    const sd = 60 / this.bpm / 4;
     // the page was too busy to keep up: skip what's late rather than play it all at once
     while (this.nextStepTime < ctx.currentTime - 0.08) {
       this.nextStepTime += sd;
@@ -1700,7 +1706,89 @@ const FINALE = {
   ),
 };
 
+/** Four on the floor, a bass that jumps octaves, strings that swoop and a wah-wah guitar. */
+const DISKO = {
+  A: [Am, Am, F, G, Am, Am, Dm, E],
+  B: [F, G, C, Am, F, G, E, E],
+  // the strings sing, the brass answers
+  stringsA: line(
+    'e5 -  -  -  -  -  d5 e5 -  -  c5 -  a4 -  -  -',
+    '.  .  .  .  a4 -  c5 -  d5 -  -  e5 -  -  -  -',
+    'f5 -  -  -  -  -  e5 f5 -  -  e5 -  c5 -  -  -',
+    'd5 -  -  -  -  -  -  -  b4 -  d5 -  g5 -  -  -',
+    'e5 -  -  -  -  -  d5 e5 -  -  g5 -  a5 -  -  -',
+    '.  .  .  .  a5 -  g5 -  e5 -  -  d5 -  -  c5 -',
+    'd5 -  -  -  f5 -  -  -  a5 -  -  -  f5 -  -  -',
+    'e5 -  -  -  g#5 - -  -  b5 -  -  -  -  -  -  -',
+  ),
+  brassA: line(
+    '',
+    'a5 .  a5 .  .  .  .  .  .  .  .  .  .  .  .  .',
+    '',
+    '.  .  .  .  .  .  .  .  .  .  .  .  .  g5 a5 b5',
+    '',
+    'c6 .  c6 .  .  .  .  .  .  .  .  .  .  .  .  .',
+    '',
+    '.  .  .  .  .  .  .  .  .  .  .  .  e5 g#5 b5 e6',
+  ),
+  stringsB: line(
+    'a5 -  -  -  -  -  c6 -  -  -  a5 -  f5 -  -  -',
+    'b5 -  -  -  -  -  d6 -  -  -  b5 -  g5 -  -  -',
+    'c6 -  -  -  b5 -  g5 -  e5 -  -  -  g5 -  -  -',
+    'a5 -  -  -  -  -  -  -  e5 -  g5 -  a5 -  -  -',
+    'a5 -  -  -  -  -  c6 -  -  -  f6 -  e6 -  c6 -',
+    'd6 -  -  -  -  -  b5 -  -  -  g5 -  b5 -  d6 -',
+    'e6 -  -  -  -  -  -  -  d6 -  -  -  b5 -  -  -',
+    'g#5 - -  -  b5 -  -  -  d6 -  -  -  e6 -  -  -',
+  ),
+  brassB: line(
+    '.  .  .  .  .  .  .  .  .  .  .  .  .  .  f5 a5',
+    '.  .  .  .  .  .  .  .  .  .  .  .  .  .  g5 b5',
+    '',
+    '.  .  .  .  .  .  .  .  .  .  a5 .  a5 .  .  .',
+    '.  .  .  .  .  .  .  .  .  .  .  .  .  .  a5 c6',
+    '.  .  .  .  .  .  .  .  .  .  .  .  .  .  b5 d6',
+    'e5 .  e5 .  .  .  e5 .  e5 .  .  .  e5 .  g#5 .',
+    'b5 .  b5 .  .  .  b5 .  b5 .  .  .  e6 .  e6 .',
+  ),
+};
+const STRINGS: Patch = { wave: 'sawtooth', vol: 0.036, attack: 0.05, release: 0.2, detune: 12, cutoff: 3600, sweep: 1.3 };
+const WAH: Patch = { wave: 'square', vol: 0.038, attack: 0.002, release: 0.05, plucked: true, cutoff: 1500, sweep: 3, q: 6 };
+
 const TRACKS: Record<TrackName, TrackSpec> = {
+  disko: {
+    bpm: 118,
+    verb: 0.9,
+    echo: 0.16,
+    gain: 1.15,
+    play(a, b) {
+      const { i, t, sd, lv } = b;
+      const D = DISKO;
+      const [chord, next] = chordsAt(b, D.A, D.B);
+      const fill = escalate(a, b);
+      if (i % 4 === 0) a.kick(t, 0.95);
+      if (!fill && (i === 4 || i === 12)) {
+        a.clap(t, 0.6);
+        a.snare(t, 0.35);
+      }
+      // the hats that make it disco: closed, closed, OPEN, closed
+      if (i % 4 === 2) a.hat(t, 0.62, true);
+      else a.hat(t, i % 4 === 0 ? 0.3 : 0.42);
+      if (lv >= 0.5) a.shaker(t, i % 2 ? 0.35 : 0.6);
+      // the bass jumps between the octaves, and leans into the next chord
+      const root = chord[0] - 24;
+      if (i % 2 === 0) a.bass(t, i === 14 ? next[0] - 24 + (next[0] < chord[0] ? 1 : -1) : root + (i % 4 === 2 ? 12 : 0), sd * 1.5, 0.95);
+      else if (i === 7 || i === 11) a.bass(t, root + 12, sd * 0.7, 0.6);
+      // chicka-chicka
+      if ([2, 3, 6, 9, 10, 11, 14].includes(i)) a.stab(t, chord.slice(1).map((n) => n + 12), sd * (i === 6 || i === 14 ? 1.4 : 0.6), i % 4 === 2 ? 1 : 0.65, WAH);
+      if (i === 0) a.pad(t, chord.map((n) => n + 12), sd * 16, 0.5 + 0.2 * lv, 1500 + 1200 * lv);
+      at(b.B ? D.stringsB : D.stringsA, b, (n, len) => {
+        a.lead(t, n, len * sd, 1, STRINGS);
+        if (lv >= 0.6) a.lead(t, n + 12, len * sd, 0.4, STRINGS);
+      });
+      if (lv >= 0.4) at(b.B ? D.brassB : D.brassA, b, (n, len) => a.stab(t, [n, n - 5], len * sd, 1, BRASS));
+    },
+  },
   lounge: {
     bpm: 92,
     swing: 0.6,

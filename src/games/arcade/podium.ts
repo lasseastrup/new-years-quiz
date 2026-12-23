@@ -12,12 +12,33 @@ const BEAM_FRAG = /* glsl */ `
     gl_FragColor = vec4(uCol, side * (0.05 + 0.5 * pow(vUv.y, 1.4)) * uK);
   }`;
 
+export type LightBeam = THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
+
+/** A cone of light in the haze, hanging down from its tip. `uniforms.uK` = how bright. */
+export function lightBeam(color: THREE.ColorRepresentation, radius = 2.1, length = 17): LightBeam {
+  const m = new THREE.Mesh(
+    new THREE.ConeGeometry(radius, length, 40, 1, true).translate(0, -length / 2, 0),
+    new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      uniforms: { uCol: { value: new THREE.Color(color).multiplyScalar(0.8) }, uK: { value: 0 } },
+      vertexShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main() { vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalMatrix * normal; vV = -mv.xyz; gl_Position = projectionMatrix * mv; }',
+      fragmentShader: BEAM_FRAG,
+    }),
+  );
+  m.userData.noShadow = true;
+  m.renderOrder = 6;
+  return m;
+}
+
 export class Podium {
   readonly root = new THREE.Group();
   /** The height the winners stand at. */
   readonly top = 1.25;
   private rings: THREE.MeshBasicMaterial[] = [];
-  private beams: { m: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; p: number }[] = [];
+  private beams: { m: LightBeam; p: number }[] = [];
   private t = 0;
   private base = new THREE.Color();
 
@@ -43,24 +64,10 @@ export class Podium {
       this.root.add(ring);
     }
     // beams of light from above
-    const cone = new THREE.ConeGeometry(2.1, 17, 40, 1, true).translate(0, -8.5, 0);
     const cols = [color, '#ffffff', '#ffe14d', color, '#8ae6ff', color];
     cols.forEach((c, i) => {
-      const m = new THREE.Mesh(
-        cone,
-        new THREE.ShaderMaterial({
-          transparent: true,
-          depthWrite: false,
-          side: THREE.DoubleSide,
-          blending: THREE.AdditiveBlending,
-          uniforms: { uCol: { value: new THREE.Color(c).multiplyScalar(0.8) }, uK: { value: 0 } },
-          vertexShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main() { vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalMatrix * normal; vV = -mv.xyz; gl_Position = projectionMatrix * mv; }',
-          fragmentShader: BEAM_FRAG,
-        }),
-      );
+      const m = lightBeam(c);
       m.position.set((i - 2.5) * 3.1, 15.5, -4.5);
-      m.userData.noShadow = true;
-      m.renderOrder = 6;
       this.root.add(m);
       this.beams.push({ m, p: i * 1.3 });
     });

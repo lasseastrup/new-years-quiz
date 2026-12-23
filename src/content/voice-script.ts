@@ -7,6 +7,7 @@ import { CONFIG } from '../config.ts';
 import { LINES, SAY } from './lines.ts';
 import { ARKADE } from './spil/arkade.ts';
 import { KANON } from './spil/kanonslag.ts';
+import { DANS } from './spil/dans.ts';
 import { ORME } from './spil/orme.ts';
 import { PONG } from './spil/pong.ts';
 import { BOARD1_UPGRADES, BOARD2_UPGRADES, upgradeLine } from './upgrades.ts';
@@ -14,7 +15,7 @@ import { BOARD1_UPGRADES, BOARD2_UPGRADES, upgradeLine } from './upgrades.ts';
 const TEAMS = ['kids', 'adults'] as const;
 
 export function spokenLines(): string[] {
-  const out: string[] = [LINES, ARKADE, PONG, KANON, ORME].flatMap((o) => Object.values(o));
+  const out: string[] = [LINES, ARKADE, PONG, KANON, ORME, DANS].flatMap((o) => Object.values(o));
   for (const t of TEAMS) out.push(SAY.joker(CONFIG.teams[t].name), SAY.shopFree(CONFIG.teams[t].name));
   for (const k of CONFIG.teams.kids.members) for (const a of CONFIG.teams.adults.members) out.push(SAY.matchup(k, a));
   for (const u of [...BOARD1_UPGRADES, ...BOARD2_UPGRADES]) out.push(upgradeLine(u));

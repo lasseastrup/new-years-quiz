@@ -3,7 +3,7 @@ import '../../styles/arcade.css';
 import * as THREE from 'three';
 import { CONFIG, type TeamId } from '../../config.ts';
 import { ARKADE } from '../../content/spil/arkade.ts';
-import { DEFAULT_INTENSITY, type SfxName } from '../../engine/audio.ts';
+import { DEFAULT_INTENSITY, type SfxName, type TrackName } from '../../engine/audio.ts';
 import { SLOTS, type Btn, type PadEvent, type Slot } from '../../engine/input.ts';
 import { Scene } from '../../engine/scene.ts';
 import type { Show } from '../../engine/show.ts';
@@ -80,6 +80,8 @@ export interface Framing {
   fov: number;
   /** Height of the plane that is framed (default 0). */
   y?: number;
+  /** Where the far edge ends on the screen (1 = the top; default just under the scoreboard). */
+  top?: number;
 }
 
 const DEG = Math.PI / 180;
@@ -107,6 +109,8 @@ export abstract class ArcadeGame extends Scene {
   readonly fixedSides: boolean = false;
   /** The game follows the music: its time can't be bent. */
   readonly onBeat: boolean = false;
+  /** A tune of its own, in place of the one that belongs to the graphics. */
+  protected readonly music: TrackName | null = null;
   protected spec!: ArcadeSpec;
 
   // ── for the twists ──
@@ -310,7 +314,7 @@ export abstract class ArcadeGame extends Scene {
     this.show.audio.play('whoosh', { pitch: 1.2 });
     this.layer.classList.add('on');
     const g = GENS[this.gen];
-    this.show.audio.setMusic(g.music);
+    this.show.audio.setMusic(this.music ?? g.music);
     this.show.audio.setIntensity(0.45, 0);
     this.look(tmp.copy(this.home.pos).multiplyScalar(0.62).add(this.home.look), this.home.look, this.home.fov + 8, 0);
     this.release(1.7);
@@ -391,7 +395,7 @@ export abstract class ArcadeGame extends Scene {
     if (this.hall) this.hall.open = d.hall;
     this.floor?.dress(d.glow, d.plain);
     this.soft?.dress(d.glow, d.plain);
-    this.onDress(style);
+    if (this.built) this.onDress(style);
   }
   /** The look changed: games may simplify their own things too. */
   protected onDress(_style: StyleName): void {}
@@ -453,7 +457,7 @@ export abstract class ArcadeGame extends Scene {
     await this.tl.tween(2.4, (v) => (fill.style.width = `${v * 100}%`), ease.inOutSine);
     a.play('install');
     a.setAge(g.crush, 1);
-    a.setMusic(g.music, 0.5);
+    a.setMusic(this.music ?? g.music, 0.5);
     a.setIntensity(0.6 + next * 0.05, 1);
     for (const p of this.players) this.show.input.rumble(p.team, 0.4, 0.7, 500, p.slot);
     this.gen = next;
@@ -764,10 +768,17 @@ export abstract class ArcadeGame extends Scene {
     const s = this.view.style;
     if (s.dark <= 0) return;
     this.players.forEach((p, i) => {
-      const at = this.view.inPicture(p.fig.root.getWorldPosition(tmp).setY(tmp.y + 1));
-      s.spots[i].set(at.x, at.y, 0.19 + Math.sin(this.time * 9 + i * 2) * 0.006);
+      const r = this.lightAt(p, tmp);
+      const at = this.view.inPicture(tmp);
+      s.spots[i].set(at.x, at.y, r + Math.sin(this.time * 9 + i * 2) * 0.006);
     });
     this.extraSpots(s.spots.slice(4));
+  }
+  /** What a player's torch points at, and how wide it is: the figure, unless the game knows better. */
+  protected lightAt(p: Player, out: THREE.Vector3): number {
+    p.fig.root.getWorldPosition(out);
+    out.y += 1;
+    return 0.19;
   }
   /** Two more lights in the dark (the ball …): x, y and radius in picture coordinates. */
   protected extraSpots(_free: THREE.Vector3[]): void {}
@@ -786,7 +797,7 @@ export abstract class ArcadeGame extends Scene {
     const look = new THREE.Vector3(0, y, 0);
     let dist = 10;
     // the far edge just under the scoreboard, the near edge at the bottom, the sides inside
-    const TOP = 0.74;
+    const TOP = f.top ?? 0.74;
     const BOTTOM = -0.95;
     const SIDE = 0.965;
     const probe = (x: number, z: number) => tmp.set(x, y, z).project(cam);
