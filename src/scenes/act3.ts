@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { CONFIG, type TeamId } from '../config.ts';
 import { LINES } from '../content/lines.ts';
-import { BOARD2 } from '../content/questions.ts';
+import { BOARD2 } from '../content/boards.ts';
 import { BOARD2_UPGRADES as KAOS, upgradeLine, type Upgrade } from '../content/upgrades.ts';
 import { Scene } from '../engine/scene.ts';
 import { DEFAULT_INTENSITY } from '../engine/audio.ts';
@@ -14,8 +14,8 @@ import { BTN_COLORS } from '../engine/input.ts';
 import { FONT_FUN, disposeObject, textMesh } from '../engine/textures.ts';
 import { el, esc, ease, pick, rand, shuffle } from '../engine/util.ts';
 import type { Show } from '../engine/show.ts';
-import { BoardScene, catchUpJoker, resultTeams, type Cell, type CellResult } from './board.ts';
-import { gameScene } from '../games/registry.ts';
+import { resultTeams, type CellResult } from '../games/common.ts';
+import { BoardScene, catchUpJoker, type Cell } from './board.ts';
 import { ROCKET_FLIGHT } from '../spectacle/landmarks.ts';
 
 type V3 = [number, number, number];
@@ -395,11 +395,6 @@ interface Block {
   free: boolean;
 }
 
-interface Pending {
-  key: string;
-  team: TeamId;
-}
-
 const CUBE = 2.3;
 const SPACING_X = 3.25;
 const SPACING_Y = 2.8;
@@ -465,7 +460,6 @@ function usedTexture(emoji: string, color: string): THREE.CanvasTexture {
 export class Board3D extends BoardScene {
   level = 3;
   mode = 'world' as const;
-  protected readonly layout = 'side' as const;
   private rig!: CamRig;
   private blocks = new Map<string, Block>();
   private board = new THREE.Group();
@@ -474,9 +468,7 @@ export class Board3D extends BoardScene {
   private dim = 0;
   private ui!: HTMLElement;
   private turnEl!: HTMLElement;
-  private clueBox!: HTMLElement;
   private flash!: HTMLElement;
-  private hero: Block | null = null;
   /** KAOS upgrades installed – one per played field (content/upgrades.ts). */
   private ups = 0;
   private meter!: HTMLElement;
@@ -508,10 +500,9 @@ export class Board3D extends BoardScene {
     this.buildBoard();
     this.ui = this.html('r3');
     this.turnEl = el('div', 'b3-turn hidden');
-    this.clueBox = el('div', 'b3-clue');
     this.flash = el('div', 'b3-flash hidden');
     this.meter = this.buildMeter();
-    this.ui.append(this.turnEl, this.clueBox, this.meter, this.flash);
+    this.ui.append(this.turnEl, this.meter, this.flash);
     w.spectacle.setActive(KAOS.slice(0, this.ups).map((u) => u.id), true);
     // build the rest bit by bit in the background, so the installs later don't stutter
     w.spectacle.prewarm();
@@ -523,10 +514,9 @@ export class Board3D extends BoardScene {
     k.root.position.set(...KURT_BOARD);
     k.root.rotation.y = -0.5;
 
-    const pending = this.show.state.get<Pending | null>(this.k('pending'), null);
-    if (pending) {
-      this.show.state.set(this.k('pending'), null);
-      void this.run(() => this.backFromGame(pending));
+    const back = this.takePending();
+    if (back) {
+      void this.run(() => this.backFromGame(back));
       return;
     }
     const fresh = this.fresh;
@@ -546,8 +536,7 @@ export class Board3D extends BoardScene {
         await this.say(LINES.b2intro2);
         await this.say(LINES.b2intro3);
         await this.kaosIntro();
-        // a joker only helps on question fields (round 2 is all games now)
-        if (this.def.categories.some((cat) => cat.clues.some((cl) => cl.kind !== 'game'))) await catchUpJoker(this, this.show);
+        await catchUpJoker(this, this.show);
         this.show.kurt.hide();
         this.markIntroDone();
       }
@@ -655,10 +644,6 @@ export class Board3D extends BoardScene {
     m.needsUpdate = true;
   }
 
-  protected clueRoot(): HTMLElement {
-    return this.clueBox;
-  }
-
   protected onTurn(): void {
     const t = this.turn;
     const team = CONFIG.teams[t];
@@ -666,7 +651,7 @@ export class Board3D extends BoardScene {
     this.turnEl.style.setProperty('--team', team.color);
     this.turnEl.innerHTML = `<b>${team.emoji} ${esc(team.name.toUpperCase())}S TUR</b>
       <span>🎮 ${esc(this.show.state.holderName(t))} vælger med ✛ og
-      <span class="btn-dot" style="--c:${BTN_COLORS.A}">${esc(this.show.input.label(t, 'A'))}</span></span>`;
+      <span class="btn-dot" style="--c:${BTN_COLORS.A}">${esc(this.show.input.label(t, 'A'))}</span></span>${this.jokerHint()}`;
     this.show.kurt3d.eyeLook.set(t === 'kids' ? -0.7 : 0, -0.2);
   }
 
@@ -679,33 +664,20 @@ export class Board3D extends BoardScene {
     return pos.addScaledVector(dir, dist).addScaledVector(r, right).addScaledVector(u, up);
   }
 
+  /** The cube flies up to us, and we fly into it. */
   protected async openCell(cell: Cell): Promise<void> {
     const b = this.blocks.get(cell.key)!;
     this.turnEl.classList.add('hidden');
     const a = this.show.audio;
     a.play('swoosh-up', { pitch: 1.3 });
-    const isGame = cell.clue.kind === 'game';
-    if (!isGame) a.setMusic('tension', 0.6);
-    const k = this.show.kurt3d;
     b.free = false;
     b.mesh.material.emissiveIntensity = 0.9;
     this.world.content.attach(b.mesh);
-    this.hero = b;
     const from = b.mesh.position.clone();
-    const to = isGame ? this.camPoint(0, 0.4, 9) : this.camPoint(-1.68, 1.95, 7.5);
+    const to = this.camPoint(0, 0.4, 9);
     const s0 = b.mesh.scale.x;
-    const s1 = isGame ? 1 : 0.57;
     const rx0 = b.mesh.rotation.x;
     const ry0 = b.mesh.rotation.y;
-    if (!isGame) {
-      const k0 = k.root.position.clone();
-      const k1 = this.camPoint(5.4, -3.1, 10.5);
-      const kr0 = k.root.rotation.y;
-      void this.tl.tween(1.2, (v) => {
-        k.root.position.lerpVectors(k0, k1, v);
-        k.root.rotation.y = kr0 + (Math.atan2(CAM_POS[0] - k1.x, CAM_POS[2] - k1.z) - kr0) * v;
-      }, ease.inOutCubic);
-    }
     await this.tl.tween(
       1.0,
       (v) => {
@@ -713,69 +685,38 @@ export class Board3D extends BoardScene {
         b.mesh.position.y += Math.sin(v * Math.PI) * 1.4;
         b.mesh.rotation.y = ry0 * (1 - v) + v * Math.PI * 2;
         b.mesh.rotation.x = rx0 * (1 - v) + Math.sin(v * Math.PI) * 0.5;
-        b.mesh.scale.setScalar(s0 + (s1 - s0) * v);
+        b.mesh.scale.setScalar(s0 + (1 - s0) * v);
         this.dim = v;
         this.board.position.set(0, -0.4 * v, -6 * v);
       },
       ease.inOutCubic,
     );
+    a.play('swoosh-up', { pitch: 0.7 });
+    a.play('whoosh', { delay: 0.5 });
+    const cam0 = this.rig.pos.clone();
+    const tgt0 = this.rig.target.clone();
+    const center = b.mesh.position.clone();
+    this.flash.classList.remove('hidden');
+    this.flash.style.opacity = '0';
+    await this.tl.tween(
+      1.3,
+      (v) => {
+        b.mesh.rotation.y += 0.02 + v * 0.25;
+        b.mesh.scale.setScalar(1 + v * v * 1.5);
+        this.rig.pos.lerpVectors(cam0, center, v * 0.96);
+        this.rig.target.lerpVectors(tgt0, center.clone().add(new THREE.Vector3(0, 0, -5)), v);
+        this.flash.style.opacity = String(Math.max(0, (v - 0.55) / 0.45));
+      },
+      ease.inCubic,
+    );
   }
 
-  protected launchGame(cell: Cell): void {
-    const clue = cell.clue;
-    if (clue.kind !== 'game') return;
-    void this.run(async () => {
-      const b = this.blocks.get(cell.key)!;
-      const k = this.show.kurt3d;
-      const a = this.show.audio;
-      if (clue.game === 'stack' || clue.game === 'mash') {
-        // a surprise behind a plain Nytår field
-        k.setMood('wow', 3);
-        k.twirl();
-        a.play('tada');
-        const tag = this.html('b3-surprise', `🎮 SPIL!`);
-        await this.say(LINES.surpriseGame, { bubble: false });
-        tag.remove();
-      }
-      // fly into the cube …
-      a.play('swoosh-up', { pitch: 0.7 });
-      a.play('whoosh', { delay: 0.5 });
-      const cam0 = this.rig.pos.clone();
-      const tgt0 = this.rig.target.clone();
-      const center = b.mesh.position.clone();
-      this.flash.classList.remove('hidden');
-      this.flash.style.opacity = '0';
-      await this.tl.tween(
-        1.3,
-        (v) => {
-          b.mesh.rotation.y += 0.02 + v * 0.25;
-          b.mesh.scale.setScalar(1 + v * v * 1.5);
-          this.rig.pos.lerpVectors(cam0, center, v * 0.96);
-          this.rig.target.lerpVectors(tgt0, center.clone().add(new THREE.Vector3(0, 0, -5)), v);
-          this.flash.style.opacity = String(Math.max(0, (v - 0.55) / 0.45));
-        },
-        ease.inCubic,
-      );
-      if (!this.alive) return;
-      this.show.state.set(this.k('pending'), { key: cell.key, team: this.turn } satisfies Pending);
-      this.show.playSub(gameScene(clue, { boardId: this.def.id, key: cell.key, value: cell.value, world: clue.world }));
-    });
-  }
-
-  /** Coming back from a game: pull out of the cube, show the result, next turn. */
-  private async backFromGame(p: Pending): Promise<void> {
-    this.turn = p.team;
-    const b = this.blocks.get(p.key);
-    const res = this.used[p.key];
+  /** Back from a game: we pull out of the cube, and it shows who won. */
+  protected async closeCell(cell: Cell, res: CellResult | undefined): Promise<void> {
+    const b = this.blocks.get(cell.key)!;
     this.flash.classList.remove('hidden');
     this.flash.style.opacity = '1';
     for (const x of this.blocks.values()) x.free = true;
-    if (!b) {
-      this.flash.classList.add('hidden');
-      this.rig.set(CAM_POS, CAM_TARGET);
-      this.startTurn();
-      return;
-    }
     // start inside the cube
     const center = b.home.clone();
     this.rig.set(center.clone().add(new THREE.Vector3(0, 0, 0.6)), center.clone().add(new THREE.Vector3(0, 0, -5)));
@@ -786,47 +727,29 @@ export class Board3D extends BoardScene {
     void this.tl.tween(0.9, (v) => (this.flash.style.opacity = String(1 - v)));
     await this.rig.to(CAM_POS, CAM_TARGET, 1.8, ease.inOutCubic);
     this.flash.classList.add('hidden');
-    await this.tl.tween(0.6, (v) => {
-      b.mesh.scale.setScalar(2.4 + (1 - 2.4) * v);
-      b.mesh.rotation.y = v * Math.PI * 2;
-    }, ease.outBack);
+    await this.tl.tween(
+      0.6,
+      (v) => {
+        b.mesh.scale.setScalar(2.4 + (1 - 2.4) * v);
+        b.mesh.rotation.y = v * Math.PI * 2;
+      },
+      ease.outBack,
+    );
     if (res) {
       this.styleUsed(b, res);
       const teams = resultTeams(res);
       if (teams.length) {
-        this.explode(b, teams[0], false);
+        this.explode(b, teams[0]);
         this.show.kurt3d.setMood('happy', 2);
         this.show.kurt3d.twirl();
       } else a.play('thud', { vol: 0.5 });
-      b.free = true;
-      await this.wait(0.8);
-      await this.afterCell();
-      this.endTurn();
-    } else {
-      // the game was stopped before it had a winner: the field is still open
-      b.free = true;
-      this.show.hud.toast('Spillet blev ikke færdigt – feltet er stadig åbent', 3000);
-      this.startTurn();
     }
+    b.free = true;
+    if (res) await this.wait(0.8);
   }
 
-  protected onRight(cell: Cell, team: TeamId): void {
-    const b = this.blocks.get(cell.key);
-    if (b) this.explode(b, team, true);
-    const k = this.show.kurt3d;
-    k.setMood('happy', 3);
-    k.twirl();
-  }
-
-  protected onWrong(cell: Cell): void {
-    this.show.kurt3d.setMood('sad', 3);
-    const b = this.blocks.get(cell.key);
-    if (b) void this.tl.tween(0.5, (v) => (b.mesh.rotation.z = Math.sin(v * Math.PI * 6) * 0.25 * (1 - v)));
-  }
-
-  private explode(b: Block, t: TeamId, hide: boolean): void {
+  private explode(b: Block, t: TeamId): void {
     const pos = b.mesh.getWorldPosition(new THREE.Vector3());
-    if (hide) b.mesh.visible = false;
     const fw = this.world.fireworks;
     const col = CONFIG.teams[t].color;
     fw.emit(pos, { count: 800, speed: 9, size: 0.1, colors: [col, '#ffffff', b.cell.cat.color], life: 1.6, grav: 0.35, drag: 1.3, sparkle: true });
@@ -838,39 +761,6 @@ export class Board3D extends BoardScene {
     });
     this.rig.shake(0.2);
     this.show.audio.play('boom', { vol: 0.5, pitch: 1.6 });
-  }
-
-  protected async closeCell(cell: Cell, result: CellResult): Promise<void> {
-    const b = this.blocks.get(cell.key)!;
-    const k = this.show.kurt3d;
-    k.setMood('normal');
-    this.show.audio.setMusic('synthwave', 0.8);
-    this.styleUsed(b, result);
-    this.board.attach(b.mesh);
-    const exploded = !b.mesh.visible;
-    b.mesh.visible = true;
-    const from = b.mesh.position.clone();
-    const s0 = exploded ? 0.01 : b.mesh.scale.x;
-    const k0 = k.root.position.clone();
-    const k1 = new THREE.Vector3(...KURT_BOARD);
-    const kr0 = k.root.rotation.y;
-    this.show.audio.play('whoosh', { pitch: 0.8 });
-    await this.tl.tween(
-      0.9,
-      (v) => {
-        this.board.position.set(0, -0.4 * (1 - v), -6 * (1 - v));
-        this.dim = 1 - v;
-        if (!exploded) b.mesh.position.lerpVectors(from, b.home, v);
-        else b.mesh.position.copy(b.home);
-        b.mesh.scale.setScalar(s0 + (0.78 - s0) * v);
-        b.mesh.rotation.set(0, (1 - v) * Math.PI, 0);
-        k.root.position.lerpVectors(k0, k1, v);
-        k.root.rotation.y = kr0 + (-0.5 - kr0) * v;
-      },
-      ease.inOutCubic,
-    );
-    b.free = true;
-    this.hero = null;
   }
 
   protected async outro(): Promise<void> {
@@ -1207,10 +1097,10 @@ export class Board3D extends BoardScene {
     if (cursor) {
       const col = CONFIG.teams[this.turn].color;
       this.ring.visible = true;
-      this.ring.material.color.set(col).multiplyScalar(2.2);
+      this.ring.material.color.set(this.joker ? '#ffe14d' : col).multiplyScalar(this.joker ? 3 : 2.2);
       this.ring.position.copy(cursor.mesh.position);
       this.ring.position.z += 0.2;
-      this.ring.rotation.z += dt * 1.5;
+      this.ring.rotation.z += dt * (this.joker ? 5 : 1.5);
       this.ring.rotation.x = Math.sin(this.time * 2) * 0.25;
       this.ring.scale.setScalar(1 + Math.sin(this.time * 6) * 0.04);
       this.ringLight.color.set(col);
@@ -1220,12 +1110,6 @@ export class Board3D extends BoardScene {
     } else {
       this.ring.visible = false;
       this.ringLight.intensity = 0;
-    }
-    // the chosen cube spins gently while its question is up
-    if (this.hero && this.phase === 'clue') {
-      const m = this.hero.mesh;
-      m.rotation.y = Math.sin(this.time * 1.1) * 0.35;
-      m.rotation.x = Math.sin(this.time * 0.8) * 0.12;
     }
     this.rig.update(dt);
   }

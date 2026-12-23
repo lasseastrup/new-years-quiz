@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { WorldId } from '../content/questions.ts';
+import type { WorldId } from '../content/boards.ts';
 import { FONT_FUN, textCanvas } from '../engine/textures.ts';
 import { glowTexture } from '../spectacle/common.ts';
 import { Rng, Scatter, at, canvasTex, hexRgb, instance, lathe, merge, speckleTex, stripeTex, tube, type Part, type Placement } from './kit.ts';

@@ -38,6 +38,9 @@ export class AudioEngine {
   private reverb!: ConvolverNode;
   private reverbSend!: GainNode;
   muted = false;
+  /** Effects and music meet here on their way to the master (the voice goes straight there). */
+  private deck!: GainNode;
+  private oldSpeaker: { clean: GainNode; dirty: GainNode; high: BiquadFilterNode; low: BiquadFilterNode; steps: WaveShaperNode; age: number } | null = null;
 
   // music sequencer
   private track: TrackName | null = null;
@@ -95,12 +98,14 @@ export class AudioEngine {
     comp.ratio.value = 4;
     this.master.connect(comp).connect(ctx.destination);
 
+    this.deck = ctx.createGain();
+    this.buildOldSpeaker(ctx);
     this.sfxBus = ctx.createGain();
     this.sfxBus.gain.value = CONFIG.audio.sfxVolume;
-    this.sfxBus.connect(this.master);
+    this.sfxBus.connect(this.deck);
     this.musicBus = ctx.createGain();
     this.musicBus.gain.value = CONFIG.audio.music ? CONFIG.audio.musicVolume : 0;
-    this.musicBus.connect(this.master);
+    this.musicBus.connect(this.deck);
     this.voiceBus = ctx.createGain();
     this.voiceBus.gain.value = 1;
     this.analyser = ctx.createAnalyser();
@@ -136,6 +141,47 @@ export class AudioEngine {
       this.track = null;
       this.setMusic(pending, 0);
     }
+  }
+
+  /** A loudspeaker from another time, for the games with old graphics (see setAge). */
+  private buildOldSpeaker(ctx: AudioContext): void {
+    const clean = ctx.createGain();
+    const dirty = ctx.createGain();
+    dirty.gain.value = 0;
+    const high = ctx.createBiquadFilter();
+    high.type = 'highpass';
+    const low = ctx.createBiquadFilter();
+    low.type = 'lowpass';
+    const pre = ctx.createGain();
+    pre.gain.value = 2.2;
+    const steps = ctx.createWaveShaper();
+    const post = ctx.createGain();
+    post.gain.value = 0.5;
+    this.deck.connect(clean).connect(this.master);
+    this.deck.connect(high).connect(low).connect(pre).connect(steps).connect(post).connect(dirty).connect(this.master);
+    this.oldSpeaker = { clean, dirty, high, low, steps, age: 0 };
+  }
+
+  /**
+   * How old the sound card is: 0 = today, 0.3 = the nineties, 1 = a beeping
+   * calculator: fewer steps in the wave, and no bass or treble. Kurt's voice is never touched.
+   */
+  setAge(age: number, seconds = 0.15): void {
+    const o = this.oldSpeaker;
+    if (!o || !this.ctx || o.age === age) return;
+    o.age = age;
+    const t = this.ctx.currentTime;
+    if (age > 0) {
+      const levels = Math.round(2 + 60 * Math.pow(1 - age, 1.6));
+      const n = 1024;
+      const curve = new Float32Array(n);
+      for (let i = 0; i < n; i++) curve[i] = Math.round(((i / (n - 1)) * 2 - 1) * levels) / levels;
+      o.steps.curve = curve;
+      o.high.frequency.setTargetAtTime(40 + 420 * age * age, t, 0.05);
+      o.low.frequency.setTargetAtTime(11000 * Math.pow(0.22, age), t, 0.05);
+    }
+    o.clean.gain.setTargetAtTime(age > 0 ? 0 : 1, t, seconds / 3);
+    o.dirty.gain.setTargetAtTime(age > 0 ? 1 : 0, t, seconds / 3);
   }
 
   setMuted(m: boolean): void {
@@ -734,6 +780,16 @@ export class AudioEngine {
     const beats = ((this.ctx.currentTime - this.trackT0) * this.bpm) / 60;
     if (beats < 0) return 0;
     return Math.exp(-(beats - Math.floor(beats)) * 5);
+  }
+
+  /** The music's position in beats since the track began, exactly as it's heard (null = no music). */
+  beats(): number | null {
+    if (!this.ctx || !this.track || this.seqTimer === null) return null;
+    const heard = this.ctx.currentTime - (this.ctx.outputLatency || this.ctx.baseLatency || 0);
+    return ((heard - this.trackT0) * this.bpm) / 60;
+  }
+  get tempo(): number {
+    return this.bpm;
   }
 
   /** Duck music under speech. */

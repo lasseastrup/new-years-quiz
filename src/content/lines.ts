@@ -55,11 +55,11 @@ export const LINES = {
 
   fair1: 'Inden vi går i gang, skal I lige høre mine fair-play-regler. Jeg er nemlig en meget retfærdig robot.',
   // Kurt læser reglerne op, én ad gangen, mens de kommer frem på skærmen
-  fairRule1: `Første regel: ${K} får børnespørgsmål, og ${V.toLowerCase()} får voksenspørgsmål.`,
-  fairRule2: `Anden regel: Når man skal være hurtigst, har ${V.toLowerCase()} gammel-hjerne-forsinkelse. Deres knap virker først efter ${duration(CONFIG.fairness.adultBuzzDelaySec)}.`,
-  fairRule3: `Tredje regel: ${K} får ${duration(CONFIG.fairness.kidsExtraSeconds)} ekstra til at svare.`,
-  fairRule4: 'Fjerde regel: Holdet, der er bagud, får en joker. Den fjerner to forkerte svar.',
-  fairRule5: 'Femte regel: I skiftes til at holde controlleren. Alle skal være med!',
+  fairRule1: 'Første regel: Jeg vælger, hvem der skal spille, og jeg holder regnskab. Så alle kommer lige meget til!',
+  fairRule2: `Anden regel: ${K} får en lille smule hjælp i spillene. Det er ikke snyd. Det er pædagogik!`,
+  fairRule3: 'Tredje regel: Når to spiller sammen, skal de samarbejde. Man må gerne råbe ad sin makker. Men kun pæne ting.',
+  fairRule4: 'Fjerde regel: Hvert hold har en joker. Læg den på et felt, inden I spiller det. Vinder I, får I dobbelt så mange point!',
+  fairRule5: 'Femte regel: Er man langt bagud, får man en ekstra joker.',
   fairRule6: 'Sjette og sidste regel: Det er mig, der er dommer.',
   fair2: 'Og bare rolig: Jeg er hundrede procent retfærdig. Jeg er jo en computer, og computere snyder aldrig. … Næsten aldrig.',
 
@@ -79,17 +79,18 @@ export const LINES = {
 
   // ── Spillepladen (begge runder) ──
   b1intro1: 'Runde et! Kan I huske Jeopardy fra sidste år? Jeg har bygget en spilleplade til jer. … Okay, jeg har kopieret den fra sidste år. Den er lidt grå.',
+  b1games: 'Men jeg har slettet alle spørgsmålene. Der var alligevel ingen, der kunne svare på dem. Så nu er hvert eneste felt … et spil!',
   b1update1: 'Hov … opdateringen er alt for stor til at installere på én gang. Så jeg tager et lille stykke, hver gang I har spillet et felt.',
   b1update2: 'Så jo flere felter I spiller, jo vildere bliver pladen. Lad os se, hvor vild den kan blive!',
   b1rest: 'Hov, der er stadig lidt af opdateringen tilbage. Jeg smider lige resten ind. Hurtigt!',
   b1done: 'Opdatering to er færdig! Se lige den spilleplade. Den er vist ikke grå mere!',
-  b1intro2: 'Der er fem kategorier med fire felter i hver. Jo højere tal, jo sværere er spørgsmålet – og jo flere point kan I vinde.',
-  b1intro3: `I skiftes til at vælge et felt med controlleren. ${K} får børnespørgsmål, og ${V} får voksenspørgsmål.`,
-  b1intro4: 'I "Sandt eller AI-sludder" og "Emoji-gåden" er begge hold med. Og et eller andet sted på pladen gemmer der sig et DOBBELT OP-felt!',
+  b1intro2: 'Der er fem spil med fire felter i hver. Det billigste felt er én mod én. Resten er to mod to, og jo flere point, jo vildere bliver det!',
+  b1intro3: 'I skiftes til at vælge et felt. Begge hold spiller, og det hold, der vinder, får feltets point.',
+  b1intro4: 'Og et eller andet sted på pladen gemmer der sig et DOBBELT OP-felt!',
   b1outro: 'Og det var runde et! Pladen er tom, og min processor koger. Men vent lige … jeg har en opdatering mere.',
   b2intro1: 'Runde to! Nu i 3D – og pointene er skruet helt op!',
-  b2intro2: 'Og i den her runde er hvert eneste felt et spil! Begge hold spiller mod hinanden, og det hold, der vinder, får feltets point.',
-  b2intro3: 'Der er seks slags: Skattejagt, Racerløbet, Kastekampen, Farvekampen, Lynduellen og Keglekampen. Og hvert felt foregår i sin egen verden!',
+  b2intro2: 'De små spil er slut. Nu kommer de STORE spil! Og hvert felt foregår i sin helt egen verden.',
+  b2intro3: 'Der er seks slags: Skattejagt, Racerløbet, Kastekampen, Farvekampen, Lynduellen og Keglekampen.',
   b2kaos1: 'Øh … vent lige lidt. Der er kommet en opdatering mere. Opdatering FEM af fire?! Den har jeg da ikke bestilt. Den hedder … KAOS-PAKKEN.',
   b2kaos2: 'Den er også for stor til at installere på én gang, så vi gør ligesom sidst: et stykke, hver gang I har spillet et felt. Jeg aner ikke, hvad den gør. Det bliver spændende!',
   b2rest: 'Der er stadig noget af KAOS-PAKKEN tilbage. Jeg tager bare resten på én gang. Hold fast!',
@@ -102,25 +103,10 @@ export const LINES = {
   turnAdults2: `Så er det ${V}! Hvilket felt skal det være?`,
   turnAdults3: `${V}! Hvad vælger I?`,
   double: 'DOBBELT OP! Det her felt giver dobbelt så mange point!',
-  surpriseGame: 'Overraskelse! Det her felt er et spil – og begge hold er med!',
-  claimHow: 'Begge hold stemmer hemmeligt: A for sandt og B for AI-sludder.',
-  emojiHow: 'Begge hold må buzze! Tryk på en knap, så snart I ved det – og sig svaret højt.',
-  emojiDelay: `Og husk: ${V} har gammel-hjerne-forsinkelse, så deres knap virker først efter ${duration(CONFIG.fairness.adultBuzzDelaySec)}.`,
-  right1: 'Ja! Det er rigtigt!',
-  right2: 'Sådan! Godt gået!',
-  right3: 'Helt rigtigt!',
-  right4: 'Den sad lige i skabet!',
-  right5: 'Bingo! Det var rigtigt!',
-  right6: 'Ja! Hvor er I kloge!',
-  wrong1: 'Øv … det var forkert.',
-  wrong2: 'Ej, desværre! Det var ikke rigtigt.',
-  wrong3: 'Næ, ikke helt. Men godt forsøgt!',
-  wrong4: 'Åh nej! Det var forkert.',
-  timeUp: 'Tiden er gået!',
-  joker: 'Joker! Simsalabim … så forsvinder to forkerte svar!',
+  jokerOn: 'En joker! Hvis de vinder det her felt, får de dobbelt så mange point. Hvis …',
 
   // ── Opdatering 4: Spil ──
-  update4: 'Sidste opdatering! Nu skal vi have spil. Advarsel: Kan forårsage højt humør og råben.',
+  update4: 'Sidste opdatering! Nu bliver spillene STORE. Advarsel: Kan forårsage højt humør og råben.',
 
   // ── Spil ──
   stackIntro1: 'Kransekage-kampen! Hvert hold skal bygge sit eget kransekagetårn.',
@@ -288,7 +274,7 @@ export const LINES = {
   finaleKids: `Og vinderne af Nytårsquizzen ${CONFIG.year} er … ${K}! Stort tillykke!`,
   finaleAdults: `Og vinderne af Nytårsquizzen ${CONFIG.year} er … ${V}! Stort tillykke!`,
   finaleTie: 'Det er … uafgjort?! Så har I alle sammen vundet. Det er det mest retfærdige, der nogensinde er sket.',
-  outro1: 'Tusind tak, fordi I spillede med! Alt i aften – spørgsmålene, spillene, musikken, 3D-verdenen og alle mine dårlige jokes – er lavet af en AI.',
+  outro1: 'Tusind tak, fordi I spillede med! Alt i aften – spillene, musikken, figurerne, 3D-verdenen og alle mine dårlige jokes – er lavet af en AI.',
   outro2: 'Men det sjoveste var nu jer. Mennesker er fantastiske. Lidt langsomme … men fantastiske! Godt nytår!',
 
   // ── Nedtælling til midnat ──
@@ -310,7 +296,7 @@ export const CREDITS: (string | [string, string])[] = [
   ['Vært', `${CONFIG.botName} (en AI)`],
   ['Menneskelig assistent', HOST],
   ['Manuskript og dårlige jokes', 'Claude (en AI fra Anthropic)'],
-  ['Spørgsmål', 'Claude (AI)'],
+  ['Spil', 'Claude (AI) · 0 timers søvn'],
   ['Programmering', 'Claude – tusindvis af linjer kode'],
   ['3D-verden', 'three.js + en AI med alt for meget fantasi'],
   ['Musik', 'Regnet ud af computeren, tone for tone'],
@@ -330,13 +316,9 @@ export const CREDITS: (string | [string, string])[] = [
   '“Nu med lugt-o-vision!” 👃',
 ];
 
-/** Lines that are built from quiz content (the voice script makes these too). */
+/** Lines that are built from names (the voice script makes these too). */
 export const SAY = {
-  joker: (team: string) => `${team} er lidt bagud, så de får en joker! 🃏 Den kan fjerne to forkerte svar.`,
-  rightAnswer: (answer: string) => `Det rigtige svar var: ${answer}.`,
-  options: (o: readonly string[]) => `Er det A: ${o[0]}? B: ${o[1]}? X: ${o[2]}? … Eller Y: ${o[3]}?`,
-  /** After the SANDT / AI-SLUDDER stamp: the verdict, then why. */
-  reveal: (truth: boolean, explain: string) => `${truth ? 'Det er faktisk sandt!' : 'Det er AI-sludder!'} ${explain}`,
+  joker: (team: string) => `${team} er lidt bagud, så de får en ekstra joker! Brug den klogt.`,
   shopFree: (team: string) => `Fair-play: ${team} er bagud, så de får deres første opgradering helt gratis!`,
   matchup: (kid: string, adult: string) => `${kid} mod ${adult}! Er I klar?`,
 };

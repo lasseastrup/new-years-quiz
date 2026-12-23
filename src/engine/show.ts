@@ -9,6 +9,8 @@ import { Kurt3D } from './kurt3d.ts';
 import { Remote } from './remote.ts';
 import type { Scene, SceneDef } from './scene.ts';
 import { el, esc, rand } from './util.ts';
+import { quality } from './gfx/quality.ts';
+import { Photographer } from '../figures/portrait.ts';
 
 /**
  * The show: owns the running order, routes host keys and controller presses
@@ -19,6 +21,8 @@ export class Show {
   readonly input = new Input();
   readonly audio = new AudioEngine();
   readonly state = new GameState();
+  /** Takes the pictures of the family's figures. */
+  readonly photos = new Photographer(this.stage.renderer, this.state);
   readonly hud: Hud;
   readonly kurt: Kurt;
   /** The host's phone (only when the show runs from the local server). */
@@ -34,6 +38,10 @@ export class Show {
   private sub: { returnTo: number; id: string; title: string } | null = null;
   /** Longest frame step. `?fast` raises it so slow test machines keep real-time pacing. */
   private maxDt = new URLSearchParams(location.search).has('fast') ? 0.15 : 0.05;
+  /** Draw every frame (the test scripts switch it off to play a whole game in seconds). */
+  drawing = true;
+  /** How many frames in a row the scene has failed: it must never take the whole show down. */
+  private failures = 0;
 
   constructor(readonly scenes: SceneDef[]) {
     this.hud = new Hud(this);
@@ -123,14 +131,20 @@ export class Show {
     this.stage.view = null;
     this.stage.fx.clear();
     this.audio.stopVoice();
+    this.audio.setAge(0);
     this.kurt.hide();
     this._kurt3d?.reset();
+    // the games may have two players on each team; everywhere else a team is one
+    this.input.perTeam = 1;
+    this.state.flush();
     this.current = null;
   }
 
   private mount(def: SceneDef): void {
     const scene = def.create(this);
     this.current = scene;
+    this.failures = 0;
+    quality.settle();
     scene.root.dataset.scene = def.id;
     this.stage.sceneLayer.appendChild(scene.root);
     this.stage.setMode(scene.mode);
@@ -183,7 +197,8 @@ export class Show {
 
   next(): void {
     if (!this.current) return;
-    if (this.current.next()) return;
+    // a scene that has broken down is left at once, whatever it was doing
+    if (this.failures < 30 && this.guard('next', () => this.current!.next()) === true) return;
     if (this.sub) this.goto(this.sub.returnTo);
     else if (this.index < this.scenes.length - 1) this.goto(this.index + 1);
   }
@@ -195,17 +210,50 @@ export class Show {
   }
 
   private loop(): void {
-    const now = performance.now();
-    const dt = Math.min(this.maxDt, (now - this.last) / 1000);
-    this.last = now;
-    this.input.poll();
-    this.current?._tick(dt);
-    this.kurt.update(dt);
-    if (this._kurt3d?.root.visible) this._kurt3d.update(dt, this.kurt.mouth, this.kurt.speaking);
-    this.hud.update(dt);
-    this.stage.update(dt);
-    this.stage.render();
+    // first of all: whatever goes wrong below, there will be a next frame
     requestAnimationFrame(() => this.loop());
+    const now = performance.now();
+    const ms = now - this.last;
+    this.last = now;
+    this.step(Math.min(this.maxDt, ms / 1000));
+    if (!this.drawing) return;
+    this.guard('billedet', () => this.stage.render());
+    if (this.stage.mode === 'world' || this.stage.mode === 'game') quality.frame(ms);
+  }
+
+  /** Everything that happens in a frame, except drawing it. */
+  step(dt: number): void {
+    this.guard('controllerne', () => this.input.poll());
+    const scene = this.current;
+    if (scene) {
+      const ok = this.guard('scenen', () => {
+        scene._tick(dt);
+        return true;
+      });
+      this.failures = ok ? 0 : this.failures + 1;
+      if (this.failures === 30) {
+        this.hud.toast(`⚠️ Noget gik i stykker. <b>Mellemrum</b> = ${this.sub ? 'tilbage til pladen' : 'videre'}`, 9000);
+      }
+    }
+    this.guard('Kurt', () => {
+      this.kurt.update(dt);
+      if (this._kurt3d?.root.visible) this._kurt3d.update(dt, this.kurt.mouth, this.kurt.speaking);
+    });
+    this.guard('pointtavlen', () => this.hud.update(dt));
+    this.guard('scenens verden', () => this.stage.update(dt));
+  }
+
+  private lastError = '';
+  /** Run something that must not stop the show: an error is written to the console (once), and we go on. */
+  private guard<T>(what: string, fn: () => T): T | undefined {
+    try {
+      return fn();
+    } catch (err) {
+      const text = `${what}: ${err instanceof Error ? err.message : String(err)}`;
+      if (text !== this.lastError) console.error(`Fejl i ${what}`, err);
+      this.lastError = text;
+      return undefined;
+    }
   }
 
   // ───────────────────────── host keyboard ─────────────────────────

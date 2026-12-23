@@ -1,4 +1,5 @@
 import { CONFIG, type TeamId } from '../config.ts';
+import { defaultLook, type Look } from '../figures/looks.ts';
 
 export const TEAM_IDS: readonly TeamId[] = ['kids', 'adults'];
 export const otherTeam = (t: TeamId): TeamId => (t === 'kids' ? 'adults' : 'kids');
@@ -6,8 +7,8 @@ export const otherTeam = (t: TeamId): TeamId => (t === 'kids' ? 'adults' : 'kids
 export interface TeamState {
   score: number;
   jokers: number;
-  /** Index into CONFIG.teams[x].members – who holds the controller. */
-  holder: number;
+  /** The members (indexes into CONFIG.teams[x].members) who have the controllers: one or two. */
+  lineup: number[];
 }
 
 export interface ScoreEvent {
@@ -17,23 +18,57 @@ export interface ScoreEvent {
   reason?: string;
 }
 
-const KEY = 'nytaarsquiz-2026';
+/** Someone in the family. */
+export interface Member {
+  team: TeamId;
+  index: number;
+  name: string;
+}
+
+/** What the games count about each player, for the awards at the end. */
+export type Stat =
+  | 'played' | 'won' | 'hits' | 'taken' | 'goals' | 'sweets' | 'bombs' | 'perfects' | 'micro'
+  | 'strikes' | 'falls' | 'treasure' | 'paint' | 'boosts' | 'bumps' | 'draws' | 'saves' | 'boss' | 'crashes';
+
+const KEY = 'nytaarsquiz-2027';
 
 interface Saved {
   sceneIndex: number;
   teams: Record<TeamId, TeamState>;
   data: Record<string, unknown>;
+  /** By member key ("kids0"): how often they have played, and when last. */
+  turns: Record<string, { n: number; last: number }>;
+  /** By pair ("kids0+kids2"): how often they have played together. */
+  pairs: Record<string, number>;
+  stats: Record<string, Partial<Record<Stat, number>>>;
+  looks: Record<string, Look>;
+  clock: number;
 }
 
-/** Scores, jokers and per-scene progress. Saved to localStorage on every change. */
+const freshTeams = (): Record<TeamId, TeamState> => ({
+  kids: { score: 0, jokers: CONFIG.fairness.jokers, lineup: [0] },
+  adults: { score: 0, jokers: CONFIG.fairness.jokers, lineup: [0] },
+});
+
+export const memberKey = (team: TeamId, index: number): string => `${team}${index}`;
+
+/** Everybody in the family, the kids first. */
+export function allMembers(): Member[] {
+  return TEAM_IDS.flatMap((team) => CONFIG.teams[team].members.map((name, index) => ({ team, index, name })));
+}
+
+/** Scores, line-ups, looks, statistics and per-scene progress. Saved to localStorage on every change. */
 export class GameState {
   sceneIndex = 0;
-  teams: Record<TeamId, TeamState> = {
-    kids: { score: 0, jokers: 0, holder: 0 },
-    adults: { score: 0, jokers: 0, holder: 0 },
-  };
+  teams = freshTeams();
   /** Free-form per-scene data, e.g. which 3D cubes have been used. */
   data: Record<string, unknown> = {};
+  private turns: Saved['turns'] = {};
+  private pairs: Saved['pairs'] = {};
+  private stats: Saved['stats'] = {};
+  private looks: Saved['looks'] = {};
+  /** Counts line-ups, so "who played longest ago" survives a reload. */
+  private clock = 0;
   private listeners = new Set<(e: ScoreEvent) => void>();
   readonly hadSave: boolean;
 
@@ -71,17 +106,80 @@ export class GameState {
     return null;
   }
 
-  holderName(team: TeamId): string {
-    const m = CONFIG.teams[team].members;
-    return m.length ? m[this.teams[team].holder % m.length] : CONFIG.teams[team].name;
+  // ───────────────────────── who plays ─────────────────────────
+
+  /** The team's players right now: one or two members. */
+  players(team: TeamId): Member[] {
+    const names = CONFIG.teams[team].members;
+    if (!names.length) return [{ team, index: 0, name: CONFIG.teams[team].name }];
+    return this.teams[team].lineup.map((i) => ({ team, index: i % names.length, name: names[i % names.length] }));
   }
 
-  /** Pass the controller to the next team member. Returns their name. */
-  passController(team: TeamId): string {
-    this.teams[team].holder = (this.teams[team].holder + 1) % Math.max(1, CONFIG.teams[team].members.length);
+  /** "Karla", or "Karla & Alfred" when two of them play. */
+  holderName(team: TeamId): string {
+    return this.players(team).map((m) => m.name).join(' & ');
+  }
+
+  /**
+   * Choose who plays now: those who have played the least come first, then those
+   * who have waited longest, and with two players a partner they haven't had
+   * (so much) before. Returns the new players.
+   */
+  lineUp(team: TeamId, count: 1 | 2): Member[] {
+    const size = CONFIG.teams[team].members.length;
+    const n = Math.min(count, Math.max(1, size));
+    const turn = (i: number) => this.turns[memberKey(team, i)] ?? { n: 0, last: -1 };
+    const order = [...Array(Math.max(1, size)).keys()].sort((a, b) => turn(a).n - turn(b).n || turn(a).last - turn(b).last || a - b);
+    const chosen = [order[0]];
+    if (n === 2) {
+      const rest = order.slice(1);
+      const least = turn(rest[0]).n;
+      const mates = rest.filter((i) => turn(i).n === least);
+      mates.sort((a, b) => (this.pairs[pairKey(team, order[0], a)] ?? 0) - (this.pairs[pairKey(team, order[0], b)] ?? 0) || turn(a).last - turn(b).last);
+      chosen.push(mates[0]);
+      const k = pairKey(team, chosen[0], chosen[1]);
+      this.pairs[k] = (this.pairs[k] ?? 0) + 1;
+    }
+    this.clock++;
+    for (const i of chosen) this.turns[memberKey(team, i)] = { n: turn(i).n + 1, last: this.clock };
+    this.teams[team].lineup = chosen;
     this.save();
+    return this.players(team);
+  }
+
+  /** Pass the controller(s) on to the next. Returns their name(s). */
+  passController(team: TeamId): string {
+    this.lineUp(team, this.teams[team].lineup.length === 2 ? 2 : 1);
     return this.holderName(team);
   }
+
+  // ───────────────────────── looks and statistics ─────────────────────────
+
+  look(team: TeamId, index: number): Look {
+    return this.looks[memberKey(team, index)] ?? defaultLook(team, index);
+  }
+  setLook(team: TeamId, index: number, look: Look): void {
+    this.looks[memberKey(team, index)] = { ...look };
+    this.save();
+  }
+
+  /** Remember something a player did, for the awards. */
+  count(m: { team: TeamId; index: number } | null | undefined, stat: Stat, n = 1): void {
+    if (!m) return;
+    const s = (this.stats[memberKey(m.team, m.index)] ??= {});
+    s[stat] = (s[stat] ?? 0) + n;
+    this.dirty = true;
+  }
+  /** Counted things are saved now and then, not on every hit. */
+  private dirty = false;
+  flush(): void {
+    if (this.dirty) this.save();
+  }
+  stat(m: { team: TeamId; index: number }, stat: Stat): number {
+    return this.stats[memberKey(m.team, m.index)]?.[stat] ?? 0;
+  }
+
+  // ───────────────────────── storage ─────────────────────────
 
   /** A stored value, or the fallback when there is none (a key cleared to undefined/null counts as none). */
   get<T>(key: string, fallback: T): T {
@@ -106,7 +204,17 @@ export class GameState {
   }
 
   save(): void {
-    const s: Saved = { sceneIndex: this.sceneIndex, teams: this.teams, data: this.data };
+    this.dirty = false;
+    const s: Saved = {
+      sceneIndex: this.sceneIndex,
+      teams: this.teams,
+      data: this.data,
+      turns: this.turns,
+      pairs: this.pairs,
+      stats: this.stats,
+      looks: this.looks,
+      clock: this.clock,
+    };
     try {
       localStorage.setItem(KEY, JSON.stringify(s));
     } catch {
@@ -118,24 +226,39 @@ export class GameState {
     try {
       const raw = localStorage.getItem(KEY);
       if (!raw) return false;
-      const s = JSON.parse(raw) as Saved;
+      const s = JSON.parse(raw) as Partial<Saved>;
       this.sceneIndex = s.sceneIndex ?? 0;
-      if (s.teams?.kids && s.teams?.adults) this.teams = s.teams;
+      for (const t of TEAM_IDS) {
+        const from = s.teams?.[t];
+        if (from) this.teams[t] = { score: from.score ?? 0, jokers: from.jokers ?? 0, lineup: from.lineup?.length ? from.lineup : [0] };
+      }
       this.data = s.data ?? {};
+      this.turns = s.turns ?? {};
+      this.pairs = s.pairs ?? {};
+      this.stats = s.stats ?? {};
+      this.looks = s.looks ?? {};
+      this.clock = s.clock ?? 0;
       return true;
     } catch {
       return false;
     }
   }
 
-  reset(): void {
+  /** Start all over. The figures are kept, unless `looks` says otherwise: they took time to make. */
+  reset(looks = false): void {
     this.sceneIndex = 0;
-    this.teams = {
-      kids: { score: 0, jokers: 0, holder: 0 },
-      adults: { score: 0, jokers: 0, holder: 0 },
-    };
+    this.teams = freshTeams();
     this.data = {};
+    this.turns = {};
+    this.pairs = {};
+    this.stats = {};
+    this.clock = 0;
+    if (looks) this.looks = {};
     this.save();
     for (const team of TEAM_IDS) for (const fn of this.listeners) fn({ team, delta: 0, score: 0, reason: 'reset' });
   }
+}
+
+function pairKey(team: TeamId, a: number, b: number): string {
+  return `${memberKey(team, Math.min(a, b))}+${Math.max(a, b)}`;
 }

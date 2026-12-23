@@ -1,0 +1,162 @@
+import '../styles/versus-card.css';
+import { CONFIG } from '../config.ts';
+import { BTN_COLORS, type Btn, type Slot } from '../engine/input.ts';
+import type { Show } from '../engine/show.ts';
+import { TEAM_IDS, type Member } from '../engine/state.ts';
+import { el, esc } from '../engine/util.ts';
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  The big "who plays now" card before every game: the players' figures from
+//  both sides, what the game is called, how it's played, and a "press A when
+//  you're ready" for everyone. It gives the family time to pass the controllers
+//  on, everybody sees who they are, and behind it the game's world is built.
+//  Moves by CSS alone, so it glides even while the computer is busy.
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface CardPlayer {
+  member: Member;
+  slot: Slot;
+  bot?: boolean;
+}
+
+/** One line of "how to play": a picture (a button, the stick, an emoji) and a few words. */
+export interface HowTo {
+  /** A button, 'stick', or an emoji. */
+  icon: Btn | 'stick' | string;
+  text: string;
+}
+
+export interface CardOpts {
+  title: string;
+  icon: string;
+  /** Under the title, e.g. this field's special rule. */
+  sub: string;
+  points: string;
+  players: CardPlayer[];
+  howTo: HowTo[];
+  /** 0 = plain as a slide … 1 = all colours (round 1 begins in grey). */
+  colour?: number;
+}
+
+const FACE = new Set(['A', 'B', 'X', 'Y']);
+
+export class VersusCard {
+  readonly root: HTMLElement;
+  private rows: { p: CardPlayer; box: HTMLElement; pill: HTMLElement; pic: HTMLElement; ready: boolean }[] = [];
+  private done: (() => void) | null = null;
+
+  constructor(
+    private show: Show,
+    parent: HTMLElement,
+    private o: CardOpts,
+  ) {
+    const plain = (o.colour ?? 1) < 0.5;
+    this.root = el('div', `vc ${plain ? 'plain' : ''} n${Math.max(...TEAM_IDS.map((t) => o.players.filter((p) => p.member.team === t).length))}`);
+    this.root.style.setProperty('--sat', String(o.colour ?? 1));
+    for (const t of TEAM_IDS) {
+      const cfg = CONFIG.teams[t];
+      const side = el('div', `vc-side ${t}`);
+      side.style.setProperty('--team', cfg.color);
+      side.innerHTML = `<div class="vc-bg"></div><div class="vc-team">${cfg.emoji} ${esc(cfg.name)}</div><div class="vc-row"></div>`;
+      const row = side.querySelector('.vc-row')!;
+      const list = o.players.filter((p) => p.member.team === t);
+      list.forEach((p, i) => {
+        const box = el('div', 'vc-p');
+        box.style.setProperty('--i', String(i));
+        const pic = el('div', 'vc-pic');
+        this.photo(p, pic, false);
+        const pill = el('div', 'vc-pill');
+        box.append(pic, el('div', 'vc-name', esc(p.member.name)), pill);
+        row.appendChild(box);
+        this.rows.push({ p, box, pill, pic, ready: false });
+      });
+      this.root.appendChild(side);
+    }
+    const how = o.howTo
+      .map((h) => `<div class="vc-how">${this.iconOf(h.icon)}<span>${esc(h.text)}</span></div>`)
+      .join('');
+    this.root.append(
+      el('div', 'vc-mid', `<div class="vc-bolt"></div><div class="vc-vs">VS</div>`),
+      el('div', 'vc-top', `<div class="vc-title"><i>${o.icon}</i>${esc(o.title)}</div><div class="vc-sub">${esc(o.sub)}<b>${esc(o.points)}</b></div>`),
+      el('div', 'vc-hows', how),
+    );
+    parent.appendChild(this.root);
+    this.refresh();
+  }
+
+  private iconOf(icon: string): string {
+    if (icon === 'stick') return '<em class="stick"></em>';
+    if (FACE.has(icon)) {
+      const b = icon as Btn;
+      // the two teams may have different controllers: show both names if they differ
+      const names = [...new Set(this.o.players.map((p) => this.show.input.label(p.member.team, b, p.slot)))].slice(0, 2);
+      return names.map((n) => `<em class="btn-dot" style="--c:${BTN_COLORS[b]}">${esc(n)}</em>`).join('');
+    }
+    return `<em class="emo">${icon}</em>`;
+  }
+
+  private photo(p: CardPlayer, box: HTMLElement, ready: boolean): void {
+    const kids = p.member.team === 'kids';
+    const pic = this.show.photos.photo(p.member, {
+      crop: 'full',
+      size: 760,
+      turn: kids ? 0.42 : -0.42,
+      pose: ready ? 'cheer' : p.slot === 0 ? 'flex' : 'point',
+      beat: ready ? 0.45 : 0.4,
+      mood: ready ? 'happy' : 'neutral',
+    });
+    box.replaceChildren(pic);
+  }
+
+  /** The buttons' names (a controller may be plugged in while the card is up). */
+  refresh(): void {
+    for (const r of this.rows) {
+      if (r.ready) continue;
+      const t = r.p.member.team;
+      r.pill.innerHTML = r.p.bot
+        ? '🤖 Robot'
+        : `Tryk <em class="btn-dot" style="--c:${BTN_COLORS.A}">${esc(this.show.input.label(t, 'A', r.p.slot))}</em>`;
+    }
+  }
+
+  /** Someone pressed a button. Returns true the first time (now they're ready). */
+  press(team: string, slot: Slot): boolean {
+    const r = this.rows.find((x) => x.p.member.team === team && x.p.slot === slot);
+    if (!r) return false;
+    if (r.ready) {
+      r.pic.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-36px) rotate(-3deg)' }, { transform: 'translateY(0)' }], { duration: 320, easing: 'ease-out' });
+      return false;
+    }
+    this.makeReady(r);
+    if (this.allReady) this.done?.();
+    return true;
+  }
+
+  private makeReady(r: VersusCard['rows'][number]): void {
+    r.ready = true;
+    r.box.classList.add('ready');
+    r.pill.textContent = '✔ KLAR!';
+    this.photo(r.p, r.pic, true);
+  }
+
+  get allReady(): boolean {
+    return this.rows.every((r) => r.ready);
+  }
+
+  /** Resolves when everybody has pressed (or the host said go). */
+  whenReady(): Promise<void> {
+    if (this.allReady) return Promise.resolve();
+    return new Promise((r) => (this.done = r));
+  }
+
+  readyAll(): void {
+    for (const r of this.rows) if (!r.ready) this.makeReady(r);
+    this.done?.();
+  }
+
+  /** The two halves fly apart, and the game is behind them. */
+  out(): void {
+    this.root.classList.add('out');
+    window.setTimeout(() => this.root.remove(), 1100);
+  }
+}

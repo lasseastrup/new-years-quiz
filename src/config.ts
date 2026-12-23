@@ -42,13 +42,9 @@ export const CONFIG = {
 
   /** Alt der gør det fair mellem 4 børn (7–11 år) og 3 voksne. */
   fairness: {
-    /** Forældrenes buzzer åbner først efter så mange sekunder ("gammel-hjerne-forsinkelse"). */
-    adultBuzzDelaySec: 1.5,
-    /** Svartid i multiple-choice (sekunder). */
-    answerSeconds: 25,
-    /** Ekstra sekunder til børnene. */
-    kidsExtraSeconds: 10,
-    /** Holdet der er bagud med mindst så mange point får en joker før hver runde. */
+    /** Så mange jokere har hvert hold fra start. En joker på et felt giver holdet dobbelt op, hvis det vinder. */
+    jokers: 1,
+    /** Holdet der er bagud med mindst så mange point får en ekstra joker, når en runde begynder. */
     jokerWhenBehindBy: 200,
     /** Kransekage-spillet: hvor hurtigt ringen glider (1 = normal). */
     stackSpeed: { kids: 0.85, adults: 1.0 },
@@ -138,6 +134,12 @@ export const CONFIG = {
 
   /** Billedet i 3D. */
   look: {
+    /**
+     * Hvor flot 3D-grafikken er. 'auto' måler selv, hvad computeren kan klare,
+     * og skruer lidt ned, hvis billedet begynder at hakke.
+     * 'lav' / 'mellem' / 'høj' / 'ultra' låser den fast.
+     */
+    quality: 'auto' as 'auto' | 'lav' | 'mellem' | 'høj' | 'ultra',
     /** Hvor meget lyse ting "gløder" (bloom). 1 = fuld styrke, 0 = slet ikke. */
     bloom: 0.6,
   },

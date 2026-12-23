@@ -1,0 +1,109 @@
+/* ── "Who plays now": the card before every game (ui/versus-card.ts) ── */
+.vc { position: absolute; inset: 0; overflow: hidden; font-family: var(--fun); color: #fff; filter: saturate(var(--sat, 1)); }
+.vc-side { position: absolute; top: 0; bottom: 0; width: 1130px; }
+.vc-side.kids { left: 0; clip-path: polygon(0 0, 100% 0, 81.5% 100%, 0 100%); animation: vc-l .55s cubic-bezier(.2, 1.1, .3, 1) both; }
+.vc-side.adults { right: 0; clip-path: polygon(18.5% 0, 100% 0, 100% 100%, 0 100%); animation: vc-r .55s cubic-bezier(.2, 1.1, .3, 1) both; }
+@keyframes vc-l { from { transform: translateX(-105%); } }
+@keyframes vc-r { from { transform: translateX(105%); } }
+.vc-bg {
+  position: absolute; inset: -2px;
+  background:
+    radial-gradient(circle at 50% 62%, color-mix(in srgb, var(--team) 45%, #fff) 0, transparent 46%),
+    linear-gradient(160deg, color-mix(in srgb, var(--team) 92%, #fff), color-mix(in srgb, var(--team) 72%, #1b0b3c) 78%);
+}
+/* rays turning slowly behind the figures */
+.vc-bg::before {
+  content: ''; position: absolute; left: 50%; top: 62%; width: 2400px; height: 2400px; margin: -1200px 0 0 -1200px; opacity: .22;
+  background: repeating-conic-gradient(#fff 0 7.5deg, transparent 7.5deg 15deg);
+  mask: radial-gradient(circle, #000 12%, transparent 62%); animation: vc-spin 50s linear infinite;
+}
+.vc-side.adults .vc-bg::before { animation-direction: reverse; }
+/* halftone dots along the bottom */
+.vc-bg::after {
+  content: ''; position: absolute; inset: 45% 0 0; opacity: .3;
+  background: radial-gradient(circle, rgba(0, 0, 0, .55) 0 32%, transparent 36%) 0 0 / 22px 22px;
+  mask: linear-gradient(transparent, #000);
+}
+@keyframes vc-spin { to { transform: rotate(360deg); } }
+.vc-team {
+  position: absolute; top: 236px; font-size: 50px; font-weight: 700; letter-spacing: .02em; text-shadow: 0 5px 0 rgba(0, 0, 0, .25);
+}
+.vc-side.kids .vc-team { left: 64px; }
+.vc-side.adults .vc-team { right: 64px; }
+
+.vc-row { position: absolute; bottom: 128px; display: flex; justify-content: center; width: 900px; }
+.vc-side.kids .vc-row { left: 10px; }
+.vc-side.adults .vc-row { right: 10px; }
+.vc-p { position: relative; width: 420px; display: flex; flex-direction: column; align-items: center; animation: vc-up .6s cubic-bezier(.2, 1.35, .4, 1) calc(.25s + var(--i) * .13s) both; }
+.n2 .vc-p + .vc-p { margin-left: -14px; }
+@keyframes vc-up { from { transform: translateY(700px); } }
+.vc-pic { width: 470px; height: 627px; margin-bottom: -84px; animation: vc-breathe 2.4s ease-in-out calc(var(--i) * -.9s) infinite; transform-origin: 50% 90%; }
+.vc-pic canvas { width: 100%; height: 100%; filter: drop-shadow(0 0 0 #fff) drop-shadow(5px 0 0 #fff) drop-shadow(-5px 0 0 #fff) drop-shadow(0 5px 0 #fff) drop-shadow(0 -5px 0 #fff) drop-shadow(0 18px 18px rgba(0, 0, 0, .32)); }
+@keyframes vc-breathe { 50% { transform: translateY(-9px) scale(1.012, .992); } }
+.vc-name {
+  position: relative; font-size: 74px; line-height: 1; font-weight: 700; white-space: nowrap; color: #fff;
+  -webkit-text-stroke: 14px #1b0f3d; paint-order: stroke;
+}
+.vc-pill {
+  position: relative; margin-top: 12px; padding: 9px 28px 11px; border-radius: 999px; background: rgba(20, 10, 48, .84); border: 4px solid rgba(255, 255, 255, .55);
+  font-size: 34px; font-weight: 600; display: flex; align-items: center; gap: 12px; white-space: nowrap; animation: vc-ask 1s ease-in-out infinite;
+}
+.vc-pill .btn-dot { font-size: 27px; }
+@keyframes vc-ask { 50% { transform: scale(1.07); } }
+.vc-p.ready .vc-pill { background: #22c55e; border-color: #fff; animation: vc-pop .4s cubic-bezier(.2, 1.8, .4, 1); }
+.vc-p.ready .vc-pic { animation: vc-jump .55s cubic-bezier(.3, 0, .4, 1) both; }
+@keyframes vc-pop { from { transform: scale(.5); } }
+@keyframes vc-jump { 35% { transform: translateY(-92px) scale(.96, 1.05); } 72% { transform: translateY(0) scale(1.07, .93); } }
+
+.vc-mid { position: absolute; left: 50%; top: 54%; width: 0; height: 0; }
+.vc-bolt {
+  position: absolute; left: -9px; top: -740px; width: 18px; height: 1500px; background: #fff; transform: rotate(10.9deg);
+  box-shadow: 0 0 34px 8px rgba(255, 255, 255, .85); animation: vc-fade .3s .45s both;
+}
+.vc-vs {
+  position: absolute; translate: -50% -50%; font-size: 190px; font-weight: 700; line-height: 1; color: #ffe14d;
+  -webkit-text-stroke: 26px #1b0f3d; paint-order: stroke; animation: vc-slam .45s cubic-bezier(.3, 1.5, .5, 1) .5s both;
+}
+@keyframes vc-slam { from { transform: scale(5) rotate(-30deg); opacity: 0; } to { transform: scale(1) rotate(-6deg); } }
+@keyframes vc-fade { from { opacity: 0; } }
+
+.vc-top { position: absolute; left: 0; right: 0; top: 0; padding: 26px 0 24px; text-align: center; background: linear-gradient(#1b0f3d, rgba(27, 15, 61, .93)); border-bottom: 8px solid #ffe14d; animation: vc-top .5s cubic-bezier(.2, 1.1, .3, 1) .15s both; }
+@keyframes vc-top { from { transform: translateY(-110%); } }
+.vc-title { font-size: 104px; line-height: 1; font-weight: 700; letter-spacing: .01em; }
+.vc-title i { font: 92px/1 var(--emoji); margin-right: 26px; }
+.vc-sub { margin-top: 12px; font-size: 40px; font-weight: 500; opacity: .96; }
+.vc-sub b { margin-left: 24px; padding: 3px 22px 6px; border-radius: 999px; background: #ffe14d; color: #1b0f3d; font-weight: 700; }
+
+.vc-hows {
+  position: absolute; left: 0; right: 0; bottom: 0; min-height: 104px; padding: 14px 30px; display: flex; justify-content: center; align-items: center; gap: 26px 58px;
+  background: rgba(27, 15, 61, .95); border-top: 8px solid #ffe14d; animation: vc-bot .5s cubic-bezier(.2, 1.1, .3, 1) .3s both;
+}
+@keyframes vc-bot { from { transform: translateY(120%); } }
+.vc-how { display: flex; align-items: center; gap: 16px; font-size: 38px; font-weight: 600; white-space: nowrap; }
+.vc-how em { font-style: normal; }
+.vc-how .btn-dot { font-size: 30px; }
+.vc-how .btn-dot + .btn-dot { margin-left: -4px; }
+.vc-how .emo { font: 48px/1 var(--emoji); }
+.vc-how .stick { position: relative; width: 58px; height: 58px; border-radius: 50%; background: #3a2f63; border: 5px solid #8b7fc0; }
+.vc-how .stick::after { content: ''; position: absolute; left: 9px; top: 9px; width: 30px; height: 30px; border-radius: 50%; background: #fff; animation: vc-stick 2s ease-in-out infinite; }
+@keyframes vc-stick { 0%, 100% { transform: translate(-9px, 0); } 25% { transform: translate(0, -9px); } 50% { transform: translate(9px, 0); } 75% { transform: translate(0, 9px); } }
+
+/* the first fields: a slide from 2023 */
+.vc.plain { font-family: Arial, Helvetica, sans-serif; }
+.vc.plain .vc-bg { background: #8d8d8d; }
+.vc.plain .vc-side.adults .vc-bg { background: #6f6f6f; }
+.vc.plain .vc-bg::before, .vc.plain .vc-bg::after, .vc.plain .vc-bolt { display: none; }
+.vc.plain .vc-name, .vc.plain .vc-vs { font-weight: 400; color: #fff; -webkit-text-stroke: 0; }
+.vc.plain .vc-pic canvas { filter: grayscale(1) contrast(.85); }
+.vc.plain .vc-top, .vc.plain .vc-hows { background: #595959; border-color: #d0d0d0; border-width: 2px; }
+.vc.plain .vc-title { font-weight: 400; font-size: 84px; }
+.vc.plain .vc-sub b { background: #d0d0d0; border-radius: 0; font-weight: 400; }
+.vc.plain .vc-pill { border-radius: 0; border-width: 2px; }
+
+.vc.out .vc-side.kids { animation: vc-outl .6s cubic-bezier(.6, 0, .8, .4) forwards; }
+.vc.out .vc-side.adults { animation: vc-outr .6s cubic-bezier(.6, 0, .8, .4) forwards; }
+.vc.out .vc-mid { opacity: 0; transition: opacity .15s; }
+.vc.out .vc-top { transform: translateY(-120%); transition: transform .5s ease-in; animation: none; }
+.vc.out .vc-hows { transform: translateY(130%); transition: transform .5s ease-in; animation: none; }
+@keyframes vc-outl { to { transform: translateX(-110%); } }
+@keyframes vc-outr { to { transform: translateX(110%); } }

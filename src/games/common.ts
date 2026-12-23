@@ -1,7 +1,19 @@
 import type { TeamId } from '../config.ts';
-import type { WorldId } from '../content/questions.ts';
+import type { WorldId } from '../content/boards.ts';
 import type { Show } from '../engine/show.ts';
-import { recordCell } from '../scenes/board.ts';
+import type { GameState } from '../engine/state.ts';
+
+/** Who won a field. */
+export type CellResult = 'kids' | 'adults' | 'both' | 'none';
+const encodeResult = (w: readonly TeamId[]): CellResult => (w.length >= 2 ? 'both' : w.length === 1 ? w[0] : 'none');
+export const resultTeams = (r: CellResult): TeamId[] => (r === 'both' ? ['kids', 'adults'] : r === 'none' ? [] : [r]);
+
+/** Save a field's result directly in the game state (the board isn't running while a game is). */
+function recordCell(state: GameState, boardId: string, key: string, winners: readonly TeamId[]): void {
+  const used = { ...state.get<Record<string, CellResult>>(`${boardId}.used`, {}) };
+  used[key] = encodeResult(winners);
+  state.set(`${boardId}.used`, used);
+}
 
 /** What a game started from a board field needs to know. */
 export interface GameCell {
@@ -11,20 +23,26 @@ export interface GameCell {
   /** Points for the winner (already doubled on a DOBBELT OP field). */
   value: number;
   world?: WorldId;
+  /** This team played its joker: twice the points if they win. */
+  joker?: TeamId | null;
+  /** The category's colour, so the picture can change without a jump. */
+  color?: string;
+}
+
+/** What a team gets for winning (`split` = a tie, half to each). */
+export function pointsFor(cell: GameCell, split = false, team: TeamId | null = null): number {
+  if (split) return Math.round(cell.value / 2 / 50) * 50;
+  return cell.value * (team && cell.joker === team ? 2 : 1);
 }
 
 /**
  * A game has a result: save it on the board and pay out. Call it once.
- * `split` = a tie where both teams share the points.
+ * `split` = a tie where both teams share the points. Returns what the winner
+ * (or each team, after a tie) got.
  */
 export function finishGame(show: Show, cell: GameCell, winners: readonly TeamId[], split = false): number {
   recordCell(show.state, cell.boardId, cell.key, winners);
-  const pts = split && winners.length > 1 ? Math.round(cell.value / 2 / 50) * 50 : cell.value;
-  for (const t of winners) show.state.addScore(t, pts, 'spil');
-  return pts;
-}
-
-/** Points shown in banners ("+600"). */
-export function pointsFor(cell: GameCell, split = false): number {
-  return split ? Math.round(cell.value / 2 / 50) * 50 : cell.value;
+  const tie = split && winners.length > 1;
+  for (const t of winners) show.state.addScore(t, pointsFor(cell, tie, t), 'spil');
+  return pointsFor(cell, tie, winners.length === 1 ? winners[0] : null);
 }

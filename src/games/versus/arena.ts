@@ -3,7 +3,7 @@ import '../../styles/act4.css';
 import '../../styles/versus.css';
 import * as THREE from 'three';
 import { CONFIG, type TeamId } from '../../config.ts';
-import type { WorldId } from '../../content/questions.ts';
+import type { WorldId } from '../../content/boards.ts';
 import { DEFAULT_INTENSITY } from '../../engine/audio.ts';
 import type { Btn, PadEvent } from '../../engine/input.ts';
 import { Scene } from '../../engine/scene.ts';

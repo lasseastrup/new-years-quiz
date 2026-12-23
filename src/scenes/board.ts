@@ -1,41 +1,41 @@
 import { CONFIG, type TeamId } from '../config.ts';
 import { LINES, SAY } from '../content/lines.ts';
-import type { BoardCategory, BoardDef, Clue } from '../content/questions.ts';
+import type { BoardCategory, BoardDef, Field } from '../content/boards.ts';
+import type { CellResult } from '../games/common.ts';
+import { gameScene } from '../games/registry.ts';
 import { Scene } from '../engine/scene.ts';
 import type { Show } from '../engine/show.ts';
-import { otherTeam, type GameState } from '../engine/state.ts';
-import type { PadEvent } from '../engine/input.ts';
-import { el, pick } from '../engine/util.ts';
-import { ClaimClue, EmojiClue, McqClue, type CluePlayer, type ClueHost } from './clues.ts';
+import { otherTeam } from '../engine/state.ts';
+import { BTN_COLORS, type PadEvent } from '../engine/input.ts';
+import { el, esc, pick } from '../engine/util.ts';
 import type { SceneHostInfo } from '../remote/protocol.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  Shared logic for the two quiz boards (round 1 in 2D, round 2 in 3D):
-//  turns, the cursor, picking a field, running the clue behind it, the hidden
-//  DOBBELT OP field and ending the round. The subclasses only do the visuals.
+//  Shared logic for the two boards (round 1 in 2D, round 2 in 3D): turns, the
+//  cursor, jokers, picking a field, playing the game behind it, coming back with
+//  a result, the hidden DOBBELT OP field and ending the round. The subclasses
+//  only do the visuals.
+//
+//  A game replaces the board on screen, so what it was started from is saved
+//  ("pending"): when the board comes back – also after a reload – it carries on.
 // ─────────────────────────────────────────────────────────────────────────────
-
-/** Who won a field. */
-export type CellResult = 'kids' | 'adults' | 'both' | 'none';
-export const encodeResult = (w: readonly TeamId[]): CellResult => (w.length >= 2 ? 'both' : w.length === 1 ? w[0] : 'none');
-export const resultTeams = (r: CellResult): TeamId[] => (r === 'both' ? ['kids', 'adults'] : r === 'none' ? [] : [r]);
 
 export interface Cell {
   c: number;
   r: number;
   key: string;
-  clue: Clue;
+  field: Field;
   cat: BoardCategory;
   /** Points for this field (already doubled on the DOBBELT OP field). */
   value: number;
   double: boolean;
 }
 
-/** Save a field's result directly in the game state (used by games, while the board isn't running). */
-export function recordCell(state: GameState, boardId: string, key: string, winners: readonly TeamId[]): void {
-  const used = { ...state.get<Record<string, CellResult>>(`${boardId}.used`, {}) };
-  used[key] = encodeResult(winners);
-  state.set(`${boardId}.used`, used);
+/** The field a game was started from. */
+export interface Pending {
+  key: string;
+  team: TeamId;
+  joker?: boolean;
 }
 
 /** Give a joker to a team that is far behind. Returns the team (or null). */
@@ -50,18 +50,16 @@ export async function catchUpJoker(scene: Scene, show: Show): Promise<TeamId | n
   return t;
 }
 
-export type BoardPhase = 'intro' | 'board' | 'opening' | 'clue' | 'closing' | 'away' | 'outro' | 'done';
+export type BoardPhase = 'intro' | 'board' | 'opening' | 'closing' | 'away' | 'outro' | 'done';
 
 export abstract class BoardScene extends Scene {
   protected phase: BoardPhase = 'intro';
   protected used: Record<string, CellResult> = {};
   protected turn: TeamId = 'kids';
   protected cur = { c: 0, r: 0 };
-  protected clue: CluePlayer | null = null;
-  protected active: Cell | null = null;
   protected doubleKey = '';
-  /** 'full' = clues fill the screen (2D); 'side' = clues leave room for a 3D cube. */
-  protected abstract readonly layout: 'full' | 'side';
+  /** The team whose turn it is has put its joker on the table for the next field. */
+  protected joker = false;
   private nav = { dx: 0, dy: 0, t: 0 };
   private endArmed = 0;
 
@@ -73,27 +71,18 @@ export abstract class BoardScene extends Scene {
   }
 
   // ── visuals (implemented by the boards) ──
-  /** Where clue UIs are mounted. */
-  protected abstract clueRoot(): HTMLElement;
-  /** A new turn started (update banners, cursor colour …). */
+  /** A new turn started, or the joker was put down or taken back (update banners, cursor …). */
   protected abstract onTurn(): void;
-  /** The chosen field opens (zoom in, cube flies …). */
+  /** The chosen field opens (zoom in, cube flies …) until it fills the screen. */
   protected abstract openCell(cell: Cell): Promise<void>;
-  /** Back to the board after a clue; the field shows its result. */
-  protected abstract closeCell(cell: Cell, result: CellResult): Promise<void>;
+  /** The game is over: out of the field again. `result` is undefined if it had no winner. */
+  protected abstract closeCell(cell: Cell, result: CellResult | undefined): Promise<void>;
   /** All fields are played (or the host ended the round). */
   protected abstract outro(): Promise<void>;
-  protected onRight(_cell: Cell, _team: TeamId): void {}
-  protected onWrong(_cell: Cell): void {}
   /** A field has been played and is back on the board (the boards install an upgrade here). */
   protected async afterCell(_cell: Cell): Promise<void> {}
   /** Skip Kurt's "your turn" line once (he is busy announcing something else). */
   protected quietTurn = false;
-  /** Games (round 2) – the 2D board has none. */
-  protected launchGame(cell: Cell): void {
-    this.record(cell, []);
-    void this.closeCell(cell, 'none').then(() => this.endTurn());
-  }
 
   // ── state ──
   protected k(name: string): string {
@@ -113,6 +102,38 @@ export abstract class BoardScene extends Scene {
     }
   }
 
+  /** The game we come back from, if any (it is forgotten at once). */
+  protected takePending(): Pending | null {
+    const p = this.show.state.get<Pending | null>(this.k('pending'), null);
+    if (!p) return null;
+    this.show.state.set(this.k('pending'), null);
+    if (!this.onBoard(p.key)) return null;
+    const [c, r] = p.key.split('-').map(Number);
+    this.cur = { c, r };
+    this.turn = p.team;
+    // no result: the field is still open, and nobody loses a joker on it
+    if (p.joker && !this.used[p.key]) {
+      this.show.state.teams[p.team].jokers++;
+      this.show.state.save();
+    }
+    return p;
+  }
+
+  /** Coming back from a game: out of the field, show who won it, next turn. */
+  protected async backFromGame(p: Pending): Promise<void> {
+    this.phase = 'closing';
+    const cell = this.cellOf(p.key);
+    const res = this.used[p.key];
+    await this.closeCell(cell, res);
+    if (res) {
+      await this.afterCell(cell);
+      this.endTurn();
+    } else {
+      this.show.hud.toast('Spillet blev ikke færdigt – feltet er stadig åbent', 3000);
+      this.startTurn();
+    }
+  }
+
   /** True the first time the round is shown (not after a reload or a game). */
   protected get fresh(): boolean {
     return !this.show.state.get<boolean>(this.k('intro'), false);
@@ -123,15 +144,9 @@ export abstract class BoardScene extends Scene {
   }
 
   private pickDouble(): string {
-    // a quiz field if there is one (a doubled game is a lot of points) – round 2 is all games, so then a game
-    const quiz: string[] = [];
-    const games: string[] = [];
-    this.def.categories.forEach((cat, c) =>
-      cat.clues.forEach((clue, r) => {
-        if (r >= 1) (clue.kind === 'game' ? games : quiz).push(`${c}-${r}`);
-      }),
-    );
-    return pick(quiz.length ? quiz : games);
+    const keys: string[] = [];
+    this.def.categories.forEach((cat, c) => cat.fields.forEach((_f, r) => r >= 1 && keys.push(`${c}-${r}`)));
+    return pick(keys);
   }
 
   protected cell(c: number, r: number): Cell {
@@ -139,7 +154,7 @@ export abstract class BoardScene extends Scene {
     const key = `${c}-${r}`;
     const double = key === this.doubleKey;
     const base = this.def.values[r];
-    return { c, r, key, cat, clue: cat.clues[r], value: double ? base * 2 : base, double };
+    return { c, r, key, cat, field: cat.fields[r], value: double ? base * 2 : base, double };
   }
 
   /** Is `key` ("c-r") a field on this board? */
@@ -172,11 +187,6 @@ export abstract class BoardScene extends Scene {
     return t.adults.score < t.kids.score ? 'adults' : 'kids';
   }
 
-  protected record(cell: Cell, winners: readonly TeamId[]): void {
-    this.used[cell.key] = encodeResult(winners);
-    this.show.state.set(this.k('used'), { ...this.used });
-  }
-
   // ── turns ──
   protected startTurn(): void {
     if (this.allUsed) {
@@ -184,6 +194,7 @@ export abstract class BoardScene extends Scene {
       return;
     }
     this.phase = 'board';
+    this.joker = false;
     this.show.state.set(this.k('turn'), this.turn);
     if (this.used[`${this.cur.c}-${this.cur.r}`]) {
       outer: for (let r = 0; r < this.rows; r++)
@@ -203,8 +214,8 @@ export abstract class BoardScene extends Scene {
     }
   }
 
+  /** The other team's turn. (Who holds the controllers is decided when a game starts.) */
   protected endTurn(): void {
-    this.show.state.passController(this.turn);
     this.turn = otherTeam(this.turn);
     this.startTurn();
   }
@@ -245,26 +256,51 @@ export abstract class BoardScene extends Scene {
     return false;
   }
 
+  /** Put the joker on the next field, or take it back. */
+  protected toggleJoker(): void {
+    if (this.phase !== 'board') return;
+    if (!this.show.state.teams[this.turn].jokers) {
+      this.show.audio.play('tick', { vol: 2 });
+      return;
+    }
+    this.joker = !this.joker;
+    this.show.audio.play(this.joker ? 'sparkle' : 'click');
+    this.show.input.rumble(this.turn, 0.4, 0.6, 120);
+    this.onTurn();
+    if (this.joker && this.show.state.firstTime('joker')) void this.run(() => this.say(LINES.jokerOn, { bubble: false }));
+  }
+
+  /** The joker's line in the turn banner: which button, or that it's on the table. */
+  protected jokerHint(): string {
+    if (!this.show.state.teams[this.turn].jokers) return '';
+    const key = `<span class="btn-dot" style="--c:${BTN_COLORS.X}">${esc(this.show.input.label(this.turn, 'X'))}</span>`;
+    return `<span class="turn-joker ${this.joker ? 'on' : ''}">🃏 ${this.joker ? `JOKER! Dobbelt op, hvis I vinder` : `Læg jeres joker: ${key}`}</span>`;
+  }
+
   protected pick(): void {
     if (this.phase !== 'board') return;
     const cell = this.cell(this.cur.c, this.cur.r);
     if (this.used[cell.key]) return;
     this.phase = 'opening';
-    this.active = cell;
     this.show.kurt.skip();
     this.show.audio.play('lock');
     this.show.input.rumble(this.turn, 0.6, 0.6, 200);
     void this.run(async () => {
-      await this.openCell(cell);
       if (cell.double) await this.revealDouble();
-      if (cell.clue.kind === 'game') {
-        this.phase = 'away';
-        this.launchGame(cell);
-      } else this.startClue(cell);
+      await this.openCell(cell);
+      if (!this.alive) return;
+      this.phase = 'away';
+      const { state } = this.show;
+      const joker = this.joker && state.teams[this.turn].jokers > 0;
+      if (joker) state.teams[this.turn].jokers--;
+      state.set(this.k('pending'), { key: cell.key, team: this.turn, joker } satisfies Pending);
+      this.show.playSub(
+        gameScene(cell.field, { boardId: this.def.id, key: cell.key, value: cell.value, world: cell.field.world, joker: joker ? this.turn : null, color: cell.cat.color }),
+      );
     });
   }
 
-  /** The hidden DOBBELT OP field: a big shout before the clue. */
+  /** The hidden DOBBELT OP field: a big shout before the game. */
   protected async revealDouble(): Promise<void> {
     const d = el('div', 'dbl-op', `<div>DOBBELT</div><div>OP! ✨</div>`);
     this.root.appendChild(d);
@@ -278,49 +314,8 @@ export abstract class BoardScene extends Scene {
     d.remove();
   }
 
-  protected startClue(cell: Cell): void {
-    const host: ClueHost = {
-      scene: this,
-      show: this.show,
-      root: this.clueRoot(),
-      value: cell.value,
-      team: this.turn,
-      cat: cell.cat,
-      double: cell.double,
-      layout: this.layout,
-      onResult: (w) => this.record(cell, w),
-      onRight: (t) => this.onRight(cell, t),
-      onWrong: () => this.onWrong(cell),
-    };
-    const cl = cell.clue;
-    const firstOfKind = !Object.keys(this.used).some((k) => this.cellOf(k).clue.kind === cl.kind);
-    if (cl.kind === 'mcq') this.clue = new McqClue(host, cl);
-    else if (cl.kind === 'claim') this.clue = new ClaimClue(host, cl.claim, firstOfKind);
-    else if (cl.kind === 'emoji') this.clue = new EmojiClue(host, cl.puzzle, firstOfKind);
-    else return;
-    this.phase = 'clue';
-    this.clue.start();
-  }
-
-  protected closeClue(): void {
-    const cell = this.active;
-    if (!cell) return;
-    if (!this.used[cell.key]) this.record(cell, []);
-    this.clue?.dispose();
-    this.clue = null;
-    this.phase = 'closing';
-    this.show.kurt.skip();
-    void this.run(async () => {
-      await this.closeCell(cell, this.used[cell.key]);
-      this.active = null;
-      await this.afterCell(cell);
-      this.endTurn();
-    });
-  }
-
   // ── per frame / input ──
   update(dt: number): void {
-    this.clue?.update(dt);
     if (this.endArmed > 0) this.endArmed -= dt;
     if (this.phase !== 'board') {
       this.nav.dx = this.nav.dy = 0;
@@ -350,27 +345,21 @@ export abstract class BoardScene extends Scene {
   }
 
   onPad(e: PadEvent): void {
-    if (this.phase === 'clue') this.clue?.onPad(e);
-    else if (this.phase === 'board' && e.team === this.turn && e.btn === 'A') this.pick();
+    if (this.phase !== 'board' || e.team !== this.turn) return;
+    if (e.btn === 'A') this.pick();
+    else if (e.btn === 'X' || e.btn === 'Y') this.toggleJoker();
   }
 
   hostInfo(): SceneHostInfo {
-    const playing = this.phase === 'board' || this.phase === 'opening' || this.phase === 'clue' || this.phase === 'closing';
-    return {
-      turn: playing ? this.turn : null,
-      clue: this.clue?.hostInfo() ?? null,
-      canEndRound: this.phase === 'board' || this.phase === 'clue',
-    };
+    const playing = this.phase === 'board' || this.phase === 'opening' || this.phase === 'closing';
+    return { turn: playing ? this.turn : null, canEndRound: this.phase === 'board' };
   }
 
   onKey(e: KeyboardEvent): boolean {
-    if (e.code === 'KeyE' && !e.repeat && (this.phase === 'board' || this.phase === 'clue')) {
+    if (this.phase !== 'board') return false;
+    if (e.code === 'KeyE' && !e.repeat) {
       if (this.endArmed > 0) {
         this.endArmed = 0;
-        if (this.phase === 'clue') {
-          this.clue?.dispose();
-          this.clue = null;
-        }
         this.finishRound();
       } else {
         this.endArmed = 2;
@@ -378,8 +367,6 @@ export abstract class BoardScene extends Scene {
       }
       return true;
     }
-    if (this.phase === 'clue') return this.clue?.onKey(e) ?? false;
-    if (this.phase !== 'board') return false;
     const dirs: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
     const d = dirs[e.code];
     if (!d) return false;
@@ -391,9 +378,6 @@ export abstract class BoardScene extends Scene {
     switch (this.phase) {
       case 'board':
         this.pick();
-        return true;
-      case 'clue':
-        if (!this.clue || !this.clue.next()) this.closeClue();
         return true;
       case 'outro':
         if (this.skipLine()) return true;
@@ -413,7 +397,6 @@ export abstract class BoardScene extends Scene {
   }
 
   exit(): void {
-    this.clue?.dispose();
     this.show.audio.duck(false);
   }
 }

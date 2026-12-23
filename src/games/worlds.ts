@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { WorldId } from '../content/questions.ts';
+import type { WorldId } from '../content/boards.ts';
 import { NOISE_GLSL } from '../spectacle/common.ts';
 import { Rng, Scatter, type Placement } from './kit.ts';
 import { PROPS, type Hero } from './props.ts';

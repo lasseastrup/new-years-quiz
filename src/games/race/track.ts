@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { WorldId } from '../../content/questions.ts';
+import type { WorldId } from '../../content/boards.ts';
 import { FONT_FUN } from '../../engine/textures.ts';
 import { canvasTex } from '../kit.ts';
 import type { Hero } from '../props.ts';

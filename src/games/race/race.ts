@@ -2,7 +2,7 @@ import '../../styles/race.css';
 import * as THREE from 'three';
 import { CONFIG, type TeamId } from '../../config.ts';
 import { LINES } from '../../content/lines.ts';
-import type { WorldId } from '../../content/questions.ts';
+import type { WorldId } from '../../content/boards.ts';
 import { DEFAULT_INTENSITY, type Motor } from '../../engine/audio.ts';
 import type { PadEvent } from '../../engine/input.ts';
 import { Scene } from '../../engine/scene.ts';

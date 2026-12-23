@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CONFIG, type TeamId } from '../../config.ts';
 import { LINES } from '../../content/lines.ts';
-import type { WorldId } from '../../content/questions.ts';
+import type { WorldId } from '../../content/boards.ts';
 import type { Btn } from '../../engine/input.ts';
 import type { Show } from '../../engine/show.ts';
 import { TEAM_IDS } from '../../engine/state.ts';

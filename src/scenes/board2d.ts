@@ -1,14 +1,15 @@
 import '../styles/board.css';
-import { CONFIG, type TeamId } from '../config.ts';
+import { CONFIG } from '../config.ts';
 import { LINES } from '../content/lines.ts';
-import { BOARD1 } from '../content/questions.ts';
+import { BOARD1 } from '../content/boards.ts';
 import { BOARD1_UPGRADES as UPS, upgradeLine, type Upgrade } from '../content/upgrades.ts';
 import type { Show } from '../engine/show.ts';
 import { DEFAULT_INTENSITY } from '../engine/audio.ts';
 import { Fx2D } from '../engine/fx2d.ts';
 import { el, esc, rand, shuffle } from '../engine/util.ts';
 import { BTN_COLORS } from '../engine/input.ts';
-import { BoardScene, catchUpJoker, resultTeams, type Cell, type CellResult } from './board.ts';
+import { resultTeams, type CellResult } from '../games/common.ts';
+import { BoardScene, catchUpJoker, type Cell, type Pending } from './board.ts';
 
 const idx = (id: string): number => UPS.findIndex((u) => u.id === id);
 /** Upgrades that change the background: the board steps aside for a moment to show them off. */
@@ -16,15 +17,15 @@ const SHOWCASE = new Set(['bg', 'stars', 'beams', 'synth', 'fireworks']);
 const RES_TEXT: Record<CellResult, string> = { kids: 'BØRN', adults: 'VOKSNE', both: 'BEGGE', none: '–' };
 
 /**
- * Round 1: a 2D board (5 categories × 100–400 points) that starts out as a
+ * Round 1: a 2D board (5 arcade games × 100–400 points) that starts out as a
  * plain grey 2023 slide. Every field that is played installs one upgrade
  * (content/upgrades.ts) – by the last field it is a glowing, tilting,
- * firework-filled 3D-ish monster. Picking a tile zooms it up to fill the screen.
+ * firework-filled 3D-ish monster. Picking a tile zooms it up to fill the
+ * screen, and then the game behind it takes over.
  */
 export class Board2D extends BoardScene {
   level = 2;
   mode = 'backdrop' as const;
-  protected readonly layout = 'full' as const;
   private jb!: HTMLElement;
   private grid!: HTMLElement;
   private tiles = new Map<string, HTMLElement>();
@@ -33,7 +34,6 @@ export class Board2D extends BoardScene {
   private slots: HTMLElement[] = [];
   private pctEl!: HTMLElement;
   private zoom: HTMLElement | null = null;
-  private clueBox!: HTMLElement;
   private news: HTMLElement | null = null;
   private lastSel = '';
   /** Number of upgrades installed. */
@@ -56,7 +56,10 @@ export class Board2D extends BoardScene {
 
   enter(): void {
     this.loadState();
-    this.ups = Math.min(UPS.length, Object.keys(this.used).length);
+    const from_ = this.takePending();
+    // the field we come back from hasn't given its upgrade yet
+    const played = Object.keys(this.used).length - (from_ && this.used[from_.key] ? 1 : 0);
+    this.ups = Math.min(UPS.length, played);
     this.show.stage.backdrop.setColors('#ff4d8d', '#3ddcff', '#a66bff', '#1a0b3d');
     this.show.kurt.setLook('svg');
 
@@ -67,11 +70,15 @@ export class Board2D extends BoardScene {
     this.backFx = new Fx2D(back);
     this.turnEl = el('div', 'jb-turn hidden');
     this.grid = el('div', 'jb-grid');
-    this.clueBox = el('div', 'jb-clue');
     this.meter = this.buildMeter();
-    jb.append(el('div', 'jb-bg'), back, this.grid, this.turnEl, this.meter, this.clueBox);
-    this.buildGrid();
+    jb.append(el('div', 'jb-bg'), back, this.grid, this.turnEl, this.meter);
+    this.buildGrid(from_);
     this.applyAll(true);
+    if (from_) {
+      this.fillScreen(this.cellOf(from_.key));
+      void this.run(() => this.backFromGame(from_));
+      return;
+    }
 
     const fresh = this.fresh;
     void this.run(async () => {
@@ -85,6 +92,7 @@ export class Board2D extends BoardScene {
         title.classList.add('out');
         await this.fillBoard();
         title.remove();
+        await this.say(LINES.b1games);
         await this.installerIntro();
         await this.say(LINES.b1intro2);
         await this.say(LINES.b1intro3);
@@ -101,7 +109,8 @@ export class Board2D extends BoardScene {
 
   // ───────────────────────────── building ─────────────────────────────
 
-  private buildGrid(): void {
+  /** `back`: the field we come back from (it gets its result when we're out of it). */
+  private buildGrid(back: Pending | null): void {
     this.grid.style.setProperty('--cols', String(this.cols));
     this.grid.style.setProperty('--rows', String(this.rows));
     this.def.categories.forEach((cat, c) => {
@@ -123,7 +132,7 @@ export class Board2D extends BoardScene {
         t.style.setProperty('--d', `${rand(0, 6).toFixed(2)}s`);
         t.style.setProperty('--wave', `${(0.12 + c * 0.17 + r * 0.03).toFixed(2)}s`);
         const res = this.used[cell.key];
-        if (res) this.styleUsed(t, res);
+        if (res && cell.key !== back?.key) this.styleUsed(t, res);
         this.grid.appendChild(t);
         this.tiles.set(cell.key, t);
       }
@@ -359,10 +368,6 @@ export class Board2D extends BoardScene {
     t.innerHTML = `<span class="jb-res"><b>${RES_TEXT[res]}</b><i>${emo}</i></span>`;
   }
 
-  protected clueRoot(): HTMLElement {
-    return this.clueBox;
-  }
-
   protected onTurn(): void {
     const t = this.turn;
     const team = CONFIG.teams[t];
@@ -371,9 +376,11 @@ export class Board2D extends BoardScene {
     this.turnEl.style.setProperty('--team', team.color);
     this.turnEl.innerHTML = `<b>${team.emoji} ${esc(team.name.toUpperCase())}S TUR</b>
       <span>🎮 ${esc(this.show.state.holderName(t))} vælger med ✛ og
-      <span class="btn-dot" style="--c:${BTN_COLORS.A}">${esc(this.show.input.label(t, 'A'))}</span></span>`;
+      <span class="btn-dot" style="--c:${BTN_COLORS.A}">${esc(this.show.input.label(t, 'A'))}</span></span>${this.jokerHint()}`;
     this.lastSel = '';
+    for (const e of this.tiles.values()) e.classList.toggle('joker', this.joker);
   }
+
 
   protected async openCell(cell: Cell): Promise<void> {
     const tile = this.tiles.get(cell.key)!;
@@ -383,12 +390,9 @@ export class Board2D extends BoardScene {
     const a = this.show.audio;
     a.play('swoosh-up', { pitch: 1.2 });
     // a copy of the tile grows until it fills the whole screen
-    const z = el('div', 'jb-zoom', `<span class="jb-val">${this.def.values[cell.r]}</span>`);
-    z.style.setProperty('--cat', cell.cat.color);
     const from = this.rectOf(tile);
+    const z = this.zoomTile(cell);
     Object.assign(z.style, { left: `${from.x}px`, top: `${from.y}px`, width: `${from.w}px`, height: `${from.h}px` });
-    this.jb.insertBefore(z, this.clueBox);
-    this.zoom = z;
     tile.classList.add('picked');
     this.grid.classList.add('dim');
     const anim = z.animate(
@@ -406,10 +410,27 @@ export class Board2D extends BoardScene {
     await this.wait(0.25);
   }
 
-  protected async closeCell(cell: Cell, result: CellResult): Promise<void> {
+  private zoomTile(cell: Cell): HTMLElement {
+    const z = el('div', 'jb-zoom', `<span class="jb-val">${this.def.values[cell.r]}</span>`);
+    z.style.setProperty('--cat', cell.cat.color);
+    this.jb.appendChild(z);
+    this.zoom = z;
+    return z;
+  }
+
+  /** Back from a game: we begin with the field filling the screen, as it did when we left. */
+  private fillScreen(cell: Cell): void {
+    const z = this.zoomTile(cell);
+    z.classList.add('open');
+    Object.assign(z.style, { left: '0px', top: '0px', width: '1920px', height: '1080px', borderRadius: '0px' });
+    this.tiles.get(cell.key)!.classList.add('picked');
+    this.grid.classList.add('dim');
+  }
+
+  protected async closeCell(cell: Cell, result: CellResult | undefined): Promise<void> {
     const tile = this.tiles.get(cell.key)!;
     const z = this.zoom;
-    this.styleUsed(tile, result);
+    if (result) this.styleUsed(tile, result);
     tile.classList.remove('picked');
     this.grid.classList.remove('dim');
     if (z) {
@@ -429,7 +450,7 @@ export class Board2D extends BoardScene {
     }
     tile.classList.add('land');
     this.show.audio.play('thud', { vol: 0.4 });
-    if (resultTeams(result).length) {
+    if (result && resultTeams(result).length) {
       const r = this.rectOf(tile);
       this.show.stage.fx.confetti(r.x + r.w / 2, r.y + r.h / 2, 60);
     }
@@ -438,16 +459,8 @@ export class Board2D extends BoardScene {
 
   protected async outro(): Promise<void> {
     this.turnEl.classList.add('hidden');
-    this.clueBox.innerHTML = '';
     this.news?.remove();
     if (this.lastSel) this.tiles.get(this.lastSel)?.classList.remove('sel');
-    // the host ended the round in the middle of a clue
-    if (this.zoom) {
-      this.zoom.remove();
-      this.zoom = null;
-      this.grid.classList.remove('dim');
-      this.tiles.forEach((t) => t.classList.remove('picked'));
-    }
     const a = this.show.audio;
     if (this.ups < UPS.length) {
       // fields were skipped – install the rest, fast
@@ -517,7 +530,7 @@ export class Board2D extends BoardScene {
     }
 
     // fireworks behind the fields
-    if (this.has('fireworks') && this.phase !== 'clue' && this.phase !== 'opening') {
+    if (this.has('fireworks') && this.phase !== 'opening') {
       this.fwTimer -= dt;
       if (this.fwTimer <= 0) {
         this.fwTimer = rand(0.6, 1.7);
@@ -530,10 +543,6 @@ export class Board2D extends BoardScene {
       this.backFx.resize(s);
     }
     this.backFx.update(dt);
-  }
-
-  protected onRight(_cell: Cell, team: TeamId): void {
-    this.show.hud.pulse(team);
   }
 
   exit(): void {

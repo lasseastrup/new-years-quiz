@@ -94,7 +94,7 @@ export class TeamsScene extends Scene {
     const pad = this.cards[t].querySelector<HTMLElement>('.tc-pad')!;
     if (this.ready.has(t)) {
       const kind = this.show.input.kind(t);
-      const name = { xbox: 'Xbox-controller', playstation: 'PlayStation-controller', nintendo: 'Nintendo-controller', generic: 'controller', keyboard: 'tastatur' }[kind];
+      const name = { xbox: 'Xbox-controller', playstation: 'PlayStation-controller', nintendo: 'Nintendo-controller', generic: 'controller', phone: 'telefon', keyboard: 'tastatur' }[kind];
       pad.className = 'tc-pad ready';
       pad.textContent = `✔ Klar! (${name})`;
     } else {
@@ -148,11 +148,11 @@ export class FairnessScene extends Scene {
   private list!: HTMLElement;
   /** [icon, text on the card, small print, what Kurt says] */
   private rules = [
-    ['🧒', `${CONFIG.teams.kids.name} får børnespørgsmål. ${CONFIG.teams.adults.name} får voksenspørgsmål.`, '', LINES.fairRule1],
-    ['🐢', `Når man skal være hurtigst, har ${CONFIG.teams.adults.name.toLowerCase()} "gammel-hjerne-forsinkelse".`, `Deres knap virker først efter ${String(CONFIG.fairness.adultBuzzDelaySec).replace('.', ',')} sekunder.`, LINES.fairRule2],
-    ['⏱️', `${CONFIG.teams.kids.name} får ${CONFIG.fairness.kidsExtraSeconds} sekunder ekstra til at svare.`, '', LINES.fairRule3],
-    ['🃏', 'Holdet, der er bagud, får en joker.', 'Jokeren fjerner to forkerte svar.', LINES.fairRule4],
-    ['🎮', 'I skiftes til at holde controlleren. Alle skal være med!', '', LINES.fairRule5],
+    ['🔄', 'Kurt vælger, hvem der spiller.', 'Alle kommer lige meget til.', LINES.fairRule1],
+    ['🧒', `${CONFIG.teams.kids.name} får en lille smule hjælp i spillene.`, 'Det er ikke snyd. Det er pædagogik.', LINES.fairRule2],
+    ['🤝', 'Når to spiller sammen, skal de samarbejde.', 'Man må gerne råbe. Men kun pæne ting.', LINES.fairRule3],
+    ['🃏', 'Hvert hold har en joker: dobbelt op på et felt – hvis I vinder det.', '', LINES.fairRule4],
+    ['🛟', 'Er man langt bagud, får man en ekstra joker.', '', LINES.fairRule5],
     ['🤖', 'Kurt er dommer. Kurt er 100 % retfærdig.*', '*næsten', LINES.fairRule6],
   ];
 

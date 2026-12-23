@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { World3D } from './world.ts';
 import { Fx2D } from './fx2d.ts';
+import { quality } from './gfx/quality.ts';
 
 /**
  * off      – WebGL hidden (plain DOM slides)
@@ -204,10 +205,13 @@ export class Stage {
 
   constructor() {
     const canvas = document.getElementById('gl') as HTMLCanvasElement;
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    // (no antialiasing here: the 3D pictures are drawn, antialiased, by gfx/pipeline.ts)
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    quality.onChange(() => this.resize());
     this.fx = new Fx2D(document.getElementById('fx') as HTMLCanvasElement);
     window.addEventListener('resize', () => this.resize());
     this.resize();
@@ -256,6 +260,7 @@ export class Stage {
   resize(): void {
     const w = window.innerWidth;
     const h = window.innerHeight;
+    this.renderer.setPixelRatio(quality.ratio(w, h));
     this.renderer.setSize(w, h);
     this.scale = Math.min(w / 1920, h / 1080);
     const x = (w - 1920 * this.scale) / 2;
@@ -299,29 +304,28 @@ export class Stage {
     else if (this.mode === 'game' && this.view) this.view.render();
   }
 
+  /** Only inside `windowRect`: a "picture" on a slide. */
   private renderWindow(): void {
     const r = this.windowRect;
     const W = window.innerWidth;
     const H = window.innerHeight;
-    const ox = (W - 1920 * this.scale) / 2;
-    const oy = (H - 1080 * this.scale) / 2;
-    const x = ox + r.x * this.scale;
-    const y = oy + r.y * this.scale;
+    const x = (W - 1920 * this.scale) / 2 + r.x * this.scale;
+    const y = (H - 1080 * this.scale) / 2 + r.y * this.scale;
     const w = r.w * this.scale;
     const h = r.h * this.scale;
-    const world = this.world;
-    const cam = world.camera;
-    const aspect = cam.aspect;
-    cam.aspect = w / h;
-    cam.updateProjectionMatrix();
-    const glY = H - y - h;
-    this.renderer.setScissorTest(true);
-    this.renderer.setScissor(x, glY, w, h);
-    this.renderer.setViewport(x, glY, w, h);
-    this.renderer.render(world.scene, cam);
-    this.renderer.setScissorTest(false);
-    this.renderer.setViewport(0, 0, W, H);
-    cam.aspect = aspect;
-    cam.updateProjectionMatrix();
+    this.world.render({ x: x / W, y: (H - y - h) / H, w: w / W, h: h / H });
+  }
+
+  /**
+   * Compile the shaders of everything in a scene before it is shown (in the
+   * background, where the graphics driver can), so its first frame doesn't stutter.
+   */
+  async prepare(scene: THREE.Scene, camera: THREE.Camera): Promise<void> {
+    try {
+      await this.renderer.compileAsync(scene, camera);
+    } catch (err) {
+      console.warn('Shaderne kunne ikke gøres klar på forhånd', err);
+    }
+    quality.settle();
   }
 }

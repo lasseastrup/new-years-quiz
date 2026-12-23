@@ -8,36 +8,59 @@ export type Btn =
 /** W3C "standard" gamepad mapping order. A/B/X/Y are *positions* (bottom/right/left/top). */
 const STANDARD: Btn[] = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'SELECT', 'START', 'LS', 'RS', 'UP', 'DOWN', 'LEFT', 'RIGHT', 'HOME'];
 
-export type PadKind = 'xbox' | 'playstation' | 'nintendo' | 'generic' | 'keyboard';
+export type PadKind = 'xbox' | 'playstation' | 'nintendo' | 'generic' | 'phone' | 'keyboard';
+
+/** First or second player on a team. */
+export type Slot = 0 | 1;
+export const SLOTS: readonly Slot[] = [0, 1];
 
 export interface PadEvent {
   /** Team the button belongs to (null = unbound controller). */
   team: TeamId | null;
+  /** Which of the team's players pressed it (always 0 while each team plays with one). */
+  slot: Slot;
   btn: Btn;
-  /** Gamepad index, or -1 for keyboard emulation. */
+  /** Gamepad index (100+ = a phone), or -1 for keyboard emulation. */
   pad: number;
 }
 
+/** What the show needs from a controller: real gamepads have it, phones imitate it. */
+export interface PadLike {
+  readonly index: number;
+  readonly id: string;
+  readonly connected: boolean;
+  readonly axes: readonly number[];
+  readonly buttons: readonly { readonly pressed: boolean; readonly value: number }[];
+  readonly vibrationActuator?: GamepadHapticActuator | null;
+  /** Phones only. */
+  buzz?(ms: number): void;
+}
+
 /**
- * Keyboard stand-ins for the two controllers (handy for testing). No E: that is
- * the host's "end the round" key, and as RB it would buzz in for Børnene.
+ * Keyboard stand-ins for the controllers (handy for testing). Not on E, R, F, T,
+ * G, H, B, M, P, S: those are the host's keys.
  */
-const KEYBOARD: Record<string, [TeamId, Btn]> = {
-  Digit1: ['kids', 'A'], Digit2: ['kids', 'B'], Digit3: ['kids', 'X'], Digit4: ['kids', 'Y'],
-  KeyQ: ['kids', 'LB'],
-  KeyW: ['kids', 'UP'], KeyA: ['kids', 'LEFT'], KeyS: ['kids', 'DOWN'], KeyD: ['kids', 'RIGHT'],
-  Digit7: ['adults', 'A'], Digit8: ['adults', 'B'], Digit9: ['adults', 'X'], Digit0: ['adults', 'Y'],
-  KeyU: ['adults', 'LB'], KeyO: ['adults', 'RB'],
-  KeyI: ['adults', 'UP'], KeyJ: ['adults', 'LEFT'], KeyK: ['adults', 'DOWN'], KeyL: ['adults', 'RIGHT'],
+const KEYBOARD: Record<string, [TeamId, Slot, Btn]> = {
+  Digit1: ['kids', 0, 'A'], Digit2: ['kids', 0, 'B'], Digit3: ['kids', 0, 'X'], Digit4: ['kids', 0, 'Y'],
+  KeyQ: ['kids', 0, 'LB'],
+  KeyW: ['kids', 0, 'UP'], KeyA: ['kids', 0, 'LEFT'], KeyS: ['kids', 0, 'DOWN'], KeyD: ['kids', 0, 'RIGHT'],
+  Digit5: ['kids', 1, 'A'], Digit6: ['kids', 1, 'B'],
+  KeyZ: ['kids', 1, 'LEFT'], KeyX: ['kids', 1, 'RIGHT'], KeyC: ['kids', 1, 'DOWN'], KeyV: ['kids', 1, 'UP'],
+  Digit7: ['adults', 0, 'A'], Digit8: ['adults', 0, 'B'], Digit9: ['adults', 0, 'X'], Digit0: ['adults', 0, 'Y'],
+  KeyU: ['adults', 0, 'LB'], KeyO: ['adults', 0, 'RB'],
+  KeyI: ['adults', 0, 'UP'], KeyJ: ['adults', 0, 'LEFT'], KeyK: ['adults', 0, 'DOWN'], KeyL: ['adults', 0, 'RIGHT'],
+  Numpad0: ['adults', 1, 'A'], NumpadDecimal: ['adults', 1, 'B'],
+  Numpad8: ['adults', 1, 'UP'], Numpad4: ['adults', 1, 'LEFT'], Numpad5: ['adults', 1, 'DOWN'], Numpad6: ['adults', 1, 'RIGHT'],
 };
-const KEY_LABEL: Record<TeamId, Partial<Record<Btn, string>>> = {
-  kids: { A: '1', B: '2', X: '3', Y: '4', LB: 'Q' },
-  adults: { A: '7', B: '8', X: '9', Y: '0', LB: 'U' },
+const KEY_LABEL: Record<TeamId, [Partial<Record<Btn, string>>, Partial<Record<Btn, string>>]> = {
+  kids: [{ A: '1', B: '2', X: '3', Y: '4', LB: 'Q' }, { A: '5', B: '6' }],
+  adults: [{ A: '7', B: '8', X: '9', Y: '0', LB: 'U' }, { A: 'Num 0', B: 'Num ,' }],
 };
 
 const LABELS: Record<Exclude<PadKind, 'keyboard'>, Partial<Record<Btn, string>>> = {
   xbox: { A: 'A', B: 'B', X: 'X', Y: 'Y', LB: 'LB', RB: 'RB' },
   generic: { A: 'A', B: 'B', X: 'X', Y: 'Y', LB: 'LB', RB: 'RB' },
+  phone: { A: 'A', B: 'B', X: 'X', Y: 'Y', LB: 'L', RB: 'R' },
   playstation: { A: '✕', B: '○', X: '□', Y: '△', LB: 'L1', RB: 'R1' },
   // Nintendo layout: bottom = B, right = A, left = Y, top = X
   nintendo: { A: 'B', B: 'A', X: 'Y', Y: 'X', LB: 'L', RB: 'R' },
@@ -53,35 +76,58 @@ export const BTN_COLORS: Partial<Record<Btn, string>> = {
 
 function kindFromId(id: string): PadKind {
   const s = id.toLowerCase();
+  if (s.startsWith('telefon')) return 'phone';
   if (/054c|playstation|dualshock|dualsense|wireless controller/.test(s)) return 'playstation';
   if (/057e|nintendo|switch|pro controller|joy-con/.test(s)) return 'nintendo';
   if (/045e|xbox|xinput/.test(s)) return 'xbox';
   return 'generic';
 }
 
-const DEADZONE = 0.28;
+const DEADZONE = 0.24;
+const SAVE_KEY = 'nytaarsquiz-pads2';
+
+/**
+ * Two players sharing one controller, each holding their own half: the left
+ * player steers with the left stick (or the d-pad) and acts with LB/LT, the
+ * right player steers with the right stick and acts with A, RB or RT.
+ */
+const LEFT_HALF: Partial<Record<Btn, Btn>> = { LB: 'A', LT: 'A', LS: 'B', SELECT: 'B', UP: 'UP', DOWN: 'DOWN', LEFT: 'LEFT', RIGHT: 'RIGHT' };
+const RIGHT_HALF: Partial<Record<Btn, Btn>> = { A: 'A', RB: 'A', RT: 'A', B: 'B', RS: 'B', X: 'X', Y: 'Y', START: 'B' };
+
+const none = { x: 0, y: 0 };
+type Vec = { x: number; y: number };
 
 export class Input {
-  /** Which gamepad index each team uses (null = keyboard only). */
-  binding: Record<TeamId, number | null> = { kids: null, adults: null };
-  /** When true, unbound controllers are given to the first team without one. */
+  /** Which gamepads each team uses, at most two. */
+  binding: Record<TeamId, number[]> = { kids: [], adults: [] };
+  /**
+   * How many play on each team right now (the games set it). With one player,
+   * all the team's controllers steer that player. With two, each has their own –
+   * or half of one, if the team only has one.
+   */
+  perTeam: 1 | 2 = 1;
+  /** When true, unbound controllers go to the team with the fewest. */
   autoBind = true;
 
   private prevButtons = new Map<number, boolean[]>();
   private listeners = new Set<(e: PadEvent) => void>();
   private kbHeld = new Set<string>();
-  private pads: (Gamepad | null)[] = [];
+  private pads = new Map<number, PadLike>();
+  /** Phones used as controllers (see remote.ts), by index 100 and up. */
+  readonly phones = new Map<number, PadLike>();
 
   constructor() {
     window.addEventListener('keydown', (e) => {
       const m = KEYBOARD[e.code];
       if (!m || e.ctrlKey || e.metaKey || e.altKey || document.body.dataset.panel || document.body.dataset.boot) return;
+      // the second players' keys are only taken while there are second players
+      if (m[1] === 1 && this.perTeam === 1) return;
       if (e.repeat) {
         e.preventDefault();
         return;
       }
       this.kbHeld.add(e.code);
-      this.emit({ team: m[0], btn: m[1], pad: -1 });
+      this.emit({ team: m[0], slot: m[1], btn: m[2], pad: -1 });
       e.preventDefault();
     });
     window.addEventListener('keyup', (e) => this.kbHeld.delete(e.code));
@@ -90,8 +136,8 @@ export class Input {
       console.info(`🎮 Controller ${e.gamepad.index} tilsluttet: ${e.gamepad.id}`);
     });
     window.addEventListener('gamepaddisconnected', (e) => {
+      // it keeps its place on the team: a controller that fell asleep comes back with the same number
       console.info(`🎮 Controller ${e.gamepad.index} afbrudt`);
-      for (const t of TEAM_IDS) if (this.binding[t] === e.gamepad.index) this.binding[t] = null;
       this.prevButtons.delete(e.gamepad.index);
     });
     this.restoreBinding();
@@ -103,147 +149,233 @@ export class Input {
     return () => this.listeners.delete(fn);
   }
 
-  private emit(e: PadEvent) {
+  /** Send a button press to the show (the phones and the test robots use it too). */
+  emit(e: PadEvent): void {
     for (const fn of [...this.listeners]) fn(e);
   }
 
+  // ── who has which controller ──
+
   teamOfPad(pad: number): TeamId | null {
-    for (const t of TEAM_IDS) if (this.binding[t] === pad) return t;
+    for (const t of TEAM_IDS) if (this.binding[t].includes(pad)) return t;
     return null;
   }
 
-  bind(pad: number, team: TeamId): void {
-    for (const t of TEAM_IDS) if (this.binding[t] === pad) this.binding[t] = null;
-    this.binding[team] = pad;
+  /** Give a controller to a team (null = to nobody). A team that already has two gives up its first. */
+  bind(pad: number, team: TeamId | null): void {
+    for (const t of TEAM_IDS) this.binding[t] = this.binding[t].filter((p) => p !== pad);
+    if (team) {
+      const list = this.binding[team].filter((p) => this.pads.has(p));
+      if (list.length >= 2) list.shift();
+      list.push(pad);
+      this.binding[team] = list;
+    }
     try {
-      localStorage.setItem('nytaarsquiz-pads', JSON.stringify(this.binding));
+      localStorage.setItem(SAVE_KEY, JSON.stringify(this.binding));
     } catch {
       /* ignore */
     }
   }
 
-  private restoreBinding() {
+  /** Let a team's two players swap controllers. */
+  swap(team: TeamId): void {
+    this.binding[team].reverse();
+  }
+
+  private restoreBinding(): void {
     try {
-      const raw = localStorage.getItem('nytaarsquiz-pads');
-      if (raw) this.binding = { ...this.binding, ...(JSON.parse(raw) as Record<TeamId, number | null>) };
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return;
+      const b = JSON.parse(raw) as Record<TeamId, number[]>;
+      for (const t of TEAM_IDS) if (Array.isArray(b[t])) this.binding[t] = b[t].filter((n) => typeof n === 'number').slice(0, 2);
     } catch {
       /* ignore */
     }
   }
+
+  /** All connected controllers, bound or not. */
+  connected(): PadLike[] {
+    return [...this.pads.values()];
+  }
+  connectedCount(): number {
+    return this.pads.size;
+  }
+
+  /** The team's connected controllers. */
+  padsOf(team: TeamId): PadLike[] {
+    return this.binding[team].map((i) => this.pads.get(i)).filter((p): p is PadLike => !!p);
+  }
+  hasPad(team: TeamId): boolean {
+    return this.padsOf(team).length > 0;
+  }
+  /** Two players, one controller: they hold half each. */
+  shared(team: TeamId): boolean {
+    return this.perTeam === 2 && this.padsOf(team).length === 1;
+  }
+
+  // ── reading ──
 
   /** Call once per frame. Detects button presses on all controllers. */
   poll(): void {
-    this.pads = navigator.getGamepads ? Array.from(navigator.getGamepads()) : [];
-    for (const gp of this.pads) {
-      if (!gp || !gp.connected) continue;
+    this.pads.clear();
+    for (const gp of navigator.getGamepads ? navigator.getGamepads() : []) if (gp && gp.connected) this.pads.set(gp.index, gp);
+    for (const [i, p] of this.phones) if (p.connected) this.pads.set(i, p);
+    for (const gp of this.pads.values()) {
       const prev = this.prevButtons.get(gp.index) ?? [];
-      const now = gp.buttons.map((b) => b.pressed || b.value > 0.5);
-      for (let i = 0; i < now.length && i < STANDARD.length; i++) {
-        if (now[i] && !prev[i]) {
-          let team = this.teamOfPad(gp.index);
-          if (team === null && this.autoBind) {
-            const free = TEAM_IDS.find((t) => this.binding[t] === null || !this.pads[this.binding[t]!]);
-            if (free) {
-              this.bind(gp.index, free);
-              team = free;
-            }
-          }
-          this.emit({ team, btn: STANDARD[i], pad: gp.index });
-        }
-      }
-      // Treat the left stick as a d-pad for menu navigation (edge-triggered).
-      const ax = gp.axes[0] ?? 0;
-      const ay = gp.axes[1] ?? 0;
-      const dirs: [Btn, boolean][] = [
-        ['LEFT', ax < -0.6], ['RIGHT', ax > 0.6], ['UP', ay < -0.6], ['DOWN', ay > 0.6],
-      ];
-      dirs.forEach(([btn, on], k) => {
-        const idx = 100 + k;
-        if (on && !prev[idx]) this.emit({ team: this.teamOfPad(gp.index), btn, pad: gp.index });
-        now[idx] = on;
-      });
+      const now: boolean[] = [];
+      for (let i = 0; i < gp.buttons.length; i++) now[i] = gp.buttons[i].pressed || gp.buttons[i].value > 0.5;
       this.prevButtons.set(gp.index, now);
-    }
-  }
-
-  private padOf(team: TeamId): Gamepad | null {
-    const i = this.binding[team];
-    if (i === null) return null;
-    const gp = this.pads[i];
-    return gp && gp.connected ? gp : null;
-  }
-
-  hasPad(team: TeamId): boolean {
-    return this.padOf(team) !== null;
-  }
-
-  connectedCount(): number {
-    return this.pads.filter((p) => p && p.connected).length;
-  }
-
-  /** Analog direction for a team, combining stick, d-pad and keyboard. */
-  stick(team: TeamId): { x: number; y: number } {
-    let x = 0;
-    let y = 0;
-    const gp = this.padOf(team);
-    if (gp) {
-      const ax = gp.axes[0] ?? 0;
-      const ay = gp.axes[1] ?? 0;
-      if (Math.hypot(ax, ay) > DEADZONE) {
-        x = ax;
-        y = ay;
+      for (let i = 0; i < now.length && i < STANDARD.length; i++) if (now[i] && !prev[i]) this.press(gp, STANDARD[i], false);
+      // The sticks also work as d-pads for menus (edge-triggered).
+      for (const k of [0, 1]) {
+        const ax = gp.axes[k * 2] ?? 0;
+        const ay = gp.axes[k * 2 + 1] ?? 0;
+        const dirs: [Btn, boolean][] = [
+          ['LEFT', ax < -0.6 && Math.abs(ax) >= Math.abs(ay)],
+          ['RIGHT', ax > 0.6 && Math.abs(ax) >= Math.abs(ay)],
+          ['UP', ay < -0.6 && Math.abs(ay) > Math.abs(ax)],
+          ['DOWN', ay > 0.6 && Math.abs(ay) > Math.abs(ax)],
+        ];
+        dirs.forEach(([btn, on], j) => {
+          const idx = 100 + k * 10 + j;
+          if (on && !prev[idx]) this.press(gp, btn, k === 1);
+          now[idx] = on;
+        });
       }
-      if (gp.buttons[14]?.pressed) x = -1;
-      if (gp.buttons[15]?.pressed) x = 1;
-      if (gp.buttons[12]?.pressed) y = -1;
-      if (gp.buttons[13]?.pressed) y = 1;
     }
-    if (this.held(team, 'LEFT', true)) x = -1;
-    if (this.held(team, 'RIGHT', true)) x = 1;
-    if (this.held(team, 'UP', true)) y = -1;
-    if (this.held(team, 'DOWN', true)) y = 1;
-    return { x, y };
   }
 
-  /** The right stick (gamepads only), e.g. for turning in Skattejagt. */
-  stick2(team: TeamId): { x: number; y: number } {
-    const gp = this.padOf(team);
-    if (!gp) return { x: 0, y: 0 };
-    const x = gp.axes[2] ?? 0;
-    const y = gp.axes[3] ?? 0;
-    return Math.hypot(x, y) > DEADZONE ? { x, y } : { x: 0, y: 0 };
+  private press(gp: PadLike, btn: Btn, rightStick: boolean): void {
+    let team = this.teamOfPad(gp.index);
+    if (team === null && this.autoBind) {
+      const kids = this.padsOf('kids').length;
+      const adults = this.padsOf('adults').length;
+      if (Math.min(kids, adults) < 2) {
+        team = kids <= adults ? 'kids' : 'adults';
+        this.bind(gp.index, team);
+      }
+    }
+    if (team === null) {
+      if (!rightStick) this.emit({ team, slot: 0, btn, pad: gp.index });
+      return;
+    }
+    if (this.shared(team)) {
+      if (rightStick) this.emit({ team, slot: 1, btn, pad: gp.index });
+      else if (LEFT_HALF[btn]) this.emit({ team, slot: 0, btn: LEFT_HALF[btn], pad: gp.index });
+      else if (RIGHT_HALF[btn]) this.emit({ team, slot: 1, btn: RIGHT_HALF[btn], pad: gp.index });
+      return;
+    }
+    // the right stick is no d-pad when you have the controller to yourself
+    if (rightStick) return;
+    const slot: Slot = this.perTeam === 2 && this.padsOf(team).findIndex((p) => p.index === gp.index) === 1 ? 1 : 0;
+    this.emit({ team, slot, btn, pad: gp.index });
+  }
+
+  /** The controllers that steer a player, and which half of them. */
+  private source(team: TeamId, slot: Slot): { pads: PadLike[]; half: 'all' | 'left' | 'right' } {
+    const pads = this.padsOf(team);
+    if (this.perTeam === 1) return { pads: slot === 0 ? pads : [], half: 'all' };
+    if (pads.length === 1) return { pads, half: slot === 0 ? 'left' : 'right' };
+    return { pads: pads[slot] ? [pads[slot]] : [], half: 'all' };
+  }
+
+  private axis(gp: PadLike, k: 0 | 1): Vec {
+    const x = gp.axes[k * 2] ?? 0;
+    const y = gp.axes[k * 2 + 1] ?? 0;
+    const m = Math.hypot(x, y);
+    if (m < DEADZONE) return none;
+    // from the edge of the dead zone and up, so small movements are possible
+    const s = Math.min(1, (m - DEADZONE) / (0.95 - DEADZONE)) / m;
+    return { x: x * s, y: y * s };
+  }
+
+  private dpad(gp: PadLike): Vec {
+    const b = gp.buttons;
+    return { x: (b[15]?.pressed ? 1 : 0) - (b[14]?.pressed ? 1 : 0), y: (b[13]?.pressed ? 1 : 0) - (b[12]?.pressed ? 1 : 0) };
+  }
+
+  /** Analog direction for a player, combining stick, d-pad and keyboard. */
+  stick(team: TeamId, slot: Slot = 0): Vec {
+    let best: Vec = none;
+    let size = 0;
+    const take = (v: Vec) => {
+      const m = Math.hypot(v.x, v.y);
+      if (m > size) {
+        best = v;
+        size = m;
+      }
+    };
+    const { pads, half } = this.source(team, slot);
+    for (const gp of pads) {
+      take(this.axis(gp, half === 'right' ? 1 : 0));
+      if (half !== 'right') take(this.dpad(gp));
+    }
+    take({
+      x: (this.key(team, slot, 'RIGHT') ? 1 : 0) - (this.key(team, slot, 'LEFT') ? 1 : 0),
+      y: (this.key(team, slot, 'DOWN') ? 1 : 0) - (this.key(team, slot, 'UP') ? 1 : 0),
+    });
+    return best;
+  }
+
+  /** The right stick (whole controllers only), e.g. for turning in Skattejagt. */
+  stick2(team: TeamId, slot: Slot = 0): Vec {
+    const { pads, half } = this.source(team, slot);
+    if (half !== 'all') return none;
+    for (const gp of pads) {
+      const v = this.axis(gp, 1);
+      if (v.x || v.y) return v;
+    }
+    return none;
+  }
+
+  private key(team: TeamId, slot: Slot, btn: Btn): boolean {
+    for (const code of this.kbHeld) {
+      const m = KEYBOARD[code];
+      if (m && m[0] === team && m[1] === slot && m[2] === btn) return true;
+    }
+    return false;
   }
 
   /** Is a button currently held down? */
-  held(team: TeamId, btn: Btn, keyboardOnly = false): boolean {
-    for (const [code, [t, b]] of Object.entries(KEYBOARD)) {
-      if (t === team && b === btn && this.kbHeld.has(code)) return true;
+  held(team: TeamId, btn: Btn, slot: Slot = 0): boolean {
+    if (this.key(team, slot, btn)) return true;
+    const { pads, half } = this.source(team, slot);
+    const map = half === 'left' ? LEFT_HALF : half === 'right' ? RIGHT_HALF : null;
+    for (const gp of pads) {
+      for (let i = 0; i < STANDARD.length; i++) {
+        const b = map ? map[STANDARD[i]] : STANDARD[i];
+        if (b === btn && gp.buttons[i]?.pressed) return true;
+      }
     }
-    if (keyboardOnly) return false;
-    const gp = this.padOf(team);
-    const i = STANDARD.indexOf(btn);
-    return !!gp && i >= 0 && !!gp.buttons[i]?.pressed;
+    return false;
   }
 
-  kind(team: TeamId): PadKind {
-    if (CONFIG.controllerLabels !== 'auto') return CONFIG.controllerLabels;
-    const gp = this.padOf(team);
-    return gp ? kindFromId(gp.id) : 'keyboard';
+  kind(team: TeamId, slot: Slot = 0): PadKind {
+    const gp = this.source(team, slot).pads[0];
+    if (!gp) return 'keyboard';
+    if (CONFIG.controllerLabels !== 'auto' && gp.index < 100) return CONFIG.controllerLabels;
+    return kindFromId(gp.id);
   }
 
   /** What to print on screen for a button, e.g. "A", "✕" or the keyboard key. */
-  label(team: TeamId, btn: Btn): string {
-    const k = this.kind(team);
-    if (k === 'keyboard') return KEY_LABEL[team][btn] ?? btn;
+  label(team: TeamId, btn: Btn, slot: Slot = 0): string {
+    const k = this.kind(team, slot);
+    if (k === 'keyboard') return KEY_LABEL[team][slot][btn] ?? btn;
+    // the left player of a shared controller acts with the shoulder button
+    if (this.shared(team) && slot === 0 && btn === 'A') return LABELS[k].LB ?? 'LB';
     return LABELS[k][btn] ?? btn;
   }
 
-  rumble(team: TeamId, strong = 0.7, weak = 0.7, ms = 220): void {
-    const gp = this.padOf(team);
-    const act = gp?.vibrationActuator;
-    if (!act || typeof act.playEffect !== 'function') return;
-    act
-      .playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak, startDelay: 0 })
-      .catch(() => {});
+  /** Shake a player's controller (or all the team's, without a slot). */
+  rumble(team: TeamId, strong = 0.7, weak = 0.7, ms = 220, slot?: Slot): void {
+    const pads = slot === undefined ? this.padsOf(team) : this.source(team, slot).pads;
+    for (const gp of pads) {
+      gp.buzz?.(ms);
+      const act = gp.vibrationActuator;
+      if (!act || typeof act.playEffect !== 'function') continue;
+      act
+        .playEffect('dual-rumble', { duration: ms, strongMagnitude: Math.min(1, strong), weakMagnitude: Math.min(1, weak), startDelay: 0 })
+        .catch(() => {});
+    }
   }
 }
