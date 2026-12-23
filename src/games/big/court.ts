@@ -5,7 +5,7 @@ import type { GameCell } from '../common.ts';
 import type { Player } from '../arcade/arcade.ts';
 import { pick } from '../../engine/util.ts';
 import { ball, cyl, plate, ring, star } from '../../figures/shapes.ts';
-import { Build, box } from '../worlds/kit.ts';
+import { Build, box, type Mats } from '../worlds/kit.ts';
 import { BigGame } from './big.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -492,30 +492,7 @@ export abstract class CourtGame extends BigGame {
     if (!kinds.length) return;
     const kind = pick(kinds);
     const { mats } = this.land;
-    const C = this.giftKinds[kind];
-    const root = new THREE.Group();
-    const b = new Build();
-    b.add(mats.get('gloss'), box(1.5, 1.2, 1.5, 0.12), C[0], [0, 0.75, 0]);
-    b.add(mats.get('gloss'), box(1.62, 0.3, 1.62, 0.1), C[0], [0, 1.4, 0]);
-    for (const r of [0, Math.PI / 2]) b.add(mats.get('gloss'), box(0.34, 1.52, 1.66, 0.04), C[1], [0, 0.82, 0], [0, r, 0]);
-    for (const s of [-1, 1]) b.add(mats.get('gloss'), ring(0.32, 0.1, 22, 10), C[1], [s * 0.32, 1.82, 0], [0.3, 0, s * 0.6]);
-    b.add(mats.get('gloss'), ball(0.16, 12, 10), C[1], [0, 1.65, 0]);
-    b.into(root);
-    const halo = new THREE.Mesh(
-      cyl(1.15, 1.15, 2.6, 28, true),
-      new THREE.ShaderMaterial({
-        transparent: true,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-        blending: THREE.AdditiveBlending,
-        uniforms: { uCol: { value: new THREE.Color(C[1]) } },
-        vertexShader: 'varying float vY; void main() { vY = uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-        fragmentShader: 'uniform vec3 uCol; varying float vY; void main() { gl_FragColor = vec4(uCol * 0.55, pow(1.0 - vY, 2.0) * 0.6); }',
-      }),
-    );
-    halo.position.y = 1.2;
-    halo.userData.noShadow = true;
-    root.add(halo);
+    const root = presentBox(mats, this.giftKinds[kind]);
     let x = 0;
     let z = 0;
     for (let i = 0; i < 20; i++) {
@@ -578,6 +555,34 @@ export abstract class CourtGame extends BigGame {
     parent.add(o);
     return o;
   }
+}
+
+/** A wrapped present with a bow, standing in a pillar of light. */
+export function presentBox(mats: Mats, C: [string, string]): THREE.Group {
+  const root = new THREE.Group();
+  const b = new Build();
+  b.add(mats.get('gloss'), box(1.5, 1.2, 1.5, 0.12), C[0], [0, 0.75, 0]);
+  b.add(mats.get('gloss'), box(1.62, 0.3, 1.62, 0.1), C[0], [0, 1.4, 0]);
+  for (const r of [0, Math.PI / 2]) b.add(mats.get('gloss'), box(0.34, 1.52, 1.66, 0.04), C[1], [0, 0.82, 0], [0, r, 0]);
+  for (const s of [-1, 1]) b.add(mats.get('gloss'), ring(0.32, 0.1, 22, 10), C[1], [s * 0.32, 1.82, 0], [0.3, 0, s * 0.6]);
+  b.add(mats.get('gloss'), ball(0.16, 12, 10), C[1], [0, 1.65, 0]);
+  b.into(root);
+  const halo = new THREE.Mesh(
+    cyl(1.15, 1.15, 2.6, 28, true),
+    new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      uniforms: { uCol: { value: new THREE.Color(C[1]) } },
+      vertexShader: 'varying float vY; void main() { vY = uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform vec3 uCol; varying float vY; void main() { gl_FragColor = vec4(uCol * 0.55, pow(1.0 - vY, 2.0) * 0.6); }',
+    }),
+  );
+  halo.position.y = 1.2;
+  halo.userData.noShadow = true;
+  root.add(halo);
+  return root;
 }
 
 /** The closest point of a solid's core (a point, or a box) to (x, z). */

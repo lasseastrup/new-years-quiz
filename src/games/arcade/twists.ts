@@ -34,6 +34,9 @@ const look = (id: string, icon: string, name: string, line: string, style: Style
   line,
   secs: 0,
   start: (g) => void g.sweep(style),
+  stop: (g) => {
+    if (g.briefLooks) void g.sweep(g.homeStyle);
+  },
 });
 
 export const TWISTS: readonly Twist[] = [

@@ -1,0 +1,434 @@
+import * as THREE from 'three';
+import { ball, cone, cyl, dome, pill, plate, ring, star, taper, turned, type Paint, type V3 } from '../../figures/shapes.ts';
+import { Build, box, fade, heroGroup, stripes, type Ctx, type Hero } from './kit.ts';
+import { board, lampWire, moonKit } from './maane-kit.ts';
+import { clearGlass } from './zorp.ts';
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  What people have flown and driven here in: the rocket (really the biggest
+//  New Year rocket ever built), the lander (now a taxi), the rover with the
+//  Christmas tree on the back, and the flag with a wire in it.
+// ─────────────────────────────────────────────────────────────────────────────
+
+const RED = '#e02f3c';
+const CREAM = '#fff3dc';
+const GOLD = '#ffc65a';
+const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+
+/** A straight rod from a to b. */
+export function rod(a: V3, b: V3, r: number, sides = 8): THREE.BufferGeometry {
+  const p = v(...a);
+  const d = v(...b).sub(p);
+  const g = new THREE.CylinderGeometry(r, r, d.length(), sides, 1);
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(v(0, 1, 0), d.clone().normalize()));
+  g.translate(p.x + d.x / 2, p.y + d.y / 2, p.z + d.z / 2);
+  return g;
+}
+
+/** A small fir tree in a pot with everything on it (h = its height). */
+export function firTree(b: Build, ctx: Ctx, at: V3, h: number, lamps: (p: THREE.Vector3, color: string, size: number) => void, seg = 14): void {
+  const leaf = ctx.mats.get('leaf');
+  const gloss = ctx.mats.get('gloss');
+  const [x, y, z] = at;
+  b.add(gloss, turned([[h * 0.09, 0], [h * 0.12, h * 0.1], [h * 0.13, h * 0.1], [h * 0.11, h * 0.11], [0, h * 0.1]], 16), RED, [x, y, z]);
+  const n = 5;
+  for (let i = 0; i < n; i++) {
+    const t = i / (n - 1);
+    const r = h * (0.32 - 0.23 * t);
+    const g = new THREE.ConeGeometry(r, h * 0.3, seg, 2, true);
+    // branches: every other corner hangs lower
+    const p = g.attributes.position as THREE.BufferAttribute;
+    for (let k = 0; k < p.count; k++) {
+      const low = p.getY(k) < 0 ? 1 : 0;
+      const a = Math.atan2(p.getZ(k), p.getX(k));
+      const w = Math.cos(a * (seg / 2)) > 0 ? 1 : 0;
+      p.setXYZ(k, p.getX(k) * (1 + low * w * 0.16), p.getY(k) - low * w * h * 0.03, p.getZ(k) * (1 + low * w * 0.16));
+    }
+    g.computeVertexNormals();
+    b.add(leaf, g, fade('#0f4a2c', '#3f9a4e', y + h * (0.12 + 0.17 * i), y + h * (0.36 + 0.17 * i)), [x, y + h * (0.27 + 0.165 * i), z], [0, i * 0.7, 0]);
+    const m = 7 - i;
+    for (let k = 0; k < m; k++) {
+      const a = (k / m) * Math.PI * 2 + i * 1.3;
+      const q: V3 = [x + Math.cos(a) * r * 0.98, y + h * (0.145 + 0.165 * i), z + Math.sin(a) * r * 0.98];
+      if (k % 2) b.add(gloss, ball(h * 0.026, 8, 6), ['#ffd23f', '#ff4d6d', '#5fd3ff'][(i + k) % 3], q);
+      else lamps(v(...q), ['#ffd08a', '#ff7a8a', '#ffe9b0'][(i + k) % 3], h * 0.05);
+    }
+  }
+  const s = new THREE.Shape();
+  star(s, h * 0.085, 0.45);
+  b.add(ctx.mats.get('glow'), new THREE.ExtrudeGeometry(s, { depth: h * 0.02, bevelEnabled: false }), (_x, _y, _z, c) => c.set('#ffd84a').multiplyScalar(1.6), [x, y + h * 1.12, z - h * 0.01]);
+}
+
+// ───────────────────────────── the rocket ─────────────────────────────
+
+/** The rocket's side: its radius at a height. */
+const SIDE: [number, number][] = [[2.7, 5.2], [3.7, 8], [4.7, 12.6], [5.05, 17], [4.75, 21.6], [3.85, 26], [2.5, 30], [1.25, 32.8], [0.5, 34.3]];
+const sideCurve = new THREE.SplineCurve(SIDE.map(([x, y]) => new THREE.Vector2(x, y)));
+const sideAt = (y: number): number => {
+  let [a, b] = [0, 1];
+  for (let i = 0; i < 18; i++) {
+    const m = (a + b) / 2;
+    if (sideCurve.getPoint(m).y < y) a = m;
+    else b = m;
+  }
+  return sideCurve.getPoint(a).x;
+};
+
+export function rocket(ctx: Ctx, h: Hero): void {
+  const g = heroGroup(ctx, h);
+  const { signs, fairy } = moonKit(ctx);
+  const { mats } = ctx;
+  const gloss = mats.get('gloss');
+  const gold = mats.get('gold');
+  const matte = mats.get('matte');
+  const metal = mats.get('metal', 2);
+  const glowM = mats.get('glow');
+  const b = new Build();
+  const world = (p: THREE.Vector3) => g.localToWorld(p);
+
+  // ── the pad ──
+  b.add(mats.get('plaster', 3), turned([[8.9, -1.5], [8.9, 0.9], [8.6, 1.2], [0, 1.2]], 40), '#8f939e');
+  b.add(matte, new THREE.CylinderGeometry(8.96, 8.96, 0.62, 48, 1, true), (x, _y, z, c) => c.set(Math.sin(Math.atan2(z, x) * 14) > 0 ? '#ffc928' : '#24242c'), [0, 0.62, 0]);
+  b.add(matte, ring(5.6, 0.12, 48, 6), '#ffc928', [0, 1.2, 0], [Math.PI / 2, 0, 0], [1, 1, 0.4]);
+  for (let i = 0; i < 8; i++) {
+    const a = ((i + 0.5) / 8) * Math.PI * 2;
+    b.add(matte, cyl(0.34, 0.28, 0.4, 10), '#3a3c46', [Math.cos(a) * 7.7, 1.35, Math.sin(a) * 7.7]);
+    fairy.add(world(v(Math.cos(a) * 7.7, 1.75, Math.sin(a) * 7.7)), i % 2 ? '#ffb347' : '#ff5a4a', 0.55 * g.scale.x, 1.8);
+  }
+
+  // ── the body ──
+  const paint: Paint = (_x, y, _z, c) => c.set(y < 9.4 ? RED : y < 23.6 ? CREAM : RED);
+  const pts = sideCurve.getPoints(60).map((p): [number, number] => [p.x, p.y]);
+  // (cut where the colours change, so the edges are sharp)
+  for (const y of [9.4, 23.6]) {
+    const i = pts.findIndex((p) => p[1] > y);
+    pts.splice(i, 0, [sideAt(y - 0.01), y - 0.01], [sideAt(y + 0.01), y + 0.01]);
+  }
+  b.add(gloss, turned(pts, 56), paint);
+  b.add(gloss, turned([[0, 5.0], [2.7, 5.2]], 40), RED);
+  for (const [y, t] of [[9.4, 0.26], [23.6, 0.24], [12.6, 0.1]] as const) b.add(gold, ring(sideAt(y), t, 56, 10), GOLD, [0, y, 0], [Math.PI / 2, 0, 0]);
+  b.add(gold, ball(0.85, 20, 14), GOLD, [0, 34.9, 0]);
+  b.add(gold, cyl(0.12, 0.08, 1.8, 8), GOLD, [0, 36.3, 0]);
+  fairy.add(world(v(0, 37.4, 0)), '#ff4040', 0.7 * g.scale.x, 3, 2);
+  // the nozzle
+  b.add(metal, turned([[2.3, 5.3], [1.5, 4.6], [1.9, 3.4], [2.5, 2.5], [2.3, 2.5], [1.6, 3.6], [0.4, 4.4]], 32), '#7d818c');
+  // red stars round the middle
+  for (let i = 0; i < 9; i++) {
+    const a = ((i + 0.5) / 9) * Math.PI * 2;
+    const y = 11;
+    const r = sideAt(y) + 0.02;
+    b.add(gloss, plate((s) => star(s, 0.85, 0.48), 0.16, 0.05), i % 2 ? '#ffc93c' : RED, [Math.sin(a) * r, y, Math.cos(a) * r], [-0.2, a, 0]);
+  }
+
+  // ── fins ──
+  for (let i = 0; i < 4; i++) {
+    const a = Math.PI / 4 + (i * Math.PI) / 2;
+    const fin = plate(
+      (s) => {
+        s.moveTo(2.4, 5.6);
+        s.lineTo(4.2, 13.2);
+        s.bezierCurveTo(6.4, 11.2, 8.0, 8.0, 7.9, 3.2);
+        s.bezierCurveTo(7.9, 1.6, 6.4, 1.5, 6.1, 2.9);
+        s.bezierCurveTo(5.7, 4.6, 4.6, 5.4, 2.4, 5.6);
+      },
+      0.62,
+      0.22,
+    );
+    b.add(gloss, fin, fade('#b91d2c', RED, 3, 9), [0, 0, 0], [0, a, 0]);
+    b.add(gold, ball(0.98, 18, 12), GOLD, [Math.cos(a) * 7.05, 1.85, -Math.sin(a) * 7.05], [0, 0, 0], [1, 0.72, 1]);
+  }
+
+  // ── windows: a big one with somebody in it, small ones round the back ──
+  const wy = 18.2;
+  const wz = sideAt(wy);
+  const warm: Paint = (x, y, _z, c) => c.set('#ffd894').lerp(new THREE.Color('#ff9a3c'), Math.min(1, Math.hypot(x, y - wy - 0.4) / 2.2)).multiplyScalar(1.25);
+  b.add(gold, turned([[2.0, -0.9], [2.0, 0.5], [2.15, 0.72], [2.45, 0.72], [2.62, 0.45], [2.66, -0.9]], 40), GOLD, [0, wy, wz], [Math.PI / 2, 0, 0]);
+  b.add(glowM, new THREE.CircleGeometry(2.05, 32), warm, [0, wy, wz + 0.03]);
+  // the elf who's going to fly it
+  b.add(gloss, ball(0.95, 22, 16), '#ffc9a0', [0, wy - 0.55, wz + 0.25], [0, 0, 0], [1, 0.95, 0.6]);
+  b.add(gloss, ball(0.24, 12, 9), '#ff9a86', [0, wy - 0.55, wz + 0.86]);
+  b.add(mats.get('cloth'), cone(0.98, 1.7, 24), RED, [0.08, wy + 0.95, wz + 0.2], [-0.05, 0, -0.12], [1, 1, 0.62]);
+  b.add(mats.get('cloth'), ring(0.86, 0.2, 24, 8), '#ffffff', [0, wy + 0.12, wz + 0.22], [Math.PI / 2, 0, 0], [1, 0.62, 1]);
+  b.add(mats.get('cloth'), ball(0.95, 18, 12), '#ffffff', [0, wy - 1.35, wz + 0.22], [0, 0, 0], [0.95, 0.75, 0.62]);
+  for (const s of [-1, 1]) b.add(gloss, ball(0.12, 10, 8), '#1c1a24', [s * 0.33, wy - 0.32, wz + 0.78]);
+  for (const [a, y, r] of [[2.2, 18.2, 1.5], [-2.2, 18.2, 1.5], [0, 26.6, 0.75], [Math.PI, 26.6, 0.75]] as const) {
+    const q = sideAt(y);
+    const tilt = y > 20 ? -0.34 : 0;
+    const at: V3 = [Math.sin(a) * q, y, Math.cos(a) * q];
+    b.add(gold, ring(r, r * 0.17, 32, 10), GOLD, at, [tilt, a, 0]);
+    b.add(glowM, new THREE.SphereGeometry(r, 24, 6, 0, Math.PI * 2, 0, 0.5).rotateX(Math.PI / 2).translate(0, 0, -r * 0.86), (_x, _y, _z, c) => c.set('#ffcf86').multiplyScalar(1.3), at, [tilt, a, 0]);
+  }
+
+  // ── a door, and the way up to it ──
+  const da = 0.86;
+  const dr = sideAt(12.8);
+  b.at([0, 0, 0], [0, da, 0]);
+  b.add(gloss, box(2.5, 4.4, 0.7, 0.34, 4), '#ff8a2a', [0, 13.6, dr - 0.02], [0.02, 0, 0]);
+  b.add(gloss, box(1.9, 3.7, 0.5, 0.3, 4), CREAM, [0, 13.6, dr + 0.18], [0.02, 0, 0]);
+  b.add(gold, ring(0.42, 0.09, 20, 8), GOLD, [0, 14.6, dr + 0.46]);
+  b.add(glowM, new THREE.CircleGeometry(0.4, 18), (_x, _y, _z, c) => c.set('#ffcf86').multiplyScalar(1.3), [0, 14.6, dr + 0.45]);
+  b.add(gold, ball(0.16, 10, 8), GOLD, [0.66, 13.2, dr + 0.5]);
+  for (const s of [-1, 1]) b.add(gold, rod([s * 0.85, 1.2, dr + 2.9], [s * 0.85, 12.2, dr + 0.55], 0.13), GOLD);
+  for (let i = 0; i < 9; i++) {
+    const t = (i + 0.6) / 9.4;
+    b.add(gold, rod([-0.85, 1.2 + 11 * t, dr + 2.9 - 2.35 * t], [0.85, 1.2 + 11 * t, dr + 2.9 - 2.35 * t], 0.1, 6), GOLD);
+  }
+  b.at();
+
+  // ── the fuse, and what it says about it ──
+  b.add(mats.get('cloth'), taper([[0, 3.4, 0.4], [0.3, 1.9, 1.6], [0.5, 1.5, 4.2], [-0.9, 1.5, 6.6], [-0.2, 1.42, 8.4], [0.5, 0.5, 9.4], [1.6, 0.22, 10.2], [3.2, 0.3, 10.4]], [0.22, 0.2, 0.2, 0.2], 8, 60), stripes(['#f0e2c0', '#b59a68'], 0.36, 'x'));
+  b.add(mats.get('cloth'), cone(0.3, 0.7, 10), '#4a3a30', [3.4, 0.36, 10.45], [0, 0, -1.4]);
+  const text = signs.plate(6.6, 3.1, board('#ffd21e', '#1b1b22', [[0.2, 'MÅ FØRST TÆNDES'], [0.36, 'KL. 24.00'], [0.13, 'HOLD GOD AFSTAND']], { edge: '#1b1b22' }), 42);
+  b.add(signs.mat, text, '#ffffff', [-4.6, 3.5, 8.05], [-0.12, -0.2, 0]);
+  b.add(matte, box(6.8, 3.3, 0.16, 0.06, 1), '#2a2a32', [-4.58, 3.49, 7.94], [-0.12, -0.2, 0]);
+  for (const x of [-6.6, -2.6]) b.add(matte, rod([x, 0.9, 7.8 + (x + 4.6) * 0.2], [x, 3.2, 7.75 + (x + 4.6) * 0.2], 0.13), '#2a2a32');
+
+  tower(b, ctx, g);
+  b.into(g);
+
+  const glass = new THREE.Mesh(dome(2.1, 1.15, 32, 10).rotateX(Math.PI / 2).translate(0, 0, -0.85), clearGlass({ color: '#ffe9c8', body: 0.04, edge: 0.4 }));
+  glass.position.set(0, wy, wz + 0.6);
+  glass.renderOrder = 2;
+  g.add(glass);
+  const s = h.scale ?? 1;
+  ctx.solid(h.x, h.z, 10 * s, 38 * s);
+}
+
+/** The tower next to it: ladders, landings, a bridge over to the nose, and a red light on top. */
+function tower(b: Build, ctx: Ctx, g: THREE.Group): void {
+  const m = ctx.mats.get('matte');
+  const { fairy } = moonKit(ctx);
+  const [cx, cz] = [-11.6, -2.4];
+  const w = 1.7;
+  const H = 32;
+  const col = '#f0692e';
+  const bar = (a: V3, c: V3, r = 0.12, color = col) => b.add(m, rod([cx + a[0], a[1], cz + a[2]], [cx + c[0], c[1], cz + c[2]], r, 5), color);
+  b.add(ctx.mats.get('plaster', 3), box(5, 1.6, 5, 0.3, 2), '#8f939e', [cx, 0.2, cz]);
+  const corners: [number, number][] = [[-w, -w], [w, -w], [w, w], [-w, w]];
+  for (const [x, z] of corners) bar([x, 0.8, z], [x, H, z], 0.22);
+  const n = 8;
+  for (let i = 0; i <= n; i++) {
+    const y = 1 + ((H - 1) * i) / n;
+    for (let k = 0; k < 4; k++) {
+      const [p, q] = [corners[k], corners[(k + 1) % 4]];
+      bar([p[0], y, p[1]], [q[0], y, q[1]]);
+      if (i < n) bar([p[0], y, p[1]], [q[0], y + (H - 1) / n, q[1]], 0.08, '#ffd9a0');
+    }
+    if (i % 2 === 0) b.add(m, box(3.7, 0.16, 3.7, 0.05, 1), '#4a4d5a', [cx, y, cz]);
+  }
+  // the bridge
+  b.add(m, box(6.6, 0.24, 1.9, 0.06, 1), '#4a4d5a', [cx + 4.6, 23.4, cz + 0.6], [0, -0.16, 0]);
+  for (const z of [-0.85, 0.85]) {
+    b.add(m, rod([cx + 1.4, 24.8, cz + 0.6 + z - 0.5], [cx + 7.6, 24.8, cz + 0.6 + z + 0.5], 0.1, 5), '#ffd21e');
+    for (const x of [1.6, 4.4, 7.2]) b.add(m, rod([cx + x, 23.4, cz + 0.6 + z + (x - 4.5) * 0.16], [cx + x, 24.8, cz + 0.6 + z + (x - 4.5) * 0.16], 0.07, 5), '#ffd21e');
+  }
+  b.add(m, cyl(0.5, 0.3, 1.2, 10), '#4a4d5a', [cx, H + 0.6, cz]);
+  const w0 = (p: THREE.Vector3) => g.localToWorld(p);
+  fairy.add(w0(v(cx, H + 1.6, cz)), '#ff3a30', 0.95 * g.scale.x, 3.4, 2);
+  lampWire(b, m, fairy, g, v(cx + w, H, cz + w), v(0, 34.4, 0.4), 2.4, 9, { size: 0.55, thick: 0.07 });
+  lampWire(b, m, fairy, g, v(cx - w, H, cz + w), v(cx - 2.5, 1.2, cz + 12), 2.2, 16, { size: 0.55, thick: 0.07 });
+}
+
+// ───────────────────────────── the lander ─────────────────────────────
+
+export function lander(ctx: Ctx, h: Hero): void {
+  const g = heroGroup(ctx, h);
+  const { signs, fairy, foil } = moonKit(ctx);
+  const { mats } = ctx;
+  const gloss = mats.get('gloss');
+  const gold = mats.get('gold');
+  const matte = mats.get('matte');
+  const metal = mats.get('metal', 2);
+  const glowM = mats.get('glow');
+  const b = new Build();
+  const world = (p: THREE.Vector3) => g.localToWorld(p);
+
+  // ── the lower half: eight sides wrapped in foil ──
+  b.add(foil, turned([[0, 3.0], [3.6, 3.0], [4.3, 3.5], [4.3, 5.6], [3.7, 6.1], [0, 6.1]], 8).toNonIndexed(), (_x, y, _z, c) => c.set(y > 5.7 ? '#ffd27a' : y < 3.2 ? '#c97a1e' : '#ffae2e'), [0, 0, 0], [0, Math.PI / 8, 0]);
+  for (let i = 0; i < 4; i++) {
+    const a = (i * Math.PI) / 2;
+    const [s, c] = [Math.sin(a), Math.cos(a)];
+    b.at([0, 0, 0], [0, a, 0]);
+    b.add(foil, box(2.5, 1.7, 0.22, 0.1, 2), i % 2 ? '#d9862a' : '#ffc34f', [0, 4.6, 4.02]);
+    // legs
+    b.add(foil, rod([0, 5.7, 4.1], [0, 0.7, 6.5], 0.26, 10), '#ffb83a');
+    b.add(gold, rod([0, 3.4, 5.1], [0, 1.2, 6.2], 0.36, 12), '#ffe0a0');
+    for (const x of [-1, 1]) b.add(foil, rod([x * 1.7, 3.5, 3.8], [0, 1.6, 6.0], 0.13, 8), '#ffb83a');
+    b.add(foil, turned([[0, 0.42], [0.5, 0.4], [1.05, 0.12], [1.15, 0.2], [0.7, 0.62], [0, 0.72]], 24), '#ffc34f', [0, 0, 6.55]);
+    b.at();
+    void s;
+    void c;
+  }
+  b.add(metal, turned([[0.6, 3.2], [0.9, 2.6], [1.55, 1.5], [1.42, 1.5], [0.7, 2.6]], 28), '#6d7079');
+  // the ladder on the front leg, and a landing at the top of it
+  for (const x of [-0.5, 0.5]) b.add(gold, rod([x, 5.7, 4.6], [x, 1.1, 6.7], 0.08, 6), '#ffe9c0');
+  for (let i = 0; i < 7; i++) b.add(gold, rod([-0.5, 1.5 + i * 0.62, 6.5 - i * 0.285], [0.5, 1.5 + i * 0.62, 6.5 - i * 0.285], 0.07, 6), '#ffe9c0');
+  b.add(matte, box(2.2, 0.16, 1.7, 0.05, 1), '#c9ccd6', [0, 6.1, 4.3]);
+
+  // ── the upper half: a cabin with a funny face ──
+  const skin = '#e9ebf2';
+  b.add(metal, box(4.9, 3.6, 4.2, 0.75, 4), skin, [0, 8.0, -0.2]);
+  b.add(metal, new THREE.CylinderGeometry(1.95, 2.15, 2.4, 20).rotateX(Math.PI / 2), '#f4f5fa', [0, 8.0, 2.2]);
+  b.add(matte, cyl(1.7, 1.7, 0.1, 24), '#2b2d38', [0, 8.0, 3.38], [Math.PI / 2, 0, 0]);
+  // two sad triangular windows
+  for (const s of [-1, 1]) {
+    const tri = (r: number) => plate((q) => { q.moveTo(-0.62 * r, 0.42 * r); q.lineTo(0.62 * r, 0.42 * r); q.lineTo(s * 0.35 * r, -0.62 * r); q.closePath(); }, 0.12, 0.05);
+    b.add(gold, tri(1.25), GOLD, [s * 0.82, 8.55, 3.44]);
+    b.add(glowM, tri(0.92), (_x, y, _z, c) => c.set('#ffc97a').multiplyScalar(1.1 + (y - 8.3) * 0.4), [s * 0.82, 8.55, 3.5]);
+  }
+  b.add(gloss, box(1.3, 1.3, 0.24, 0.16, 3), '#ff8a2a', [0, 7.1, 3.46]);
+  b.add(gold, ring(0.24, 0.06, 16, 6), GOLD, [0, 7.1, 3.62]);
+  // tanks, patches of foil, small nozzles that point everywhere
+  for (const s of [-1, 1]) {
+    b.add(foil, ball(1.35, 22, 16), s < 0 ? '#ffb02e' : '#ff8d3a', [s * 3.0, 7.3, -0.4], [0, 0, 0], [0.92, 1.1, 1]);
+    b.add(matte, box(0.5, 0.5, 0.5, 0.1, 1), '#5a5d69', [s * 2.6, 9.0, 1.7]);
+    for (const [dx, dy, rz, rx] of [[0.42, 0, -Math.PI / 2, 0], [0, 0.42, 0, 0], [0, -0.42, Math.PI, 0], [0, 0, 0, Math.PI / 2]] as const) b.add(metal, cyl(0.1, 0.2, 0.34, 10), '#9a9daa', [s * (2.6 + dx), 9.0 + dy, 1.7 + (rx ? 0.42 : 0)], [rx, 0, rz * s]);
+  }
+  b.add(foil, box(3.4, 1.2, 1.6, 0.3, 2), '#ffb02e', [0, 9.2, -2.2]);
+  b.add(matte, box(5.0, 0.3, 4.3, 0.12, 1), '#3a3c48', [0, 6.35, -0.2]);
+  b.add(metal, turned([[1.1, 9.7], [1.1, 10.2], [0.8, 10.35], [0, 10.35]], 24), '#c9ccd6', [-1.2, 0, -0.6]);
+  // a dish for calling home
+  b.add(gold, rod([1.8, 9.6, -0.9], [2.1, 11.3, -0.9], 0.09, 6), GOLD);
+  b.add(metal, turned([[0, 0], [0.7, 0.12], [1.3, 0.5], [1.22, 0.52], [0.6, 0.2], [0, 0.1]], 28), '#f4f5fa', [2.1, 11.4, -0.9], [0.5, 0, -0.55]);
+  b.add(gold, rod([2.1, 11.4, -0.9], [2.65, 12.1, -0.5], 0.05, 6), GOLD);
+
+  // ── it's a taxi now ──
+  const taxi = board('#ffd21e', '#15151b', [[0.72, 'TAXA']], { edge: '#15151b' });
+  b.add(gloss, box(3.7, 1.5, 0.7, 0.2, 3), '#15151b', [0, 10.75, 1.2]);
+  const sign = signs.plate(3.4, 1.2, taxi, 60);
+  const lit = signs.plate(3.4, 1.2, taxi, 60);
+  b.add(signs.mat, sign, (_x, _y, _z, c) => c.setScalar(1.6), [0, 10.75, 1.57]);
+  b.add(signs.mat, lit, (_x, _y, _z, c) => c.setScalar(1.6), [0, 10.75, 0.83], [0, Math.PI, 0]);
+  fairy.add(world(v(0, 11.75, 1.2)), '#ffc53a', 0.4 * g.scale.x, 2.2, 0);
+  // a wreath over the hatch and lights along the edge
+  for (let i = 0; i < 8; i++) {
+    const [p, q] = [i, i + 1].map((k) => (k / 8) * Math.PI * 2 + Math.PI / 8);
+    lampWire(b, matte, fairy, g, v(Math.sin(p) * 4.35, 5.7, Math.cos(p) * 4.35), v(Math.sin(q) * 4.35, 5.7, Math.cos(q) * 4.35), 0.5, 4, { size: 0.36, thick: 0.05 });
+  }
+  // somebody has hung up a stocking on the leg
+  b.add(mats.get('cloth'), taper([[2.35, 3.3, 4.6], [2.35, 2.5, 4.62], [2.4, 1.9, 4.75], [2.55, 1.75, 5.25]], [0.36, 0.34, 0.36, 0.26], 12, 16), (_x, y, _z, c) => c.set(y > 2.95 ? '#ffffff' : RED));
+  b.into(g);
+  const s = h.scale ?? 1;
+  ctx.solid(h.x, h.z, 6 * s, 12 * s);
+  ctx.spot(h.x + 5 * s, ctx.heightAt(h.x + 5 * s, h.z), h.z);
+}
+
+// ───────────────────────────── the flag ─────────────────────────────
+
+/** The Danish flag. There's no wind here, so it hangs on a stiff wire. */
+export function flag(ctx: Ctx, h: Hero): void {
+  const g = heroGroup(ctx, h);
+  const b = new Build();
+  const { mats } = ctx;
+  const cloth = mats.get('cloth');
+  b.add(mats.get('gloss'), cyl(0.14, 0.1, 9.4, 14), '#f4f4f0', [0, 4.7, 0]);
+  b.add(mats.get('gold'), ball(0.28, 16, 12), GOLD, [0, 9.5, 0]);
+  b.add(mats.get('metal', 2), rod([0, 9.05, 0], [5.1, 9.12, 0], 0.055, 6), '#d8dae2');
+  // folds that never got ironed out
+  const W = 4.9;
+  const H = 3.7;
+  const fold = (x: number, y: number) => {
+    const t = x / W;
+    const low = 1 - y / H;
+    return Math.sin(t * 13 + low * 0.9) * 0.13 * (0.35 + low * 0.9) + Math.sin(t * 5.2 + 1 + low * 2.2) * 0.2 * low + Math.sin(t * 29) * 0.025;
+  };
+  const xs = [0, 12, 16, 37].map((k) => (k / 37) * W);
+  const ys = [0, 12, 16, 28].map((k) => (k / 28) * H);
+  for (let i = 0; i < 3; i++)
+    for (let j = 0; j < 3; j++) {
+      const white = i === 1 || j === 1;
+      for (const side of [1, -1]) {
+        const p = new THREE.PlaneGeometry(xs[i + 1] - xs[i], ys[j + 1] - ys[j], Math.max(3, Math.round((xs[i + 1] - xs[i]) * 9)), Math.max(2, Math.round((ys[j + 1] - ys[j]) * 4)));
+        p.translate((xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2, 0);
+        const a = p.attributes.position as THREE.BufferAttribute;
+        for (let k = 0; k < a.count; k++) a.setXYZ(k, a.getX(k) + 0.14, a.getY(k) + 9.05 - H, fold(a.getX(k), a.getY(k)) + side * 0.015);
+        if (side < 0) p.index!.array.reverse();
+        // (the same slope on both sides of a seam: worked out from the folds, not from the pieces)
+        const n = p.attributes.normal as THREE.BufferAttribute;
+        for (let k = 0; k < a.count; k++) {
+          const [x, y] = [a.getX(k) - 0.14, a.getY(k) - 9.05 + H];
+          tmp.set(-(fold(x + 0.01, y) - fold(x - 0.01, y)) / 0.02, -(fold(x, y + 0.01) - fold(x, y - 0.01)) / 0.02, 1).normalize().multiplyScalar(side);
+          n.setXYZ(k, tmp.x, tmp.y, tmp.z);
+        }
+        b.add(cloth, p, white ? '#ffffff' : '#d4152c');
+      }
+    }
+  // a small heap of stones holds it
+  const stone = mats.get('stone', 2);
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2;
+    b.add(stone, new THREE.IcosahedronGeometry(0.36 + (i % 3) * 0.09, 1), i % 2 ? '#8b8a90' : '#a19f9f', [Math.cos(a) * 0.62, 0.12, Math.sin(a) * 0.62], [i, i * 2, 0], [1, 0.75, 1]);
+  }
+  b.into(g);
+  const s = h.scale ?? 1;
+  ctx.solid(h.x, h.z, 1 * s, 9 * s);
+}
+const tmp = new THREE.Vector3();
+
+// ───────────────────────────── the rover ─────────────────────────────
+
+/** An open car with a Christmas tree on the back. It looks towards +x and is 6 units long. */
+export function rover(ctx: Ctx, h: Hero): void {
+  const g = heroGroup(ctx, h);
+  const { fairy, foil, signs } = moonKit(ctx);
+  const { mats } = ctx;
+  const gloss = mats.get('gloss');
+  const matte = mats.get('matte');
+  const metal = mats.get('metal', 1);
+  const gold = mats.get('gold');
+  const cloth = mats.get('cloth');
+  const glowM = mats.get('glow');
+  const b = new Build();
+  const world = (p: THREE.Vector3) => g.localToWorld(p);
+  b.add(foil, box(5.2, 0.42, 2.0, 0.14, 2), '#ffb83a', [0, 1.22, 0]);
+  b.add(gloss, box(1.5, 0.75, 2.1, 0.22, 3), '#ff7a2a', [2.15, 1.55, 0]);
+  b.add(gloss, box(1.9, 0.5, 2.2, 0.18, 3), '#ff7a2a', [-1.9, 1.5, 0]);
+  // wheels: a net of wire with treads on
+  for (const x of [-1.95, 1.95])
+    for (const z of [-1.45, 1.45]) {
+      b.add(metal, new THREE.TorusGeometry(0.68, 0.29, 12, 28), '#8d919c', [x, 0.96, z], [0, 0, 0], [1, 1, 1.15]);
+      b.add(gloss, cyl(0.36, 0.36, 0.62, 18), '#fff3dc', [x, 0.96, z], [Math.PI / 2, 0, 0]);
+      b.add(gloss, ball(0.17, 12, 8), RED, [x, 0.96, z + Math.sign(z) * 0.32]);
+      for (let i = 0; i < 14; i++) {
+        const a = (i / 14) * Math.PI * 2;
+        b.add(matte, box(0.1, 0.09, 0.62, 0.02, 1), '#3b3d47', [x + Math.cos(a) * 0.98, 0.96 + Math.sin(a) * 0.98, z], [0, 0, a + Math.PI / 2 + 0.4]);
+      }
+      b.add(gloss, new THREE.TorusGeometry(1.14, 0.1, 8, 18, Math.PI * 0.72), '#ff7a2a', [x, 0.96, z], [0, 0, Math.PI * 0.14], [1, 1, 3.6]);
+    }
+  // two garden chairs
+  for (const z of [-0.55, 0.55]) {
+    b.add(cloth, box(0.95, 0.16, 0.86, 0.07, 2), stripes(['#2fb8ad', '#f6fffb'], 0.18, 'z'), [-0.35, 1.75, z]);
+    b.add(cloth, box(0.16, 1.2, 0.86, 0.07, 2), stripes(['#2fb8ad', '#f6fffb'], 0.18, 'z'), [-0.86, 2.28, z], [0, 0, 0.22]);
+  }
+  // the desk, a stick, a lamp on each side, and a gold umbrella that talks to Earth
+  b.add(matte, box(0.34, 0.8, 1.5, 0.1, 2), '#3b3d47', [1.05, 1.95, 0], [0, 0, 0.3]);
+  b.add(glowM, box(0.06, 0.34, 0.6, 0.02, 1), (_x, _y, _z, c) => c.set('#6ff0dc').multiplyScalar(1.2), [0.84, 2.1, 0.3], [0, 0, 0.3]);
+  b.add(matte, rod([0.55, 1.7, -0.4], [0.62, 2.35, -0.4], 0.05, 6), '#3b3d47');
+  b.add(gloss, ball(0.13, 12, 8), RED, [0.63, 2.42, -0.4]);
+  for (const z of [-0.72, 0.72]) {
+    b.add(matte, cyl(0.34, 0.26, 0.3, 18), '#3b3d47', [2.98, 1.78, z], [0, 0, Math.PI / 2]);
+    b.add(glowM, new THREE.CircleGeometry(0.29, 18).rotateY(Math.PI / 2), (_x, _y, _z, c) => c.set('#fff1c8').multiplyScalar(2.2), [3.145, 1.78, z]);
+    fairy.add(world(v(3.2, 1.78, z)), '#ffe9b8', 0.62 * g.scale.x, 1.6, 0);
+  }
+  b.add(gold, rod([2.35, 1.9, -0.8], [2.35, 4.0, -0.8], 0.06, 6), GOLD);
+  b.add(gold, new THREE.LatheGeometry([[0, 0], [0.5, 0.1], [0.95, 0.38]].map(([x, y]) => new THREE.Vector2(x, y)), 10), '#ffd890', [2.35, 4.05, -0.8], [0.5, 0, -0.7]);
+  b.add(gold, new THREE.LatheGeometry([[0.95, 0.4], [0.5, 0.13], [0, 0.04]].map(([x, y]) => new THREE.Vector2(x, y)), 10), '#ffd890', [2.35, 4.05, -0.8], [0.5, 0, -0.7]);
+  // on the back: the tree, tied on, and presents
+  b.at([-2.0, 1.72, 0], [0, 0, 0.16]);
+  firTree(b, ctx, [0, 0, 0], 2.9, (p, color, size) => fairy.add(world(p.applyEuler(new THREE.Euler(0, 0, 0.16)).add(v(-2.0, 1.72, 0))), color, size * 1.5 * g.scale.x, 1.6), 12);
+  b.at();
+  const gift = (x: number, y: number, z: number, s: number, color: string, bow: string, turn: number) => {
+    b.add(gloss, box(s, s * 0.8, s, 0.05, 1), color, [x, y + s * 0.4, z], [0, turn, 0]);
+    b.add(gloss, box(s * 1.03, s * 0.82, s * 0.2, 0.03, 1), bow, [x, y + s * 0.41, z], [0, turn, 0]);
+    b.add(gloss, box(s * 0.2, s * 0.82, s * 1.03, 0.03, 1), bow, [x, y + s * 0.41, z], [0, turn, 0]);
+    for (const q of [-1, 1]) b.add(gloss, new THREE.TorusGeometry(s * 0.15, s * 0.05, 8, 14), bow, [x + q * s * 0.13, y + s * 0.93, z], [0, turn, q * 0.5]);
+  };
+  gift(-1.25, 1.74, 0.72, 0.62, '#3fb6ff', '#ffffff', 0.3);
+  gift(-2.55, 1.74, 0.78, 0.5, '#ffd23f', RED, -0.2);
+  gift(-1.35, 1.74, -0.72, 0.56, '#9b6bff', '#ffd23f', 0.1);
+  b.add(signs.mat, signs.plate(1.5, 0.42, board('#ffffff', '#15151b', [[0.78, 'MÅNE 1']], { edge: '#d62839' }), 90), '#ffffff', [-2.87, 1.32, 0], [0, -Math.PI / 2, 0]);
+  b.into(g);
+  const s = h.scale ?? 1;
+  ctx.solid(h.x, h.z, 2.9 * s, 4 * s);
+}
+void [pill, dome];

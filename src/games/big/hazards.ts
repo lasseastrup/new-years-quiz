@@ -180,7 +180,42 @@ export function meteor(mats: Mats, seed: number): THREE.Group {
   return g;
 }
 
-export type BallLook = 'beach' | 'mint' | 'disco';
+export type BallLook = 'beach' | 'mint' | 'disco' | 'snow';
+
+/** A ball's skin: a pattern in white and the team's colour (`uTeam`). */
+export function ballMaterial(look: BallLook, u: { uTeam: { value: THREE.Color }; uGlow: { value: number } }): THREE.MeshPhysicalMaterial {
+  const m = new THREE.MeshPhysicalMaterial({ roughness: look === 'disco' ? 0.12 : look === 'snow' ? 0.85 : 0.24, metalness: look === 'disco' ? 0.75 : 0, clearcoat: look === 'disco' ? 0.2 : look === 'snow' ? 0 : 1, clearcoatRoughness: 0.08 });
+  const pattern =
+    look === 'beach'
+      ? `float an = atan(vB.z, vB.x) / 6.2832 * 8.0;
+         float seg = smoothstep(-0.03, 0.03, sin(an * 3.14159) / (0.4 + 3.0 * length(vB.xz)));
+         col = mix(vec3(0.96, 0.95, 0.92), uTeam, seg);
+         float cap = smoothstep(0.955, 0.965, abs(vB.y)); col = mix(col, mix(uTeam, vec3(1.0), 0.25), cap);`
+      : look === 'snow'
+        ? `float band = smoothstep(0.46, 0.44, abs(vB.y));
+           float zig = smoothstep(0.03, -0.03, abs(vB.y) - 0.16 - 0.16 * abs(fract(atan(vB.z, vB.x) / 6.2832 * 14.0) * 2.0 - 1.0));
+           col = mix(vec3(0.9, 0.94, 1.0) * (0.9 + 0.14 * mNoise(vB.xy * 9.0 + vB.z * 7.0)), mix(uTeam, vec3(0.97), zig), band);`
+      : look === 'mint'
+        ? `float an = atan(vB.z, vB.x) / 6.2832 * 7.0 + vB.y * 1.1;
+           float seg = smoothstep(-0.12, 0.12, sin(an * 6.2832));
+           col = mix(vec3(0.98, 0.96, 0.94), uTeam, seg);`
+        : `vec2 g = vec2(atan(vB.z, vB.x) / 6.2832 * 26.0, asin(clamp(vB.y, -1.0, 1.0)) * 8.5);
+           vec2 id = floor(g); vec2 f = fract(g);
+           float line = smoothstep(0.0, 0.08, min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)));
+           col = mix(vec3(0.02), mix(uTeam, vec3(1.0), 0.25 + 0.5 * mHash(id)), line);
+           facet = (vec3(mHash(id), mHash(id + 7.0), mHash(id + 13.0)) - 0.5) * 0.35 * line;`;
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, u);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vB;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvB = normalize(position);');
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', `#include <common>\nvarying vec3 vB; uniform vec3 uTeam; uniform float uGlow; vec3 facet = vec3(0.0);\n${MAT_NOISE}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\n{ vec3 col = vec3(1.0); ${pattern} diffuseColor.rgb = col; }`)
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(normal + facet);')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance += uTeam * uGlow * ${look === 'disco' ? '0.5' : '0.12'};`);
+  };
+  m.customProgramCacheKey = () => `bigball-${look}`;
+  return m;
+}
 
 /** The big ball. White until somebody pushes it; then it carries their colour. */
 export class BigBall {
@@ -205,32 +240,7 @@ export class BigBall {
     look: BallLook,
     private colors: Record<'kids' | 'adults', string>,
   ) {
-    const m = new THREE.MeshPhysicalMaterial({ roughness: look === 'disco' ? 0.12 : 0.24, metalness: look === 'disco' ? 0.75 : 0, clearcoat: look === 'disco' ? 0.2 : 1, clearcoatRoughness: 0.08 });
-    const pattern =
-      look === 'beach'
-        ? `float an = atan(vB.z, vB.x) / 6.2832 * 8.0;
-           float seg = smoothstep(-0.03, 0.03, sin(an * 3.14159) / (0.4 + 3.0 * length(vB.xz)));
-           col = mix(vec3(0.96, 0.95, 0.92), uTeam, seg);
-           float cap = smoothstep(0.955, 0.965, abs(vB.y)); col = mix(col, mix(uTeam, vec3(1.0), 0.25), cap);`
-        : look === 'mint'
-          ? `float an = atan(vB.z, vB.x) / 6.2832 * 7.0 + vB.y * 1.1;
-             float seg = smoothstep(-0.12, 0.12, sin(an * 6.2832));
-             col = mix(vec3(0.98, 0.96, 0.94), uTeam, seg);`
-          : `vec2 g = vec2(atan(vB.z, vB.x) / 6.2832 * 26.0, asin(clamp(vB.y, -1.0, 1.0)) * 8.5);
-             vec2 id = floor(g); vec2 f = fract(g);
-             float line = smoothstep(0.0, 0.08, min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)));
-             col = mix(vec3(0.02), mix(uTeam, vec3(1.0), 0.25 + 0.5 * mHash(id)), line);
-             facet = (vec3(mHash(id), mHash(id + 7.0), mHash(id + 13.0)) - 0.5) * 0.35 * line;`;
-    m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, this.u);
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vB;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvB = normalize(position);');
-      s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', `#include <common>\nvarying vec3 vB; uniform vec3 uTeam; uniform float uGlow; vec3 facet = vec3(0.0);\n${MAT_NOISE}`)
-        .replace('#include <color_fragment>', `#include <color_fragment>\n{ vec3 col = vec3(1.0); ${pattern} diffuseColor.rgb = col; }`)
-        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(normal + facet);')
-        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance += uTeam * uGlow * ${look === 'disco' ? '0.5' : '0.12'};`);
-    };
-    m.customProgramCacheKey = () => `bigball-${look}`;
+    const m = ballMaterial(look, this.u);
     this.mesh = new THREE.Mesh(new THREE.SphereGeometry(r, 48, 32), m);
     this.mesh.castShadow = this.mesh.receiveShadow = true;
     this.root.add(this.mesh);

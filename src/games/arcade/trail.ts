@@ -50,6 +50,9 @@ export class Trail {
   color(c: THREE.ColorRepresentation): void {
     (this.mesh.material.uniforms.uCol.value as THREE.Color).set(c);
   }
+  get strength(): number {
+    return this.mesh.material.uniforms.uK.value as number;
+  }
   set strength(k: number) {
     this.mesh.material.uniforms.uK.value = k;
   }

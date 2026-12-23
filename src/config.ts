@@ -112,6 +112,8 @@ export const CONFIG = {
     duelToWin: 3,
     /** Keglekampen: kast pr. hold (alle ti kegler står klar til hvert kast). */
     bowlRolls: 4,
+    /** Keglekampen: spilletid i sekunder. */
+    bowlSeconds: 90,
   },
 
   /** Finalerunden: Kurts butik + Bumperbold, hvor alle på holdet spiller. */

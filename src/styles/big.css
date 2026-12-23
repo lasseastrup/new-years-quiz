@@ -90,3 +90,57 @@
 @keyframes fa-in { from { transform: translate(var(--tx, 0), 90px) scale(0.7); opacity: 0; } }
 .fa-plate { --tx: -50%; }
 @keyframes fa-best { to { filter: brightness(1.35); } }
+
+/* Keglekampen: hvert hold har sin halvdel af skærmen. */
+.ar.two::after {
+  content: '';
+  position: absolute;
+  left: 956px;
+  top: 0;
+  width: 8px;
+  height: 1080px;
+  background: #14102a;
+  box-shadow: 0 0 24px rgba(0, 0, 0, 0.5);
+  z-index: 0;
+}
+/* beskeder til begge hold: under hvert holds egne store ord */
+.ar.two .ar-msg { top: 55%; z-index: 3; }
+.kg-lane { position: absolute; top: 0; width: 960px; height: 1080px; opacity: 0; transition: opacity 0.4s; pointer-events: none; font-family: var(--fun); overflow: hidden; }
+.kg-lane.kids { left: 0; }
+.kg-lane.adults { left: 960px; }
+.kg-lane.on { opacity: 1; }
+.kg-who {
+  position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%);
+  padding: 10px 30px 12px; border-radius: 32px; white-space: nowrap;
+  font-size: 36px; font-weight: 500; color: #fff;
+  background: rgba(18, 14, 36, 0.72); box-shadow: 0 0 0 4px var(--team);
+}
+.kg-who b { font-weight: 700; }
+.kg-who i { opacity: 0.6; margin: 0 6px; }
+.kg-ball { position: absolute; left: 34px; bottom: 34px; font-size: 32px; font-weight: 600; color: #fff; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8); }
+.kg-lane.adults .kg-ball { left: auto; right: 34px; }
+.kg-bar {
+  position: absolute; left: 50%; bottom: 206px; width: 560px; height: 64px; margin-left: -280px;
+  border-radius: 34px; background: linear-gradient(90deg, #e23b4e, #f6b73c 34%, #f6b73c 66%, #e23b4e);
+  box-shadow: 0 0 0 7px #fff, 0 12px 34px rgba(0, 0, 0, 0.5);
+  opacity: 0; transform: scale(0.8); transition: opacity 0.2s, transform 0.25s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.kg-lane.aiming .kg-bar { opacity: 1; transform: none; }
+.kg-zone { position: absolute; left: 38.5%; width: 23%; top: 0; bottom: 0; background: linear-gradient(180deg, #a5f56b, #37b24d); box-shadow: inset 0 0 0 4px rgba(255, 255, 255, 0.75); }
+.kg-bar i { position: absolute; top: -17px; width: 18px; height: 98px; margin-left: -9px; border-radius: 9px; background: #14102a; box-shadow: 0 0 0 5px #fff; }
+.kg-tip { position: absolute; left: 0; right: 0; bottom: 294px; text-align: center; font-size: 40px; font-weight: 700; color: #fff; -webkit-text-stroke: 9px #1b1330; paint-order: stroke fill; opacity: 0; transition: opacity 0.2s; }
+.kg-tip .btn-dot { -webkit-text-stroke: 0; width: auto; min-width: 1.6em; padding: 0 0.35em; border-radius: 0.9em; }
+.kg-lane.sparing .kg-tip { bottom: 206px; }
+.kg-lane:is(.aiming, .sparing) .kg-tip { opacity: 1; }
+.kg-big {
+  position: absolute; left: 0; right: 0; top: 214px; text-align: center; font-size: 150px; font-weight: 700; line-height: 1;
+  color: #fff; -webkit-text-stroke: 22px #1b1330; paint-order: stroke fill; opacity: 0;
+}
+.kg-big small { display: block; font-size: 72px; margin-top: 6px; -webkit-text-stroke-width: 15px; }
+.kg-big.show { opacity: 1; animation: kg-pop 0.4s cubic-bezier(0.2, 1.9, 0.4, 1); }
+.kg-big.good { color: #ffe066; font-size: 120px; }
+.kg-big.bad { color: #ff8fa0; font-size: 118px; }
+.kg-big.dim { font-size: 80px; }
+.kg-big.strike { color: #ffe066; font-size: 196px; animation: kg-pop 0.4s cubic-bezier(0.2, 1.9, 0.4, 1), kg-shine 0.35s 0.4s ease-in-out 4 alternate; }
+@keyframes kg-pop { from { transform: scale(0.3) rotate(-7deg); } }
+@keyframes kg-shine { to { transform: scale(1.08) rotate(2deg); color: #fff; } }

@@ -393,6 +393,10 @@ export abstract class ArcadeGame extends Scene {
   get homeStyle(): StyleName {
     return GENS[this.gen].style;
   }
+  /** The big games have worlds worth seeing: there a new look (heat camera, pencil …) only lasts a moment. */
+  get briefLooks(): boolean {
+    return !this.ages;
+  }
   get sharedPads(): boolean {
     return TEAM_IDS.some((t) => this.show.input.shared(t));
   }
@@ -530,7 +534,8 @@ export abstract class ArcadeGame extends Scene {
     const w = this.twist;
     if (!w) return;
     w.t += dt;
-    if (w.def.secs > 0 && w.t > w.def.secs) w.ending = true;
+    const secs = w.def.secs || (this.briefLooks ? 13 : 0);
+    if (secs > 0 && w.t > secs) w.ending = true;
     w.k = THREE.MathUtils.clamp(w.k + (w.ending ? -dt : dt) / 0.8, 0, 1);
     w.def.tick?.(this, w.t, w.k, dt);
     if (w.ending && w.k <= 0) this.stopTwist();
