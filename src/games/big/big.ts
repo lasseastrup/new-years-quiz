@@ -10,8 +10,8 @@ import { otherTeam } from '../../engine/state.ts';
 import { ease, el, esc, pick } from '../../engine/util.ts';
 import { ArcadeGame, type Player } from '../arcade/arcade.ts';
 import type { GameCell } from '../common.ts';
-import type { Hero } from '../worlds/kit.ts';
-import { makeWorld, type World } from '../worlds/world.ts';
+import type { Shot, Stage } from '../worlds/kit.ts';
+import { WORLDS, makeWorld, type World } from '../worlds/world.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  What round 2's big games add to the arcade games' base: a world to play in,
@@ -19,25 +19,7 @@ import { makeWorld, type World } from '../worlds/world.ts';
 //  watches the game and joins in when it suits them.
 // ─────────────────────────────────────────────────────────────────────────────
 
-export interface Shot {
-  pos: THREE.Vector3;
-  look: THREE.Vector3;
-  fov: number;
-}
-const shot = (p: [number, number, number], l: [number, number, number], fov: number): Shot => ({ pos: new THREE.Vector3(...p), look: new THREE.Vector3(...l), fov });
-
 const MUSIC: Record<WorldId, TrackName> = { stue: 'groove', slik: 'disko', skov: 'tension', hav: 'groove', maane: 'synthwave' };
-
-/** How each world is dressed around a court in the middle, seen from the front. */
-export interface Stage {
-  heroes: Hero[];
-  /** The flight in: from the world's best view towards the court. */
-  tour: Shot[];
-  /** Turns the sun. */
-  turn?: number;
-  /** The land around the court. */
-  ground?: (x: number, z: number, base: number) => number;
-}
 
 const tmp = new THREE.Vector3();
 const tmp2 = new THREE.Vector3();
@@ -68,8 +50,10 @@ export abstract class BigGame extends ArcadeGame {
 
   // ═════════════════════════════ the world ═════════════════════════════
 
-  /** Build the world around a court of half sizes hx × hz (call it first in build()). */
-  protected makeStage(stage: Stage, o: { hx: number; hz: number; shadows?: number }): World {
+  /** Build the world around a court of half sizes hx × hz (call it first in build()). `change`: another set than the world's own. */
+  protected makeStage(o: { hx: number; hz: number; shadows?: number; change?: (s: Stage) => Stage }): World {
+    const own = WORLDS[this.worldId].stage;
+    const stage = o.change ? o.change(own) : own;
     const w = makeWorld(this.worldId, {
       renderer: this.show.stage.renderer,
       seed: 7 + this.row,
@@ -290,5 +274,3 @@ function strikeMark(reach: number): THREE.Mesh<THREE.PlaneGeometry, THREE.Shader
   m.frustumCulled = false;
   return m;
 }
-
-export { shot };

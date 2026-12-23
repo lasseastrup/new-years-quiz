@@ -6,9 +6,13 @@ import { quality } from '../../engine/gfx/quality.ts';
 import { windTime } from '../../engine/gfx/surface.ts';
 import { disposeObject } from '../../engine/textures.ts';
 import { Rng, Scatter, type Placement } from '../kit.ts';
+import { HAV } from './hav.ts';
 import { Mats, type Ctx, type Hero, type Theme, type WorldDef } from './kit.ts';
+import { MAANE } from './maane.ts';
 import type { Resident } from './resident.ts';
 import { Sky } from './sky.ts';
+import { SLIK } from './slik.ts';
+import { SKOV } from './skov.ts';
 import { STUE } from './stue.ts';
 import { Water } from './water.ts';
 
@@ -18,7 +22,7 @@ import { Water } from './water.ts';
 //  Some games drive through them, others play on a court in the middle.
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const WORLDS: Partial<Record<WorldId, WorldDef>> = { stue: STUE };
+export const WORLDS: Record<WorldId, WorldDef> = { stue: STUE, slik: SLIK, skov: SKOV, hav: HAV, maane: MAANE };
 
 export interface WorldOpts {
   renderer: THREE.WebGLRenderer;
@@ -72,7 +76,7 @@ export function dirOf(az: number, el: number): THREE.Vector3 {
 
 /** Build a whole world. Nothing is added to a scene – add `root` yourself. */
 export function makeWorld(id: WorldId, o: WorldOpts): World {
-  const def = WORLDS[id]!;
+  const def = WORLDS[id];
   const { theme } = def;
   const rng = new Rng(o.seed);
   const root = new THREE.Group();

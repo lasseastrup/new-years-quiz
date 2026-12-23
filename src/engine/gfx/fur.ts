@@ -97,6 +97,8 @@ export class Fur {
     };
     m.customProgramCacheKey = () => `fur|${clumps}|${density}`;
     this.hair = new THREE.InstancedMesh(geo, m, n);
+    // the skin throws the shadow: the hair in the shadow map would cost as much as in the picture
+    this.hair.userData.noCast = true;
     const id = new THREE.Matrix4();
     for (let i = 0; i < n; i++) this.hair.setMatrixAt(i, id);
     this.hair.receiveShadow = true;

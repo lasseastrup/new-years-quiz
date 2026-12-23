@@ -95,6 +95,25 @@ export interface Ctx {
   resident(r: Resident): void;
 }
 
+/** A place for the camera. */
+export interface Shot {
+  pos: THREE.Vector3;
+  look: THREE.Vector3;
+  fov: number;
+}
+export const shot = (p: [number, number, number], l: [number, number, number], fov: number): Shot => ({ pos: new THREE.Vector3(...p), look: new THREE.Vector3(...l), fov });
+
+/** How a world is dressed around a court in the middle, seen from the front. */
+export interface Stage {
+  heroes: Hero[];
+  /** The flight in: from the world's best view towards the court. */
+  tour: Shot[];
+  /** Turns the sun and the sky (degrees). */
+  turn?: number;
+  /** The land around the court (flat under it). */
+  ground?: (x: number, z: number, base: number) => number;
+}
+
 export interface WorldDef {
   theme: Theme;
   /** The rolling landscape before the game flattens it. */
@@ -102,6 +121,8 @@ export interface WorldDef {
   ground(mats: Mats): THREE.Material;
   build(ctx: Ctx): void;
   heroes: Record<string, (ctx: Ctx, h: Hero) => void>;
+  /** The set around a court of about 25 × 14 units. */
+  stage: Stage;
 }
 
 // ───────────────────────────── materials ─────────────────────────────

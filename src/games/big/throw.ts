@@ -8,7 +8,6 @@ import { Trail } from '../arcade/trail.ts';
 import { ball, ring, cyl } from '../../figures/shapes.ts';
 import { Build, box, pillow } from '../worlds/kit.ts';
 import { tigerRug } from '../worlds/stue.ts';
-import { shot, type Stage } from './big.ts';
 import { CourtGame, type Runner, type Solid } from './court.ts';
 import { cushion, letterBlock, quilt } from './courts.ts';
 import { Flutter, feather } from './flutter.ts';
@@ -91,32 +90,6 @@ const G = 17;
 const SUB: Record<Place, string> = { stue: 'Pudekamp i stuen', hav: 'Vandballoner på stranden', skov: 'Sneboldkamp i skoven' };
 const ICON: Record<Place, string> = { stue: '🪶', hav: '🎈', skov: '☃️' };
 
-const STAGE: Partial<Record<Place, Stage>> = {
-  stue: {
-    heroes: [
-      { kind: 'cat', x: 0, z: -15.6, scale: 0.84 },
-      { kind: 'sofa', x: 4, z: -62 },
-      { kind: 'tree', x: -50, z: -48 },
-      { kind: 'train', x: -50, z: -48, scale: 25 },
-      { kind: 'presents', x: -30, z: -24, rot: 0.3 },
-      { kind: 'fireplace', x: 74, z: -46, rot: -0.75 },
-      { kind: 'blocks', x: 25, z: -21, rot: -0.25 },
-      { kind: 'nutcracker', x: -18.5, z: -13, rot: 0.35 },
-      { kind: 'nutcracker', x: 37, z: -30, rot: -0.4 },
-      { kind: 'lamp', x: 52, z: -72 },
-      { kind: 'window', x: 0, z: -104 },
-      { kind: 'tv', x: -112, z: -20, rot: 1.35 },
-      { kind: 'rug', x: 0, z: -2, scale: 40 },
-    ],
-    tour: [
-      shot([-86, 34, 26], [-40, 28, -60], 52),
-      shot([-34, 26, 34], [-20, 20, -60], 50),
-      shot([16, 15, 24], [16, 12, -46], 48),
-      shot([15, 7, 6], [0, 6, -18], 42),
-    ],
-  },
-};
-
 export class ThrowGame extends CourtGame {
   protected readonly kind = 'throw';
   private readonly place: Place;
@@ -165,7 +138,7 @@ export class ThrowGame extends CourtGame {
     const Q = 1.9;
     this.hx = (13 * Q) / 2;
     this.hz = (7 * Q) / 2;
-    const w = this.makeStage(STAGE[this.place] ?? STAGE.stue!, { hx: this.hx, hz: this.hz });
+    const w = this.makeStage({ hx: this.hx, hz: this.hz });
     const { scene } = this.view;
     if (this.place === 'stue') {
       const q = quilt(13, 7, Q);

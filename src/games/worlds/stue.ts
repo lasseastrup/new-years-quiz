@@ -6,7 +6,7 @@ import { ball, cone, cyl, dome, plate, ring, star, taper, turned, type V3 } from
 import { canvasTex, lathe } from '../kit.ts';
 import { Cat } from './cat.ts';
 import { FarFireworks, flame, flameClock } from './fire.ts';
-import { Build, box, fade, glow, heroGroup, pillow, solidBox, stripes, type Ctx, type Hero, type Theme, type WorldDef } from './kit.ts';
+import { Build, box, fade, glow, heroGroup, pillow, shot, solidBox, stripes, type Ctx, type Hero, type Stage, type Theme, type WorldDef } from './kit.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  STUEN – the living room at home on New Year's Eve, seen from the floor by
@@ -943,6 +943,30 @@ function cat(ctx: Ctx, h: Hero): void {
   ctx.solid(h.x, h.z - 9, 9, 10);
 }
 
+const stage: Stage = {
+  heroes: [
+    { kind: 'cat', x: 0, z: -15.6, scale: 0.84 },
+    { kind: 'sofa', x: 4, z: -62 },
+    { kind: 'tree', x: -50, z: -48 },
+    { kind: 'train', x: -50, z: -48, scale: 25 },
+    { kind: 'presents', x: -30, z: -24, rot: 0.3 },
+    { kind: 'fireplace', x: 74, z: -46, rot: -0.75 },
+    { kind: 'blocks', x: 25, z: -21, rot: -0.25 },
+    { kind: 'nutcracker', x: -18.5, z: -13, rot: 0.35 },
+    { kind: 'nutcracker', x: 37, z: -30, rot: -0.4 },
+    { kind: 'lamp', x: 52, z: -72 },
+    { kind: 'window', x: 0, z: -104 },
+    { kind: 'tv', x: -112, z: -20, rot: 1.35 },
+    { kind: 'rug', x: 0, z: -2, scale: 40 },
+  ],
+  tour: [
+    shot([-86, 34, 26], [-40, 28, -60], 52),
+    shot([-34, 26, 34], [-20, 20, -60], 50),
+    shot([16, 15, 24], [16, 12, -46], 48),
+    shot([15, 7, 6], [0, 6, -18], 42),
+  ],
+};
+
 export const STUE: WorldDef = {
   theme,
   height: () => 0,
@@ -997,4 +1021,5 @@ export const STUE: WorldDef = {
     ctx.add(hat.many(ctx.place(8, 2.6, { scale: [0.8, 1.3], spot: true, height: 6 }), rng));
   },
   heroes: { sofa, armchair, tree: xmasTree, presents, fireplace, lamp: floorLamp, tv, window: windowWall, rug, table, blocks, nutcracker, train, tiger, cat },
+  stage,
 };
