@@ -2,6 +2,7 @@ import type { TeamId } from '../config.ts';
 import type { WorldId } from '../content/boards.ts';
 import type { Show } from '../engine/show.ts';
 import type { GameState } from '../engine/state.ts';
+import type { FieldLook } from '../ui/curtain.ts';
 
 /** Who won a field. */
 export type CellResult = 'kids' | 'adults' | 'both' | 'none';
@@ -25,8 +26,8 @@ export interface GameCell {
   world?: WorldId;
   /** This team played its joker: twice the points if they win. */
   joker?: TeamId | null;
-  /** The category's colour, so the picture can change without a jump. */
-  color?: string;
+  /** How the field looked when it filled the screen, so the picture can change without a jump. */
+  look?: FieldLook;
 }
 
 /** What a team gets for winning (`split` = a tie, half to each). */

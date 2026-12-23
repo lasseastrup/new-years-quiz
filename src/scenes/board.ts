@@ -9,6 +9,7 @@ import { otherTeam } from '../engine/state.ts';
 import { BTN_COLORS, type PadEvent } from '../engine/input.ts';
 import { el, esc, pick } from '../engine/util.ts';
 import type { SceneHostInfo } from '../remote/protocol.ts';
+import type { FieldLook } from '../ui/curtain.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  Shared logic for the two boards (round 1 in 2D, round 2 in 3D): turns, the
@@ -81,6 +82,10 @@ export abstract class BoardScene extends Scene {
   protected abstract outro(): Promise<void>;
   /** A field has been played and is back on the board (the boards install an upgrade here). */
   protected async afterCell(_cell: Cell): Promise<void> {}
+  /** The fields are still grey (round 1 before it has got its colours). */
+  protected get plain(): boolean {
+    return false;
+  }
   /** Skip Kurt's "your turn" line once (he is busy announcing something else). */
   protected quietTurn = false;
 
@@ -274,7 +279,7 @@ export abstract class BoardScene extends Scene {
   protected jokerHint(): string {
     if (!this.show.state.teams[this.turn].jokers) return '';
     const key = `<span class="btn-dot" style="--c:${BTN_COLORS.X}">${esc(this.show.input.label(this.turn, 'X'))}</span>`;
-    return `<span class="turn-joker ${this.joker ? 'on' : ''}">🃏 ${this.joker ? `JOKER! Dobbelt op, hvis I vinder` : `Læg jeres joker: ${key}`}</span>`;
+    return `<span class="turn-joker ${this.joker ? 'on' : ''}">🃏 ${this.joker ? 'JOKER! Dobbelt op, hvis I vinder' : `Joker: ${key}`}</span>`;
   }
 
   protected pick(): void {
@@ -294,8 +299,10 @@ export abstract class BoardScene extends Scene {
       const joker = this.joker && state.teams[this.turn].jokers > 0;
       if (joker) state.teams[this.turn].jokers--;
       state.set(this.k('pending'), { key: cell.key, team: this.turn, joker } satisfies Pending);
+      const look: FieldLook = { color: cell.cat.color, plain: this.plain };
       this.show.playSub(
-        gameScene(cell.field, { boardId: this.def.id, key: cell.key, value: cell.value, world: cell.field.world, joker: joker ? this.turn : null, color: cell.cat.color }),
+        gameScene(cell.field, { boardId: this.def.id, key: cell.key, value: cell.value, world: cell.field.world, joker: joker ? this.turn : null, look }),
+        look,
       );
     });
   }

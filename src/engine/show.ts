@@ -11,6 +11,7 @@ import type { Scene, SceneDef } from './scene.ts';
 import { el, esc, rand } from './util.ts';
 import { quality } from './gfx/quality.ts';
 import { Photographer } from '../figures/portrait.ts';
+import { Curtain, type FieldLook } from '../ui/curtain.ts';
 
 /**
  * The show: owns the running order, routes host keys and controller presses
@@ -35,7 +36,8 @@ export class Show {
   private menuIndex = 0;
 
   private _kurt3d: Kurt3D | null = null;
-  private sub: { returnTo: number; id: string; title: string } | null = null;
+  private readonly curtain: Curtain;
+  private sub: { returnTo: number; id: string; title: string; look?: FieldLook } | null = null;
   /** Longest frame step. `?fast` raises it so slow test machines keep real-time pacing. */
   private maxDt = new URLSearchParams(location.search).has('fast') ? 0.15 : 0.05;
   /** Draw every frame (the test scripts switch it off to play a whole game in seconds). */
@@ -45,6 +47,7 @@ export class Show {
 
   constructor(readonly scenes: SceneDef[]) {
     this.hud = new Hud(this);
+    this.curtain = new Curtain(this.stage.frame);
     this.kurt = new Kurt(this);
     this.remote = new Remote(this);
     this.stage.onFireworkSound = (name, vol, delay) =>
@@ -175,12 +178,13 @@ export class Show {
   /**
    * Play a scene that is not in the running order – a game started from a
    * board. When it is over ("next" returns false) the show goes back to the
-   * scene that started it. A reload also lands on that scene.
+   * scene that started it, behind a curtain in the field's colour. A reload also
+   * lands on that scene.
    */
-  playSub(def: SceneDef): void {
+  playSub(def: SceneDef, look?: FieldLook): void {
     const returnTo = this.sub?.returnTo ?? this.index;
     this.teardown();
-    this.sub = { returnTo, id: def.id, title: def.title };
+    this.sub = { returnTo, id: def.id, title: def.title, look };
     this.mount(def);
     console.info(`▶ [spil] ${def.id} – ${def.title}`);
   }
@@ -196,11 +200,23 @@ export class Show {
   }
 
   next(): void {
-    if (!this.current) return;
+    if (!this.current || this.curtain.busy) return;
     // a scene that has broken down is left at once, whatever it was doing
-    if (this.failures < 30 && this.guard('next', () => this.current!.next()) === true) return;
-    if (this.sub) this.goto(this.sub.returnTo);
-    else if (this.index < this.scenes.length - 1) this.goto(this.index + 1);
+    const broken = this.failures >= 30;
+    if (!broken && this.guard('next', () => this.current!.next()) === true) return;
+    if (this.sub) {
+      const { returnTo, look } = this.sub;
+      if (look && !broken) void this.back(returnTo, look);
+      else this.goto(returnTo);
+    } else if (this.index < this.scenes.length - 1) this.goto(this.index + 1);
+  }
+
+  /** From a game back to the board, with a curtain in between. */
+  private async back(to: number, look: FieldLook): Promise<void> {
+    this.audio.play('whoosh', { pitch: 0.75, vol: 0.7 });
+    await this.curtain.close(look);
+    this.goto(to);
+    this.curtain.open();
   }
 
   prev(): void {
@@ -240,6 +256,7 @@ export class Show {
       if (this._kurt3d?.root.visible) this._kurt3d.update(dt, this.kurt.mouth, this.kurt.speaking);
     });
     this.guard('pointtavlen', () => this.hud.update(dt));
+    this.guard('tæppet', () => this.curtain.update(dt));
     this.guard('scenens verden', () => this.stage.update(dt));
   }
 

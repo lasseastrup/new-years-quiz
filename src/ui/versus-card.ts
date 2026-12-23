@@ -1,9 +1,10 @@
 import '../styles/versus-card.css';
-import { CONFIG } from '../config.ts';
+import { CONFIG, type TeamId } from '../config.ts';
 import { BTN_COLORS, type Btn, type Slot } from '../engine/input.ts';
 import type { Show } from '../engine/show.ts';
 import { TEAM_IDS, type Member } from '../engine/state.ts';
 import { el, esc } from '../engine/util.ts';
+import type { FieldLook } from './curtain.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  The big "who plays now" card before every game: the players' figures from
@@ -32,6 +33,10 @@ export interface CardOpts {
   /** Under the title, e.g. this field's special rule. */
   sub: string;
   points: string;
+  /** This team has put its joker on the field. */
+  joker?: TeamId | null;
+  /** The field that filled the screen a moment ago: the card slides in over its colour. */
+  look?: FieldLook;
   players: CardPlayer[];
   howTo: HowTo[];
   /** 0 = plain as a slide … 1 = all colours (round 1 begins in grey). */
@@ -53,11 +58,15 @@ export class VersusCard {
     const plain = (o.colour ?? 1) < 0.5;
     this.root = el('div', `vc ${plain ? 'plain' : ''} n${Math.max(...TEAM_IDS.map((t) => o.players.filter((p) => p.member.team === t).length))}`);
     this.root.style.setProperty('--sat', String(o.colour ?? 1));
+    if (o.look) {
+      this.root.classList.add(o.look.plain ? 'from-plain' : 'from');
+      this.root.style.setProperty('--cat', o.look.color);
+    }
     for (const t of TEAM_IDS) {
       const cfg = CONFIG.teams[t];
       const side = el('div', `vc-side ${t}`);
       side.style.setProperty('--team', cfg.color);
-      side.innerHTML = `<div class="vc-bg"></div><div class="vc-team">${cfg.emoji} ${esc(cfg.name)}</div><div class="vc-row"></div>`;
+      side.innerHTML = `<div class="vc-bg"></div><div class="vc-team">${cfg.emoji} ${esc(cfg.name)}</div><div class="vc-row"></div>${o.joker === t ? '<div class="vc-joker"><i>🃏</i>JOKER!<small>Dobbelt op, hvis I vinder</small></div>' : ''}`;
       const row = side.querySelector('.vc-row')!;
       const list = o.players.filter((p) => p.member.team === t);
       list.forEach((p, i) => {

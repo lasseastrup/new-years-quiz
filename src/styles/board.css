@@ -199,11 +199,6 @@ body.jb-noshadow .hud-team, body.jb-noshadow .ht-score { box-shadow: none; text-
 .jb-zoom .jb-val { font-size: 150px; transition: opacity .35s, transform .5s; }
 .jb-zoom.open::before { opacity: 1; }
 .jb-zoom.open .jb-val { opacity: 0; transform: scale(3); }
-.jb-clue { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
-/* the clue screens follow the board's upgrades too */
-.jb:not(.up-fill) .cq-panel { background: transparent; backdrop-filter: none; border: 1px solid var(--line); }
-.jb:not(.up-color) .cq-panel { border-color: var(--line); }
-.jb:not(.up-fill) .claim-card { border: 1px solid #ccc; }
 
 .jb-turn {
   position: absolute; top: 20px; left: 50%; translate: -50% 0; z-index: 3; display: flex; flex-direction: column; align-items: center;
@@ -215,7 +210,8 @@ body.jb-noshadow .hud-team, body.jb-noshadow .ht-score { box-shadow: none; text-
 .jb.up-fill .jb-turn { background: color-mix(in srgb, var(--team) 80%, #000); border-color: #fff; }
 .jb.up-fill .jb-turn b { color: #fff; }
 .jb-turn b { font-size: 44px; letter-spacing: 2px; line-height: 1.1; }
-.jb-turn > span { font-size: 26px; font-weight: 500; display: flex; align-items: center; gap: 8px; }
+.turn-row { display: flex; align-items: center; gap: 22px; }
+.jb-turn .turn-row > span { font-size: 26px; font-weight: 500; display: flex; align-items: center; gap: 8px; }
 .jb-turn .btn-dot { width: 40px; height: 40px; font-size: 22px; }
 
 .jb-title {
@@ -228,24 +224,16 @@ body.jb-noshadow .hud-team, body.jb-noshadow .ht-score { box-shadow: none; text-
 .jb-title.out { animation: title-out .5s ease-in forwards; }
 @keyframes title-out { to { transform: translateY(-120px) scale(.8); opacity: 0; } }
 
-/* ───────────── Clue containers (both boards) ───────────── */
-.clue { position: absolute; inset: 0; font-family: var(--fun); color: #fff; animation: clue-in .4s ease-out both; }
-.clue.out { animation: clue-out .35s ease-in forwards; }
-@keyframes clue-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes clue-out { to { opacity: 0; } }
-.clue-tag {
-  position: absolute; top: 40px; left: 50%; transform: translateX(-50%); padding: 8px 30px; border-radius: 999px;
-  background: var(--cat); color: var(--ink); font-weight: 700; font-size: 32px; white-space: nowrap;
-  box-shadow: 0 6px 0 rgba(0, 0, 0, .3); display: flex; align-items: center; gap: 10px;
+/* ───────────── The joker (both boards): double points if they win ───────────── */
+.turn-row .turn-joker { padding: 1px 16px; border-radius: 999px; background: rgba(0, 0, 0, .28); }
+.turn-row .turn-joker.on { background: #ffd23f; color: #2a1206; font-weight: 700; animation: joker-pulse .8s ease-in-out infinite; }
+@keyframes joker-pulse { 0%, 100% { scale: 1; } 50% { scale: 1.06; } }
+/* the card lies on the field they are pointing at */
+.jb-tile.sel.joker::after {
+  content: '🃏'; position: absolute; right: 8px; top: 2px; z-index: 4; font: normal 74px/1 var(--emoji);
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .6)); animation: joker-card .45s cubic-bezier(.2, 1.7, .4, 1) both;
 }
-.clue-tag span { opacity: .85; }
-.clue-double { margin-left: 8px; background: #fff; color: #ff4d8d; padding: 0 14px; border-radius: 999px; }
-.cq-val b { color: #ff4d8d; background: #fff; border-radius: 999px; padding: 0 12px; margin-right: 6px; }
-
-.cq-panel.full { left: 190px; right: 190px; width: auto; top: 150px; bottom: 50px; padding: 30px 50px; }
-.cq-panel.full .cq-head { font-size: 34px; }
-.cq-panel.full .cq-q { font-size: 64px; min-height: 210px; }
-.cq-panel.full .cq-opts { width: 1180px; margin: 0 auto; }
+@keyframes joker-card { from { transform: translateY(-120px) rotate(-200deg) scale(2.2); opacity: 0; } to { transform: rotate(14deg); opacity: 1; } }
 
 /* ───────────── DOBBELT OP! ───────────── */
 .dbl-op {

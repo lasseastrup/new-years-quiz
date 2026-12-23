@@ -650,8 +650,8 @@ export class Board3D extends BoardScene {
     this.turnEl.className = `b3-turn ${t}`;
     this.turnEl.style.setProperty('--team', team.color);
     this.turnEl.innerHTML = `<b>${team.emoji} ${esc(team.name.toUpperCase())}S TUR</b>
-      <span>🎮 ${esc(this.show.state.holderName(t))} vælger med ✛ og
-      <span class="btn-dot" style="--c:${BTN_COLORS.A}">${esc(this.show.input.label(t, 'A'))}</span></span>${this.jokerHint()}`;
+      <div class="turn-row"><span>🎮 ${esc(this.show.state.holderName(t))} vælger med ✛ og
+      <span class="btn-dot" style="--c:${BTN_COLORS.A}">${esc(this.show.input.label(t, 'A'))}</span></span>${this.jokerHint()}</div>`;
     this.show.kurt3d.eyeLook.set(t === 'kids' ? -0.7 : 0, -0.2);
   }
 
@@ -697,6 +697,7 @@ export class Board3D extends BoardScene {
     const tgt0 = this.rig.target.clone();
     const center = b.mesh.position.clone();
     this.flash.classList.remove('hidden');
+    this.flash.style.setProperty('--cat', cell.cat.color);
     this.flash.style.opacity = '0';
     await this.tl.tween(
       1.3,
@@ -715,6 +716,7 @@ export class Board3D extends BoardScene {
   protected async closeCell(cell: Cell, res: CellResult | undefined): Promise<void> {
     const b = this.blocks.get(cell.key)!;
     this.flash.classList.remove('hidden');
+    this.flash.style.setProperty('--cat', cell.cat.color);
     this.flash.style.opacity = '1';
     for (const x of this.blocks.values()) x.free = true;
     // start inside the cube

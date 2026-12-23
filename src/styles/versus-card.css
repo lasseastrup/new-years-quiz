@@ -1,5 +1,8 @@
 /* ── "Who plays now": the card before every game (ui/versus-card.ts) ── */
 .vc { position: absolute; inset: 0; overflow: hidden; font-family: var(--fun); color: #fff; filter: saturate(var(--sat, 1)); }
+/* the field's colour, until the two halves have covered it */
+.vc.from:not(.out) { background: radial-gradient(ellipse at 50% 38%, color-mix(in srgb, var(--cat) 42%, #1a0b3d) 0%, color-mix(in srgb, var(--cat) 10%, #07031a) 78%); }
+.vc.from-plain:not(.out) { background: #212121; }
 .vc-side { position: absolute; top: 0; bottom: 0; width: 1130px; }
 .vc-side.kids { left: 0; clip-path: polygon(0 0, 100% 0, 81.5% 100%, 0 100%); animation: vc-l .55s cubic-bezier(.2, 1.1, .3, 1) both; }
 .vc-side.adults { right: 0; clip-path: polygon(18.5% 0, 100% 0, 100% 100%, 0 100%); animation: vc-r .55s cubic-bezier(.2, 1.1, .3, 1) both; }
@@ -54,6 +57,16 @@
 .vc-p.ready .vc-pic { animation: vc-jump .55s cubic-bezier(.3, 0, .4, 1) both; }
 @keyframes vc-pop { from { transform: scale(.5); } }
 @keyframes vc-jump { 35% { transform: translateY(-92px) scale(.96, 1.05); } 72% { transform: translateY(0) scale(1.07, .93); } }
+
+.vc-joker {
+  position: absolute; top: 322px; padding: 8px 26px 12px 108px; border-radius: 24px; background: #fff; color: #1b0f3d; font-size: 52px; font-weight: 700; line-height: 1;
+  box-shadow: 0 8px 0 rgba(0, 0, 0, .3); animation: vc-joker .6s cubic-bezier(.2, 1.6, .4, 1) .9s both;
+}
+.vc-joker i { position: absolute; left: -14px; top: -22px; font: normal 108px/1 var(--emoji); rotate: -10deg; }
+.vc-joker small { display: block; font-size: 25px; font-weight: 600; opacity: .8; }
+.vc-side.kids .vc-joker { left: 48px; rotate: -4deg; }
+.vc-side.adults .vc-joker { right: 64px; rotate: 4deg; }
+@keyframes vc-joker { from { transform: translateY(-300px) rotate(160deg) scale(2); opacity: 0; } }
 
 .vc-mid { position: absolute; left: 50%; top: 54%; width: 0; height: 0; }
 .vc-bolt {

@@ -56,10 +56,13 @@
   animation: pop-in .5s cubic-bezier(.2, 1.6, .4, 1) both;
 }
 .b3-turn b { font-size: 42px; letter-spacing: 2px; line-height: 1.1; }
-.b3-turn > span { font-size: 26px; font-weight: 500; display: flex; align-items: center; gap: 8px; }
+.b3-turn .turn-row > span { font-size: 26px; font-weight: 500; display: flex; align-items: center; gap: 8px; }
 .b3-turn .btn-dot { width: 40px; height: 40px; font-size: 22px; }
-.b3-clue { position: absolute; inset: 0; }
-.b3-flash { position: absolute; inset: 0; background: #fff; z-index: 30; pointer-events: none; }
+/* inside the cube: its colour fills the screen */
+.b3-flash {
+  position: absolute; inset: 0; z-index: 30; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 38%, color-mix(in srgb, var(--cat) 42%, #1a0b3d) 0%, color-mix(in srgb, var(--cat) 10%, #07031a) 78%);
+}
 .b3-surprise {
   position: absolute; left: 50%; top: 250px; translate: -50% 0; font: 700 150px/1 var(--fun); color: #fff; white-space: nowrap;
   text-shadow: 0 8px 0 #ff4d8d, 0 0 60px #ffd23f; animation: pop-in .6s cubic-bezier(.2, 1.6, .4, 1) both;

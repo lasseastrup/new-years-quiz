@@ -54,6 +54,10 @@ export class Board2D extends BoardScene {
     return i >= 0 && i < this.ups;
   }
 
+  protected get plain(): boolean {
+    return !this.has('fill');
+  }
+
   enter(): void {
     this.loadState();
     const from_ = this.takePending();
@@ -375,12 +379,12 @@ export class Board2D extends BoardScene {
     this.turnEl.className = `jb-turn ${t}`;
     this.turnEl.style.setProperty('--team', team.color);
     this.turnEl.innerHTML = `<b>${team.emoji} ${esc(team.name.toUpperCase())}S TUR</b>
-      <span>🎮 ${esc(this.show.state.holderName(t))} vælger med ✛ og
-      <span class="btn-dot" style="--c:${BTN_COLORS.A}">${esc(this.show.input.label(t, 'A'))}</span></span>${this.jokerHint()}`;
+      <div class="turn-row"><span>🎮 ${esc(this.show.state.holderName(t))} vælger med ✛ og
+      <span class="btn-dot" style="--c:${BTN_COLORS.A}">${esc(this.show.input.label(t, 'A'))}</span></span>${this.jokerHint()}</div>`;
+    if (this.lastSel) this.tiles.get(this.lastSel)?.classList.remove('sel');
     this.lastSel = '';
     for (const e of this.tiles.values()) e.classList.toggle('joker', this.joker);
   }
-
 
   protected async openCell(cell: Cell): Promise<void> {
     const tile = this.tiles.get(cell.key)!;

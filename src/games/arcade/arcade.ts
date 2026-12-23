@@ -265,6 +265,8 @@ export abstract class ArcadeGame extends Scene {
       icon: this.spec.icon,
       sub: this.spec.sub,
       points: `${pointsFor(this.cell)} point`,
+      joker: this.cell.joker,
+      look: this.cell.look,
       players: this.players.map((p) => ({ member: p.member, slot: p.slot, bot: p.bot })),
       howTo: this.spec.howTo,
       colour: this.cardColour(),
