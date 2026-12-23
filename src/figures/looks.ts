@@ -103,6 +103,54 @@ export interface Look {
   color: number;
 }
 
+/** Det, man kan lave om på sin figur, i den rækkefølge det står på skærmen. */
+export const PARTS = [
+  { id: 'hat', name: 'Hat', icon: '🎩' },
+  { id: 'outfit', name: 'Tøj', icon: '👕' },
+  { id: 'color', name: 'Tøjets farve', icon: '🎨' },
+  { id: 'face', name: 'Øjne', icon: '👀' },
+  { id: 'extra', name: 'Pynt', icon: '🕶️' },
+  { id: 'hair', name: 'Hår', icon: '💇' },
+  { id: 'hairColor', name: 'Hårfarve', icon: '🌈' },
+  { id: 'skin', name: 'Hud', icon: '✋' },
+] as const;
+export type PartId = (typeof PARTS)[number]['id'];
+
+const COLOR_NAMES = ['Rød', 'Orange', 'Gul', 'Lime', 'Grøn', 'Turkis', 'Blå', 'Lilla', 'Pink', 'Lyserød', 'Brun', 'Hvid', 'Sort'];
+const HAIR_NAMES = ['Mørkebrun', 'Brun', 'Lysebrun', 'Blond', 'Rød', 'Sort', 'Grå', 'Pink', 'Blå', 'Grøn', 'Lilla'];
+const SKIN_NAMES = ['', '', '', '', '', '', 'Marsmand', 'Isbjerg', 'Bolsje'];
+
+export interface Option {
+  id?: string;
+  name: string;
+  emoji?: string;
+  color?: string;
+}
+const swatches = (colors: readonly string[], names: string[]): Option[] => colors.map((color, i) => ({ color, name: names[i] ?? '' }));
+
+/** Alt, hvad man kan vælge imellem. */
+export const OPTIONS: Record<PartId, readonly Option[]> = {
+  hat: HATS,
+  outfit: OUTFITS,
+  color: swatches(COLORS, COLOR_NAMES),
+  face: FACES,
+  extra: EXTRAS,
+  hair: HAIRS,
+  hairColor: swatches(HAIR_COLORS, HAIR_NAMES),
+  skin: swatches(SKINS, SKIN_NAMES),
+};
+
+/** Which option a look has chosen for a part. */
+export function choice(look: Look, part: PartId): number {
+  const v = look[part];
+  return typeof v === 'number' ? v : Math.max(0, OPTIONS[part].findIndex((o) => o.id === v));
+}
+
+/** The same look with another option for a part. */
+export function withChoice(look: Look, part: PartId, index: number): Look {
+  return { ...look, [part]: OPTIONS[part][index].id ?? index };
+}
+
 /** Sådan ser man ud, hvis man ikke vælger selv (efter plads på holdet). */
 const DEFAULTS: Record<TeamId, Look[]> = {
   kids: [

@@ -3,7 +3,8 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import type { SceneDef } from './engine/scene.ts';
 import { Slides2023, Takeover, Installer } from './scenes/act0.ts';
-import { TeamsScene, FairnessScene } from './scenes/act1.ts';
+import { FairnessScene } from './scenes/act1.ts';
+import { TeamsScene } from './scenes/teams.ts';
 import { Board2D } from './scenes/board2d.ts';
 import { Enter3D, Board3D } from './scenes/act3.ts';
 import { CreditsScene, FinaleScene, MidnightScene } from './scenes/act5.ts';

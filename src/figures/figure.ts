@@ -95,10 +95,12 @@ export const EMOTES: Record<Emote, (b: number) => Pose> = {
 
 const OUTLINE_VERT = /* glsl */ `
   uniform float uWidth;
+  uniform float uPaper;
   void main() {
-    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    // a paper doll is a figure squashed flat, so its edge must be added before the squashing
+    vec4 mv = modelViewMatrix * vec4(position + normal * uWidth * uPaper, 1.0);
     vec3 n = normalize(normalMatrix * normal);
-    mv.xyz += n * uWidth;
+    mv.xyz += n * uWidth * (1.0 - uPaper);
     gl_Position = projectionMatrix * mv;
   }
 `;
@@ -498,14 +500,17 @@ export class Figure {
     return this.emote;
   }
 
-  /** A solid edge around the whole figure: a sticker, a highlight, a target. null removes it. */
-  outline(color: THREE.ColorRepresentation | null, width = 0.035, glow = 1): void {
+  /**
+   * A solid edge around the whole figure: a sticker, a highlight, a target.
+   * null removes it. `paper` = the figure is squashed flat (root.scale.z near 0).
+   */
+  outline(color: THREE.ColorRepresentation | null, width = 0.035, glow = 1, paper = false): void {
     if (color === null) {
       for (const m of this.outlines) m.visible = false;
       return;
     }
     if (!this.outlineMat) {
-      this.outlineMat = this.keep(new THREE.ShaderMaterial({ vertexShader: OUTLINE_VERT, fragmentShader: OUTLINE_FRAG, side: THREE.BackSide, uniforms: { uColor: { value: new THREE.Color() }, uWidth: { value: width } } }));
+      this.outlineMat = this.keep(new THREE.ShaderMaterial({ vertexShader: OUTLINE_VERT, fragmentShader: OUTLINE_FRAG, side: THREE.BackSide, uniforms: { uColor: { value: new THREE.Color() }, uWidth: { value: width }, uPaper: { value: 0 } } }));
       const list: THREE.Mesh[] = [];
       this.body.traverse((o) => {
         const m = o as THREE.Mesh;
@@ -521,7 +526,17 @@ export class Figure {
     }
     (this.outlineMat.uniforms.uColor.value as THREE.Color).set(color).multiplyScalar(glow);
     this.outlineMat.uniforms.uWidth.value = width;
+    this.outlineMat.uniforms.uPaper.value = paper ? 1 : 0;
     for (const m of this.outlines) m.visible = true;
+  }
+
+  /** Darken all its colours (1 = as they are). Paper lies flat in the light and would be too bright. */
+  dim(k: number): void {
+    for (const m of this.mats) {
+      if (!(m instanceof THREE.MeshStandardMaterial)) continue;
+      m.userData.full ??= m.color.clone();
+      m.color.copy(m.userData.full as THREE.Color).multiplyScalar(k);
+    }
   }
 
   // ───────────────────────────── movement ─────────────────────────────

@@ -10,7 +10,7 @@ export type SfxName =
   | 'click' | 'type' | 'glitch' | 'boot' | 'install' | 'correct' | 'wrong' | 'buzz' | 'lock' | 'tick'
   | 'whoosh' | 'pop' | 'boom' | 'crackle' | 'launch' | 'fanfare' | 'drumroll' | 'coin' | 'stamp'
   | 'thud' | 'perfect' | 'beep' | 'error' | 'sparkle' | 'shatter' | 'join' | 'swoosh-up' | 'tada' | 'bell'
-  | 'whistle' | 'bump' | 'kick' | 'freeze' | 'cheer' | 'pin' | 'roll' | 'choo';
+  | 'whistle' | 'bump' | 'kick' | 'freeze' | 'cheer' | 'pin' | 'roll' | 'choo' | 'paper' | 'pump' | 'squeak' | 'shutter';
 
 export type TrackName = 'lounge' | 'groove' | 'synthwave' | 'chiptune' | 'tension' | 'finale' | 'disko';
 
@@ -541,6 +541,29 @@ export class AudioEngine {
         // a heavy ball rumbling away down a lane
         this.noise(t, 1.1, 0.55 * v, out, { type: 'lowpass', freq: 340 * p, freqTo: 150 * p, attack: 0.06 });
         this.osc('sine', 55 * p, t, 0.9, 0.28 * v, out, { attack: 0.06 });
+        break;
+      case 'paper':
+        // a sheet of card flicked round
+        this.noise(t, 0.07, 0.3 * v, out, { type: 'bandpass', freq: 2600 * p, freqTo: 5200 * p, q: 0.8, attack: 0.012 });
+        this.noise(t + 0.075, 0.05, 0.34 * v, out, { type: 'highpass', freq: 3200 * p, attack: 0.002 });
+        this.osc('triangle', 190 * p, t + 0.075, 0.05, 0.14 * v, out, { slideTo: 90 * p });
+        break;
+      case 'pump':
+        // the handle goes down, and the air goes out through the hose
+        this.osc('sine', 120 * p, t, 0.12, 0.3 * v, out, { slideTo: 62 * p, attack: 0.008 });
+        this.noise(t, 0.16, 0.26 * v, out, { type: 'bandpass', freq: 700 * p, freqTo: 1900 * p, q: 1.6, attack: 0.03 });
+        break;
+      case 'squeak':
+        // rubber that is being filled
+        this.osc('triangle', 640 * p, t, 0.13, 0.13 * v, out, { slideTo: 1180 * p, attack: 0.02 });
+        this.osc('sine', 1290 * p, t + 0.02, 0.1, 0.07 * v, out, { slideTo: 2300 * p, attack: 0.02 });
+        break;
+      case 'shutter':
+        // an old camera: click – and the film winds on
+        this.noise(t, 0.03, 0.5 * v, out, { type: 'highpass', freq: 2400, attack: 0.001 });
+        this.osc('square', 210, t, 0.03, 0.2 * v, out, { slideTo: 80 });
+        this.noise(t + 0.09, 0.03, 0.4 * v, out, { type: 'highpass', freq: 1800, attack: 0.001 });
+        for (let i = 0; i < 9; i++) this.noise(t + 0.42 + i * 0.055, 0.03, 0.16 * v, out, { type: 'bandpass', freq: 1500 + i * 90, q: 2, attack: 0.002 });
         break;
       case 'freeze':
         this.osc('sine', 3200 * p, t, 0.7, 0.12 * v, out, { slideTo: 500 * p });

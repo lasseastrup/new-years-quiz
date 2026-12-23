@@ -50,7 +50,7 @@ export const LYNSPIL: Record<string, { ord: string; hjaelp: string; ikon: string
   efterlign: { ord: 'GØR SOM KURT!', hjaelp: 'Samme vej som pilen', ikon: '🤖', sig: 'Gør som mig!' },
   modsat: { ord: 'GØR DET MODSATTE!', hjaelp: 'Modsat pilen!', ikon: '🙃', sig: 'Gør det modsatte!' },
   find: { ord: 'FIND KURT!', hjaelp: 'Hold øje med bægeret', ikon: '🥤', sig: 'Find mig!' },
-  skaenk: { ord: 'SKÆNK!', hjaelp: 'Hold A – slip ved stregen', ikon: '🥂', sig: 'Skænk op til stregen!' },
+  skaenk: { ord: 'SKÆNK!', hjaelp: 'Hold A – slip i det grønne', ikon: '🥂', sig: 'Skænk op – og stop i det grønne!' },
   balancer: { ord: 'BALANCÉR!', hjaelp: 'Venstre og højre', ikon: '🎁', sig: 'Hold balancen!' },
   loeb: { ord: 'LØB!', hjaelp: 'Tryk A igen og igen', ikon: '🏃', sig: 'Løb!' },
   stille: { ord: 'LIST!', hjaelp: 'Hold A – men stå stille, når Kurt kigger', ikon: '👁️', sig: 'List, når jeg ikke kigger!' },
