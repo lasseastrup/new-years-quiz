@@ -168,6 +168,7 @@ export const BLOOM_DOWN_FRAG = /* glsl */ `
   uniform sampler2D tSrc;
   uniform vec2 uTexel;
   uniform float uThreshold;
+  uniform float uStrict;
   uniform float uFirst;
   varying vec2 vUv;
   vec3 s(float x, float y) { return texture2D(tSrc, vUv + vec2(x, y) * uTexel).rgb; }
@@ -191,7 +192,7 @@ export const BLOOM_DOWN_FRAG = /* glsl */ `
       float knee = uThreshold * 0.35 + 0.01;
       float soft = clamp(br - uThreshold + knee, 0.0, 2.0 * knee);
       soft = soft * soft / (4.0 * knee);
-      col *= max(soft, br - uThreshold * 0.45 * step(uThreshold, br)) / max(br, 1e-4) * step(uThreshold - knee, br);
+      col *= max(soft, br - uThreshold * uStrict * step(uThreshold, br)) / max(br, 1e-4) * step(uThreshold - knee, br);
     } else {
       col = e * 0.125 + (a + c + g + i) * 0.03125 + (b + d + f + h) * 0.0625 + (j + k + l + m) * 0.125;
     }

@@ -110,8 +110,12 @@ function mat(fragmentShader: string, uniforms: Record<string, THREE.IUniform>, e
 export class Pipeline {
   /** Brightness of the picture. */
   exposure = 1.05;
-  /** Glow: strength, radius (how wide, 0–1) and threshold (what is bright enough). */
-  readonly bloom = { strength: 0.4, radius: 0.5, threshold: 0.8 };
+  /**
+   * Glow: strength, radius (how wide, 0–1) and threshold (what is bright
+   * enough). `strict` 1 = only the light above the threshold glows, so a large
+   * bright floor doesn't fog the picture; 0.45 = softer, like Unreal's bloom.
+   */
+  readonly bloom = { strength: 0.4, radius: 0.5, threshold: 0.8, strict: 0.45 };
   /** Turns all glow down (1 = as described by `bloom`). */
   bloomK = 1;
   readonly grade: Grade = { ...DEFAULT_GRADE, shadows: [...DEFAULT_GRADE.shadows], highlights: [...DEFAULT_GRADE.highlights] };
@@ -179,6 +183,7 @@ export class Pipeline {
     tSrc: { value: null },
     uTexel: { value: new THREE.Vector2() },
     uThreshold: { value: 0.8 },
+    uStrict: { value: 0.45 },
     uFirst: { value: 1 },
   });
   private readonly upMat = mat(BLOOM_UP_FRAG, {
@@ -505,6 +510,7 @@ export class Pipeline {
       d.uTexel.value.set(1 / src.width, 1 / src.height);
       d.uFirst.value = i === 0 ? 1 : 0;
       d.uThreshold.value = this.bloom.threshold;
+      d.uStrict.value = this.bloom.strict;
       this.draw(this.downMat, this.down[i]);
       src = this.down[i];
     }

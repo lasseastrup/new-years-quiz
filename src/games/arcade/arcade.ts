@@ -561,6 +561,7 @@ export abstract class ArcadeGame extends Scene {
     this.score[team] = value;
     const s = this.hud.score[team];
     s.textContent = this.scoreText(team);
+    s.classList.toggle('long', s.textContent.length > 2);
     if (!up) return;
     s.classList.remove('bump');
     void s.offsetWidth;

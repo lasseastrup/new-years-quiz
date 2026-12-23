@@ -24,6 +24,8 @@ export interface HallOpts {
   shadows?: number;
   /** The big lamp's strength. */
   light?: number;
+  /** Light from all around (reflections and soft light): less = more contrast. */
+  ambient?: number;
   /** Leave out the machines. */
   empty?: boolean;
 }
@@ -51,7 +53,8 @@ export class Hall {
     scene.add(this.root);
     this.root.add(this.set);
     view.pipe.clearColor.set('#07040f');
-    view.pipe.setBloom([0.6, 0.5, 1.15]);
+    view.pipe.bloom.strict = 1;
+    view.pipe.setBloom([0.85, 0.5, 1.15]);
     view.pipe.setGrade({ saturation: 1.08, vignette: 0.34 });
     scene.fog = new THREE.Fog('#0a0518', 60, 150);
 
@@ -68,7 +71,7 @@ export class Hall {
     });
     this.env = env;
     scene.environment = env.texture;
-    scene.environmentIntensity = 0.55;
+    scene.environmentIntensity = o.ambient ?? 0.55;
 
     const k = o.light ?? 1;
     this.root.add(new THREE.HemisphereLight('#cfd6ff', '#5a3a78', 0.6 * k));
