@@ -69,6 +69,9 @@ export class LedFloor {
       uBeat: { value: 0 },
       uTimeL: { value: 0 },
       uFlash: { value: new THREE.Color(0, 0, 0) },
+      uPower: { value: 1 },
+      uPlain: { value: new THREE.Color() },
+      uPlainK: { value: 0 },
     };
     const mat = new THREE.MeshStandardMaterial({ color: o.base ?? '#241a4a', roughness: o.roughness ?? 0.32, metalness: 0.1 });
     mat.onBeforeCompile = (sh) => {
@@ -84,7 +87,7 @@ export class LedFloor {
           uniform float uTile; uniform vec2 uHalf; uniform vec3 uGap; uniform vec3 uIdle; uniform float uIdleK;
           uniform sampler2D uMarks; uniform vec3 uMarkCol; uniform float uHalves; uniform vec3 uLeft; uniform vec3 uRight;
           uniform vec4 uRings[${RINGS}]; uniform vec3 uRingCol[${RINGS}]; uniform vec4 uLamps[${LAMPS}]; uniform vec3 uLampCol[${LAMPS}];
-          uniform float uBeat; uniform float uTimeL; uniform vec3 uFlash;
+          uniform float uBeat; uniform float uTimeL; uniform vec3 uFlash; uniform float uPower; uniform vec3 uPlain; uniform float uPlainK;
           float ledHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }`,
         )
         .replace(
@@ -96,7 +99,8 @@ export class LedFloor {
           vec2 ledW = fwidth(ledG) * 1.2;
           vec2 ledE = smoothstep(vec2(0.0), ledW + 0.045, min(ledF, 1.0 - ledF));
           float ledOn = ledE.x * ledE.y;
-          diffuseColor.rgb = mix(uGap, diffuseColor.rgb, ledOn);`,
+          diffuseColor.rgb = mix(uGap, diffuseColor.rgb, ledOn);
+          diffuseColor.rgb = mix(diffuseColor.rgb, uPlain * (0.93 + 0.07 * ledOn), uPlainK);`,
         )
         .replace(
           '#include <roughnessmap_fragment>',
@@ -126,7 +130,7 @@ export class LedFloor {
             // a tile is a bit brighter in the middle
             vec2 m = ledF - 0.5;
             led *= ledOn * (1.12 - dot(m, m) * 1.1);
-            totalEmissiveRadiance += led + uFlash * ledOn;
+            totalEmissiveRadiance += (led + uFlash * ledOn) * uPower;
             ${o.marks ? 'totalEmissiveRadiance += uMarkCol * texture2D(uMarks, vec2(vLed.x, -vLed.y) / (uHalf * 2.0) + 0.5).r;' : ''}
           }`,
         );
@@ -155,6 +159,13 @@ export class LedFloor {
   /** The whole floor lights up for a moment. */
   flash(color: THREE.ColorRepresentation, k = 1): void {
     (this.u.uFlash.value as THREE.Color).set(color).multiplyScalar(k);
+  }
+
+  /** Old computers can't do light: turn it down (0–1), and paint the floor a flat colour instead. */
+  dress(power: number, plain: string | null): void {
+    this.u.uPower.value = power;
+    this.u.uPlainK.value = plain ? 1 : 0;
+    if (plain) (this.u.uPlain.value as THREE.Color).set(plain);
   }
 
   /** How much the halves are lit in the teams' colours. */

@@ -30,6 +30,8 @@ export interface HallOpts {
 
 export class Hall {
   readonly root = new THREE.Group();
+  /** Carpet, lamps and machines. */
+  private readonly set = new THREE.Group();
   readonly sun: THREE.DirectionalLight;
   readonly shadow: SunShadow;
   private env: { dispose(): void };
@@ -47,8 +49,9 @@ export class Hall {
     const b = o.b ?? '#2bd4ff';
     const scene = view.scene;
     scene.add(this.root);
+    this.root.add(this.set);
     view.pipe.clearColor.set('#07040f');
-    view.pipe.setBloom([0.75, 0.55, 1.0]);
+    view.pipe.setBloom([0.6, 0.5, 1.15]);
     view.pipe.setGrade({ saturation: 1.08, vignette: 0.34 });
     scene.fog = new THREE.Fog('#0a0518', 60, 150);
 
@@ -68,8 +71,8 @@ export class Hall {
     scene.environmentIntensity = 0.55;
 
     const k = o.light ?? 1;
-    this.root.add(new THREE.HemisphereLight('#cfd6ff', '#5a3a78', 0.75 * k));
-    const sun = new THREE.DirectionalLight('#fff3e0', 2.5 * k);
+    this.root.add(new THREE.HemisphereLight('#cfd6ff', '#5a3a78', 0.6 * k));
+    const sun = new THREE.DirectionalLight('#fff3e0', 2.1 * k);
     this.sun = sun;
     this.root.add(sun, sun.target);
     this.shadow = new SunShadow(sun, new THREE.Vector3(-0.35, 1, 0.42), { range: o.shadows ?? (o.hx ?? 16) + 3, softness: 3, strength: 0.8, depth: 60 });
@@ -90,7 +93,7 @@ export class Hall {
     );
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = y;
-    this.root.add(floor);
+    this.set.add(floor);
 
     // neon tubes under the ceiling, far behind the field
     const tube = new THREE.CapsuleGeometry(0.16, 26, 4, 10).rotateZ(Math.PI / 2);
@@ -99,7 +102,7 @@ export class Hall {
       const m = new THREE.MeshBasicMaterial({ color: base });
       const l = new THREE.Mesh(tube, m);
       l.position.set((i - 2) * 30, y + 21 + (i % 2) * 3, -62 - (i % 2) * 8);
-      this.root.add(l);
+      this.set.add(l);
       this.lamps.push({ m, base, p: i * 1.7 });
     }
     if (this.o.empty) return;
@@ -137,8 +140,13 @@ export class Hall {
     this.screens = screens;
     for (const im of [bodies, screens, signs]) {
       im.computeBoundingSphere();
-      this.root.add(im);
+      this.set.add(im);
     }
+  }
+
+  /** The arcade around the game: not there yet on the oldest computers. */
+  set open(on: boolean) {
+    this.set.visible = on;
   }
 
   /** Everything in the field throws and catches shadows (call it when the field is built). */

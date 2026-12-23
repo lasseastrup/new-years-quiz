@@ -8,8 +8,7 @@ import { TEAM_IDS, otherTeam } from '../../engine/state.ts';
 import { pick } from '../../engine/util.ts';
 import { canvasTex } from '../kit.ts';
 import { ArcadeGame, type ArcadeSpec, type Player } from './arcade.ts';
-import { Hall } from './hall.ts';
-import { LedFloor } from './led.ts';
+import { DRESS, type StyleName } from './gens.ts';
 import { Trail } from './trail.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -19,8 +18,10 @@ import { Trail } from './trail.ts';
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** Half the table: the goal lines are at ±W, the walls at ±H. */
-const W = 14;
-const H = 7.2;
+const W = 12.6;
+const H = 6.5;
+/** The figures are a bit bigger than life, so everybody can see themselves. */
+const SIZE = 1.62;
 const BALL_Y = 0.62;
 
 interface Bat {
@@ -87,8 +88,6 @@ const BOX_LOOK: Record<BoxKind, { icon: string; color: string }> = {
 export class PongGame extends ArcadeGame {
   protected readonly kind = 'pong';
   readonly fixedSides = true;
-  private hall!: Hall;
-  private floor!: LedFloor;
   private bats: Bat[] = [];
   private balls: Ball[] = [];
   private walls: { mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial; base: THREE.Color; hit: number }[] = [];
@@ -125,21 +124,19 @@ export class PongGame extends ArcadeGame {
 
   protected build(): void {
     const { scene } = this.view;
-    this.hall = new Hall(this.view, this.show.stage.renderer, { a: '#ff3d9a', b: '#2bd4ff', hx: W + 2, hz: H + 2, shadows: W + 4 });
-    const kids = CONFIG.teams.kids.color;
-    const adults = CONFIG.teams.adults.color;
+    const hall = this.makeHall({ a: '#ff3d9a', b: '#2bd4ff', hx: W + 2, hz: H + 2, shadows: W + 4 });
 
-    this.floor = new LedFloor({
+    const floor = this.makeFloor({
       w: W * 2,
       h: H * 2,
       tile: 0.9,
-      base: '#1d1540',
-      idle: '#5a3dd0',
-      idleK: 0.1,
-      halves: 0.16,
-      left: kids,
-      right: adults,
-      roughness: 0.22,
+      base: '#17122e',
+      idle: '#3c2f8a',
+      idleK: 0.07,
+      halves: 0.13,
+      left: '#ff6a00',
+      right: '#1f6bff',
+      roughness: 0.2,
       marks: (g, w, h) => {
         g.lineWidth = 11;
         g.globalAlpha = 0.85;
@@ -155,10 +152,10 @@ export class PongGame extends ArcadeGame {
       },
     });
     const field = new THREE.Group();
-    field.add(this.floor.mesh);
+    field.add(floor.mesh);
 
     // the table's edge and its feet
-    const frame = new THREE.MeshStandardMaterial({ color: '#e9ecf8', roughness: 0.28, metalness: 0.15 });
+    const frame = new THREE.MeshStandardMaterial({ color: '#2b2350', roughness: 0.22, metalness: 0.55 });
     const under = new THREE.Mesh(new RoundedBoxGeometry(W * 2 + 2.4, 0.9, H * 2 + 2.4, 4, 0.4), frame);
     under.position.y = -0.52;
     field.add(under);
@@ -169,9 +166,9 @@ export class PongGame extends ArcadeGame {
     // the long walls: light tubes that flash when the ball hits (portals on the last field)
     const portal = this.row === 3;
     for (const s of [-1, 1]) {
-      const base = new THREE.Color(portal ? (s < 0 ? '#37a7ff' : '#ff8a1f') : '#8d5cff').multiplyScalar(1.7);
+      const base = new THREE.Color(portal ? (s < 0 ? '#37a7ff' : '#ff8a1f') : '#8d5cff').multiplyScalar(1.25);
       const mat = new THREE.MeshBasicMaterial({ color: base.clone() });
-      const tube = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, W * 2 + 0.6, 6, 14).rotateZ(Math.PI / 2), mat);
+      const tube = new THREE.Mesh(new THREE.CapsuleGeometry(0.15, W * 2 + 0.6, 6, 14).rotateZ(Math.PI / 2), mat);
       tube.position.set(0, 0.42, s * (H + 0.35));
       tube.userData.noShadow = true;
       field.add(tube);
@@ -200,25 +197,25 @@ export class PongGame extends ArcadeGame {
       const side = p.team === 'kids' ? -1 : 1;
       const front = two && p.slot === 1;
       const fair = p.team === 'kids' ? 1.12 : 1;
-      const base = (two ? (front ? 1.35 : 1.75) : 1.95) * fair;
-      const near = side * (front ? 3.2 : two ? 10.6 : 8.6);
-      const far = side * (front ? 7.8 : 12.7);
+      const base = (two ? (front ? 1.25 : 1.6) : 1.75) * fair;
+      const near = side * (front ? 2.8 : two ? 9.2 : 7.6);
+      const far = side * (front ? 6.8 : 11.2);
       const group = new THREE.Group();
-      const mat = new THREE.MeshStandardMaterial({ color: p.color, emissive: p.color, emissiveIntensity: 0.95, roughness: 0.3 });
+      const mat = new THREE.MeshStandardMaterial({ color: p.color, emissive: p.color, emissiveIntensity: 0.5, roughness: 0.3 });
       const bar = new THREE.Mesh(new RoundedBoxGeometry(0.5, 1.15, 2, 4, 0.22), mat);
       bar.position.y = 0.66;
-      const cap = new THREE.Mesh(new RoundedBoxGeometry(0.62, 0.2, 2.06, 3, 0.1), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.25 }));
+      const cap = new THREE.Mesh(new RoundedBoxGeometry(0.62, 0.2, 2.06, 3, 0.1), new THREE.MeshStandardMaterial({ color: '#c9cfe6', roughness: 0.3 }));
       cap.position.y = 1.22;
       bar.add(cap);
       cap.position.y = 0.56;
       group.add(bar);
-      const ice = new THREE.Mesh(new RoundedBoxGeometry(2, 3.4, 2, 3, 0.2), new THREE.MeshStandardMaterial({ color: '#bfeaff', transparent: true, opacity: 0.5, roughness: 0.05, emissive: '#3aa8ff', emissiveIntensity: 0.25 }));
-      ice.position.set(side * 1.25, 1.6, 0);
+      const ice = new THREE.Mesh(new RoundedBoxGeometry(2.4, 4.2, 2.4, 3, 0.2), new THREE.MeshStandardMaterial({ color: '#bfeaff', transparent: true, opacity: 0.5, roughness: 0.05, emissive: '#3aa8ff', emissiveIntensity: 0.25 }));
+      ice.position.set(side * 1.4, 2, 0);
       ice.visible = false;
       ice.userData.noShadow = true;
       group.add(ice);
-      p.fig.root.scale.setScalar(1.28);
-      p.fig.root.position.set(side * 1.12, 0, 0);
+      p.fig.root.scale.setScalar(SIZE);
+      p.fig.root.position.set(side * 1.3, 0, 0);
       p.fig.root.rotation.y = -side * (Math.PI / 2);
       p.fig.shadow.visible = false;
       group.add(p.fig.root);
@@ -235,10 +232,10 @@ export class PongGame extends ArcadeGame {
       field.add(this.kurt.root);
     }
     scene.add(field);
-    this.hall.shadows(field);
+    hall.shadows(field);
     this.addBall(0);
     this.balls[0].mesh.visible = false;
-    this.frame({ hx: W + 1.6, hz: H + 0.9, pitch: 55, fov: 30, y: 0.5 });
+    this.frame({ hx: W + 1.7, hz: H + 0.9, pitch: 50, fov: 28, y: 0.5 });
   }
 
   private portalVeil(s: number, color: THREE.Color): THREE.Mesh {
@@ -292,6 +289,7 @@ export class PongGame extends ArcadeGame {
     this.view.scene.add(mesh, trail.mesh);
     const b: Ball = { mesh, trail, x: 0, z: 0, vx: 0, vz: 0, r: gold ? r * 1.25 : r, fire: 0, by: null, rally: 0, gold, curl: 0, wait, dead: false, spin: 0 };
     this.balls.push(b);
+    this.onDress(this.style);
     return b;
   }
 
@@ -310,7 +308,20 @@ export class PongGame extends ArcadeGame {
     b.trail.cut();
     b.mesh.visible = true;
     this.sound('beep', { pitch: 0.7, vol: 0.5 });
-    this.floor.ring(b.x, b.z, '#ffffff', 0.9);
+    this.floor?.ring(b.x, b.z, '#ffffff', 0.9);
+  }
+
+  /** On the oldest computers the table is light, so the ball has to be dark. */
+  protected onDress(style: StyleName): void {
+    const plain = DRESS[style].plain;
+    const dark = !!plain && new THREE.Color(plain).getHSL({ h: 0, s: 0, l: 0 }).l > 0.4;
+    for (const b of this.balls) {
+      const m = b.mesh.material as THREE.MeshStandardMaterial;
+      m.color.set(dark ? '#0a0a10' : b.gold ? '#ffcf3a' : '#ffffff');
+      m.emissiveIntensity = dark ? 0 : (b.gold ? 1.3 : 1.15) * Math.max(0.5, this.glowK);
+      b.trail.mesh.visible = !dark;
+    }
+    for (const b of this.bats) b.mat.color.set(dark ? '#15131f' : b.p.color);
   }
 
   protected begin(): void {
@@ -404,10 +415,10 @@ export class PongGame extends ArcadeGame {
       if (Math.abs(b.z) > H + 0.2) {
         const s = Math.sign(b.z);
         this.wallHit(b, s);
-        this.floor.ring(b.x, s * H, s < 0 ? '#37a7ff' : '#ff8a1f', 1.1);
+        this.floor?.ring(b.x, s * H, s < 0 ? '#37a7ff' : '#ff8a1f', 1.1);
         b.z = -s * (H + 0.15);
         b.trail.cut();
-        this.floor.ring(b.x, -s * H, s < 0 ? '#ff8a1f' : '#37a7ff', 1.1);
+        this.floor?.ring(b.x, -s * H, s < 0 ? '#ff8a1f' : '#37a7ff', 1.1);
         this.sound('whoosh', { pitch: 1.4, vol: 0.4 });
       }
     } else if (Math.abs(b.z) > edge) {
@@ -468,7 +479,7 @@ export class PongGame extends ArcadeGame {
 
   private wallHit(b: Ball, s: number): void {
     this.walls[s < 0 ? 0 : 1].hit = 1;
-    if (this.row !== 3) this.floor.ring(b.x, s * H, '#a88bff', 0.75);
+    if (this.row !== 3) this.floor?.ring(b.x, s * H, '#a88bff', 0.75);
     this.glow.emit(new THREE.Vector3(b.x, BALL_Y, s * (H - 0.1)), { count: 7, spread: 3, vel: new THREE.Vector3(b.vx * 0.2, 2, -s * 3), gravity: 9, colors: ['#c9b4ff', '#ffffff'], size: [0.16, 0.3], life: [0.2, 0.45] });
   }
 
@@ -498,7 +509,7 @@ export class PongGame extends ArcadeGame {
     b.spin = off * 12;
 
     const at = new THREE.Vector3(face, BALL_Y, b.z);
-    this.floor.ring(face, b.z, t.p.color, smash ? 1.9 : 1);
+    this.floor?.ring(face, b.z, t.p.color, smash ? 1.9 : 1);
     this.show.input.rumble(t.p.team, smash ? 0.9 : 0.3, smash ? 0.9 : 0.4, smash ? 160 : 70, t.p.slot);
     this.glow.emit(at, { count: smash ? 40 : 14, spread: smash ? 8 : 4, vel: new THREE.Vector3(-t.side * 5, 3, 0), gravity: 12, colors: smash ? ['#ffe14d', '#ff8a1f', '#ffffff'] : [t.p.color, '#ffffff'], size: [0.18, smash ? 0.5 : 0.34], life: [0.25, 0.6] });
     if (smash) {
@@ -507,7 +518,7 @@ export class PongGame extends ArcadeGame {
       this.hitStop(0.07);
       this.shake(0.35);
       this.push(-t.side * 0.35, 0, 0);
-      this.view.fx.chroma = 0.9;
+      this.view.fx.chroma = 0.6;
       this.popAt(at.setY(2.4), 'SMASH!', 'good');
       this.show.state.count(t.p.member, 'perfects');
       if (Math.random() < 0.3) this.comment(PONG.smash);
@@ -528,11 +539,11 @@ export class PongGame extends ArcadeGame {
     this.shake(0.7);
     this.push(s * 0.9, 0, 0);
     this.hitStop(0.1);
-    this.view.fx.chroma = 1.3;
+    this.view.fx.chroma = 0.9;
     this.view.fx.edgeColor.set(color);
     this.view.fx.edge = 0.7;
-    this.floor.ring(at.x, at.z, color, 2.6);
-    this.floor.flash(color, 0.22);
+    this.floor?.ring(at.x, at.z, color, 2.6);
+    this.floor?.flash(color, 0.22);
     this.glow.emit(at, { count: 130, jitter: 0.4, spread: 9, vel: new THREE.Vector3(-s * 7, 6, 0), gravity: 12, drag: 0.6, colors: [color, '#ffffff', '#ffe14d'], size: [0.2, 0.6], life: [0.5, 1.3] });
     this.bits.emit(at, { count: 60, jitter: 0.5, spread: 6, vel: new THREE.Vector3(-s * 6, 9, 0), gravity: 11, drag: 0.7, colors: [color, '#ffffff', '#ff4d8d', '#57e3ff', '#ffe14d'], size: [0.2, 0.42], life: [0.9, 1.7] });
     this.popAt(at.clone().setY(2), n > 1 ? '+3 GULD!' : 'MÅL!', 'good', color);
@@ -583,7 +594,7 @@ export class PongGame extends ArcadeGame {
     const k = this.kurt!;
     this.sound('boot', { pitch: 1.6, vol: 0.5 });
     this.sound('bump', { pitch: 0.7 });
-    this.floor.ring(k.root.position.x, k.root.position.z, '#3df5ff', 1.4);
+    this.floor?.ring(k.root.position.x, k.root.position.z, '#3df5ff', 1.4);
     this.shake(0.2);
     if (this.kurtHit > 0) return;
     this.kurtHit = 2;
@@ -667,7 +678,7 @@ export class PongGame extends ArcadeGame {
     this.view.scene.add(group);
     this.boxes.push({ group, kind, x, z, t: 0 });
     this.sound('pop', { pitch: 1.3 });
-    this.floor.ring(x, z, look.color, 1);
+    this.floor?.ring(x, z, look.color, 1);
   }
 
   private openBox(q: PongGame['boxes'][number], b: Ball): void {
@@ -677,7 +688,7 @@ export class PongGame extends ArcadeGame {
     const at = new THREE.Vector3(q.x, 1, q.z);
     this.sound('coin');
     this.sound('tada', { vol: 0.5 });
-    this.floor.ring(q.x, q.z, look.color, 2);
+    this.floor?.ring(q.x, q.z, look.color, 2);
     this.shake(0.3);
     this.glow.emit(at, { count: 70, jitter: 0.5, spread: 7, vel: new THREE.Vector3(0, 5, 0), gravity: 11, colors: [look.color, '#ffffff'], size: [0.2, 0.5], life: [0.4, 1] });
     this.popAt(at.clone().setY(2.4), PONG_BOX[q.kind], 'good', look.color);
@@ -732,10 +743,8 @@ export class PongGame extends ArcadeGame {
   // ═════════════════════════════ always ═════════════════════════════
 
   protected idle(dt: number): void {
-    if (!this.floor) return;
-    const beat = Math.pow(Math.max(0, 1 - ((this.show.audio.beats() ?? 0) % 1)), 3);
-    this.floor.update(dt, beat);
-    this.hall.update(dt, beat);
+    const { beat, floor } = this;
+    if (!floor) return;
     this.kurt?.update(dt, this.show.kurt.mouth, this.show.kurt.speaking);
     for (const w of this.walls) {
       w.hit = Math.max(0, w.hit - dt * 4);
@@ -746,11 +755,11 @@ export class PongGame extends ArcadeGame {
       g.hit = Math.max(0, g.hit - dt * 1.6);
       g.mat.color.copy(g.base).multiplyScalar(0.8 + Math.sin(this.time * 30) * g.hit * 1.4 + g.hit * 2);
     }
-    for (const b of this.bats) this.placeBat(b, dt);
+    if (this.phase !== 'won' && this.phase !== 'outro') for (const b of this.bats) this.placeBat(b, dt);
     this.balls.forEach((b, i) => {
       b.mesh.position.set(b.x, BALL_Y, b.z);
       if (!b.mesh.visible) {
-        this.floor.lamp(4 + i, 0, 0, '#fff', 1, 0);
+        floor.lamp(4 + i, 0, 0, '#fff', 1, 0);
         return;
       }
       const v = Math.hypot(b.vx, b.vz);
@@ -762,7 +771,7 @@ export class PongGame extends ArcadeGame {
       const hot = b.fire > 0;
       b.trail.color(hot ? '#ff7a1f' : b.curl > 0 ? '#b66bff' : b.gold ? '#ffc21f' : (b.by?.color ?? '#bcd0ff'));
       if (this.phase === 'play') b.trail.add(b.mesh.position, b.r * (hot ? 1.5 : 0.85));
-      if (i < 6) this.floor.lamp(4 + i, b.x, b.z, hot ? '#ff9f3d' : b.gold ? '#ffc21f' : '#cfd8ff', 1.7, 0.85);
+      if (i < 6) floor.lamp(4 + i, b.x, b.z, hot ? '#ff8a2d' : b.gold ? '#ffb81f' : '#aebcff', 1.5, 0.42);
       if (hot && dt > 0) this.glow.emit(b.mesh.position, { count: 2, jitter: 0.25, spread: 1.4, vel: new THREE.Vector3(0, 1.5, 0), colors: ['#ff8a1f', '#ffd23f', '#ff4d2d'], size: [0.35, 0.7], life: [0.2, 0.45], grow: 0.2 });
     });
   }
@@ -772,9 +781,9 @@ export class PongGame extends ArcadeGame {
     b.hit = Math.max(0, b.hit - dt * 5);
     b.group.position.set(b.x - b.side * sw * 0.55, 0, b.z);
     b.bar.scale.set(1 + b.hit * 0.45, 1 - b.hit * 0.12, b.len * (1 - b.hit * 0.07));
-    b.mat.emissiveIntensity = 0.85 + b.hit * 2.2 + sw * 1.2;
+    b.mat.emissiveIntensity = (0.45 + b.hit * 2 + sw * 1) * Math.max(0.12, this.glowK);
     b.ice.visible = b.frozen > 0;
-    this.floor?.lamp(b.p.index, b.x, b.z, b.p.color, 2.3, 0.5 + b.hit * 0.8);
+    this.floor?.lamp(b.p.index, b.x, b.z, b.p.color, 2, 0.28 + b.hit * 0.6);
     const f = b.p.fig;
     if (f.playing) return;
     // side steps behind the bat, both hands on it
@@ -785,7 +794,7 @@ export class PongGame extends ArcadeGame {
     f.arms[1].rotation.set(-1.45 - sw * 0.3, 0, 0.18);
     f.body.rotation.z = THREE.MathUtils.clamp(b.vz * b.side * 0.012, -0.22, 0.22);
     f.body.rotation.x = 0.1 + sw * 0.25;
-    this.tagAt(b.p, new THREE.Vector3(b.x + b.side * 1.2, 3.55, b.z));
+    this.tagAt(b.p, new THREE.Vector3(b.x + b.side * 1.3, 4.25, b.z));
   }
 
   protected extraSpots(free: THREE.Vector3[]): void {
@@ -832,37 +841,17 @@ export class PongGame extends ArcadeGame {
     p.move.x = 0;
   }
 
-  protected onWon(team: TeamId | null): void {
-    for (const b of this.balls) {
-      b.mesh.visible = false;
-      b.trail.mesh.visible = false;
-    }
-    // the winners in close-up
-    const list = team ? this.bats.filter((b) => b.p.team === team) : this.bats;
-    const c = new THREE.Vector3();
-    for (const b of list) c.add(this.batPos(b));
-    c.divideScalar(list.length);
-    for (const b of this.bats) {
-      b.bar.visible = false;
-      b.ice.visible = false;
-      b.frozen = 0;
-      b.p.fig.root.rotation.y = 0;
-    }
-    // side by side in the middle of their half
-    list.forEach((b, i) => {
-      b.x = c.x + (i - (list.length - 1) / 2) * 3.4 - b.side * 1.12;
-      b.z = 0;
-    });
-    this.floor.halves = 0;
-    const from = new THREE.Vector3(c.x, 4.2, team ? 11 : 17);
-    this.look(from, new THREE.Vector3(c.x, 1.5, 0), 34, 2.2);
+  protected onWon(): void {
+    for (const b of this.balls) b.mesh.visible = b.trail.mesh.visible = false;
+    for (const b of this.bats) b.group.visible = false;
+    for (const q of this.boxes) q.group.visible = false;
+    for (const t of TEAM_IDS) this.guard[t].mesh.visible = false;
+    if (this.kurt) this.kurt.root.position.set(-7.5, 0.1, -4.6);
   }
 
   exit(): void {
     for (const t of this.boxTex.values()) t.dispose();
     for (const b of this.balls) b.trail.dispose();
     super.exit();
-    this.floor?.dispose();
-    this.hall?.dispose();
   }
 }

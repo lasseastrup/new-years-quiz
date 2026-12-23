@@ -10,13 +10,16 @@ const VERT = /* glsl */ `
   attribute float size;
   attribute float alpha;
   uniform float uScale;
+  uniform float uMax;
   varying vec3 vColor;
   varying float vAlpha;
+  varying float vTurn;
   void main() {
+    vTurn = size * 97.0 + alpha * 11.0;
     vColor = color;
     vAlpha = alpha;
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
-    gl_PointSize = min(size * uScale / max(0.5, -mv.z), 48.0);
+    gl_PointSize = min(size * uScale / max(0.5, -mv.z), uMax);
     gl_Position = projectionMatrix * mv;
   }
 `;
@@ -34,10 +37,15 @@ const FRAG_SQUARE = /* glsl */ `
   uniform float uOpacity;
   varying vec3 vColor;
   varying float vAlpha;
+  varying float vTurn;
   void main() {
-    vec2 p = abs(gl_PointCoord - 0.5);
-    if (max(p.x, p.y * 1.8) > 0.5) discard;
-    gl_FragColor = vec4(vColor, uOpacity * vAlpha);
+    // little strips of paper that tumble as they fall
+    float c = cos(vTurn), s = sin(vTurn);
+    vec2 q = gl_PointCoord - 0.5;
+    vec2 p = abs(vec2(q.x * c - q.y * s, q.x * s + q.y * c));
+    float flip = cos(vTurn * 2.3);
+    if (p.x > 0.42 || p.y > 0.06 + 0.2 * abs(flip)) discard;
+    gl_FragColor = vec4(vColor * (flip > 0.0 ? 1.0 : 0.72), uOpacity * min(1.0, vAlpha * 1.6));
   }
 `;
 
@@ -74,7 +82,8 @@ export class Particles {
   private next = 0;
   private c = new THREE.Color();
 
-  constructor(max: number, mode: 'glow' | 'confetti' | 'soft', opacity = 1) {
+  /** `maxPx`: no particle gets bigger than this on the screen. */
+  constructor(max: number, mode: 'glow' | 'confetti' | 'soft', opacity = 1, maxPx = 48) {
     this.max = max;
     this.pos = new Float32Array(max * 3);
     this.vel = new Float32Array(max * 3);
@@ -95,7 +104,7 @@ export class Particles {
     const mat = new THREE.ShaderMaterial({
       vertexShader: VERT,
       fragmentShader: mode === 'confetti' ? FRAG_SQUARE : FRAG_SOFT,
-      uniforms: { uScale: { value: 600 }, uOpacity: { value: opacity } },
+      uniforms: { uScale: { value: 600 }, uOpacity: { value: opacity }, uMax: { value: maxPx } },
       transparent: true,
       depthWrite: false,
       blending: mode === 'glow' ? THREE.AdditiveBlending : THREE.NormalBlending,

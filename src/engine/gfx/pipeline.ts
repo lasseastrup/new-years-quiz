@@ -112,6 +112,8 @@ export class Pipeline {
   exposure = 1.05;
   /** Glow: strength, radius (how wide, 0–1) and threshold (what is bright enough). */
   readonly bloom = { strength: 0.4, radius: 0.5, threshold: 0.8 };
+  /** Turns all glow down (1 = as described by `bloom`). */
+  bloomK = 1;
   readonly grade: Grade = { ...DEFAULT_GRADE, shadows: [...DEFAULT_GRADE.shadows], highlights: [...DEFAULT_GRADE.highlights] };
   /** Contact shadows: how dark, and how far they reach (world units). */
   readonly ao = { strength: 0.75, radius: 0.9 };
@@ -352,7 +354,8 @@ export class Pipeline {
     this.drawAO(shown);
     const rays = this.drawRays(shown);
     const dof = this.drawDof(shown);
-    const bloom = this.bloom.strength > 0.001 ? this.drawBloom() : null;
+    const glow = this.bloom.strength * this.bloomK;
+    const bloom = glow > 0.001 ? this.drawBloom() : null;
 
     // ── put it together, once per camera ──
     const u = this.compMat.uniforms;
@@ -364,7 +367,7 @@ export class Pipeline {
     u.uRes.value.set(this.w, this.h);
     u.uTime.value = this.time;
     u.uExposure.value = this.exposure;
-    u.uBloom.value = bloom ? this.bloom.strength : 0;
+    u.uBloom.value = bloom ? glow : 0;
     u.uAO.value = this.aoB ? this.ao.strength : 0;
     u.uDof.value = dof ? this.dof.amount : 0;
     const g = this.grade;

@@ -39,6 +39,9 @@ export const ARKADE = {
   back2: 'Godt kæmpet! Vi går tilbage til pladen.',
   stopped: 'Okay, vi stopper her. Tilbage til spillepladen!',
 
+  // når nogen bliver sprængt op mod skærmen
+  crack: 'Øh … fortæl ikke nogen, at jeg har ødelagt fjernsynet.',
+
   // Kurveboldene
   curve: 'KURVEBOLD!',
   tw_flip: 'Hov! Jeg kom til at holde fjernsynet på hovedet.',

@@ -163,7 +163,7 @@ export const TWISTS: readonly Twist[] = [
     ok: (g) => !g.onBeat,
     tick: (g, _t, k) => {
       g.twistSpeed = 1 + 0.45 * k;
-      g.view.fx.zoom = Math.max(g.view.fx.zoom, 0.16 * k);
+      g.view.fx.zoom = Math.max(g.view.fx.zoom, 0.07 * k);
     },
     stop: (g) => {
       g.twistSpeed = 1;

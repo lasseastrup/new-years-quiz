@@ -16,7 +16,13 @@ import { STOPS, type SceneHostInfo } from '../../remote/protocol.ts';
 import { VersusCard, type HowTo } from '../../ui/versus-card.ts';
 import { finishGame, pointsFor, type GameCell } from '../common.ts';
 import { Particles } from '../race/fx.ts';
-import { GENS, LAST_GEN, type StyleName } from './gens.ts';
+import { Booms, type BoomOpts } from './boom.ts';
+import { Flights } from './flight.ts';
+import { DRESS, GENS, LAST_GEN, type StyleName } from './gens.ts';
+import { Hall, type HallOpts } from './hall.ts';
+import { LedFloor, type LedOpts } from './led.ts';
+import { Podium } from './podium.ts';
+import { SoftGround, type SoftOpts } from './soft.ts';
 import { nextTwist, type Twist } from './twists.ts';
 import { ArcadeView } from './view.ts';
 
@@ -120,6 +126,17 @@ export abstract class ArcadeGame extends Scene {
   protected glow!: Particles;
   protected bits!: Particles;
   protected smoke!: Particles;
+  /** The arcade around the game, and its light floor (made with makeHall and makeFloor). */
+  protected hall: Hall | null = null;
+  protected floor: LedFloor | null = null;
+  /** … or its ground of snow or cream (made with makeSoft). */
+  protected soft: SoftGround | null = null;
+  /** The music's beat: 1 on the beat, fading to 0 before the next. */
+  protected beat = 0;
+  private booms!: Booms;
+  private flights!: Flights;
+  private glassT = 0;
+  private podium: Podium | null = null;
   private hud!: { bar: HTMLElement; score: Record<TeamId, HTMLElement>; clock: HTMLElement; gen: HTMLElement; news: HTMLElement; msg: HTMLElement; caption: HTMLElement };
   private msgT = 0;
   private captionT = 0;
@@ -134,7 +151,7 @@ export abstract class ArcadeGame extends Scene {
   private readyNag = 0;
   private scripts = 0;
   protected gen = 0;
-  private style: StyleName = 'ultra';
+  protected style: StyleName = 'ultra';
   private sweeping = false;
   private eventAt: number[] = [];
   private twist: { def: Twist; t: number; k: number; ending: boolean } | null = null;
@@ -184,7 +201,7 @@ export abstract class ArcadeGame extends Scene {
     }
   }
   protected overtime = false;
-  /** Move the figures for the celebration (default: they stay where they are and dance). */
+  /** The celebration begins: put away what's in the way (the figures move to the podium by themselves). */
   protected onWon(_team: TeamId | null): void {}
 
   // ═════════════════════════════ setup ═════════════════════════════
@@ -202,9 +219,12 @@ export abstract class ArcadeGame extends Scene {
 
     this.view = new ArcadeView(st.renderer);
     st.view = this.view;
-    this.glow = new Particles(2200, 'glow');
-    this.bits = new Particles(1200, 'confetti');
-    this.smoke = new Particles(700, 'soft');
+    this.glow = new Particles(2200, 'glow', 1, 90);
+    this.bits = new Particles(1200, 'confetti', 1, 60);
+    this.smoke = new Particles(700, 'soft', 0.55, 190);
+    this.booms = new Booms(this.glow, this.bits, this.smoke);
+    this.flights = new Flights(this.view.cam);
+    this.flights.onGlass = (x, y) => this.hitGlass(x, y);
     this.view.beforeRender = (cam) => {
       for (const p of [this.glow, this.bits, this.smoke]) p.setScale(this.view.pixelHeight, cam.fov);
     };
@@ -254,7 +274,9 @@ export abstract class ArcadeGame extends Scene {
       // let the card arrive before the heavy work begins
       await this.wait(0.75);
       this.build();
-      this.view.scene.add(this.glow.points, this.bits.points, this.smoke.points);
+      this.built = true;
+      this.view.scene.add(this.glow.points, this.bits.points, this.smoke.points, this.booms.root);
+      this.dress(this.style);
       this.snapCamera();
       await st.prepare(this.view.scene, this.view.cam);
       if (this.bots) this.card.readyAll();
@@ -355,10 +377,44 @@ export abstract class ArcadeGame extends Scene {
     s.a = s.b = g.style;
     s.wipe = 0;
     this.view.fps = g.fps;
+    this.dress(g.style);
     this.layer.dataset.style = g.style;
     this.root.dataset.style = g.style;
     this.hud.gen.innerHTML = i < LAST_GEN || this.gen === LAST_GEN ? `<b>GRAFIK ${g.version}</b><span>${g.year} · ${g.name}</span>` : '';
     this.show.audio.setAge(g.crush);
+  }
+
+  /** Leave out what a look can't show: glow, backgrounds, light floors. */
+  private dress(style: StyleName): void {
+    const d = DRESS[style];
+    this.view.pipe.bloomK = d.glow;
+    if (this.hall) this.hall.open = d.hall;
+    this.floor?.dress(d.glow, d.plain);
+    this.soft?.dress(d.glow, d.plain);
+    this.onDress(style);
+  }
+  /** The look changed: games may simplify their own things too. */
+  protected onDress(_style: StyleName): void {}
+  /** How much things may glow in the look on screen (0–1). */
+  protected get glowK(): number {
+    return DRESS[this.style].glow;
+  }
+
+  /** The arcade hall with its light. Call it first in build(). */
+  protected makeHall(o?: HallOpts): Hall {
+    this.hall = new Hall(this.view, this.show.stage.renderer, o);
+    return this.hall;
+  }
+  /** A floor of light tiles (add `floor.mesh` to your own group). */
+  protected makeFloor(o: LedOpts): LedFloor {
+    this.floor = new LedFloor(o);
+    return this.floor;
+  }
+
+  /** A ground of snow or cream that remembers (add `soft.mesh` to your own group). */
+  protected makeSoft(o: SoftOpts): SoftGround {
+    this.soft = new SoftGround(this.show.stage.renderer, o);
+    return this.soft;
   }
 
   /** Sweep another look across the screen. Resolves when it covers everything. */
@@ -367,8 +423,9 @@ export abstract class ArcadeGame extends Scene {
     this.sweeping = true;
     const s = this.view.style;
     s.b = to;
-    // both looks have to move smoothly while the line passes
+    // both looks have to move smoothly while the line passes, in the new one's world
     this.view.fps = 0;
+    this.dress(to);
     this.show.audio.play('swoosh-up', { vol: 0.7, pitch: 0.8 });
     await this.tl.tween(seconds, (v) => (s.wipe = v), ease.inOutSine);
     s.a = to;
@@ -540,6 +597,7 @@ export abstract class ArcadeGame extends Scene {
     a.setIntensity(0.85, 0);
     this.layer.classList.add('won');
     this.onWon(team);
+    this.party(team);
     for (const p of this.players) {
       const won = winners.includes(p.team);
       p.fig.beatFree = true;
@@ -566,6 +624,43 @@ export abstract class ArcadeGame extends Scene {
         ? pick([ARKADE.winKids1, ARKADE.winKids2, ARKADE.winKids3, ARKADE.winKids4])
         : pick([ARKADE.winAdults1, ARKADE.winAdults2, ARKADE.winAdults3, ARKADE.winAdults4]);
     await this.say(line, { bubble: false });
+  }
+
+  /** The winners on a podium in the middle, the others on the floor beside it. */
+  private party(team: TeamId | null): void {
+    this.flights.clear();
+    const list = team ? this.mates(team) : this.players;
+    const rest = team ? this.rivals(team) : [];
+    const p = new Podium(team ? CONFIG.teams[team].color : '#9b6bff', list.length);
+    this.podium = p;
+    const at = this.partyAt();
+    p.root.position.copy(at);
+    this.view.scene.add(p.root);
+    const place = (f: Figure, x: number, y: number, z: number, turn: number, size: number) => {
+      f.root.removeFromParent();
+      this.view.scene.add(f.root);
+      f.root.position.set(at.x + x, at.y + y, at.z + z);
+      f.root.rotation.set(0, turn, 0);
+      f.root.scale.setScalar(size);
+      f.root.visible = true;
+      f.shadow.visible = false;
+      f.pose({});
+    };
+    const gap = list.length > 2 ? 2.5 : 3;
+    list.forEach((x, i) => place(x.fig, (i - (list.length - 1) / 2) * gap, p.top, 0, 0, 1.75));
+    const side = team === 'kids' ? 1 : -1;
+    rest.forEach((x, i) => place(x.fig, side * (6.1 + i * 2.2), 0, 1.6 + i * 0.5, -side * 0.5, 1.4));
+    this.floor?.flash(team ? CONFIG.teams[team].color : '#ffffff', 0.5);
+    this.floor?.ring(at.x, at.z, team ? CONFIG.teams[team].color : '#ffffff', 2);
+    this.shake(0.4);
+    // between the scoreboard at the top and the banner at the bottom
+    const look = at.clone().add(tmp.set(side * 0.5, 2.85, 0));
+    this.look(look.clone().add(tmp.set(3 * side, 2.4, 21)), look, 34, 0);
+    this.look(look.clone().add(tmp.set(-1.4 * side, 1.1, 16.6)), look, 34, 0.55);
+  }
+  /** Where the podium stands. */
+  protected partyAt(): THREE.Vector3 {
+    return new THREE.Vector3();
   }
 
   // ═════════════════════════════ per frame ═════════════════════════════
@@ -619,8 +714,17 @@ export abstract class ArcadeGame extends Scene {
       if (this.phase === 'play') this.tick(dt);
     }
     this.tickTwist(real);
-    if (this.phase !== 'card' || this.players.some((p) => p.fig.root.parent)) this.idle(dt);
+    const b = this.show.audio.beats();
+    this.beat = b === null ? 0 : Math.pow(1 - (((b % 1) + 1) % 1), 3);
+    this.hall?.update(dt, this.beat);
+    this.floor?.update(dt, this.beat);
+    if (this.built) this.soft?.update(dt);
+    this.podium?.update(dt, this.beat);
+    if (this.built) this.idle(dt);
+    this.glassT -= real;
+    this.flights.update(dt);
     for (const p of this.players) p.fig.update(dt);
+    this.booms.update(dt);
     this.glow.update(dt);
     this.bits.update(dt);
     this.smoke.update(dt);
@@ -720,6 +824,7 @@ export abstract class ArcadeGame extends Scene {
     this.shot.speed = speed;
   }
   private away = false;
+  private built = false;
 
   private snapCamera(): void {
     this.camAt.pos.copy(this.home.pos);
@@ -770,6 +875,83 @@ export abstract class ArcadeGame extends Scene {
     this.slowK = Math.min(this.slowK, k);
     this.slowT = Math.max(this.slowT, seconds);
   }
+
+  /** Fire without the noise and the shake. */
+  protected flames(at: THREE.Vector3, o: BoomOpts = {}): void {
+    this.booms.fire(at, o);
+  }
+
+  /** Bang! Fire, smoke, sparks, a ring in the floor, a shake and the sound. */
+  protected boom(at: THREE.Vector3, o: BoomOpts & { quiet?: boolean } = {}): void {
+    const size = o.size ?? 1;
+    this.booms.fire(at, o);
+    this.floor?.ring(at.x, at.z, o.color ?? '#ff8a2a', 0.9 + size * 0.7);
+    this.soft?.ring(at.x, at.z, o.color ?? '#ff8a2a', 0.5 + size * 0.5);
+    this.shake(0.25 + size * 0.2);
+    if (!o.quiet) this.sound('boom', { vol: 0.45 + size * 0.2, pitch: 1.35 - size * 0.22 + Math.random() * 0.15 });
+  }
+
+  /**
+   * A figure is blown sky-high; `after` is called when it's gone. Now and then
+   * it hits the inside of the screen instead, and slides down.
+   */
+  protected fling(p: Player, after: () => void): void {
+    const r = p.fig.root;
+    r.getWorldPosition(tmp);
+    r.removeFromParent();
+    this.view.scene.add(r);
+    r.position.copy(tmp);
+    p.fig.shadow.visible = false;
+    let glass: THREE.Vector2 | null = null;
+    if (this.glassT <= 0 && Math.random() < 0.45) {
+      this.glassT = 14;
+      const s = this.view.project(tmp).x < 960 ? -1 : 1;
+      glass = new THREE.Vector2(s * (0.45 + Math.random() * 0.25), Math.random() * 0.3 - 0.05);
+    }
+    this.flights.add(p.fig, glass, after);
+  }
+  private hitGlass(x: number, y: number): void {
+    this.sound('thud', { vol: 1.2, pitch: 0.8 });
+    this.sound('bump', { vol: 0.8, pitch: 0.6 });
+    this.shake(0.5);
+    const first = this.show.state.firstTime('arcade:glass');
+    if (!first && Math.random() < 0.6) return;
+    // the screen cracks (everybody looks at the one who owns the television)
+    this.sound('shatter', { vol: 0.6 });
+    const d = crackSvg(960 + x * 960, 540 - y * 540);
+    this.root.appendChild(d);
+    window.setTimeout(() => d.classList.add('out'), first ? 5200 : 2600);
+    window.setTimeout(() => d.remove(), first ? 6200 : 3600);
+    if (first) window.setTimeout(() => this.alive && this.comment(ARKADE.crack, true), 700);
+  }
+  /** A little show-off move (B in most games). */
+  protected taunt(p: Player, seconds = 0.9): void {
+    if (p.fig.playing) return;
+    const e = pick(['dab', 'flex', 'floss', 'arms', 'twist', 'clap'] as const);
+    p.fig.play(e);
+    p.fig.mood('happy', seconds);
+    this.sound('pop', { pitch: 1.2 + Math.random() * 0.6, vol: 0.4 });
+    void this.tl.wait(seconds).then(() => p.fig.playing === e && this.phase === 'play' && p.fig.play(null));
+  }
+
+  /**
+   * Let a figure run: it turns to where it's going and swings its legs. `v` is
+   * its speed in units per second, `top` its full speed.
+   */
+  protected walk(p: Player, vx: number, vz: number, dt: number, top = 6): void {
+    const f = p.fig;
+    const v = Math.hypot(vx, vz);
+    const k = Math.min(1, v / top);
+    if (v > 0.35) {
+      const to = Math.atan2(vx, vz);
+      const d = Math.atan2(Math.sin(to - f.root.rotation.y), Math.cos(to - f.root.rotation.y));
+      f.root.rotation.y += d * (1 - Math.exp(-dt * 16));
+    }
+    const s = (this.steps.get(p) ?? p.index) + dt * (2.5 + k * 13);
+    this.steps.set(p, s);
+    if (!f.playing) f.animate(s, k, false);
+  }
+  private steps = new Map<Player, number>();
 
   // ═════════════════════════════ words and sounds ═════════════════════════════
 
@@ -901,7 +1083,34 @@ export abstract class ArcadeGame extends Scene {
       p.fig.root.removeFromParent();
       p.fig.dispose();
     }
+    this.booms?.dispose();
+    this.floor?.dispose();
+    this.soft?.dispose();
+    this.hall?.dispose();
     this.view?.dispose();
     quality.settle();
   }
+}
+
+/** A crack in the screen, spreading from a point. */
+function crackSvg(x: number, y: number): HTMLElement {
+  const lines: string[] = [];
+  const rays = 13;
+  const reach: [number, number][][] = [];
+  for (let i = 0; i < rays; i++) {
+    let a = (i / rays) * Math.PI * 2 + (Math.random() - 0.5) * 0.3;
+    const L = 170 + Math.random() * 480;
+    let [px, py] = [x, y];
+    const pts: [number, number][] = [[px, py]];
+    for (let k = 0; k < 7; k++) {
+      a += (Math.random() - 0.5) * 0.4;
+      px += Math.cos(a) * (L / 7);
+      py += Math.sin(a) * (L / 7);
+      pts.push([px, py]);
+    }
+    reach.push(pts);
+    lines.push(`<polyline points="${pts.map((p) => p.map((n) => n.toFixed(0)).join(',')).join(' ')}"/>`);
+  }
+  for (const k of [1, 2, 4]) for (let i = 0; i < rays; i++) if (Math.random() < 0.75) lines.push(`<polyline class="thin" points="${reach[i][k].map((n) => n.toFixed(0)).join(',')} ${reach[(i + 1) % rays][k].map((n) => n.toFixed(0)).join(',')}"/>`);
+  return el('div', 'ar-crack', `<svg viewBox="0 0 1920 1080">${lines.join('')}</svg>`);
 }

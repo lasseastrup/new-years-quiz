@@ -2,6 +2,7 @@ import type { Field, GameKind } from '../content/boards.ts';
 import type { Scene, SceneDef } from '../engine/scene.ts';
 import type { Show } from '../engine/show.ts';
 import { MashGame, StackGame } from '../scenes/act4.ts';
+import { BombGame } from './arcade/bomb.ts';
 import { PongGame } from './arcade/pong.ts';
 import type { GameCell } from './common.ts';
 import { HuntGame } from './hunt/hunt.ts';
@@ -17,7 +18,7 @@ type Maker = new (show: Show, cell: GameCell) => Scene;
 export const GAMES: Record<GameKind, { title: string; scene: Maker }> = {
   pong: { title: 'Pong-krigen', scene: PongGame },
   worm: { title: 'Ormefesten', scene: PongGame },
-  bomb: { title: 'Kanonslag', scene: PongGame },
+  bomb: { title: 'Kanonslag', scene: BombGame },
   micro: { title: 'Hurlumhej', scene: PongGame },
   dance: { title: 'Diskodysten', scene: PongGame },
   hunt: { title: 'Skattejagt', scene: HuntGame },

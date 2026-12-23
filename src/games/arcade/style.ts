@@ -99,7 +99,7 @@ const FRAG = /* glsl */ `
     float t = team(c);
     float l = smoothstep(0.04, 0.8, lum(c)) + t * 0.32;
     float e = edge(p.uv, 1.0 / p.n, p.lod);
-    l = mix(l, 0.0, smoothstep(0.5, 0.75, e) * 0.85);
+    l = mix(l, 0.0, smoothstep(0.24, 0.5, e) * 0.85);
     float q = clamp(floor(l * 4.0 + (bayer(p.id) - 0.5) * 0.75), 0.0, 3.0);
     vec3 col = q < 0.5 ? vec3(0.06, 0.22, 0.06) : q < 1.5 ? vec3(0.19, 0.38, 0.19) : q < 2.5 ? vec3(0.55, 0.67, 0.06) : vec3(0.66, 0.78, 0.12);
     // you can see the pixels, and each throws a tiny shadow on the glass

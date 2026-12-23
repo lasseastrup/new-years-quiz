@@ -25,6 +25,28 @@ export const STYLE = {
 } as const;
 export type StyleName = keyof typeof STYLE;
 
+/**
+ * What the world itself must leave out for a look to be readable: old
+ * computers had no glow and no backgrounds. `glow` 0–1 = lamps, light floors
+ * and bloom; `hall` = the arcade around the game is there; `plain` = the floor
+ * is this flat colour instead of light tiles.
+ */
+export const DRESS: Record<StyleName, { glow: number; hall: boolean; plain: string | null }> = {
+  powerpoint: { glow: 0.06, hall: false, plain: '#a9a9b4' },
+  onebit: { glow: 0.03, hall: false, plain: '#08080c' },
+  gameboy: { glow: 0.05, hall: false, plain: '#8f9a86' },
+  eightbit: { glow: 0.4, hall: true, plain: null },
+  crt: { glow: 0.7, hall: true, plain: null },
+  vector: { glow: 0.8, hall: true, plain: null },
+  brown: { glow: 0.6, hall: true, plain: null },
+  ultra: { glow: 1, hall: true, plain: null },
+  heat: { glow: 0.35, hall: false, plain: null },
+  ascii: { glow: 0.2, hall: false, plain: '#101014' },
+  pencil: { glow: 0.05, hall: false, plain: '#b9b9b4' },
+  bricks: { glow: 0.45, hall: true, plain: null },
+  comic: { glow: 0.3, hall: true, plain: null },
+};
+
 export interface Gen {
   style: StyleName;
   /** Printed on screen: "GRAFIK 3.0". */
