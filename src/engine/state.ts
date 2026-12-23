@@ -28,7 +28,7 @@ export interface Member {
 /** What the games count about each player, for the awards at the end. */
 export type Stat =
   | 'played' | 'won' | 'hits' | 'taken' | 'goals' | 'sweets' | 'bombs' | 'perfects' | 'micro'
-  | 'strikes' | 'falls' | 'treasure' | 'paint' | 'boosts' | 'bumps' | 'draws' | 'saves' | 'boss' | 'crashes';
+  | 'strikes' | 'falls' | 'treasure' | 'paint' | 'boosts' | 'bumps' | 'draws' | 'saves' | 'boss' | 'crashes' | 'flat' | 'catches';
 
 const KEY = 'nytaarsquiz-2027';
 

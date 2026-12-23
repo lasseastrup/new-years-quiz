@@ -1,0 +1,46 @@
+// KASTEKAMPEN: Kurts replikker. Ret frit, og kør `npm run voice` bagefter.
+
+export const KAST = {
+  // forklaringen, første gang spillet dukker op
+  rule1: 'Kastekampen! Løb rundt, og tryk på A for at kaste. I sigter helt af jer selv. Holder I knappen nede, bliver kastet hårdere.',
+  rule2: 'Tryk på B for at rulle væk. Og ruller I lige i det øjeblik, I bliver ramt, så GRIBER I kastet, og så er det jeres tur til at være sure!',
+
+  // hvad der er særligt ved hvert sted
+  stue: 'Pudekamp i stuen, to mod to! Pas på tigeren på gulvet. Den er der altid nogen, der falder over. Hvert eneste år!',
+  hav: 'Vandballoner på stranden, to mod to! De sprøjter til alle sider, så det er ikke nok kun NÆSTEN at være væk.',
+  skov: 'Sneboldkamp i skoven, to mod to! Bliver du ramt, bliver du til en snemand, og så skal din makker befri dig. Er I begge snemænd, koster det dyrt!',
+
+  // undervejs
+  first: 'Første træffer! Den kunne mærkes helt herind.',
+  hit1: 'Lige i kasketten!',
+  hit2: 'Avs! Den sad!',
+  hit3: 'Det bliver man vågen af!',
+  hit4: 'Sådan én får man ikke i julegave.',
+  both: 'Begge to på gulvet! Det giver et ekstra point!',
+  catch1: 'Grebet! Nu bliver nogen nervøse.',
+  catch2: 'Sikke en gribning! Tænk, hvis du også kunne gribe opvasken.',
+  tiger1: 'Der røg den første over tigeren! Samme procedure som sidste år.',
+  tiger2: 'Tigeren igen! Samme procedure som HVERT år.',
+  tiger3: 'Den tiger har været død i hundrede år, og den vinder stadig.',
+  paw1: 'Splat! Flad som en pandekage.',
+  paw2: 'Misser et, familien nul.',
+  arm: 'Birthe vil bare gerne lege. Hun har otte arme og ingen fornemmelse for sin egen styrke.',
+  gull: 'Mågen har stjålet en kæmpeballon! Hold øje med himlen!',
+  frozen1: 'En snemand! Hjælp ham dog, makker!',
+  frozen2: 'Endnu en snemand. Der mangler bare en gulerod.',
+  thaw: 'Fri igen! Godt med sådan en makker.',
+  wipe: 'Begge to er snemænd! Det giver tre point til de andre.',
+  roll: 'Kæmpesnebold! Løb! LØB!',
+};
+
+/** Det, der popper op på skærmen. */
+export const KAST_TEKST = {
+  mega: { stue: 'KÆMPEPUDE!', hav: 'KÆMPEBALLON!', skov: 'KÆMPESNEBOLD!' },
+  triple: 'TRE PÅ ÉN GANG!',
+  shoes: { stue: 'HURTIGE SOKKER!', hav: 'SVØMMEFØDDER!', skov: 'SNEKÆDER!' },
+  bang: ['POF!', 'BONK!', 'DUNK!', 'DASK!', 'KLASK!'],
+  splash: ['PLASK!', 'SPLASJ!', 'PJASK!'],
+  catch: 'GREBET!',
+  trip: 'UPS!',
+  free: 'FRI!',
+};

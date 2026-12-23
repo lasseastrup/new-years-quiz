@@ -60,7 +60,7 @@ const GRAIN: Record<Exclude<Grain, 'none'>, { scale: number; code: string }> = {
   cloth: {
     scale: 9,
     code: `
-      vec3 s = sin(p * 6.2832) * fine(1.4); vec3 w = abs(n);
+      vec3 s = sin(p * 6.2832) * fine(3.4); vec3 w = abs(n);
       h = 0.5 + 0.5 * (w.z * s.x * s.y + w.x * s.y * s.z + w.y * s.x * s.z);
       h = h * 0.75 + nz(p * 1.7, 1.7) * 0.25;
       t = (nz(p * 0.12, 0.12) - 0.5) * 1.6 + (h - 0.5) * 0.8;`,
@@ -72,7 +72,7 @@ const GRAIN: Record<Exclude<Grain, 'none'>, { scale: number; code: string }> = {
       vec2 q = w.y > w.x && w.y > w.z ? p.xz : (w.x > w.z ? p.zy : p.xy);
       float u = fract(q.x) - 0.5;
       float v = fract(q.y + abs(u) * 0.9) - 0.5;
-      h = mix(0.55, smoothstep(0.5, 0.05, abs(u) * 1.1) * smoothstep(0.5, 0.12, abs(v)), fine(1.0));
+      h = mix(0.55, smoothstep(0.5, 0.05, abs(u) * 1.1) * smoothstep(0.5, 0.12, abs(v)), fine(1.7));
       t = (h - 0.6) * 1.3 + (nz(p * 0.3, 0.3) - 0.5) * 0.5;`,
   },
   wood: {

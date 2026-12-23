@@ -27,10 +27,11 @@ import { nextTwist, type Twist } from './twists.ts';
 import { ArcadeView } from './view.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  What all of round 1's arcade games have in common: the card with the
-//  players, the countdown, scores and clock, Kurt's comments, the graphics that
-//  get a generation newer while you play, the kurvebolde, and the celebration.
-//  A game only adds its own world and rules – see pong.ts for a complete one.
+//  What all the games on the boards have in common: the card with the players,
+//  the countdown, scores and clock, Kurt's comments, the graphics that get a
+//  generation newer while you play (round 1), the kurvebolde, and the
+//  celebration. A game only adds its own world and rules – see pong.ts for a
+//  complete one. Round 2's big games build on top of this in big/big.ts.
 //
 //  Screen directions: x to the right, z towards the viewer. The kids play on
 //  the left, the parents on the right.
@@ -111,6 +112,10 @@ export abstract class ArcadeGame extends Scene {
   readonly onBeat: boolean = false;
   /** A tune of its own, in place of the one that belongs to the graphics. */
   protected readonly music: TrackName | null = null;
+  /** Round 1: the graphics get a generation newer while they play. */
+  protected readonly ages: boolean = true;
+  /** The game moves the cameras itself (the base leaves them alone while playing). */
+  protected ownCamera = false;
   protected spec!: ArcadeSpec;
 
   // ── for the twists ──
@@ -151,6 +156,8 @@ export abstract class ArcadeGame extends Scene {
   private hold = 0;
   private shakeAmt = 0;
   private kick = new THREE.Vector3();
+  /** The camera leans this way (a game may let it follow the action a little). */
+  protected readonly drift = new THREE.Vector3();
   private warned = 0;
   private readyNag = 0;
   private scripts = 0;
@@ -207,6 +214,12 @@ export abstract class ArcadeGame extends Scene {
   protected overtime = false;
   /** The celebration begins: put away what's in the way (the figures move to the podium by themselves). */
   protected onWon(_team: TeamId | null): void {}
+  /** How many cameras: 1 = everybody looks at the same picture, 2 or 4 = one each. */
+  protected cameras(_perTeam: 1 | 2): 1 | 2 | 4 {
+    return 1;
+  }
+  /** Right before a camera draws the scene. */
+  protected beforeView(_cam: THREE.PerspectiveCamera, _index: number): void {}
 
   // ═════════════════════════════ setup ═════════════════════════════
 
@@ -218,10 +231,10 @@ export abstract class ArcadeGame extends Scene {
     const n = Math.min(this.spec.perTeam, ...TEAM_IDS.map((t) => Math.max(1, CONFIG.teams[t].members.length))) as 1 | 2;
     this.show.input.perTeam = n;
 
-    const gen = q.has('gen') ? Number(q.get('gen')) : state.get<number>('arcade.gen', 0);
+    const gen = !this.ages ? LAST_GEN : q.has('gen') ? Number(q.get('gen')) : state.get<number>('arcade.gen', 0);
     this.gen = THREE.MathUtils.clamp(Math.round(gen) || 0, 0, LAST_GEN);
 
-    this.view = new ArcadeView(st.renderer);
+    this.view = new ArcadeView(st.renderer, this.cameras(n));
     st.view = this.view;
     this.glow = new Particles(2200, 'glow', 1, 90);
     this.bits = new Particles(1200, 'confetti', 1, 60);
@@ -229,8 +242,9 @@ export abstract class ArcadeGame extends Scene {
     this.booms = new Booms(this.glow, this.bits, this.smoke);
     this.flights = new Flights(this.view.cam);
     this.flights.onGlass = (x, y) => this.hitGlass(x, y);
-    this.view.beforeRender = (cam) => {
-      for (const p of [this.glow, this.bits, this.smoke]) p.setScale(this.view.pixelHeight, cam.fov);
+    this.view.beforeRender = (cam, i) => {
+      for (const p of [this.glow, this.bits, this.smoke]) p.setScale(this.view.pixelHeight * this.view.rect(i).h, cam.fov);
+      this.beforeView(cam, i);
     };
 
     this.layer = this.html('ar');
@@ -287,7 +301,7 @@ export abstract class ArcadeGame extends Scene {
       await st.prepare(this.view.scene, this.view.cam);
       if (this.bots) this.card.readyAll();
       const again = !state.firstTime(`arcade:${this.kind}`);
-      if (state.firstTime('arcade') && this.gen === 0) await this.say(ARKADE.first, { bubble: false });
+      if (this.ages && state.firstTime('arcade') && this.gen === 0) await this.say(ARKADE.first, { bubble: false });
       if (again) await this.say(this.spec.variant, { bubble: false });
       else for (const line of this.spec.rules) await this.say(line, { bubble: false });
       if (!this.card.allReady) {
@@ -318,9 +332,7 @@ export abstract class ArcadeGame extends Scene {
     const g = GENS[this.gen];
     this.show.audio.setMusic(this.music ?? g.music);
     this.show.audio.setIntensity(0.45, 0);
-    this.look(tmp.copy(this.home.pos).multiplyScalar(0.62).add(this.home.look), this.home.look, this.home.fov + 8, 0);
-    this.release(1.7);
-    await this.wait(0.9);
+    await this.arrive();
     const box = el('div', 'g-count');
     this.root.appendChild(box);
     for (const [i, w] of ['3', '2', '1'].entries()) {
@@ -335,9 +347,19 @@ export abstract class ArcadeGame extends Scene {
     this.phase = 'play';
     if (this.spec.seconds > 0) this.left = this.spec.seconds;
     // when something happens: the graphics are upgraded, or Kurt throws a kurvebold
-    const T = this.spec.seconds || 60;
-    this.eventAt = this.row >= 3 && this.gen >= LAST_GEN ? [T * 0.26, T * 0.64] : [T * 0.36];
+    this.eventAt = this.eventTimes(this.spec.seconds || 60);
     this.begin();
+  }
+
+  /** The camera finds its place, before the countdown. */
+  protected async arrive(): Promise<void> {
+    this.look(tmp.copy(this.home.pos).multiplyScalar(0.62).add(this.home.look), this.home.look, this.home.fov + 8, 0);
+    this.release(1.7);
+    await this.wait(0.9);
+  }
+  /** When something happens in a game of `T` seconds: the graphics are upgraded, or Kurt throws a kurvebold. */
+  protected eventTimes(T: number): number[] {
+    return this.row >= 3 && this.gen >= LAST_GEN ? [T * 0.26, T * 0.64] : [T * 0.36];
   }
 
   private buildHud(): void {
@@ -386,8 +408,8 @@ export abstract class ArcadeGame extends Scene {
     this.dress(g.style);
     this.layer.dataset.style = g.style;
     this.root.dataset.style = g.style;
-    this.hud.gen.innerHTML = i < LAST_GEN || this.gen === LAST_GEN ? `<b>GRAFIK ${g.version}</b><span>${g.year} · ${g.name}</span>` : '';
-    this.show.audio.setAge(g.crush);
+    this.hud.gen.innerHTML = !this.ages ? '' : i < LAST_GEN || this.gen === LAST_GEN ? `<b>GRAFIK ${g.version}</b><span>${g.year} · ${g.name}</span>` : '';
+    this.show.audio.setAge(this.ages ? g.crush : 0);
   }
 
   /** Leave out what a look can't show: glow, backgrounds, light floors. */
@@ -439,7 +461,7 @@ export abstract class ArcadeGame extends Scene {
     this.style = to;
     this.sweeping = false;
     this.layer.dataset.style = to;
-    this.view.fps = GENS.find((g) => g.style === to)?.fps ?? 0;
+    this.view.fps = to === 'ultra' ? 0 : GENS.find((g) => g.style === to)?.fps ?? 0;
   }
 
   /** Kurt installs the next generation, while they play. */
@@ -698,7 +720,7 @@ export abstract class ArcadeGame extends Scene {
       this.played += real;
       if (this.eventAt.length && this.played > this.eventAt[0] && !this.overtime) {
         this.eventAt.shift();
-        if (this.gen < LAST_GEN) void this.upgrade();
+        if (this.ages && this.gen < LAST_GEN) void this.upgrade();
         else void this.curveball();
       }
       this.readPlayers(dt);
@@ -769,9 +791,10 @@ export abstract class ArcadeGame extends Scene {
   private lightSpots(): void {
     const s = this.view.style;
     if (s.dark <= 0) return;
+    const many = this.view.count > 1;
     this.players.forEach((p, i) => {
       const r = this.lightAt(p, tmp);
-      const at = this.view.inPicture(tmp);
+      const at = this.view.inPicture(tmp, tmp2, many ? p.index : 0);
       s.spots[i].set(at.x, at.y, r + Math.sin(this.time * 9 + i * 2) * 0.006);
     });
     this.extraSpots(s.spots.slice(4));
@@ -845,6 +868,30 @@ export abstract class ArcadeGame extends Scene {
     this.away = true;
     if (speed === 0) Object.assign(this.camAt, { fov }, { pos: this.camAt.pos.copy(pos), look: this.camAt.look.copy(look) });
   }
+  /** Fly through a row of places, smoothly, in `seconds`. The camera stays at the last one until release(). */
+  protected async fly(shots: { pos: THREE.Vector3; look: THREE.Vector3; fov: number }[], seconds: number, how: (t: number) => number = ease.inOutSine): Promise<void> {
+    const P = new THREE.CatmullRomCurve3(shots.map((s) => s.pos), false, 'centripetal');
+    const L = new THREE.CatmullRomCurve3(shots.map((s) => s.look), false, 'centripetal');
+    this.away = true;
+    await this.tl.tween(
+      seconds,
+      (v) => {
+        P.getPoint(v, this.shot.pos);
+        L.getPoint(v, this.shot.look);
+        const f = v * (shots.length - 1);
+        const i = Math.min(shots.length - 2, Math.floor(f));
+        this.shot.fov = THREE.MathUtils.lerp(shots[i].fov, shots[i + 1].fov, f - i);
+        this.camAt.pos.copy(this.shot.pos);
+        this.camAt.look.copy(this.shot.look);
+        this.camAt.fov = this.shot.fov;
+      },
+      how,
+    );
+  }
+  /** Where the camera stands in the game. */
+  protected get homeShot(): { pos: THREE.Vector3; look: THREE.Vector3; fov: number } {
+    return { pos: this.home.pos.clone(), look: this.home.look.clone(), fov: this.home.fov };
+  }
   /** Back to the whole field. */
   protected release(speed = 2.5): void {
     this.away = false;
@@ -861,6 +908,10 @@ export abstract class ArcadeGame extends Scene {
   }
 
   private moveCamera(dt: number): void {
+    if (this.ownCamera) {
+      this.shakeAmt *= Math.exp(-dt * 6);
+      return;
+    }
     const to = this.away ? this.shot : this.home;
     const k = 1 - Math.exp(-dt * this.shot.speed);
     this.camAt.pos.lerp(to.pos, k);
@@ -870,19 +921,26 @@ export abstract class ArcadeGame extends Scene {
     this.shakeAmt *= Math.exp(-dt * 6);
     this.kick.multiplyScalar(Math.exp(-dt * 9));
     cam.position.copy(this.camAt.pos).add(this.kick);
+    if (!this.away) cam.position.add(this.drift);
     if (this.shakeAmt > 0.002) {
       const d = this.camAt.pos.distanceTo(this.camAt.look) * 0.045;
       const t = this.time * 38;
       cam.position.x += (Math.sin(t) + Math.sin(t * 1.7 + 1)) * 0.5 * this.shakeAmt * d;
       cam.position.y += (Math.sin(t * 1.3 + 2) + Math.sin(t * 2.1)) * 0.5 * this.shakeAmt * d;
     }
-    cam.lookAt(tmp2.copy(this.camAt.look).addScaledVector(this.kick, 0.3));
+    tmp2.copy(this.camAt.look).addScaledVector(this.kick, 0.3);
+    if (!this.away) tmp2.addScaledVector(this.drift, 0.55);
+    cam.lookAt(tmp2);
     if (Math.abs(cam.fov - this.camAt.fov) > 0.01) {
       cam.fov = this.camAt.fov;
       cam.updateProjectionMatrix();
     }
   }
 
+  /** How much the picture shakes right now (for games that move the cameras themselves). */
+  protected get shaking(): number {
+    return this.shakeAmt;
+  }
   /** Shake the picture (0.1 = a bump, 1 = an explosion). */
   shake(amount: number): void {
     this.shakeAmt = Math.min(1.6, Math.max(this.shakeAmt, amount));

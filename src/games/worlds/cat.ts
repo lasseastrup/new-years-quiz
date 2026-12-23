@@ -147,7 +147,7 @@ class Leg {
 export class Cat implements Resident {
   readonly root = new THREE.Group();
   readonly name = 'Misser';
-  readonly reach = 3.1;
+  reach = 3.1;
   private head = new THREE.Group();
   private body: Fur;
   private headFur: Fur;

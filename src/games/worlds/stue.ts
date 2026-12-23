@@ -19,7 +19,7 @@ const theme: Theme = {
   id: 'stue',
   name: 'Stuen',
   sky: { top: '#1a100a', mid: '#2a1a10', horizon: '#3b2415', below: '#1a0f08' },
-  sun: { az: 128, el: 56, color: '#ffd6a0', strength: 2.5, softness: 4 },
+  sun: { az: 128, el: 56, color: '#ffd6a0', strength: 2.3, softness: 4 },
   hemi: ['#ffd9b0', '#5a3018', 0.55],
   env: {
     strength: 0.5,
@@ -32,8 +32,8 @@ const theme: Theme = {
     ],
   },
   fog: ['#2a180d', 0.0022],
-  exposure: 1.05,
-  bloom: [0.62, 0.5, 1.0],
+  exposure: 0.98,
+  bloom: [0.42, 0.5, 1.15],
   grade: { contrast: 0.14, saturation: 1.12, vignette: 0.4, shadows: [0.006, 0, -0.004] },
   ao: [0.85, 1.2],
   rays: 0,
@@ -938,6 +938,7 @@ function cat(ctx: Ctx, h: Hero): void {
   c.root.position.set(h.x, h.y ?? 0, h.z);
   c.root.rotation.y = h.rot ?? 0;
   c.root.scale.setScalar(h.scale ?? 1);
+  c.reach *= h.scale ?? 1;
   ctx.resident(c);
   ctx.solid(h.x, h.z - 9, 9, 10);
 }

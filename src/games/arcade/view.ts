@@ -1,36 +1,60 @@
 import * as THREE from 'three';
-import { Pipeline, ViewFx, type PipeView } from '../../engine/gfx/pipeline.ts';
+import { Pipeline, ViewFx, type PartRect, type PipeView } from '../../engine/gfx/pipeline.ts';
 import type { StageView } from '../../engine/stage.ts';
 import { disposeObject } from '../../engine/textures.ts';
 import { StylePass } from './style.ts';
 
 /**
- * The picture of an arcade game: a modern 3D scene seen by one camera, which
- * the style pass then turns into 1980, 1989 … or leaves alone. Old looks also
- * show fewer pictures per second.
+ * The picture of a game: a modern 3D scene, which the style pass then turns
+ * into 1980, 1989 … or leaves alone. Old looks also show fewer pictures per
+ * second.
+ *
+ * Most games have one camera. With two or four, everybody has their own part
+ * of the screen: the kids on the left and the parents on the right, the second
+ * players below. `split` slides between one camera on the whole screen (0) and
+ * everybody's own (1). Camera numbers are the players' `index`.
  */
 export class ArcadeView implements StageView {
   readonly scene = new THREE.Scene();
-  readonly cam = new THREE.PerspectiveCamera(35, 16 / 9, 0.1, 600);
+  readonly cams: THREE.PerspectiveCamera[] = [];
+  /** The first camera (the only one in most games). */
+  readonly cam: THREE.PerspectiveCamera;
+  /** Effects on everybody's picture … */
   readonly fx = new ViewFx();
+  /** … and on one player's own (with one camera it's the same thing). */
+  readonly own: ViewFx[] = [];
   readonly pipe: Pipeline;
   readonly style = new StylePass();
   exposure = 1;
   /** Pictures per second (0 = every frame). */
   fps = 0;
-  /** Called right before the scene is drawn. */
-  beforeRender: ((cam: THREE.PerspectiveCamera) => void) | null = null;
-  private target: THREE.WebGLRenderTarget;
-  private view: PipeView;
+  /** 0 = the first camera fills the screen, 1 = everybody has their own part. */
+  split = 0;
+  /** Which camera fills the screen when `split` is 0. */
+  solo = 0;
+  /** Called right before a camera draws the scene. */
+  beforeRender: ((cam: THREE.PerspectiveCamera, index: number) => void) | null = null;
+  private target: THREE.WebGLRenderTarget | null = null;
+  private views: PipeView[] = [];
+  private mixed: ViewFx[] = [];
   private time = 0;
   private since = 1;
   private drawn = false;
 
-  constructor(private renderer: THREE.WebGLRenderer) {
+  constructor(
+    private renderer: THREE.WebGLRenderer,
+    readonly count: 1 | 2 | 4 = 1,
+  ) {
     this.pipe = new Pipeline(renderer);
-    this.view = { camera: this.cam, rect: { x: 0, y: 0, w: 1, h: 1 }, fx: this.fx };
-    this.target = this.makeTarget();
-    this.pipe.beforeView = () => this.beforeRender?.(this.cam);
+    for (let i = 0; i < count; i++) {
+      const cam = new THREE.PerspectiveCamera(35, 16 / 9, 0.1, count > 1 ? 3000 : 600);
+      this.cams.push(cam);
+      this.own.push(count === 1 ? this.fx : new ViewFx());
+      this.mixed.push(count === 1 ? this.fx : new ViewFx());
+      this.views.push({ camera: cam, rect: { x: 0, y: 0, w: 1, h: 1 }, fx: this.mixed[i] });
+    }
+    this.cam = this.cams[0];
+    this.pipe.beforeView = (i, cam) => this.beforeRender?.(cam, i);
   }
 
   private makeTarget(): THREE.WebGLRenderTarget {
@@ -48,22 +72,53 @@ export class ArcadeView implements StageView {
 
   setSize(): void {
     this.pipe.resize();
-    this.target.dispose();
-    this.target = this.makeTarget();
+    this.target?.dispose();
+    this.target = null;
+    this.drawn = false;
   }
 
   update(dt: number): void {
     this.time += dt;
     this.since += dt;
     this.fx.decay(dt);
+    if (this.count > 1) for (const f of this.own) f.decay(dt);
+  }
+
+  /** The part of the picture (0–1, from the bottom left) that a camera draws into. */
+  rect(i: number): PartRect {
+    if (this.count === 1) return { x: 0, y: 0, w: 1, h: 1 };
+    const k = THREE.MathUtils.clamp(this.split, 0, 1);
+    // the solo camera shrinks from the whole screen to its part; the others grow in from the edges
+    const a = 1 - k / 2;
+    const left = this.solo % 2 === 0 ? a : 1 - a;
+    const x = i % 2 === 0 ? 0 : left;
+    const w = i % 2 === 0 ? left : 1 - left;
+    if (this.count === 2) return { x, y: 0, w, h: 1 };
+    const top = this.solo < 2 ? a : 1 - a;
+    return i < 2 ? { x, y: 1 - top, w, h: top } : { x, y: 0, w, h: 1 - top };
+  }
+
+  /** What everybody sees plus what this player sees. */
+  private mix(i: number): void {
+    if (this.count === 1) return;
+    const [a, b, o] = [this.fx, this.own[i], this.mixed[i]];
+    for (const k of ['zoom', 'gray', 'flash', 'edge', 'chroma', 'wobble', 'dark'] as const) o[k] = Math.max(a[k], b[k]);
+    o.flashColor.copy(a.flash > b.flash ? a.flashColor : b.flashColor);
+    o.edgeColor.copy(a.edge > b.edge ? a.edgeColor : b.edgeColor);
+    o.spot.copy(a.dark > b.dark ? a.spot : b.spot);
   }
 
   render(): void {
+    this.pipe.exposure = this.exposure;
+    this.views.forEach((v, i) => {
+      Object.assign(v.rect, this.rect(i));
+      this.mix(i);
+    });
+    this.target ??= this.makeTarget();
     if (!this.drawn || this.fps === 0 || this.since >= 1 / this.fps) {
       this.since = 0;
       this.drawn = true;
-      this.pipe.exposure = this.exposure;
-      this.pipe.render(this.scene, [this.view], this.target);
+      this.pipe.render(this.scene, this.views, this.target);
     }
     this.style.render(this.renderer, this.target.texture, this.target.width, this.target.height, this.time);
   }
@@ -73,16 +128,24 @@ export class ArcadeView implements StageView {
   }
 
   /** A point in the scene → 1920×1080 screen coordinates, wherever the picture is and however it's turned. */
-  project(p: THREE.Vector3, out = new THREE.Vector3()): { x: number; y: number; visible: boolean } {
-    out.copy(p).project(this.cam);
-    const at = this.style.place((out.x + 1) / 2, (out.y + 1) / 2, 16 / 9);
-    return { x: at.x * 1920, y: (1 - at.y) * 1080, visible: out.z < 1 && Math.abs(out.x) < 1.15 && Math.abs(out.y) < 1.15 };
+  project(p: THREE.Vector3, out = new THREE.Vector3(), i = 0): { x: number; y: number; visible: boolean } {
+    const q = this.inPicture(p, out, i);
+    const at = this.style.place(q.x, q.y, 16 / 9);
+    const r = this.rect(i);
+    return { x: at.x * 1920, y: (1 - at.y) * 1080, visible: out.z < 1 && Math.abs(out.x) < 1.15 && Math.abs(out.y) < 1.15 && r.w > 0.01 && r.h > 0.01 };
   }
 
   /** The same point in the picture itself (0–1, from the bottom left), for the spotlights. */
-  inPicture(p: THREE.Vector3, out = new THREE.Vector3()): { x: number; y: number } {
-    out.copy(p).project(this.cam);
-    return { x: (out.x + 1) / 2, y: (out.y + 1) / 2 };
+  inPicture(p: THREE.Vector3, out = new THREE.Vector3(), i = 0): { x: number; y: number } {
+    out.copy(p).project(this.cams[i]);
+    const r = this.rect(i);
+    return { x: r.x + ((out.x + 1) / 2) * r.w, y: r.y + ((out.y + 1) / 2) * r.h };
+  }
+
+  /** A camera's part in 1920×1080 screen coordinates from the top left (for texts on top). */
+  frameRect(i: number): PartRect {
+    const r = this.rect(i);
+    return { x: r.x * 1920, y: (1 - r.y - r.h) * 1080, w: r.w * 1920, h: r.h * 1080 };
   }
 
   dispose(): void {
@@ -91,7 +154,7 @@ export class ArcadeView implements StageView {
       disposeObject(child);
     }
     this.scene.environment = null;
-    this.target.dispose();
+    this.target?.dispose();
     this.style.dispose();
     this.pipe.dispose();
   }
