@@ -536,6 +536,12 @@ export abstract class ArcadeGame extends Scene {
     if (w.ending && w.k <= 0) this.stopTwist();
   }
 
+  /** Let a running kurvebold fade out (the game needs the picture as it is). */
+  protected endTwist(): void {
+    if (this.twist) this.twist.ending = true;
+    this.eventAt = [];
+  }
+
   private stopTwist(): void {
     const w = this.twist;
     this.twist = null;
@@ -584,8 +590,8 @@ export abstract class ArcadeGame extends Scene {
     this.setPoints(team, Math.max(0, this.score[team] + n));
     if (this.overtime && this.phase === 'play' && this.score.kids !== this.score.adults) this.win(this.score.kids > this.score.adults ? 'kids' : 'adults');
   }
-  protected setPoints(team: TeamId, value: number): void {
-    const up = value > this.score[team];
+  protected setPoints(team: TeamId, value: number, quiet = false): void {
+    const up = value > this.score[team] && !quiet;
     this.score[team] = value;
     const s = this.hud.score[team];
     s.textContent = this.scoreText(team);

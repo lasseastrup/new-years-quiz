@@ -5,8 +5,8 @@ import { pick } from '../../engine/util.ts';
 import { surface } from '../../engine/gfx/surface.ts';
 import type { ArcadeSpec, Player } from '../arcade/arcade.ts';
 import { Trail } from '../arcade/trail.ts';
-import { ball, ring, cyl } from '../../figures/shapes.ts';
-import { Build, box, pillow } from '../worlds/kit.ts';
+import { ball } from '../../figures/shapes.ts';
+import { Build, pillow } from '../worlds/kit.ts';
 import { tigerRug } from '../worlds/stue.ts';
 import { CourtGame, type Runner, type Solid } from './court.ts';
 import { cushion, letterBlock, quilt } from './courts.ts';
@@ -60,15 +60,6 @@ interface Arm {
   botRoll: number;
 }
 
-interface Gift {
-  root: THREE.Object3D;
-  kind: 'mega' | 'triple' | 'shoes';
-  y: number;
-  vy: number;
-  t: number;
-  taken: boolean;
-}
-
 interface Tower {
   solid: Solid;
   blocks: THREE.Object3D[];
@@ -95,12 +86,10 @@ export class ThrowGame extends CourtGame {
   private readonly place: Place;
   private arms = new Map<Runner, Arm>();
   private shots: Shot[] = [];
-  private gifts: Gift[] = [];
   private towers: Tower[] = [];
   private loose: Loose[] = [];
   private flutter: Flutter | null = null;
   private tiger: { head: THREE.Group; x: number; z: number; r: number; jolt: number; cool: number; trips: number } | null = null;
-  private giftT = 7;
   private hits = 0;
   private court!: (x: number, z: number) => number;
   private cushions: { o: THREE.Object3D; jolt: number; solid: Solid }[] = [];
@@ -221,9 +210,9 @@ export class ThrowGame extends CourtGame {
     this.towers.push(t);
   }
 
-  protected begin(): void {
-    this.giftT = 6;
-  }
+  protected readonly giftKinds = { mega: ['#c93a46', '#ffd76a'], triple: ['#2f8f5b', '#fff3dc'], shoes: ['#3468c0', '#ffd0dc'] } as Record<string, [string, string]>;
+
+  protected begin(): void {}
 
   // ═════════════════════════════ playing ═════════════════════════════
 
@@ -609,98 +598,24 @@ export class ThrowGame extends CourtGame {
 
   // ═════════════════════════════ presents from above ═════════════════════════════
 
-  private moveGifts(dt: number): void {
-    this.giftT -= dt;
-    if (this.giftT <= 0) {
-      this.giftT = 8.5 + Math.random() * 3;
-      this.dropGift();
-    }
-    for (const g of this.gifts) {
-      g.t += dt;
-      const p = g.root.position;
-      const floor = this.groundAt(p.x, p.z);
-      g.vy = Math.max(g.vy - 20 * dt, -7);
-      g.y += g.vy * dt;
-      if (g.y <= 0) {
-        g.y = 0;
-        if (g.vy < -2.5) {
-          this.sound('bump', { vol: 0.5, pitch: 1.2 });
-          this.puff(p, 5);
-        }
-        g.vy = g.vy < -2.5 ? -g.vy * 0.45 : 0;
-      }
-      p.y = floor + g.y + (g.y <= 0 ? Math.abs(Math.sin(g.t * 3.4)) * 0.28 : 0);
-      g.root.rotation.y += dt * 1.6;
-      const left = 13 - g.t;
-      g.root.scale.setScalar(left < 0.4 ? Math.max(0.01, left / 0.4) : 1);
-      g.root.visible = left > 3 || Math.sin(g.t * 20) > -0.3;
-      if (g.y < 1.5)
-        for (const r of this.runners) {
-          if (g.taken || !this.able(r) || Math.hypot(r.pos.x - p.x, r.pos.z - p.z) > 1.65) continue;
-          g.taken = true;
-          this.open(g, r);
-        }
-      if (g.taken || left <= 0) g.root.removeFromParent();
-    }
-    this.gifts = this.gifts.filter((g) => !g.taken && g.t < 13);
+  protected giftFree(x: number, z: number): boolean {
+    return super.giftFree(x, z) && !(this.tiger && Math.hypot(x - this.tiger.x, z - this.tiger.z) < 2.6);
   }
 
-  private dropGift(): void {
-    const kind = pick(['mega', 'triple', 'shoes'] as const);
-    const { mats } = this.land;
-    const C = { mega: ['#c93a46', '#ffd76a'], triple: ['#2f8f5b', '#fff3dc'], shoes: ['#3468c0', '#ffd0dc'] }[kind];
-    const root = new THREE.Group();
-    const b = new Build();
-    b.add(mats.get('gloss'), box(1.5, 1.2, 1.5, 0.12), C[0], [0, 0.75, 0]);
-    b.add(mats.get('gloss'), box(1.62, 0.3, 1.62, 0.1), C[0], [0, 1.4, 0]);
-    for (const r of [0, Math.PI / 2]) b.add(mats.get('gloss'), box(0.34, 1.52, 1.66, 0.04), C[1], [0, 0.82, 0], [0, r, 0]);
-    for (const s of [-1, 1]) b.add(mats.get('gloss'), ring(0.32, 0.1, 22, 10), C[1], [s * 0.32, 1.82, 0], [0.3, 0, s * 0.6]);
-    b.add(mats.get('gloss'), ball(0.16, 12, 10), C[1], [0, 1.65, 0]);
-    b.into(root);
-    const halo = new THREE.Mesh(
-      cyl(1.15, 1.15, 2.6, 28, true),
-      new THREE.ShaderMaterial({
-        transparent: true,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-        blending: THREE.AdditiveBlending,
-        uniforms: { uCol: { value: new THREE.Color(C[1]) } },
-        vertexShader: 'varying float vY; void main() { vY = uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-        fragmentShader: 'uniform vec3 uCol; varying float vY; void main() { gl_FragColor = vec4(uCol * 0.55, pow(1.0 - vY, 2.0) * 0.6); }',
-      }),
-    );
-    halo.position.y = 1.2;
-    halo.userData.noShadow = true;
-    root.add(halo);
-    let x = 0;
-    let z = 0;
-    for (let i = 0; i < 20; i++) {
-      x = (Math.random() * 2 - 1) * (this.hx - 3);
-      z = (Math.random() * 2 - 1) * (this.hz - 1.6);
-      if (this.solidAt(x, 0, z, 1.2)) continue;
-      if (this.tiger && Math.hypot(x - this.tiger.x, z - this.tiger.z) < 2.6) continue;
-      break;
-    }
-    root.position.set(x, 14, z);
-    this.plant(root);
-    this.gifts.push({ root, kind, y: 13, vy: 0, t: 0, taken: false });
-    this.sound('swoosh-up', { vol: 0.3, pitch: 0.7 });
-  }
-
-  private open(g: Gift, r: Runner): void {
+  protected onGift(kind: string, r: Runner): string {
     const a = this.arms.get(r)!;
     const T = KAST_TEKST;
-    if (g.kind === 'mega') a.mega = true;
-    if (g.kind === 'triple') a.triple = 3;
-    if (g.kind === 'shoes') a.shoes = 9;
     a.reload = 0;
-    this.popAt(v0.set(r.pos.x, r.pos.y + 4, r.pos.z), g.kind === 'triple' ? T.triple : T[g.kind][this.place], 'info');
-    this.sound('coin');
-    this.sound('tada', { vol: 0.35, pitch: 1.3 });
-    this.bits.emit(v0.set(r.pos.x, r.pos.y + 1.4, r.pos.z), { count: 40, colors: ['#ff4d6d', '#ffd23f', '#3ddcff', '#7dff6a', '#ffffff'], size: [0.14, 0.26], life: [0.7, 1.3], spread: 6, vel: new THREE.Vector3(0, 6, 0), gravity: 14, drag: 1.2 });
-    this.show.input.rumble(r.p.team, 0.4, 0.8, 160, r.p.slot);
-    this.show.state.count(r.p.member, 'treasure');
-    r.squashV -= 6;
+    if (kind === 'mega') {
+      a.mega = true;
+      return T.mega[this.place];
+    }
+    if (kind === 'triple') {
+      a.triple = 3;
+      return T.triple;
+    }
+    a.shoes = 9;
+    return T.shoes[this.place];
   }
 
   // ═════════════════════════════ how it looks ═════════════════════════════

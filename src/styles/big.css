@@ -46,3 +46,47 @@
 .ar.big .ar-msg { top: 146px; font-size: 104px; -webkit-text-stroke-width: 18px; }
 .ar.big .ar-msg small { font-size: 44px; margin-top: 8px; }
 .ar.big .ar-caption { top: auto; bottom: 22px; }
+
+/* Farvekampen: to farver vokser mod hinanden, og messingskiltet på rammen. */
+.fa-judge {
+  position: absolute;
+  left: 210px;
+  right: 210px;
+  bottom: 176px;
+  height: 92px;
+  display: flex;
+  justify-content: space-between;
+  border-radius: 46px;
+  background: rgba(16, 14, 30, 0.72);
+  box-shadow: 0 0 0 7px #fff, 0 18px 50px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+  animation: fa-in 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+.fa-side { position: relative; height: 100%; min-width: 0; }
+.fa-side i { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0) 45%, rgba(0, 0, 0, 0.16)), var(--team); }
+.fa-side b { position: absolute; top: 0; line-height: 92px; font: 700 58px/92px var(--fun); color: #fff; text-shadow: 0 3px 0 rgba(0, 0, 0, 0.35); white-space: nowrap; }
+.fa-side.kids b { left: 34px; }
+.fa-side.adults b { right: 34px; }
+.fa-side.best i { animation: fa-best 0.5s ease-in-out infinite alternate; }
+.fa-plate {
+  position: absolute;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  padding: 14px 46px 16px;
+  border-radius: 8px;
+  text-align: center;
+  font-family: Georgia, 'Times New Roman', serif;
+  color: #3a2405;
+  background: linear-gradient(160deg, #fbe7a6, #cf9b3a 45%, #f7dc90 70%, #b98328);
+  box-shadow: 0 0 0 3px #7c5312, 0 10px 34px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  white-space: nowrap;
+  animation: fa-in 0.5s 0.15s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+.fa-plate b { display: block; font-size: 40px; font-style: italic; }
+.fa-plate span { font-size: 25px; margin-right: 22px; }
+.fa-plate em { font-size: 25px; font-weight: 700; font-style: normal; }
+.fa-judge.out, .fa-plate.out { transition: opacity 0.4s; opacity: 0; }
+@keyframes fa-in { from { transform: translate(var(--tx, 0), 90px) scale(0.7); opacity: 0; } }
+.fa-plate { --tx: -50%; }
+@keyframes fa-best { to { filter: brightness(1.35); } }

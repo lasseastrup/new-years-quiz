@@ -107,7 +107,7 @@ export const CONFIG = {
     /** Kastekampen: længste spilletid i sekunder (så vinder holdet med flest træffere). */
     throwSeconds: 75,
     /** Farvekampen: spilletid i sekunder. */
-    paintSeconds: 45,
+    paintSeconds: 75,
     /** Lynduellen: så mange runder skal et hold vinde. */
     duelToWin: 3,
     /** Keglekampen: kast pr. hold (alle ti kegler står klar til hvert kast). */

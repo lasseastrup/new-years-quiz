@@ -12,7 +12,7 @@ import { HuntGame } from './hunt/hunt.ts';
 import { RaceGame } from './race/race.ts';
 import { BowlGame } from './versus/bowl.ts';
 import { DuelGame } from './versus/duel.ts';
-import { PaintGame } from './versus/paint.ts';
+import { PaintGame } from './big/paint.ts';
 import { ThrowGame } from './big/throw.ts';
 
 type Maker = new (show: Show, cell: GameCell) => Scene;

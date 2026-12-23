@@ -10,7 +10,8 @@ export type SfxName =
   | 'click' | 'type' | 'glitch' | 'boot' | 'install' | 'correct' | 'wrong' | 'buzz' | 'lock' | 'tick'
   | 'whoosh' | 'pop' | 'boom' | 'crackle' | 'launch' | 'fanfare' | 'drumroll' | 'coin' | 'stamp'
   | 'thud' | 'perfect' | 'beep' | 'error' | 'sparkle' | 'shatter' | 'join' | 'swoosh-up' | 'tada' | 'bell'
-  | 'whistle' | 'bump' | 'kick' | 'freeze' | 'cheer' | 'pin' | 'roll' | 'choo' | 'paper' | 'pump' | 'squeak' | 'shutter';
+  | 'whistle' | 'bump' | 'kick' | 'freeze' | 'cheer' | 'pin' | 'roll' | 'choo' | 'paper' | 'pump' | 'squeak' | 'shutter'
+  | 'splash' | 'squish' | 'wave' | 'meow' | 'growl' | 'boing' | 'zap' | 'hum' | 'slap' | 'crunch' | 'gong';
 
 export type TrackName = 'lounge' | 'groove' | 'synthwave' | 'chiptune' | 'tension' | 'finale' | 'disko';
 
@@ -564,6 +565,64 @@ export class AudioEngine {
         this.osc('square', 210, t, 0.03, 0.2 * v, out, { slideTo: 80 });
         this.noise(t + 0.09, 0.03, 0.4 * v, out, { type: 'highpass', freq: 1800, attack: 0.001 });
         for (let i = 0; i < 9; i++) this.noise(t + 0.42 + i * 0.055, 0.03, 0.16 * v, out, { type: 'bandpass', freq: 1500 + i * 90, q: 2, attack: 0.002 });
+        break;
+      case 'splash':
+        // a slap on the water, and the drops that follow
+        this.noise(t, 0.34, 0.5 * v, out, { type: 'bandpass', freq: 1500 * p, freqTo: 380 * p, q: 0.7, attack: 0.004 });
+        this.noise(t + 0.02, 0.5, 0.16 * v, out, { type: 'highpass', freq: 3600, attack: 0.02 });
+        for (let i = 0; i < 7; i++) {
+          const f = (700 + Math.random() * 1700) * p;
+          this.osc('sine', f, t + 0.06 + Math.random() * 0.3, 0.06, 0.09 * v, out, { slideTo: f * 1.7 });
+        }
+        break;
+      case 'squish':
+        this.osc('triangle', 210 * p, t, 0.11, 0.3 * v, out, { slideTo: 95 * p });
+        this.noise(t, 0.13, 0.3 * v, out, { type: 'bandpass', freq: 520 * p, freqTo: 1300 * p, q: 3, attack: 0.012 });
+        break;
+      case 'wave':
+        this.noise(t, 1.5, 0.5 * v, out, { type: 'lowpass', freq: 260 * p, freqTo: 1900 * p, attack: 0.8 });
+        this.noise(t + 0.9, 1.9, 0.2 * v, out, { type: 'highpass', freq: 2400 * p, freqTo: 5200 * p, attack: 0.25 });
+        break;
+      case 'meow':
+        this.osc('sawtooth', 470 * p, t, 0.2, 0.2 * v, out, { slideTo: 800 * p, attack: 0.05, filter: 1500 * p, q: 5 });
+        this.osc('sawtooth', 800 * p, t + 0.18, 0.42, 0.22 * v, out, { slideTo: 400 * p, attack: 0.02, filter: 1900 * p, q: 6 });
+        this.osc('triangle', 1600 * p, t + 0.18, 0.36, 0.06 * v, out, { slideTo: 820 * p, attack: 0.03 });
+        break;
+      case 'growl':
+        this.osc('sawtooth', 96 * p, t, 0.75, 0.34 * v, out, { slideTo: 58 * p, attack: 0.08, filter: 520 * p, q: 3 });
+        this.osc('sawtooth', 101 * p, t, 0.7, 0.28 * v, out, { slideTo: 63 * p, attack: 0.1, filter: 700 * p, q: 2 });
+        this.noise(t, 0.7, 0.14 * v, out, { type: 'bandpass', freq: 320 * p, q: 1.4, attack: 0.1 });
+        break;
+      case 'boing':
+        // a spring: up and down, a little less each time
+        for (let i = 0; i < 5; i++) {
+          const up = i % 2 === 0;
+          this.osc('triangle', (up ? 150 : 330) * p, t + i * 0.075, 0.09, (0.34 * v) / (1 + i * 0.45), out, { slideTo: (up ? 400 - i * 30 : 170) * p, attack: 0.006 });
+        }
+        break;
+      case 'zap':
+        this.osc('sawtooth', 2100 * p, t, 0.28, 0.2 * v, out, { slideTo: 110 * p, filter: 4200, q: 2 });
+        this.osc('square', 1400 * p, t + 0.02, 0.24, 0.1 * v, out, { slideTo: 70 * p, filter: 3000 });
+        this.noise(t, 0.2, 0.14 * v, out, { type: 'bandpass', freq: 3600 * p, freqTo: 500, q: 1.5 });
+        break;
+      case 'hum':
+        // something large that floats
+        for (const [f, d] of [[110, 0], [165, 7], [220, -6]] as const) this.osc('sawtooth', f * p, t, 1.1, 0.1 * v, out, { slideTo: f * 1.5 * p, attack: 0.25, detune: d, filter: 900 * p, q: 4 });
+        this.osc('sine', 660 * p, t, 1.0, 0.08 * v, out, { slideTo: 1320 * p, attack: 0.3 });
+        break;
+      case 'slap':
+        this.noise(t, 0.06, 0.7 * v, out, { type: 'highpass', freq: 900 * p, attack: 0.001 });
+        this.noise(t, 0.14, 0.4 * v, out, { type: 'bandpass', freq: 700 * p, freqTo: 240 * p, q: 1, attack: 0.001 });
+        this.osc('sine', 170 * p, t, 0.12, 0.4 * v, out, { slideTo: 60 * p });
+        break;
+      case 'crunch':
+        // a foot in dry snow
+        for (let i = 0; i < 4; i++) this.noise(t + i * 0.022 + Math.random() * 0.01, 0.035, 0.26 * v, out, { type: 'bandpass', freq: (1500 + Math.random() * 1500) * p, q: 1.3, attack: 0.003 });
+        this.osc('sine', 120 * p, t, 0.06, 0.16 * v, out, { slideTo: 70 * p });
+        break;
+      case 'gong':
+        for (const [k, vol] of [[1, 0.34], [1.48, 0.2], [2.03, 0.18], [2.74, 0.12], [3.62, 0.08], [5.1, 0.05]] as const) this.osc('sine', 98 * k * p, t, 3 / Math.sqrt(k), vol * v, out, { slideTo: 96 * k * p, attack: 0.006 });
+        this.noise(t, 0.5, 0.12 * v, out, { type: 'bandpass', freq: 1600 * p, freqTo: 500, q: 0.8 });
         break;
       case 'freeze':
         this.osc('sine', 3200 * p, t, 0.7, 0.12 * v, out, { slideTo: 500 * p });
