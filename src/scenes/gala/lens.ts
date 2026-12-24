@@ -1,0 +1,84 @@
+import * as THREE from 'three';
+import { ease as E, type Ease, lerp } from '../../engine/util.ts';
+import type { Shot } from '../../games/worlds/kit.ts';
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  Whoever films the prize-giving: hard cuts, slow drifts, long moves, and
+//  somebody who can follow what flies through the air. Always a little alive,
+//  because it's held by hand.
+// ─────────────────────────────────────────────────────────────────────────────
+
+const copy = (s: Shot): Shot => ({ pos: s.pos.clone(), look: s.look.clone(), fov: s.fov });
+
+export class Lens {
+  private readonly now: Shot = { pos: new THREE.Vector3(0, 8, 30), look: new THREE.Vector3(0, 5, 0), fov: 40 };
+  private move: { from: Shot; to: Shot; t: number; secs: number; ease: Ease } | null = null;
+  private chase: { fn: (s: Shot) => void; stiff: number; want: Shot } | null = null;
+  private jolt = 0;
+  private t = 0;
+  /** How much the hands shake (world units, more or less). */
+  sway = 0.05;
+
+  constructor(private readonly cam: THREE.PerspectiveCamera) {}
+
+  /** What it sees right now. */
+  get shot(): Shot {
+    return copy(this.now);
+  }
+
+  /** From one picture to the next. If there's a `to`, it drifts on towards that. */
+  cut(s: Shot, to?: Shot, secs = 8, ease: Ease = E.linear): void {
+    this.chase = null;
+    this.now.pos.copy(s.pos);
+    this.now.look.copy(s.look);
+    this.now.fov = s.fov;
+    this.move = to ? { from: copy(s), to: copy(to), t: 0, secs, ease } : null;
+  }
+
+  /** From wherever it is. */
+  go(to: Shot, secs: number, ease: Ease = E.inOutCubic): void {
+    this.chase = null;
+    this.move = { from: copy(this.now), to: copy(to), t: 0, secs, ease };
+  }
+
+  /** `fn` says every frame what it would like to see, and it hurries after (`stiff`: how fast). */
+  follow(fn: (s: Shot) => void, stiff = 6): void {
+    this.move = null;
+    this.chase = { fn, stiff, want: copy(this.now) };
+  }
+
+  shake(k: number): void {
+    this.jolt = Math.min(1.6, Math.max(this.jolt, k));
+  }
+
+  update(dt: number): void {
+    this.t += dt;
+    const { now, move, chase, cam, t } = this;
+    if (move) {
+      move.t += dt;
+      const k = move.ease(Math.min(1, move.t / move.secs));
+      now.pos.lerpVectors(move.from.pos, move.to.pos, k);
+      now.look.lerpVectors(move.from.look, move.to.look, k);
+      now.fov = lerp(move.from.fov, move.to.fov, k);
+      if (move.t >= move.secs) this.move = null;
+    } else if (chase) {
+      chase.fn(chase.want);
+      const k = 1 - Math.exp(-dt * chase.stiff);
+      now.pos.lerp(chase.want.pos, k);
+      now.look.lerp(chase.want.look, k);
+      now.fov = lerp(now.fov, chase.want.fov, k);
+    }
+    this.jolt *= Math.exp(-dt * 6);
+    const j = this.jolt * 0.55;
+    const s = this.sway * (now.fov / 40);
+    cam.position.copy(now.pos);
+    cam.position.x += Math.sin(t * 0.61) * s + Math.sin(t * 1.73) * s * 0.3 + (Math.random() - 0.5) * j;
+    cam.position.y += Math.sin(t * 0.83 + 1.3) * s * 0.7 + (Math.random() - 0.5) * j;
+    cam.up.set(Math.sin(t * 0.47) * 0.004 + (Math.random() - 0.5) * j * 0.06, 1, 0);
+    cam.lookAt(now.look);
+    if (Math.abs(cam.fov - now.fov) > 1e-3) {
+      cam.fov = now.fov;
+      cam.updateProjectionMatrix();
+    }
+  }
+}

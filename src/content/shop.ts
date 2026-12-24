@@ -1,33 +1,48 @@
 // ─────────────────────────────────────────────────────────────────────────────
-//  KURTS OPGRADERINGS-BUTIK – det holdene kan købe for deres point før finalen.
-//  Ret frit i navne, tekster og priser. (Hvad tingene GØR, står i scenes/arena.ts.)
+//  KURTS BUTIK – det holdene kan købe for deres point før finalen.
+//  Ret frit i navne, tekster og priser. (Hvad tingene GØR, står i
+//  games/final/sim.ts. Kurts replikker står i content/spil/finale.ts.)
+//
+//  Teksten skal kunne stå på to linjer: højst ca. 80 tegn.
 // ─────────────────────────────────────────────────────────────────────────────
 import { CONFIG, type TeamId } from '../config.ts';
 import type { GameState } from '../engine/state.ts';
 
-export type UpgradeId = 'turbo' | 'big' | 'cannon' | 'freeze' | 'snowman' | 'keeper' | 'biggoal' | 'hat';
+export type UpgradeId = 'turbo' | 'big' | 'plough' | 'cannon' | 'freeze' | 'magnet' | 'snowman' | 'keeper' | 'kede' | 'biggoal' | 'hat';
 
 export interface ShopItem {
   id: UpgradeId;
   icon: string;
   name: string;
-  /** Kort forklaring (vises når feltet er valgt). */
+  /** Kort forklaring (vises når tingen er valgt). */
   desc: string;
   price: number;
 }
 
+/** De otte faste varer. (Dem ser man også i Kedezillas åbning, da butikken blev suget op.) */
 export const SHOP: ShopItem[] = [
-  { id: 'turbo', icon: '🚀', name: 'Turbo', desc: 'Jeres bil kører meget hurtigere – og kan bumpe oftere.', price: 1000 },
-  { id: 'big', icon: '🐘', name: 'Kæmpe-bil', desc: 'Jeres bil bliver kæmpestor og tung. Prøv bare at skubbe til jer!', price: 1000 },
-  { id: 'cannon', icon: '💥', name: 'Kanonskud', desc: 'Når I bumper bolden, flyver den dobbelt så hårdt.', price: 750 },
-  { id: 'freeze', icon: '❄️', name: 'Frysestråle', desc: 'Tryk X: de andres bil fryser til is i 3 sekunder. Én gang pr. runde.', price: 750 },
-  { id: 'snowman', icon: '⛄', name: 'Snemand', desc: 'En snemand vogter jeres mål. Han er ikke ret hurtig. Faktisk står han helt stille.', price: 500 },
-  { id: 'keeper', icon: '🤖', name: 'Mini-Kurt på mål', desc: 'En lille robot står på mål for jer. Han er ret god. For en robot.', price: 1500 },
-  { id: 'biggoal', icon: '🥅', name: 'Kæmpe-mål', desc: 'De andres mål bliver meget større. Så er det lettere at score!', price: 1500 },
-  { id: 'hat', icon: '🎩', name: 'Guldhat', desc: 'Gør jeres bil 0 % hurtigere. Men 100 % flottere.', price: 100 },
+  { id: 'turbo', icon: '🚀', name: 'Turbo', desc: 'Raketter på begge biler. I kører hurtigere – og siger mere.', price: 1000 },
+  { id: 'big', icon: '🐘', name: 'Kæmpebiler', desc: 'Jeres biler bliver kæmpestore og tunge. Prøv bare at skubbe til dem!', price: 1000 },
+  { id: 'cannon', icon: '💥', name: 'Snekanon', desc: 'Skyd en kæmpe snebold! Den sender både bolden og de andre af sted.', price: 750 },
+  { id: 'freeze', icon: '❄️', name: 'Frysestråle', desc: 'Frys de andre til is et øjeblik. De bliver ikke sure. Kun kolde.', price: 750 },
+  { id: 'snowman', icon: '⛄', name: 'Snemand', desc: 'Han vogter jeres mål. Han er ikke hurtig. Faktisk står han helt stille.', price: 500 },
+  { id: 'keeper', icon: '🐧', name: 'Pingvin på mål', desc: 'Den redder næsten alt. Bagefter skal den lige bukke for publikum.', price: 1000 },
+  { id: 'biggoal', icon: '🥅', name: 'Kæmpemål', desc: 'De ANDRES mål bliver meget større. Så er det lettere at ramme!', price: 1500 },
+  { id: 'hat', icon: '🎩', name: 'Guldhatte', desc: 'Gør jeres biler 0 % hurtigere. Men 100 % flottere.', price: 100 },
 ];
 
-export const itemById = (id: UpgradeId): ShopItem => SHOP.find((s) => s.id === id)!;
+/** Nyheder: dem havde Kurt ikke nået at sætte frem dengang. */
+export const SHOP_NEWS: ShopItem[] = [
+  { id: 'plough', icon: '🚜', name: 'Sneplov', desc: 'Bolden bliver liggende foran bilen, når I skubber den. Næsten snyd!', price: 500 },
+  { id: 'magnet', icon: '🧲', name: 'Boldmagnet', desc: 'Bolden hænger fast på jeres bil et øjeblik. Kør den selv i mål!', price: 750 },
+  // (kun hvis familien fik den i godt humør)
+  { id: 'kede', icon: '🦖', name: 'Lille Kedezilla på mål', desc: 'Den fortæller bolden om 2023, og så falder bolden i søvn.', price: 1000 },
+];
+
+/** Det man bruger ved at trykke B i kampen (kortet siger det selv). */
+export const USES_B: readonly UpgradeId[] = ['cannon', 'freeze', 'magnet'];
+
+export const itemById = (id: UpgradeId): ShopItem => [...SHOP, ...SHOP_NEWS].find((s) => s.id === id)!;
 
 export interface Purchase {
   id: UpgradeId;
@@ -49,7 +64,7 @@ export function savePurchases(state: GameState, p: Purchases): void {
   state.set(KEY, p);
 }
 
-/** The upgrades a team owns, as a set (what the arena needs). */
+/** The upgrades a team owns, as a set (what the match needs). */
 export function upgradesOf(state: GameState, team: TeamId): Set<UpgradeId> {
   return new Set(getPurchases(state)[team].map((p) => p.id));
 }

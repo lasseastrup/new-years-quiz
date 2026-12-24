@@ -8,9 +8,11 @@ import { TeamsScene } from './scenes/teams.ts';
 import { Board2D } from './scenes/board2d.ts';
 import { Board3D } from './scenes/act3.ts';
 import { Enter3D } from './scenes/enter3d.ts';
-import { CreditsScene, FinaleScene, MidnightScene } from './scenes/act5.ts';
-import { BumperScene, ShopScene } from './scenes/showdown.ts';
+import { CreditsScene, MidnightScene } from './scenes/act5.ts';
+import { FinaleGame } from './games/final/final.ts';
+import { ShopScene } from './games/final/shop.ts';
 import { BossGame } from './games/boss/boss.ts';
+import { Ceremony } from './scenes/gala/ceremony.ts';
 import { LINES } from './content/lines.ts';
 
 export const RUNNING_ORDER: SceneDef[] = [
@@ -112,10 +114,12 @@ export const RUNNING_ORDER: SceneDef[] = [
   // Først bruger holdene deres point i Kurts butik (opgraderinger til finalen),
   // så spiller de Bumperbold mod hinanden. Controlleren går videre efter hver runde.
   { id: 'shop', title: 'Finalerunden: Kurts butik', create: (s) => new ShopScene(s) },
-  { id: 'bumper', title: 'Finalerunden: Bumperbold', create: (s) => new BumperScene(s) },
+  { id: 'bumper', title: 'Finalerunden: Bumperbold', create: (s) => new FinaleGame(s) },
 
-  // ── AKT 6: Kåringen ──
-  { id: 'finale', title: 'Kåringen: Hvem vinder?', create: (s) => new FinaleScene(s) },
+  // ── AKT 6: KURT-PRISEN ──
+  // Alle får en pris, de hemmelige billeder bliver afsløret, og så tælles
+  // aftenens point op (tekster: content/kaaring.ts).
+  { id: 'finale', title: 'Kurt-Prisen: Hvem vinder?', create: (s) => new Ceremony(s) },
   { id: 'credits', title: 'Rulletekster', create: (s) => new CreditsScene(s) },
   { id: 'midnight', title: 'Nedtælling til midnat', create: (s) => new MidnightScene(s) },
 ];

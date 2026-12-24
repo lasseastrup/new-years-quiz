@@ -51,16 +51,18 @@ export const CONFIG = {
     /** Champagne-spillet: antal tryk før proppen springer. */
     mashTarget: { kids: 50, adults: 65 },
     /** Bumperbold (finalen): hvor hurtigt holdets bil kører (1 = normal). */
-    podSpeed: { kids: 1.15, adults: 1.0 },
+    podSpeed: { kids: 1.08, adults: 1.0 },
     /** Bumperbold: bredden på det mål, holdet selv forsvarer (1 = normal). Mindre = sværere at score på. */
-    goalWidth: { kids: 0.85, adults: 1.0 },
+    goalWidth: { kids: 0.92, adults: 1.0 },
+    /** Bumperbold: hvor meget skuddene af sig selv drejer mod målet (0 = slet ikke, 0.35 = en venlig hånd). */
+    shotAim: { kids: 0.3, adults: 0.15 },
     /** Holdet der er bagud med mindst så mange point, får sin første opgradering gratis i butikken (0 = aldrig). */
     freeUpgradeWhenBehindBy: 1000,
     /** Racerløbet: holdets topfart (1 = normal). */
-    raceSpeed: { kids: 1.06, adults: 1.0 },
-    /** Racerløbet: ekstra fart til den, der ligger bagerst (0.18 = op til 18 % hurtigere). */
-    raceCatchUp: { kids: 0.18, adults: 0.06 },
-    /** Racerløbet: styrehjælp, der holder bilen på banen (0 = ingen, 1 = kører næsten selv). */
+    raceSpeed: { kids: 1.03, adults: 1.0 },
+    /** Racerløbet: ekstra fart til den, der er bagud (0.16 = op til 16 % hurtigere, og det dobbelte, når man er meget langt bagud). Større = tættere løb. */
+    raceCatchUp: { kids: 0.16, adults: 0.13 },
+    /** Racerløbet: styrehjælp, der holder bilen på banen, ud over den lille smule, alle får (0 = ikke mere, 1 = kører næsten selv). */
     raceAssist: { kids: 0.35, adults: 0 },
     /** Skattejagt: løbefart (1 = normal). Lidt gør meget: med 1.05 vinder børnene omkring to ud af tre gange over nogen, der er lige så gode. */
     huntSpeed: { kids: 1.05, adults: 1.0 },
@@ -92,9 +94,9 @@ export const CONFIG = {
     stackPoints: 500,
     /** Point til holdet, der først får champagneproppen til at springe. */
     mashPoints: 300,
-    /** Racerløbet: antal omgange. */
+    /** Racerløbet: antal omgange (Slikland får én mere, for banen er kort dér). */
     raceLaps: 3,
-    /** Racerløbet: længste spilletid i sekunder (så vinder den, der ligger forrest). */
+    /** Racerløbet: længste spilletid i sekunder (så vinder holdet, hvis bageste vogn er længst fremme). */
     raceSeconds: 240,
     /** Skattejagt: antal gemte skattekister. */
     huntChests: 7,
@@ -133,7 +135,7 @@ export const CONFIG = {
     /** Antal runder. 0 = lige så mange som det største hold har medlemmer (så alle får en tur). */
     legs: 0,
     /** Sekunder pr. runde. */
-    legSeconds: 40,
+    legSeconds: 55,
     /** Point for hvert mål. */
     goalPoints: 500,
     /** Ekstra point til holdet, der vinder Bumperbold (uafgjort = halvdelen til hver). */
@@ -142,6 +144,8 @@ export const CONFIG = {
     goldenGoalSeconds: 30,
     /** Hvor mange opgraderinger hvert hold kan købe. */
     slots: 3,
+    /** Butikken lukker af sig selv, når der er handlet så mange sekunder (0 = kun når holdene selv siger til). */
+    shopSeconds: 110,
     /** Spejlblank is med spejlinger. Slå den fra, hvis computeren hakker. */
     mirrorIce: true,
   },

@@ -8,8 +8,7 @@ import type { Show } from '../engine/show.ts';
 // ─────────────────────────────────────────────────────────────────────────────
 
 const KEY = 'nytaarsquiz-foto';
-const W = 1280;
-const H = 720;
+const WIDE = 1280;
 
 let kurt: HTMLImageElement | null = null;
 /** Kurt always manages to get into the picture. Draw him in good time. */
@@ -19,9 +18,10 @@ export function wakeKurt(): void {
   kurt.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(kurtSvg())}`;
 }
 
-/** Photograph the stage as it is right now. `bomb` = Kurt gets into it too, at the right edge. */
-export function takePhoto(show: Show, bomb = true): HTMLCanvasElement {
+/** Photograph the stage as it is right now, so many pixels wide. `bomb` = Kurt gets into it too, at the right edge. */
+export function takePhoto(show: Show, bomb = true, W = WIDE): HTMLCanvasElement {
   const st = show.stage;
+  const H = Math.round((W * 9) / 16);
   // the picture is only there right after it has been drawn
   st.render();
   const from = st.renderer.domElement;

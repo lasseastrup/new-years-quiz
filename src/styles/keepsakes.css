@@ -1,0 +1,4 @@
+/* ── D: tag plakaten og billederne med hjem (scenes/keepsakes.ts) ── */
+.keep { position: absolute; left: 36px; top: 34px; display: flex; align-items: center; gap: 16px; padding: 8px 26px 10px 12px; border-radius: 99px; background: rgba(16, 8, 36, .72); color: rgba(255, 255, 255, .92); font: 500 28px/1.2 var(--fun); opacity: 0; transform: translateY(-24px); transition: opacity .5s, transform .5s; pointer-events: none; }
+.keep.on { opacity: 1; transform: none; }
+.keep kbd { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; background: linear-gradient(#fff, #d8dcea); color: #1c1440; font: 700 28px/1 var(--fun); box-shadow: 0 4px 0 #8d93ab; }

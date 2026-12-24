@@ -1,0 +1,126 @@
+/* ── KURT-PRISEN (scenes/gala/) ── */
+.ga { position: absolute; inset: 0; pointer-events: none; font-family: var(--fun); color: #fff; overflow: hidden; }
+
+/* the name of the prize */
+.ga-banner {
+  position: absolute; left: 50%; top: 52px; display: flex; align-items: center; gap: 30px; padding: 12px 46px 18px; white-space: nowrap;
+  background: linear-gradient(#8f1130, #5c0a20); border: 6px solid #ffc34a; border-radius: 26px; box-shadow: 0 0 0 5px #5a2c00, 0 16px 44px rgba(0, 0, 0, .5), inset 0 3px 0 rgba(255, 255, 255, .25);
+  transform: translate(-50%, -240px); transition: transform .45s cubic-bezier(.5, -.2, .8, .4);
+}
+.ga-banner.on { transform: translate(-50%, 0); transition: transform .6s cubic-bezier(.2, 1.5, .4, 1); }
+.ga-banner b { font-size: 74px; line-height: 1; letter-spacing: .02em; background: linear-gradient(#fffbe0 20%, #ffd865 52%, #f0a62a 85%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 4px 0 rgba(60, 20, 0, .65)); }
+.ga-banner i { font: normal 66px/1.1 var(--emoji); }
+
+/* the drum roll: everybody who has a controller is in the band */
+.ga-drum {
+  position: absolute; left: 50%; bottom: 54px; width: 1080px; margin-left: -540px; display: flex; align-items: center; gap: 34px; padding: 20px 44px 24px;
+  background: rgba(22, 12, 44, .88); border: 5px solid #ffd23f; border-radius: 44px; box-shadow: 0 14px 40px rgba(0, 0, 0, .45);
+  transform: translateY(360px); transition: transform .35s cubic-bezier(.5, -.2, .8, .4);
+}
+.ga-drum.on { transform: none; transition: transform .45s cubic-bezier(.2, 1.4, .4, 1); }
+.ga-drum i { font: normal 128px/1.15 var(--emoji); transform: scale(calc(1 + var(--k, 0) * .22)) rotate(calc(var(--k, 0) * -8deg)); }
+.ga-drum div { flex: 1; white-space: nowrap; }
+.ga-drum b { font-size: 60px; line-height: 1; color: #ffd23f; }
+.ga-drum span { margin-left: 24px; font-size: 40px; font-weight: 500; }
+.ga-drum p { margin: 14px 0 0; height: 46px; border-radius: 99px; background: #100626; border: 4px solid #6b4fb0; overflow: hidden; }
+.ga-drum u { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, #ff9f1c, #ff3d68 55%, #b45cff); box-shadow: inset 0 5px 0 rgba(255, 255, 255, .35); }
+
+/* who got it */
+.ga-card {
+  position: absolute; left: 50%; bottom: 62px; display: flex; align-items: center; gap: 30px; padding: 14px 40px 18px 22px; white-space: nowrap;
+  background: linear-gradient(rgba(38, 18, 66, .95), rgba(20, 8, 40, .95)); border: 6px solid var(--c); border-radius: 40px; box-shadow: 0 16px 46px rgba(0, 0, 0, .5), inset 0 3px 0 rgba(255, 255, 255, .16);
+  transform: translate(-50%, 380px); transition: transform .35s cubic-bezier(.5, -.2, .8, .4);
+}
+.ga-card.on { transform: translate(-50%, 0); transition: transform .55s cubic-bezier(.2, 1.4, .4, 1); }
+.ga-card > i { width: 150px; height: 150px; display: grid; place-items: center; border-radius: 50%; font: normal 92px/1 var(--emoji); background: radial-gradient(circle at 35% 30%, #fff3bd, #ffc34a 55%, #c97a12); box-shadow: inset 0 0 0 7px rgba(255, 255, 255, .45), 0 6px 0 #6b3a05; }
+.ga-card b { display: block; font-size: 104px; line-height: .98; color: #fff; text-shadow: 0 6px 0 rgba(0, 0, 0, .35); }
+.ga-card span { display: block; font-size: 43px; font-weight: 600; color: #ffd65e; letter-spacing: .03em; }
+.ga-card em { margin-left: 16px; padding: 12px 30px 16px; border-radius: 26px; background: var(--c); color: #fff; font-style: normal; font-weight: 600; font-size: 38px; text-shadow: 0 3px 0 rgba(0, 0, 0, .28); text-align: center; }
+.ga-card strong { display: block; font-size: 86px; line-height: .95; min-width: 1.3em; }
+.ga-card strong.done { animation: ga-done .5s cubic-bezier(.2, 1.8, .4, 1); }
+@keyframes ga-done { 0% { transform: scale(1.75) rotate(-6deg); } }
+
+/* the evidence */
+.ga-proof { position: absolute; top: 236px; width: 500px; filter: drop-shadow(0 18px 24px rgba(0, 0, 0, .5)); animation: ga-slap .34s cubic-bezier(.3, 1.3, .5, 1) both; }
+.ga-proof canvas { display: block; width: 100%; }
+.ga-proof.p0 { left: 92px; --r: -5deg; }
+.ga-proof.p1 { right: 92px; --r: 4.5deg; }
+.ga-proof { transform: rotate(var(--r)); }
+@keyframes ga-slap { 0% { transform: rotate(calc(var(--r) * 3)) scale(2.1); opacity: 0; } 30% { opacity: 1; } }
+.ga-proof s { position: absolute; right: -26px; top: -22px; padding: 2px 22px 6px; text-decoration: none; font-weight: 700; font-size: 38px; color: #d8182f; border: 6px solid #d8182f; border-radius: 12px; background: rgba(255, 250, 240, .92); transform: rotate(9deg); }
+.ga-shelf:not(.on) .ga-proof { animation: ga-drop .7s cubic-bezier(.6, -.2, .9, .6) forwards !important; }
+@keyframes ga-drop { 0% { transform: rotate(var(--r)); } 100% { transform: translateY(1200px) rotate(calc(var(--r) * -7)); } }
+
+/* what the buttons do */
+.ga-hint { position: absolute; right: 40px; bottom: 44px; padding: 8px 26px 12px; border-radius: 99px; background: rgba(22, 12, 44, .82); border: 4px solid rgba(255, 255, 255, .5); font-size: 31px; font-weight: 600; opacity: 0; transform: translateY(30px); transition: opacity .3s, transform .3s; }
+.ga-hint.on { opacity: 1; transform: none; animation: ga-hint 1s ease-in-out infinite alternate; }
+@keyframes ga-hint { to { border-color: #ffd23f; } }
+
+/* the numbers beside the towers */
+.ga-board { opacity: 0; transition: opacity .5s; }
+.ga-board.on { opacity: 1; }
+.ga-sum { position: absolute; top: 44px; width: 470px; padding: 12px 24px 14px; text-align: center; border-radius: 34px; background: rgba(18, 9, 40, .86); border: 6px solid var(--c); box-shadow: 0 14px 40px rgba(0, 0, 0, .45); }
+.ga-sum.kids { left: 44px; }
+.ga-sum.adults { right: 44px; }
+.ga-sum h3 { margin: 0; font-size: 42px; font-weight: 600; }
+.ga-sum b { display: block; font-size: 116px; line-height: .98; font-variant-numeric: tabular-nums; color: #fff; text-shadow: 0 6px 0 rgba(0, 0, 0, .4); }
+.ga-sum.dark b { color: var(--c); animation: ga-beat .9s ease-in-out infinite; }
+@keyframes ga-beat { 0%, 60%, 100% { transform: scale(1); } 15% { transform: scale(1.14); } 30% { transform: scale(1); } 42% { transform: scale(1.09); } }
+.ga-sum span { position: absolute; left: 50%; top: 100%; font-size: 66px; font-weight: 700; color: #ffe14d; text-shadow: 0 5px 0 rgba(0, 0, 0, .55), 0 0 18px rgba(0, 0, 0, .5); opacity: 0; white-space: nowrap; }
+.ga-sum span.minus { color: #ff6b7e; }
+.ga-sum span.on { animation: ga-plus 2.7s ease-out both; }
+@keyframes ga-plus { 0% { transform: translate(-50%, 60px) scale(.4); opacity: 0; } 14% { transform: translate(-50%, 6px) scale(1.15); opacity: 1; } 22%, 78% { transform: translate(-50%, 6px); opacity: 1; } 100% { transform: translate(-50%, -34px); opacity: 0; } }
+.ga-part { position: absolute; left: 50%; top: 48px; display: flex; align-items: center; gap: 22px; padding: 8px 40px 14px; white-space: nowrap; border-radius: 24px; background: linear-gradient(#ffe08a, #ffb52e); color: #4a1c00; box-shadow: 0 0 0 6px #7a3a00, 0 14px 36px rgba(0, 0, 0, .45); transform: translate(-50%, -260px); transition: transform .35s cubic-bezier(.5, -.2, .8, .4); }
+.ga-part.on { transform: translate(-50%, 0); transition: transform .5s cubic-bezier(.2, 1.5, .4, 1); }
+.ga-part b { font-size: 66px; line-height: 1.1; }
+.ga-part i { font: normal 66px/1.1 var(--emoji); }
+
+/* the biggest word of the evening */
+.ga-big { position: absolute; left: 0; right: 0; top: 548px; text-align: center; opacity: 0; transition: opacity .4s; }
+.ga-big.on { opacity: 1; }
+.ga-big b { display: inline-block; font-size: 218px; line-height: 1; white-space: nowrap; color: var(--c); -webkit-text-stroke: 26px #1a0b38; paint-order: stroke fill; filter: drop-shadow(0 14px 0 rgba(0, 0, 0, .4)); }
+.ga-big b span { display: inline-block; }
+.ga-big.on b span { animation: ga-letter .6s cubic-bezier(.2, 1.7, .4, 1) calc(var(--i) * .055s) both, ga-wave 1.5s ease-in-out calc(1s + var(--i) * .08s) infinite; }
+@keyframes ga-letter { 0% { transform: translateY(-460px) rotate(30deg) scale(.2); opacity: 0; } }
+@keyframes ga-wave { 0%, 100% { transform: none; } 50% { transform: translateY(-16px); } }
+.ga-big p { margin: 14px 0 0; font-size: 62px; font-weight: 700; color: #fff; -webkit-text-stroke: 12px #1a0b38; paint-order: stroke fill; }
+.ga-big.on p { animation: ga-sub .6s cubic-bezier(.2, 1.4, .4, 1) .75s both; }
+@keyframes ga-sub { 0% { transform: translateY(80px); opacity: 0; } }
+
+/* what the camera on the tripod sees */
+.ga-finder { position: absolute; inset: 0; opacity: 0; transition: opacity .15s; }
+.ga-finder.on { opacity: 1; }
+.ga-finder::before { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 260px 40px rgba(0, 0, 0, .55); }
+.ga-finder > i { position: absolute; width: 150px; height: 110px; border: 9px solid #fff; border-width: 9px 0 0 9px; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .6)); }
+.ga-finder > i:nth-child(1) { left: 60px; top: 50px; }
+.ga-finder > i:nth-child(2) { right: 60px; top: 50px; transform: scaleX(-1); }
+.ga-finder > i:nth-child(3) { left: 60px; bottom: 50px; transform: scaleY(-1); }
+.ga-finder > i:nth-child(4) { right: 60px; bottom: 50px; transform: scale(-1); }
+.ga-finder > u { position: absolute; left: 100px; bottom: 88px; width: 34px; height: 34px; border-radius: 50%; background: #ff3b4e; box-shadow: 0 0 22px #ff3b4e; animation: ga-rec 1s steps(2) infinite; }
+@keyframes ga-rec { 50% { opacity: .15; } }
+.ga-finder > span { position: absolute; left: 152px; bottom: 74px; font: 400 32px/58px var(--pixel); letter-spacing: .02em; text-shadow: 0 4px 0 rgba(0, 0, 0, .6); }
+.ga-finder > b { position: absolute; right: 118px; top: 62px; font-size: 300px; line-height: 1; -webkit-text-stroke: 26px #1a0b38; paint-order: stroke fill; }
+.ga-finder > b.hot { color: #ffd23f; font-size: 380px; }
+.ga-finder > p { position: absolute; left: 50%; top: 58px; margin: 0; transform: translateX(-50%); padding: 8px 44px 16px; white-space: nowrap; font-size: 60px; font-weight: 700; border-radius: 99px; background: rgba(22, 12, 44, .86); border: 5px solid #ffd23f; }
+.ga-tag { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 10px; padding: 3px 20px 6px 8px; white-space: nowrap; font-size: 34px; font-weight: 700; border-radius: 99px; background: var(--c); box-shadow: 0 0 0 4px rgba(255, 255, 255, .85), 0 6px 14px rgba(0, 0, 0, .4); }
+.ga-tag .btn-dot { width: auto; min-width: 1.5em; padding: 0 .3em; border-radius: .9em; white-space: nowrap; }
+
+/* before and after */
+.ga-pics { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .45s; }
+.ga-pics.on { opacity: 1; }
+.ga-pics::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 42%, rgba(24, 10, 54, .55), rgba(10, 4, 28, .92)); }
+.ga-pic { position: absolute; padding: 26px 26px 92px; background: #fdfaf2; box-shadow: 0 30px 60px rgba(0, 0, 0, .6); transform: rotate(var(--r)); }
+.ga-pic > :first-child { display: block; width: 100%; }
+.ga-pic > b { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; color: #2b2350; font-size: 58px; line-height: 1.1; letter-spacing: .04em; }
+.ga-pic::after { content: ''; position: absolute; left: 50%; top: -28px; width: 210px; height: 56px; margin-left: -105px; background: rgba(255, 226, 138, .8); transform: rotate(-2deg); }
+.ga-pic.was { --r: -4deg; left: 52px; top: 96px; width: 780px; }
+.ga-pic.is { --r: 2.6deg; right: 44px; top: 66px; width: 1060px; }
+.ga-pic.alone { --r: -1.4deg; left: 50%; margin-left: -620px; top: 40px; width: 1240px; padding-bottom: 60px; }
+.ga-pics.on .ga-pic { animation: ga-slap .36s cubic-bezier(.3, 1.3, .5, 1) both; }
+.ga-pics.on .ga-pic.is { animation-delay: .95s; }
+.ga-pic.is, .ga-pic.was { transition: transform .8s cubic-bezier(.5, 0, .2, 1), width .8s cubic-bezier(.5, 0, .2, 1), right .8s cubic-bezier(.5, 0, .2, 1), top .8s cubic-bezier(.5, 0, .2, 1); }
+.ga-pics.big .ga-pic.is { --r: -.8deg; right: 160px; top: 24px; width: 1600px; }
+.ga-pics.big .ga-pic.was { transform: translateX(-1100px) rotate(-24deg); }
+
+/* a white flash, and the dark */
+.ga-flash { position: absolute; inset: -2000px; background: #fff; opacity: 0; }

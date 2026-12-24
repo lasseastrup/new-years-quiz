@@ -13,10 +13,10 @@ export type SfxName =
   | 'whistle' | 'bump' | 'kick' | 'freeze' | 'cheer' | 'pin' | 'roll' | 'choo' | 'paper' | 'pump' | 'squeak' | 'shutter'
   | 'splash' | 'squish' | 'wave' | 'meow' | 'growl' | 'boing' | 'zap' | 'hum' | 'slap' | 'crunch' | 'gong'
   | 'heart' | 'splat' | 'svup' | 'clack' | 'cluck' | 'quack' | 'oink' | 'croak' | 'phone' | 'whip'
-  | 'horn' | 'hooter' | 'ooh' | 'clunk' | 'snore' | 'crowd'
+  | 'horn' | 'hooter' | 'ooh' | 'clunk' | 'snore' | 'crowd' | 'drum' | 'cymbal' | 'braam' | 'riser'
   | 'plop' | 'psst' | 'poweroff' | 'poweron' | 'gnaw' | 'scratch' | 'rattle' | 'flap' | 'step' | 'raspberry';
 
-export type TrackName = 'lounge' | 'groove' | 'synthwave' | 'chiptune' | 'tension' | 'finale' | 'disko' | 'duel' | 'boss';
+export type TrackName = 'lounge' | 'groove' | 'synthwave' | 'chiptune' | 'tension' | 'finale' | 'disko' | 'duel' | 'boss' | 'gala';
 
 /** The music's intensity (see AudioEngine.setIntensity) in scenes that don't set their own. */
 export const DEFAULT_INTENSITY = 0.6;
@@ -472,6 +472,30 @@ export class AudioEngine {
         }
         this.noise(t + 2.0, 0.8, 0.6 * v, out, { type: 'lowpass', freq: 5000, freqTo: 800 }); // cymbal-ish
         this.osc('sine', 80, t + 2.0, 0.5, 0.6 * v, out, { slideTo: 40 });
+        break;
+      case 'drum':
+        // one stroke on a drum with a loose skin
+        this.osc('sine', 165 * p, t, 0.17, 0.5 * v, out, { slideTo: 72 * p });
+        this.noise(t, 0.1, 0.26 * v, out, { type: 'bandpass', freq: 1900 * p, q: 0.7 });
+        this.noise(t, 0.03, 0.2 * v, out, { type: 'highpass', freq: 5200 });
+        break;
+      case 'cymbal':
+        this.noise(t, 2.1, 0.34 * v, out, { type: 'highpass', freq: 4300, attack: 0.003 });
+        this.noise(t, 0.35, 0.32 * v, out, { type: 'bandpass', freq: 7800 * p, q: 0.5, attack: 0.002 });
+        for (const f of [3170, 4230, 5410, 6870]) this.osc('square', f * p, t, 0.9, 0.012 * v, out, { filter: 9000 });
+        this.osc('sine', 88, t, 0.4, 0.5 * v, out, { slideTo: 42 });
+        break;
+      case 'braam':
+        // every film trailer has one of these
+        for (const [n, k] of [[29, 1], [36, 0.9], [41, 0.6], [48, 0.45], [53, 0.25]] as const) {
+          for (const d of [-9, 7]) this.osc('sawtooth', NOTE(n) * p, t, 2.6, 0.16 * k * v, out, { filter: 900, attack: 0.05, detune: d, slideTo: NOTE(n) * p * 0.985 });
+        }
+        this.osc('sine', NOTE(29) * p, t, 2.4, 0.5 * v, out, { attack: 0.02 });
+        this.noise(t, 0.5, 0.3 * v, out, { type: 'lowpass', freq: 700, freqTo: 120 });
+        break;
+      case 'riser':
+        this.noise(t, 2.0, 0.26 * v, out, { type: 'bandpass', freq: 300, freqTo: 6000, q: 1.4, attack: 1.8 });
+        this.osc('sawtooth', 110 * p, t, 2.0, 0.07 * v, out, { slideTo: 880 * p, attack: 1.7, filter: 3000 });
         break;
       case 'coin':
         this.osc('square', 988 * p, t, 0.08, 0.12 * v, out);
@@ -2103,9 +2127,104 @@ const BOSS = {
   run: riff('0  .  0  12 .  0  11 .  0  .  0  7  .  6  5  >'),
 };
 /** Something big that breathes through a tube. */
+// The prize-giving: a big band that has been told to keep quiet while Kurt talks.
+const F6 = [53, 57, 60, 62]; // F A C D
+const D7 = [50, 54, 57, 60];
+const Gm = [55, 58, 62, 65]; // Gm7
+const C7 = [48, 52, 55, 58];
+const Bb6 = [58, 62, 65, 67];
+const Bo = [59, 62, 65, 68]; // B diminished
+const A7 = [57, 61, 64, 67];
+const MUTED: Patch = { wave: 'square', vol: 0.03, attack: 0.012, release: 0.1, cutoff: 2100, sweep: 1.5, q: 5 };
+const SECTION: Patch = { wave: 'sawtooth', vol: 0.046, attack: 0.014, release: 0.1, detune: 9, cutoff: 2300, sweep: 1.9, q: 1.4 };
+const GALA = {
+  A: [F6, D7, Gm, C7, F6, D7, Gm, C7],
+  B: [Bb6, Bo, F6, D7, Gm, A7, Gm, C7],
+  tuneA: line(
+    '.  .  c5 -  f5 -  a5 -  c6 -  -  -  a5 -  .  .',
+    'd6 -  -  -  c6 -  a5 -  f#5 - -  -  .  .  .  .',
+    '.  .  bb5 - -  -  d6 -  -  -  bb5 - g5 -  -  -',
+    'e5 -  -  -  g5 -  bb5 - a5 -  g5 -  .  .  .  .',
+    '.  .  c5 -  f5 -  a5 -  c6 -  -  -  a5 -  .  .',
+    'd6 -  -  -  f6 -  d6 -  c6 -  -  -  a5 -  -  -',
+    'bb5 - a5 -  g5 -  bb5 - d6 -  -  -  c6 -  bb5 -',
+    'c6 -  -  -  -  -  .  .  .  .  g5 -  a5 -  bb5 -',
+  ),
+  tuneB: line(
+    'd6 -  -  -  -  -  bb5 - g5 -  -  -  f5 -  -  -',
+    'd6 -  -  -  -  -  b5 -  g#5 - -  -  f5 -  -  -',
+    'c6 -  -  -  -  -  a5 -  f5 -  a5 -  c6 -  -  -',
+    'd6 -  c6 -  a5 -  f#5 - d5 -  -  -  .  .  .  .',
+    '.  .  d5 -  g5 -  bb5 - d6 -  -  -  bb5 - -  -',
+    'c#6 - -  -  a5 -  g5 -  e5 -  -  -  c#6 - -  -',
+    'd6 -  -  -  bb5 - g5 -  d5 -  g5 -  bb5 - -  -',
+    'c6 -  -  -  .  .  c6 -  c6 -  .  .  c6 -  -  -',
+  ),
+  walk1: riff('0  -  -  -  7  -  -  -  12 -  -  -  >  -  -  -'),
+  walk2: riff('0  -  -  -  12 -  -  -  7  -  -  -  >  -  -  -'),
+  // where the brass shouts back, bar by bar (16ths)
+  shoutA: [[14], [12, 14], [0], [12, 14], [14], [], [], [6, 8]],
+  shoutB: [[], [], [], [12, 14], [0], [], [], [2, 6, 8, 12]],
+};
+/** The `k` nearest notes of a chord under a note: what the rest of the section plays. */
+function under(n: number, chord: number[], k: number): number[] {
+  const out: number[] = [];
+  for (let m = n - 3; out.length < k && m > n - 16; m--) if (chord.some((c) => (((m - c) % 12) + 12) % 12 === 0)) out.push(m);
+  return out;
+}
+
 const TUBA: Patch = { wave: 'sawtooth', vol: 0.085, attack: 0.035, release: 0.14, detune: 9, cutoff: 700, sweep: 2.6, q: 2.5 };
 
 const TRACKS: Record<TrackName, TrackSpec> = {
+  gala: {
+    bpm: 138,
+    swing: 0.64,
+    swing8: true,
+    verb: 1.25,
+    echo: 0.08,
+    gain: 0.92,
+    play(a, b) {
+      const { i, t, sd, lv, bar } = b;
+      const G = GALA;
+      const [chord, next] = chordsAt(b, G.A, G.B);
+      const root = (n: number) => (n > 52 ? n - 24 : n - 12);
+      // they hold their breath: only a finger that clicks
+      if (lv < 0.08) {
+        if (i === 4 || i === 12) a.wood(t, 0.4, 1500);
+        if (i === 0) a.bass(t, root(chord[0]), sd * 2, 0.6, 'triangle');
+        return;
+      }
+      const full = lv >= 0.75;
+      const fill = escalate(a, b, 0.75);
+      playRiff(a, b, bar % 2 ? G.walk2 : G.walk1, root(chord[0]), root(next[0]), 0.9, 1, 'triangle');
+      // ding, ding-a-ding
+      if (i === 0 || i === 4 || i === 6 || i === 8 || i === 12 || i === 14) a.hat(t, (i % 4 ? 0.3 : 0.5) * (full ? 1.2 : 1), full && i % 8 === 4);
+      if (full) {
+        if (i % 4 === 0) a.kick(t, i % 8 ? 0.55 : 0.8);
+        if (!fill && (i === 4 || i === 12)) {
+          a.snare(t, 0.75);
+          a.clap(t, 0.35);
+        } else if (!fill && (i === 10 || i === 14)) a.snare(t, 0.16);
+      } else {
+        if (i % 4 === 0) a.kick(t, 0.3);
+        if (!fill && (i === 4 || i === 12)) a.snare(t, 0.16);
+        if (i % 2 === 0) a.shaker(t, i % 4 ? 0.45 : 0.25);
+      }
+      // the piano has an elbow of its own
+      if (i === 6 || (bar % 2 === 1 && i === 2) || (full && i === 14)) a.stab(t, chord.slice(1).map((n) => n + 12), sd * 1.4, 0.8, EPIANO);
+      at(b.B ? G.tuneB : G.tuneA, b, (n, len) => {
+        if (!full) {
+          // (a trumpet with a bowler hat over it)
+          if (lv >= 0.25) a.lead(t, n, len * sd * 0.86, 0.6 + lv * 0.5, lv >= 0.5 ? MUTED : VIBES);
+          return;
+        }
+        a.lead(t, n, len * sd * 0.86, 1, SECTION);
+        for (const m of under(n, chord, 3)) a.lead(t, m, len * sd * 0.86, 0.62, SECTION);
+        a.lead(t, n - 12, len * sd * 0.86, 0.5, TUBA);
+      });
+      if (full && (b.B ? G.shoutB : G.shoutA)[bar].includes(i)) a.stab(t, chord.map((n) => n + 12), sd * 1.5, 1.15, BRASS);
+    },
+  },
   boss: {
     bpm: 100,
     verb: 1.1,
