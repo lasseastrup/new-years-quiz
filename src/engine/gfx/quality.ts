@@ -2,9 +2,9 @@ import { CONFIG } from '../../config.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  How much the graphics card is asked to do. The show starts at the level the
-//  computer can handle (measured while the boring slides are on screen) and
-//  quietly steps down if the picture starts to stutter. Nothing in the games
-//  depends on it: only the picture changes.
+//  computer can handle (measured while the boring slides are on screen, see
+//  bench.ts) and quietly steps down if the picture starts to stutter. Nothing in
+//  the games depends on it: only the picture changes.
 // ─────────────────────────────────────────────────────────────────────────────
 
 export type QualityName = 'lav' | 'mellem' | 'høj' | 'ultra';
@@ -39,26 +39,41 @@ export const TIERS: readonly Tier[] = [
 ];
 
 const KEY = 'nytaarsquiz-quality';
-/** A frame slower than this (ms) counts as stutter: under about 45 pictures per second. */
+const HZ_KEY = 'nytaarsquiz-hz';
+/** A frame slower than this (ms) counts as stutter: under about 45 pictures per second … */
 const SLOW_MS = 22;
+/** … unless the screen itself is that slow: some TVs only show 30 pictures a second. */
+const SLOW_BEATS = 1.35;
 
 class Quality {
+  /** The level right now. */
   private index = 2;
+  /** The level this computer can handle. A very heavy game may need a lower one, for itself. */
+  private home = 2;
+  private readonly lower = new Map<string, number>();
+  private part = '';
   private readonly fixed: boolean;
   private listeners = new Set<(t: Tier) => void>();
   private slow = 0;
   private frames = 0;
   private rest = 0;
+  /** ms between two pictures on this screen, measured while there's nothing to draw. */
+  private beat = 1000 / 60;
+  private beats: number[] = [];
+  /** ms it takes to draw a picture, measured during the first slides (0 = not measured). */
+  measured = 0;
 
   constructor() {
     const asked = new URLSearchParams(location.search).get('quality') ?? CONFIG.look.quality;
     const named = TIERS.findIndex((t) => t.name === asked || (asked === 'hoej' && t.name === 'høj'));
     this.fixed = named >= 0;
-    if (named >= 0) this.index = named;
+    if (named >= 0) this.index = this.home = named;
     else {
       try {
         const saved = TIERS.findIndex((t) => t.name === localStorage.getItem(KEY));
-        if (saved >= 0) this.index = saved;
+        if (saved >= 0) this.index = this.home = saved;
+        const hz = Number(localStorage.getItem(HZ_KEY));
+        if (hz >= 20 && hz <= 400) this.beat = 1000 / hz;
       } catch {
         /* private mode – start at the default */
       }
@@ -74,30 +89,57 @@ class Quality {
     return this.fixed;
   }
 
+  /** For the host's help: "høj · 60 billeder i sekundet". */
+  get report(): string {
+    const hz = Math.round(1000 / this.beat);
+    return `${this.tier.name}${this.fixed ? ' (valgt)' : ''} · skærmen viser ${hz} billeder i sekundet`;
+  }
+
   onChange(fn: (t: Tier) => void): () => void {
     this.listeners.add(fn);
     return () => this.listeners.delete(fn);
   }
 
+  /** The computer has been measured: this is its level from now on. */
   set(name: QualityName): void {
     const i = TIERS.findIndex((t) => t.name === name);
-    if (i < 0 || i === this.index) return;
+    if (i < 0) return;
+    this.home = i;
+    this.lower.clear();
+    this.save(KEY, name);
+    this.to(i);
+  }
+
+  private to(i: number): void {
+    if (i === this.index) return;
     this.index = i;
-    this.slow = this.frames = 0;
-    this.rest = 4;
+    this.settle(4);
+    console.info(`🖥️ Grafik: ${this.tier.name}`);
+    for (const fn of [...this.listeners]) fn(this.tier);
+  }
+
+  private save(key: string, value: string): void {
     try {
-      localStorage.setItem(KEY, name);
+      localStorage.setItem(key, value);
     } catch {
       /* ignore */
     }
-    console.info(`🖥️ Grafik: ${name}`);
-    for (const fn of [...this.listeners]) fn(this.tier);
   }
 
   /** The device pixel ratio for a window of w × h CSS pixels. */
   ratio(w: number, h: number): number {
     const t = this.tier;
     return Math.min(window.devicePixelRatio || 1, t.maxRatio, Math.sqrt(t.maxPixels / Math.max(1, w * h)));
+  }
+
+  /**
+   * A new part of the show or a new game begins (called before it's built). It gets
+   * the computer's own level, unless it was too heavy for that the last time.
+   */
+  enter(id: string): void {
+    this.part = id.split('-')[0];
+    this.settle();
+    if (!this.fixed) this.to(Math.min(this.home, this.lower.get(this.part) ?? this.home));
   }
 
   /** The time a 3D frame took (ms). Steps down a level when too many in a row are slow. */
@@ -110,11 +152,30 @@ class Quality {
       return;
     }
     this.frames++;
-    if (ms > SLOW_MS) this.slow++;
+    if (ms > Math.max(SLOW_MS, this.beat * SLOW_BEATS)) this.slow++;
     if (this.frames < 150) return;
     const share = this.slow / this.frames;
     this.slow = this.frames = 0;
-    if (share > 0.4) this.set(TIERS[this.index - 1].name);
+    if (share <= 0.4) return;
+    this.lower.set(this.part, this.index - 1);
+    // one game may be too heavy; if there are two, the computer isn't as strong as we thought
+    const heavy = [...this.lower.values()].filter((i) => i < this.home);
+    if (heavy.length > 1) {
+      this.home = Math.max(...heavy);
+      this.save(KEY, TIERS[this.home].name);
+    }
+    this.to(this.index - 1);
+  }
+
+  /** The time between two frames with nothing to draw: that's how often this screen can show a new picture. */
+  idle(ms: number): void {
+    if (ms <= 1 || ms > 60) return;
+    this.beats.push(ms);
+    if (this.beats.length < 90) return;
+    this.beats.sort((a, b) => a - b);
+    this.beat = this.beats[45];
+    this.beats.length = 0;
+    this.save(HZ_KEY, (1000 / this.beat).toFixed(1));
   }
 
   /** Forget the last few frames (a new scene has just been built). */

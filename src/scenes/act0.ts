@@ -2,6 +2,7 @@ import '../styles/act0.css';
 import * as THREE from 'three';
 import { CONFIG } from '../config.ts';
 import { LINES } from '../content/lines.ts';
+import { measure } from '../engine/gfx/bench.ts';
 import { Scene } from '../engine/scene.ts';
 import { el, rand, randInt } from '../engine/util.ts';
 
@@ -73,6 +74,12 @@ export class Slides2023 extends Scene {
     w.fireworks.burst(new THREE.Vector3(90, 140, -420), { shape: 'ring', size: 3, colors: ['#3ddcff', '#ffffff'] });
     for (let k = 0; k < 3; k++) w.update(0.15);
     this.render();
+    // … and find out how much of it this computer can manage, once the window has got its size
+    const { stage } = this.show;
+    void this.run(async () => {
+      await this.wait(1.2);
+      await measure(stage, () => this.alive && stage.mode === 'off' && !stage.covered);
+    });
   }
 
   private render(): void {
