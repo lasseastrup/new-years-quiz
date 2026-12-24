@@ -5,6 +5,8 @@
 //  HOLD_TEKST står kun på skærmen.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { CONFIG } from '../config.ts';
+
 export const HOLD = {
   velkommen: 'Velkommen til mit teater! Det hele er lavet af papir. Det var det, der var råd til.',
 
@@ -40,6 +42,52 @@ export const HOLD = {
   foto: 'Og nu: holdfoto! Find en sjov pose med A. Når kameraet tæller ned, skal I stå helt stille!',
   fotoKlar: 'Flot! I blinkede næsten ikke. Og hov … jeg kom vist til at gå ind foran. Det billede gemmer jeg til senere!',
   flad: 'Jeg er forresten selv stadig helt flad. Men det taler vi om en anden dag. Eller … senere i aften.',
+};
+
+/**
+ * Kurts fair-play-regler: en retssag i papirteatret (scenes/fairplay.ts).
+ * Den første og de to sidste replikker (fair1, fairRule6 og fair2) står i lines.ts.
+ */
+export const RET = {
+  sat: 'Retten er sat!',
+  regel1: 'Første regel: Jeg vælger, hvem der skal spille. Og jeg holder regnskab, så alle kommer lige meget til!',
+  regel1kurt: 'Hvad? … Nå, det der! Det er bare … overarbejde.',
+  regel2: `Anden regel: ${CONFIG.teams.kids.name} får en lille smule hjælp i spillene.`,
+  regel2ikke: 'Det er ikke snyd. Det er pædagogik!',
+  regel3: 'Tredje regel: Når to spiller sammen, skal de samarbejde. Man må gerne råbe ad sin makker.',
+  regel3pænt: 'Men kun pæne ting!',
+  regel4: 'Fjerde regel: Hvert hold har en joker. Læg den på et felt, inden I spiller det.',
+  regel4dobbelt: 'Vinder I, får I dobbelt så mange point!',
+  regel5: 'Femte regel: Er man langt bagud …',
+  regel5joker: '… får man en ekstra joker!',
+  hævet: 'Retten er … hævet!',
+};
+
+export const RET_TEKST = {
+  sat: 'RETTEN ER SAT!',
+  hævet: 'RETTEN ER HÆVET!',
+  regel: 'REGEL',
+  /** Kortene forneden: [ikon, reglen, med småt] */
+  regler: [
+    ['🔄', 'Kurt vælger, hvem der spiller.', 'Alle kommer lige meget til.'],
+    ['🧒', `${CONFIG.teams.kids.name} får en lille smule hjælp i spillene.`, 'Det er ikke snyd. Det er pædagogik.'],
+    ['🤝', 'Når to spiller sammen, skal de samarbejde.', 'Man må gerne råbe. Men kun pæne ting.'],
+    ['🃏', 'Hvert hold har en joker: dobbelt op på et felt!', 'Hvis I altså vinder det.'],
+    ['🛟', 'Er man langt bagud, får man en ekstra joker.', ''],
+    ['🤖', 'Kurt er dommer. Kurt er 100 % retfærdig.*', '*næsten'],
+  ] as [string, string, string][],
+  regnskab: 'REGNSKAB',
+  fjer: 'EN LILLE SMULE HJÆLP',
+  lod: ['HJÆLP', '1.000 KG'],
+  stempel: 'PÆDAGOGIK',
+  /** Først det, man ikke må. Så det, man må: to på hvert hold. */
+  råb: [
+    ['HEY! DIN …', 'SELV DIN …'],
+    ['DIT HÅR ER PERFEKT!', 'DU DUFTER AF VANILJE!'],
+    ['SIKKE EN FLOT PARKERING!', 'DIN SOVS ER HELT UDEN KLUMPER!'],
+  ],
+  felt: ['200', '400'],
+  snyd: ['SNYD', 'NUL', 'LIDT', 'MEGET'],
 };
 
 export const HOLD_TEKST = {

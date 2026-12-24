@@ -15,9 +15,9 @@ export type SfxName =
   | 'heart' | 'splat' | 'svup' | 'clack' | 'cluck' | 'quack' | 'oink' | 'croak' | 'phone' | 'whip'
   | 'horn' | 'hooter' | 'ooh' | 'clunk' | 'snore' | 'crowd' | 'drum' | 'cymbal' | 'braam' | 'riser'
   | 'plop' | 'psst' | 'poweroff' | 'poweron' | 'gnaw' | 'scratch' | 'rattle' | 'flap' | 'step' | 'raspberry'
-  | 'rimshot' | 'applause' | 'laugh' | 'boo' | 'trombone' | 'crickets' | 'moo' | 'cuckoo' | 'projector' | 'giant';
+  | 'rimshot' | 'applause' | 'laugh' | 'boo' | 'trombone' | 'crickets' | 'moo' | 'cuckoo' | 'projector' | 'giant' | 'slide' | 'gavel' | 'shout';
 
-export type TrackName = 'lounge' | 'groove' | 'synthwave' | 'chiptune' | 'tension' | 'finale' | 'disko' | 'duel' | 'boss' | 'gala' | 'nyt' | 'vest' | 'museum' | 'tivoli' | 'hjem' | 'slag' | 'midnat' | 'trailer';
+export type TrackName = 'lounge' | 'groove' | 'synthwave' | 'chiptune' | 'tension' | 'finale' | 'disko' | 'duel' | 'boss' | 'gala' | 'nyt' | 'vest' | 'museum' | 'tivoli' | 'hjem' | 'slag' | 'midnat' | 'trailer' | 'ret';
 
 /** The music's intensity (see AudioEngine.setIntensity) in scenes that don't set their own. */
 export const DEFAULT_INTENSITY = 0.6;
@@ -927,6 +927,34 @@ export class AudioEngine {
         // (and snow falls off the trees)
         this.noise(t + 0.22, 0.9, 0.09 * v, out, { type: 'highpass', freq: 2600, q: 0.5, attack: 0.25 });
         break;
+      case 'slide':
+        // a slide whistle: something's on its way down
+        this.osc('sine', 1900 * p, t, 0.8, 0.2 * v, out, { slideTo: 420 * p, attack: 0.03 });
+        this.osc('triangle', 1912 * p, t, 0.8, 0.07 * v, out, { slideTo: 424 * p, attack: 0.03 });
+        this.noise(t, 0.75, 0.035 * v, out, { type: 'bandpass', freq: 3800 * p, freqTo: 900 * p, q: 4, attack: 0.05 });
+        break;
+      case 'gavel':
+        // wood on wood, in a room with a high ceiling
+        for (const [at, k] of [[0, 1], [0.11, 0.16], [0.23, 0.07]] as const) {
+          this.osc('triangle', 310 * p, t + at, 0.09, 0.62 * v * k, out, { slideTo: 190 * p, attack: 0.001 });
+          this.osc('square', 690 * p, t + at, 0.03, 0.2 * v * k, out, { slideTo: 420 * p, attack: 0.001, filter: 2400 });
+          this.noise(t + at, 0.035, 0.5 * v * k, out, { type: 'bandpass', freq: 1700 * p, q: 1.1, attack: 0.0008 });
+        }
+        this.osc('sine', 104 * p, t, 0.17, 0.62 * v, out, { slideTo: 60 * p, attack: 0.001 });
+        break;
+      case 'shout': {
+        // somebody who is VERY cross, in no language at all
+        const n = 3 + Math.floor(Math.random() * 3);
+        const mouths = [[720, 1250, 2600], [430, 1900, 2700], [520, 950, 2500], [340, 780, 2300]] as const;
+        let at = t;
+        for (let i = 0; i < n; i++) {
+          const len = 0.07 + Math.random() * 0.07 + (i === n - 1 ? 0.13 : 0);
+          const f = (205 + Math.random() * 70 + (i === n - 1 ? 40 : 0)) * p;
+          this.throat(f, at, len, 0.5 * v, out, mouths[Math.floor(Math.random() * mouths.length)], { slideTo: f * (i === n - 1 ? 0.7 : 1.15), attack: 0.012 });
+          at += len + 0.018;
+        }
+        break;
+      }
       case 'cuckoo':
         // two little wooden pipes with a bellows behind them
         for (const [k, f] of [[0, 740], [1, 587]] as const) {
@@ -2535,6 +2563,33 @@ const FINE = {
     'c5 -  -  -  -  -  -  -  -  -  -  -  .  .  .  .',
   ),
 };
+// the court is in session: D minor, dotted, and a wig on top
+const OBOE: Patch = { wave: 'pulse12', vol: 0.03, attack: 0.03, release: 0.06, cutoff: 3200 };
+const COURT = {
+  scale: [0, 2, 4, 5, 7, 9, 10],
+  A: [[38, 62, 65, 69], [41, 60, 65, 69], [40, 60, 67, 70], [38, 62, 65, 69], [43, 62, 67, 70], [41, 60, 65, 69], [33, 61, 64, 67], [38, 62, 65, 69]],
+  B: [[38, 57, 62, 65], [36, 60, 64, 67], [34, 58, 62, 65], [33, 57, 61, 64], [41, 60, 65, 69], [43, 58, 62, 67], [33, 57, 61, 67], [38, 57, 62, 65]],
+  tuneA: line(
+    'd5 -  -  -  -  -  .  e5 f5 -  -  -  -  -  .  g5',
+    'a5 -  -  -  -  -  .  bb5 a5 - -  -  g5 -  f5 -',
+    'e5 -  -  -  -  -  .  f5 g5 -  -  -  -  -  .  bb5',
+    'a5 -  -  g5 f5 -  -  e5 d5 -  -  -  a4 -  -  -',
+    'bb5 - -  -  -  -  .  a5 g5 -  -  -  -  -  .  f5',
+    'a5 -  -  -  -  -  .  g5 f5 -  -  -  -  -  .  e5',
+    'd5 -  -  c#5 d5 - e5 -  c#5 - -  -  -  -  .  d5',
+    'd5 -  -  -  -  -  -  -  a4 -  -  -  .  .  .  .',
+  ),
+  tuneB: line(
+    'd5 -  a4 -  f5 -  e5 -  d5 -  f5 -  a5 -  -  -',
+    'g5 -  f5 -  e5 -  d5 -  c5 -  e5 -  g5 -  -  -',
+    'f5 -  e5 -  d5 -  c5 -  bb4 - d5 -  f5 -  -  -',
+    'e5 -  d5 -  c#5 - d5 -  e5 -  -  -  a4 -  -  -',
+    'a5 -  f5 -  c5 -  f5 -  a5 -  c6 -  a5 -  -  -',
+    'bb5 - a5 -  g5 -  f5 -  d5 -  g5 -  bb5 - -  -',
+    'a5 -  g5 -  f5 -  e5 -  d5 -  e5 -  c#5 - e5 -',
+    'd5 -  -  -  a4 -  -  -  d5 -  -  -  .  .  .  .',
+  ),
+};
 // the fair: an organ with a little too much air in it
 const FAIR = {
   A: [[41, 57, 60, 65], [43, 58, 62, 67], [36, 55, 58, 64], [41, 57, 60, 65], [41, 57, 60, 65], [46, 58, 62, 65], [36, 55, 58, 64], [41, 57, 60, 65]],
@@ -2748,6 +2803,55 @@ const TRACKS: Record<TrackName, TrackSpec> = {
       if (i === 0 && bar % 4 === 0) a.pad(t, chord, sd * 60, 0.4, 700);
       if (lv >= 0.75 && i % 4 === 2) a.shaker(t, 0.5);
       at(WEST.whistle, b, (n, len) => a.lead(t, n + 12, len * sd, 1.05, LONELY));
+    },
+  },
+  ret: {
+    bpm: 84,
+    verb: 1.5,
+    echo: 0.03,
+    gain: 0.9,
+    play(a, b) {
+      const { i, t, sd, lv, bar } = b;
+      const R = COURT;
+      const chord = (b.B ? R.B : R.A)[bar];
+      // the harpsichord: every note is plucked twice, an octave apart
+      const harp = (at0: number, n: number, len: number, v: number): void => {
+        a.pluck(at0, n, len, v, 'sawtooth', 6400);
+        a.pluck(at0, n + 12, len * 0.7, v * 0.4, 'sawtooth', 7600);
+      };
+      // dotted and very dignified, or walking about with its hands on its back
+      const [low, ...rest] = chord;
+      if (b.B) {
+        if (i % 4 === 0) {
+          const walk = [0, 7, 12, 7][i / 4];
+          harp(t, low + walk, sd * 3, 0.5);
+          a.bass(t, low + walk, sd * 3, 0.42, 'triangle');
+        }
+        if (i % 4 === 2) rest.forEach((n, k) => harp(t + k * 0.008, n, sd * 1.5, 0.26));
+      } else {
+        if ([0, 6, 8, 14].includes(i)) {
+          harp(t, low + (i === 8 ? 12 : 0), sd * (i % 8 ? 1.5 : 5), i % 8 ? 0.4 : 0.6);
+          a.bass(t, low + (i === 8 ? 12 : 0), sd * (i % 8 ? 1.6 : 5), i % 8 ? 0.35 : 0.5, 'triangle');
+        }
+        if (i === 0 || i === 8) rest.forEach((n, k) => harp(t + 0.014 + k * 0.022, n, sd * 5, 0.32));
+      }
+      if (lv >= 0.3) {
+        at(b.B ? R.tuneB : R.tuneA, b, (n, len) => {
+          if (len < 5) harp(t, n, len * sd * 1.3, 0.72);
+          else {
+            // nobody plays a long note in a wig without a trill on it
+            const over = n - (n % 12) + (R.scale.find((x) => x > n % 12) ?? 12);
+            for (let k = 0; k < 4; k++) harp(t + k * sd * 0.5, k % 2 ? n : over, sd * 0.7, 0.55);
+            harp(t + sd * 2, n, (len - 2) * sd * 1.2, 0.72);
+          }
+        });
+      }
+      if (lv >= 0.55) at(b.B ? R.tuneB : R.tuneA, b, (n, len) => a.lead(t, under(n, rest, 1)[0] ?? n, len * sd * 0.9, 0.7, OBOE));
+      if (lv >= 0.8) {
+        if (i === 0 || i === 8 || (bar % 4 === 3 && i >= 12)) a.tom(t, i === 8 ? 45 : 38, i >= 12 ? 0.45 : 0.8);
+        if (bar === 0 && i === 0) a.crash(t, 0.5);
+        at(b.B ? R.tuneB : R.tuneA, b, (n, len) => len > 1 && a.lead(t, n, len * sd * 0.9, 0.7, STRINGS));
+      }
     },
   },
   museum: {

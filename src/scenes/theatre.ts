@@ -17,7 +17,7 @@ import { star } from '../figures/shapes.ts';
 //  edge is z = 5 and the audience is at z = 34.
 // ─────────────────────────────────────────────────────────────────────────────
 
-type Draw = (s: THREE.Shape) => void;
+export type Draw = (s: THREE.Shape) => void;
 
 /** Fibres and grain, for bumps and a slightly uneven colour. */
 function fibres(size: number, dark: number): THREE.CanvasTexture {
@@ -60,6 +60,10 @@ export class Theatre {
   open = 0;
   /** What everything hangs by. */
   readonly string = new THREE.MeshStandardMaterial({ color: '#f5eee0', roughness: 1 });
+  /** The red cloth along the top: it can be drawn up when something tall is on the stage. */
+  readonly valance = new THREE.Group();
+  /** Stars, a moon and snowflakes on strings. */
+  readonly hung = new THREE.Group();
   /** How bright the coloured stage lamps are (they follow the music). */
   glow = 0.5;
   private readonly shadow: SunShadow;
@@ -120,7 +124,7 @@ export class Theatre {
 
   // ───────────────────────── cutting paper ─────────────────────────
 
-  private mat(color: string, o: { emissive?: string; k?: number; rough?: number } = {}): THREE.MeshStandardMaterial {
+  mat(color: string, o: { emissive?: string; k?: number; rough?: number } = {}): THREE.MeshStandardMaterial {
     const key = JSON.stringify([color, o]);
     let m = this.mats.get(key);
     if (!m) {
@@ -423,6 +427,7 @@ export class Theatre {
       this.curtains.push({ o: g, side });
     }
     // the valance on top, two rows
+    this.root.add(this.valance);
     for (const [dz, dy, col, w] of [[0, 0, '#a01238', 2.7], [0.5, 0.75, '#c3173f', 2.7]] as const) {
       const s: Draw = (q) => {
         const k = 13;
@@ -435,13 +440,14 @@ export class Theatre {
         q.lineTo(w * k * 0.5, 6);
         q.closePath();
       };
-      this.put(this.sheet(s, col, 0.12), dy ? 0 : w / 2, 9.7 + dy, 3.7 + dz);
+      this.put(this.sheet(s, col, 0.12), dy ? 0 : w / 2, 9.7 + dy, 3.7 + dz, this.valance);
       const beads: THREE.BufferGeometry[] = [];
       for (let i = -7; i <= 7; i++) beads.push(new THREE.SphereGeometry(0.13, 12, 8).translate((dy ? 0 : w / 2) + i * w, 9.6 + dy, 3.85 + dz));
-      this.root.add(new THREE.Mesh(merge(...beads), new THREE.MeshStandardMaterial({ color: '#ffd45a', metalness: 0.6, roughness: 0.3 })));
+      this.valance.add(new THREE.Mesh(merge(...beads), new THREE.MeshStandardMaterial({ color: '#ffd45a', metalness: 0.6, roughness: 0.3 })));
     }
 
     // stars, a moon and snowflakes on strings
+    this.root.add(this.hung);
     const rng = new Rng(31);
     const items: [number, number, number, string][] = [
       [-13.4, 3.4, -4, 'star'], [-10.6, 2.2, -6, 'flake'], [-7.6, 3.6, -5, 'star'], [-5.0, 2.0, -7, 'star'], [-2.2, 3.2, -6, 'flake'],
@@ -461,7 +467,7 @@ export class Theatre {
             : this.flake();
       o.position.set(0, -len - (kind === 'moon' ? 1.0 : 0.6), -0.06);
       g.add(o);
-      this.put(g, x, 11.6, z);
+      this.put(g, x, 11.6, z, this.hung);
       this.hanging.push({ o: g, p: rng.range(0, 6), a: rng.range(0.04, 0.09), spin: rng.range(0.3, 0.7) });
     }
   }

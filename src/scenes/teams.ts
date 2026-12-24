@@ -13,7 +13,7 @@ import type { Emote } from '../figures/figure.ts';
 import { OPTIONS, PARTS, choice, randomLook, withChoice, type Look } from '../figures/looks.ts';
 import { ArcadeView } from '../games/arcade/view.ts';
 import { Particles } from '../games/race/fx.ts';
-import { AirPump, Doll, Gramophone, Hose, PaperPad, Sign, type PadLook } from './paper.ts';
+import { AirPump, Doll, Gramophone, Hose, PaperPad, Sign, cutLetters, type PadLook } from './paper.ts';
 import { savePhoto, takePhoto, wakeKurt } from './photo.ts';
 import { Theatre } from './theatre.ts';
 
@@ -960,10 +960,7 @@ export class TeamsScene extends Scene {
       window.setTimeout(() => old.remove(), 350);
     }
     if (text === null) return;
-    const colors = ['#ff4d8d', '#ff8a1f', '#f2b600', '#3fbf5f', '#22b8d8', '#7a52f4'];
-    let n = 0;
-    const letters = text.split(' ').map((w) => `<span class="w">${[...w].map((c) => `<i style="--c:${colors[n % colors.length]};--r:${((n * 37) % 11) - 5}deg;--y:${((n * 53) % 13) - 6}px;--d:${(n++ * 0.028).toFixed(3)}s">${esc(c)}</i>`).join('')}</span>`).join(' ');
-    this.title = el('div', `tm-title${text.length > 20 ? ' long' : ''}`, `<div>${letters}</div>${small ? `<small>${esc(small)}</small>` : ''}`);
+    this.title = cutLetters(text, small);
     this.layer.appendChild(this.title);
   }
 

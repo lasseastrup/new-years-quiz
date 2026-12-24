@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { TeamId } from '../config.ts';
 import type { PadLike } from '../engine/input.ts';
 import { canvasTexture, textCanvas } from '../engine/textures.ts';
-import { clamp, ease } from '../engine/util.ts';
+import { clamp, ease, el, esc } from '../engine/util.ts';
 import { Figure } from '../figures/figure.ts';
 import type { Look } from '../figures/looks.ts';
 import { star } from '../figures/shapes.ts';
@@ -14,6 +14,14 @@ import type { Theatre } from './theatre.ts';
 //  pumped full of air, controllers cut out of card that copy the real ones,
 //  signs, the pumps with their hoses, and the gramophone.
 // ─────────────────────────────────────────────────────────────────────────────
+
+/** A headline of letters cut out of card (needs styles/teams.css). Give it the class "out" when it should leave. */
+export function cutLetters(text: string, small?: string): HTMLElement {
+  const colors = ['#ff4d8d', '#ff8a1f', '#f2b600', '#3fbf5f', '#22b8d8', '#7a52f4'];
+  let n = 0;
+  const letters = text.split(' ').map((w) => `<span class="w">${[...w].map((c) => `<i style="--c:${colors[n % colors.length]};--r:${((n * 37) % 11) - 5}deg;--y:${((n * 53) % 13) - 6}px;--d:${(n++ * 0.028).toFixed(3)}s">${esc(c)}</i>`).join('')}</span>`).join(' ');
+  return el('div', `tm-title${text.length > 20 ? ' long' : ''}`, `<div>${letters}</div>${small ? `<small>${esc(small)}</small>` : ''}`);
+}
 
 /** How thick a paper doll is, compared to a real figure. */
 const FLAT = 0.035;
@@ -110,6 +118,13 @@ export class Doll {
     this.upV = 0;
   }
 
+  /** Round at once (for a scene where nobody has to pump any more). */
+  fill(air = 1): void {
+    this.air = this.airK = air;
+    this.airV = 0;
+    this.edge();
+  }
+
   /** A blow of air: the jelly shakes. */
   jolt(v: number): void {
     this.airV += v;
@@ -202,7 +217,7 @@ const padShape = (k: number) => (s: THREE.Shape): void => {
   s.bezierCurveTo(...p(-1.76, -1.46), ...p(-2.02, -1.08), ...p(-1.86, -0.25));
   s.bezierCurveTo(...p(-1.72, 0.42), ...p(-1.45, 0.84), ...p(-0.95, 0.72));
 };
-const box = (w: number, h: number, r: number) => (s: THREE.Shape): void => {
+export const box = (w: number, h: number, r: number) => (s: THREE.Shape): void => {
   const x = w / 2;
   const y = h / 2;
   s.moveTo(-x + r, -y);

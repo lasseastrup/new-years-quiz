@@ -3,7 +3,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import type { SceneDef } from './engine/scene.ts';
 import { Slides2023, Takeover, Installer } from './scenes/act0.ts';
-import { FairnessScene } from './scenes/act1.ts';
+import { FairPlay } from './scenes/fairplay.ts';
 import { TeamsScene } from './scenes/teams.ts';
 import { Board2D } from './scenes/board2d.ts';
 import { Board3D } from './scenes/act3.ts';
@@ -46,7 +46,7 @@ export const RUNNING_ORDER: SceneDef[] = [
 
   // ── AKT 1: Farver ──
   { id: 'teams', title: 'Mød holdene + controllere', create: (s) => new TeamsScene(s) },
-  { id: 'fairplay', title: 'Kurts fair-play-regler', create: (s) => new FairnessScene(s) },
+  { id: 'fairplay', title: 'Kurts fair-play-regler', create: (s) => new FairPlay(s) },
   // ── AKT 2: RUNDE 1 (spilleplade i 2D, 100–500 point) ──
   // Pladen starter som et gråt 2023-dias. "Opdatering 2" installerer sig selv
   // undervejs: én opgradering for hvert felt, der bliver spillet.

@@ -8,7 +8,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { CONFIG } from '../config.ts';
 import { DYBDE } from './dybde.ts';
-import { HOLD } from './holdene.ts';
+import { HOLD, RET } from './holdene.ts';
 import { KAARING, PRISER } from './kaaring.ts';
 import { LINES, SAY } from './lines.ts';
 import { MAGI, SVAR_LISTE, VITSER } from './magi.ts';
@@ -41,7 +41,7 @@ const all = (o: object): string[] => Object.values(o).flatMap((v): string[] => (
 export function spokenLines(): string[] {
   const out: string[] = [
     // begyndelsen, holdene og de to tavler
-    ...all(LINES), ...all(HOLD), ...all(DYBDE), ...all(TRAILER), ...all(KURVE), ...all(VERDEN),
+    ...all(LINES), ...all(HOLD), ...all(RET), ...all(DYBDE), ...all(TRAILER), ...all(KURVE), ...all(VERDEN),
     // spillene i runde 1
     ...all(ARKADE), ...all(PONG), ...all(KANON), ...all(ORME), ...all(DANS), ...all(HURLUM),
     ...Object.values(LYNSPIL).map((l) => l.sig),

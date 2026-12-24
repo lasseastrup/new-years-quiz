@@ -37,12 +37,7 @@ export const LINES = {
   teamsAdults: `${V}! Model nittenhundrede-og-noget. Proppet med viden … men også en lille smule forældede.`,
 
   fair1: 'Inden vi går i gang, skal I lige høre mine fair-play-regler. Jeg er nemlig en meget retfærdig robot.',
-  // Kurt læser reglerne op, én ad gangen, mens de kommer frem på skærmen
-  fairRule1: 'Første regel: Jeg vælger, hvem der skal spille, og jeg holder regnskab. Så alle kommer lige meget til!',
-  fairRule2: `Anden regel: ${K} får en lille smule hjælp i spillene. Det er ikke snyd. Det er pædagogik!`,
-  fairRule3: 'Tredje regel: Når to spiller sammen, skal de samarbejde. Man må gerne råbe ad sin makker. Men kun pæne ting.',
-  fairRule4: 'Fjerde regel: Hvert hold har en joker. Læg den på et felt, inden I spiller det. Vinder I, får I dobbelt så mange point!',
-  fairRule5: 'Femte regel: Er man langt bagud, får man en ekstra joker.',
+  // (reglerne selv, og alt det, der går galt undervejs, står i holdene.ts)
   fairRule6: 'Sjette og sidste regel: Det er mig, der er dommer.',
   fair2: 'Og bare rolig: Jeg er hundrede procent retfærdig. Jeg er jo en computer, og computere snyder aldrig. … Næsten aldrig.',
 
