@@ -76,8 +76,8 @@ const WHALE_FRAG = /* glsl */ `
     float fr = pow(1.0 - abs(dot(normalize(vN), vV)), 2.2);
     // glowing freckles on the back, and stripes on the belly
     vec2 cell = floor(vP.xz * 0.35);
-    float spot = step(0.86, h(cell)) * smoothstep(0.45, 0.0, length(fract(vP.xz * 0.35) - 0.5)) * step(0.0, vP.y);
-    float stripes = step(vP.y, -3.0) * smoothstep(0.3, 0.0, abs(fract(vP.x * 0.18) - 0.5)) * 0.5;
+    float spot = step(0.86, h(cell)) * (1.0 - smoothstep(0.0, 0.45, length(fract(vP.xz * 0.35) - 0.5))) * step(0.0, vP.y);
+    float stripes = step(vP.y, -3.0) * (1.0 - smoothstep(0.0, 0.3, abs(fract(vP.x * 0.18) - 0.5))) * 0.5;
     float pulse = 0.75 + 0.25 * sin(uTime * 2.0 + vP.z * 0.05);
     vec3 col = uBody * (0.35 + fr * 0.4) + uGlow * (fr * 1.8 + spot * 2.5 * pulse + stripes);
     gl_FragColor = vec4(col, uAmt);

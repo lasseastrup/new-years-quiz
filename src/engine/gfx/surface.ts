@@ -75,7 +75,7 @@ const GRAIN: Record<Exclude<Grain, 'none'>, { scale: number; code: string }> = {
       vec2 q = w.y > w.x && w.y > w.z ? p.xz : (w.x > w.z ? p.zy : p.xy);
       float u = fract(q.x) - 0.5;
       float v = fract(q.y + abs(u) * 0.9) - 0.5;
-      h = mix(0.55, smoothstep(0.5, 0.05, abs(u) * 1.1) * smoothstep(0.5, 0.12, abs(v)), fine(1.7));
+      h = mix(0.55, (1.0 - smoothstep(0.05, 0.5, abs(u) * 1.1)) * (1.0 - smoothstep(0.12, 0.5, abs(v))), fine(1.7));
       t = (h - 0.6) * 1.3 + (nz(p * 0.3, 0.3) - 0.5) * 0.5;`,
   },
   wood: {
@@ -92,7 +92,7 @@ const GRAIN: Record<Exclude<Grain, 'none'>, { scale: number; code: string }> = {
     scale: 0.9,
     code: `
       h = nz(p, 1.0) * 0.44 + nz(p * 2.3 + 5.0, 2.3) * 0.28 + nz(p * 5.7 + 11.0, 5.7) * 0.18 + nz(p * 13.0, 13.0) * 0.1;
-      float crack = smoothstep(0.03, 0.0, abs(nz(p * 0.7 + 20.0, 0.7) - 0.5)) * fine(4.0) * smoothstep(0.4, 0.6, nz(p * 0.4 + 40.0, 0.4));
+      float crack = (1.0 - smoothstep(0.0, 0.03, abs(nz(p * 0.7 + 20.0, 0.7) - 0.5))) * fine(4.0) * smoothstep(0.4, 0.6, nz(p * 0.4 + 40.0, 0.4));
       h -= crack * 0.3;
       t = (h - 0.5) * 1.8 - crack * 0.6;`,
   },
@@ -122,7 +122,7 @@ const GRAIN: Record<Exclude<Grain, 'none'>, { scale: number; code: string }> = {
     scale: 14,
     code: `
       float c = mHash3(floor(p)); vec3 f = fract(p) - 0.5;
-      h = mix(0.35, smoothstep(0.55, 0.12, length(f)) * step(0.35, c), fine(1.2));
+      h = mix(0.35, (1.0 - smoothstep(0.12, 0.55, length(f))) * step(0.35, c), fine(1.2));
       t = h * 0.9 - 0.3;`,
   },
   metal: {

@@ -55,7 +55,7 @@ const SKY_FRAG = /* glsl */ `
     vec2 mp = vec2(atan(dot(d, vec3(0.0, 1.0, 0.0)), dot(d, vec3(1.0, 0.0, 0.0))), band) * vec2(5.0, 9.0);
     float dust = fb(mp * 1.3);
     float milky = exp(-band * band * 16.0) * (0.35 + 0.9 * dust) * smoothstep(0.02, 0.35, h);
-    milky *= 1.0 - 0.75 * smoothstep(0.05, 0.0, abs(band + 0.03 * (dust - 0.5) * 4.0)) * smoothstep(0.35, 0.65, fb(mp * 2.7));
+    milky *= 1.0 - 0.75 * (1.0 - smoothstep(0.0, 0.05, abs(band + 0.03 * (dust - 0.5) * 4.0))) * smoothstep(0.35, 0.65, fb(mp * 2.7));
     col += vec3(0.16, 0.17, 0.3) * milky * 0.55;
 
     // northern light
@@ -68,7 +68,7 @@ const SKY_FRAG = /* glsl */ `
     // thin clouds, lit by the moon
     if (h > 0.0) {
       vec2 cp = d.xz / (h + 0.16) * 1.1 + vec2(uTime * 0.012, 0.0);
-      float cl = smoothstep(0.55, 0.9, fb(cp)) * smoothstep(0.02, 0.16, h) * smoothstep(0.75, 0.3, h);
+      float cl = smoothstep(0.55, 0.9, fb(cp)) * smoothstep(0.02, 0.16, h) * (1.0 - smoothstep(0.3, 0.75, h));
       float m = max(dot(d, uMoon), 0.0);
       col = mix(col, vec3(0.05, 0.055, 0.12) + vec3(0.5, 0.52, 0.7) * pow(m, 14.0) * 0.6, cl * 0.5);
     }
@@ -100,7 +100,7 @@ const STAR_FRAG = /* glsl */ `
   void main() {
     float r = length(gl_PointCoord - 0.5);
     if (r > 0.5) discard;
-    gl_FragColor = vec4(vTint * 1.35, vA * smoothstep(0.5, 0.0, r));
+    gl_FragColor = vec4(vTint * 1.35, vA * (1.0 - smoothstep(0.0, 0.5, r)));
   }
 `;
 
@@ -132,7 +132,7 @@ const SNOW_FRAG = /* glsl */ `
   varying float vA;
   void main() {
     float r = length(gl_PointCoord - 0.5);
-    float a = smoothstep(0.5, 0.12, r) * vA;
+    float a = (1.0 - smoothstep(0.12, 0.5, r)) * vA;
     if (a < 0.01) discard;
     gl_FragColor = vec4(vec3(0.86, 0.92, 1.0), a);
   }

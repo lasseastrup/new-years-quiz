@@ -40,7 +40,7 @@ const FRAG = /* glsl */ `
     vec3 smoke = mix(vec3(0.05, 0.04, 0.06), vec3(0.2, 0.17, 0.22), vH);
     vec3 fire = mix(vCol * 1.25, mix(vCol, vec3(1.0, 0.8, 0.4), 0.6) * 2.1, smoothstep(0.5, 1.0, heat));
     vec3 c = mix(smoke, fire, smoothstep(0.12, 0.5, heat));
-    float a = smoothstep(1.0, 0.72, vT + (1.0 - vH) * 0.35) * (1.0 - rim * 0.55);
+    float a = (1.0 - smoothstep(0.72, 1.0, vT + (1.0 - vH) * 0.35)) * (1.0 - rim * 0.55);
     if (a < 0.01) discard;
     gl_FragColor = vec4(c, a);
   }`;
@@ -56,7 +56,7 @@ const RING_FRAG = /* glsl */ `
   varying vec2 vP; varying float vT; varying vec3 vCol;
   void main() {
     float r = length(vP);
-    float a = smoothstep(0.72, 0.95, r) * smoothstep(1.0, 0.96, r) * (1.0 - vT) * (1.0 - vT);
+    float a = smoothstep(0.72, 0.95, r) * (1.0 - smoothstep(0.96, 1.0, r)) * (1.0 - vT) * (1.0 - vT);
     if (a < 0.004) discard;
     gl_FragColor = vec4(vCol * 2.2, a);
   }`;

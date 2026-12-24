@@ -224,11 +224,11 @@ export class Wind {
           float len = (1.2 + 3.4 * seed.w) * (0.5 + uK);
           vec3 p = vec3(out2, z - far + 2.0 + position.z * len);
           p.xy += vec2(-sin(seed.x), cos(seed.x)) * position.x * 0.014 * (0.7 + seed.y);
-          vA = uK * smoothstep(0.0, 9.0, z) * smoothstep(far, far - 5.0, z) * (0.35 + 0.65 * seed.w); vX = position.z;
+          vA = uK * smoothstep(0.0, 9.0, z) * (1.0 - smoothstep(far - 5.0, far, z)) * (0.35 + 0.65 * seed.w); vX = position.z;
           gl_Position = projectionMatrix * vec4(p, 1.0);
         }`,
       fragmentShader: /* glsl */ `
-        varying float vA, vX; void main() { gl_FragColor = vec4(vec3(1.0), vA * 0.6 * smoothstep(0.0, 0.25, vX) * smoothstep(1.0, 0.5, vX)); }`,
+        varying float vA, vX; void main() { gl_FragColor = vec4(vec3(1.0), vA * 0.6 * smoothstep(0.0, 0.25, vX) * (1.0 - smoothstep(0.5, 1.0, vX))); }`,
     });
     this.mesh = new THREE.Mesh(g, m);
     this.mesh.frustumCulled = false;

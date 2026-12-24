@@ -454,7 +454,7 @@ function jellyShader(m: THREE.MeshPhysicalMaterial, o: JellyOpts, sun: THREE.Vec
         // small crystals with corners, no two the same size
         vec3 aq = abs(q); float cube = max(aq.x + aq.y * 0.5, max(aq.y + aq.z * 0.5, aq.z + aq.x * 0.5));
         float R = 0.2 + 0.2 * mHash3(id + 31.0);
-        float g = smoothstep(R + 0.08, R - 0.04, cube) * step(1.0 - want, mHash3(id + 19.0));
+        float g = (1.0 - smoothstep(R - 0.04, R + 0.08, cube)) * step(1.0 - want, mHash3(id + 19.0));
         jSugar = mix(clamp(want, 0.0, 1.0) * 0.4, g, near);
         sH = g * near;
         jFacet = normalize(vec3(r, mHash3(id + 5.1), mHash3(id + 11.7)) - 0.5) * near * g;
@@ -543,7 +543,7 @@ function jellyShader(m: THREE.MeshPhysicalMaterial, o: JellyOpts, sun: THREE.Vec
             float R = 0.05 + r * 0.55;
             float w = fwidth(d) + 0.012;
             vec3 hit = fract(q) - c - into * dot(fract(q) - c, into);
-            bub += smoothstep(R + w, R - w, d) * (0.12 + 0.9 * smoothstep(0.2, 1.0, hit.y / R)) * (1.0 - smoothstep(0.1, 0.4, fwidth(q.x) + fwidth(q.y))) * exp(-t * 0.6);
+            bub += (1.0 - smoothstep(R - w, R + w, d)) * (0.12 + 0.9 * smoothstep(0.2, 1.0, hit.y / R)) * (1.0 - smoothstep(0.1, 0.4, fwidth(q.x) + fwidth(q.y))) * exp(-t * 0.6);
           }
           body += bub * (jBody * 0.6 + 0.1) * (sky + SUN_C * 0.15);
         }`

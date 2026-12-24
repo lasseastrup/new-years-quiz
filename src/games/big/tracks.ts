@@ -76,7 +76,7 @@ export class Tracks {
             vec3 w_ = (vec4(-vViewPosition, 0.0) * viewMatrix).xyz + cameraPosition;
             vec2 q_ = (w_.xz - uTrkBox.xy) * uTrkBox.zw + 0.5;
             vec2 e_ = abs(q_ - 0.5);
-            float in_ = smoothstep(0.5, 0.48, max(e_.x, e_.y));
+            float in_ = (1.0 - smoothstep(0.48, 0.5, max(e_.x, e_.y)));
             if (in_ > 0.0) {
               vec2 uv_ = vec2(q_.x, 1.0 - q_.y);
               vec4 t_ = texture2D(tTrk, uv_) * in_;

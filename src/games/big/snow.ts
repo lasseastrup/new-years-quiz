@@ -552,9 +552,9 @@ export function runway(w: number, h: number): THREE.Mesh<THREE.PlaneGeometry, TH
           float y = abs(vP.y) / (uSize.y * 0.5);
           float x = vP.x * uWay - uTime * 9.0 + y * uSize.y * 0.5;
           float f = abs(fract(x / 3.0) - 0.5) * 2.0;
-          float arrow = smoothstep(0.42, 0.5, f) * smoothstep(0.86, 0.74, y);
-          float edge = smoothstep(0.86, 0.9, y) * smoothstep(1.0, 0.96, y);
-          float ends = smoothstep(uSize.x * 0.5, uSize.x * 0.5 - 2.5, abs(vP.x));
+          float arrow = smoothstep(0.42, 0.5, f) * (1.0 - smoothstep(0.74, 0.86, y));
+          float edge = smoothstep(0.86, 0.9, y) * (1.0 - smoothstep(0.96, 1.0, y));
+          float ends = (1.0 - smoothstep(uSize.x * 0.5 - 2.5, uSize.x * 0.5, abs(vP.x)));
           float a = max(arrow * 0.62, edge * 0.9) * ends * uK * (0.75 + 0.25 * sin(uTime * 24.0));
           gl_FragColor = vec4(vec3(2.3, 0.2, 0.14), a);
         }`,

@@ -464,11 +464,11 @@ export class Pads {
           void main() {
             vec2 size = mix(vec2(4.8, 5.4), vec2(3.0, 7.4), vRamp); vec2 p = (vP - 0.5) * size;
             float r = 0.55; vec2 q = abs(p) - size * 0.5 + r + 0.05; float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
-            float w = fwidth(d) + 1e-4; float inside = smoothstep(w, -w, d);
-            float rim = smoothstep(w, -w, abs(d + 0.16) - 0.09);
+            float w = fwidth(d) + 1e-4; float inside = (1.0 - smoothstep(-w, w, d));
+            float rim = (1.0 - smoothstep(-w, w, abs(d + 0.16) - 0.09));
             // three fat arrows one after the other, each lighting up in turn
             float y = p.y / 1.55 + abs(p.x) * 0.42 + 10.0; float id = floor(y); float f = fract(y);
-            float fw = fwidth(y) + 1e-4; float arrow = smoothstep(0.2 - fw, 0.2 + fw, f) * smoothstep(0.72 + fw, 0.72 - fw, f) * smoothstep(size.x * 0.40 + w, size.x * 0.40 - w, abs(p.x)) * smoothstep(-0.32, -0.42, d);
+            float fw = fwidth(y) + 1e-4; float arrow = smoothstep(0.2 - fw, 0.2 + fw, f) * (1.0 - smoothstep(0.72 - fw, 0.72 + fw, f)) * (1.0 - smoothstep(size.x * 0.40 - w, size.x * 0.40 + w, abs(p.x))) * (1.0 - smoothstep(-0.42, -0.32, d));
             float run = pow(0.5 + 0.5 * cos((id - uTime * 7.0) * 2.094), 3.0);
             vec3 c = uPlate * (0.75 + 0.5 * vP.y);
             c = mix(c, uArrow * (0.75 + 1.5 * run + vHot * 2.0), arrow);

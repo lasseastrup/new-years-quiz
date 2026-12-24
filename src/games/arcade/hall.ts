@@ -207,7 +207,7 @@ const SCREEN_FRAG = /* glsl */ `
       col += a * (step(g.x, 0.5) + step(14.5, g.x));
     } else {
       float r = length(vUv - 0.5);
-      col += a * smoothstep(0.08, 0.0, abs(fract(r * 4.0 - t * 0.6) - 0.5)) * 0.9;
+      col += a * (1.0 - smoothstep(0.0, 0.08, abs(fract(r * 4.0 - t * 0.6) - 0.5))) * 0.9;
     }
     col *= 0.8 + 0.2 * sin(vUv.y * 160.0);
     gl_FragColor = vec4(col * 1.5, 1.0);

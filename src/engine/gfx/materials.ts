@@ -65,7 +65,7 @@ export function snowMaterial(o: { color?: THREE.ColorRepresentation; sparkle?: n
           vec3 flake = normalize(vec3(mHash(id + 3.1) - 0.5, 1.1, mHash(id + 7.7) - 0.5));
           vec3 v = normalize(cameraPosition - vWPos);
           float s = pow(max(dot(reflect(-v, flake), normalize(vec3(-0.42, 0.75, -0.45))), 0.0), 36.0);
-          float dotMask = smoothstep(0.34, 0.05, length(fract(g) - 0.5));
+          float dotMask = (1.0 - smoothstep(0.05, 0.34, length(fract(g) - 0.5)));
           float near = 1.0 - smoothstep(18.0, 60.0, length(cameraPosition - vWPos));
           outgoingLight += vec3(0.85, 0.93, 1.0) * s * dotMask * step(0.72, h) * near * 2.4 * ${sparkle};
           // light travels through snow: the shaded side stays blue, never black
@@ -98,7 +98,7 @@ export function iceMaterial(o: { color?: THREE.ColorRepresentation; deep?: THREE
           vec2 q = p - v.xz / max(v.y, 0.25) * 0.55;
           float c1 = abs(mNoise(q * 0.35 + 11.0) - 0.5);
           float c2 = abs(mNoise(q * 0.8 + 3.0) - 0.5);
-          float crack = smoothstep(0.018, 0.0, c1) * 0.55 + smoothstep(0.012, 0.0, c2) * 0.3;
+          float crack = (1.0 - smoothstep(0.0, 0.018, c1)) * 0.55 + (1.0 - smoothstep(0.0, 0.012, c2)) * 0.3;
           float cloud = mNoise(q * 0.22) * 0.6 + mNoise(q * 0.9) * 0.4;
           vec3 body = mix(uDeep, diffuseColor.rgb, 0.45 + 0.45 * cloud);
           float a = mNoise(p * vec2(14.0, 0.7) + 5.0) * mNoise(p.yx * vec2(11.0, 0.6));

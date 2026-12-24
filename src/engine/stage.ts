@@ -50,10 +50,10 @@ const BACK_FRAG = /* glsl */ `
     vec2 o = (vec2(hash(id + seed + 1.3), hash(id + seed + 2.7)) - 0.5) * 0.7;
     vec2 q = f - o;
     float d = length(q);
-    float core = smoothstep(size, 0.0, d);
+    float core = (1.0 - smoothstep(0.0, size, d));
     float tw = 0.55 + 0.45 * sin(uTime * (1.5 + h * 5.0) + h * 80.0);
     vec3 tint = mix(vec3(0.7, 0.82, 1.0), vec3(1.0, 0.86, 0.7), hash(id + seed + 5.1));
-    float cross = h > 0.975 ? (smoothstep(0.02, 0.0, abs(q.x)) + smoothstep(0.02, 0.0, abs(q.y))) * smoothstep(0.4, 0.0, d) : 0.0;
+    float cross = h > 0.975 ? ((1.0 - smoothstep(0.0, 0.02, abs(q.x))) + (1.0 - smoothstep(0.0, 0.02, abs(q.y)))) * (1.0 - smoothstep(0.0, 0.4, d)) : 0.0;
     return tint * (core + cross * 0.7) * tw;
   }
 
@@ -76,7 +76,7 @@ const BACK_FRAG = /* glsl */ `
     vec2 id = floor(g);
     float h = hash(id);
     vec2 f = fract(g) - 0.5;
-    float star = smoothstep(0.08, 0.0, length(f)) * step(0.93, h) * (0.5 + 0.5 * sin(uTime * 3.0 + h * 50.0));
+    float star = (1.0 - smoothstep(0.0, 0.08, length(f))) * step(0.93, h) * (0.5 + 0.5 * sin(uTime * 3.0 + h * 50.0));
     col += star * 0.6 * uEnergy * (1.0 - uStars);
 
     // deep space: darker, with three layers of parallax stars
@@ -99,7 +99,7 @@ const BACK_FRAG = /* glsl */ `
         float along = dot(v, dir);
         float across = abs(v.x * dir.y - v.y * dir.x);
         float width = 0.012 + along * 0.075;
-        float beam = smoothstep(width, width * 0.2, across) * smoothstep(0.0, 0.15, along) * exp(-along * 0.75);
+        float beam = (1.0 - smoothstep(width * 0.2, width, across)) * smoothstep(0.0, 0.15, along) * exp(-along * 0.75);
         vec3 bc = i == 0 ? uA : (i == 1 ? uB : (i == 2 ? uC : vec3(1.0, 0.86, 0.45)));
         col += bc * beam * 0.45 * uBeams;
       }
@@ -112,12 +112,12 @@ const BACK_FRAG = /* glsl */ `
       vec2 sc = vec2(0.5 * asp, hz + 0.17);
       float r = length(q - sc);
       float sunR = 0.27;
-      col += vec3(1.0, 0.25, 0.6) * 0.35 * smoothstep(0.75, 0.0, r) * uSynth;
+      col += vec3(1.0, 0.25, 0.6) * 0.35 * (1.0 - smoothstep(0.0, 0.75, r)) * uSynth;
       if (vUv.y > hz) {
         float yy = (vUv.y - (sc.y - sunR)) / (2.0 * sunR);
         float band = fract(yy * 11.0 + uTime * 0.25);
         float gap = mix(0.45, 0.0, smoothstep(0.05, 0.6, yy));
-        float sunMask = smoothstep(sunR, sunR - 0.004, r) * step(gap, band);
+        float sunMask = (1.0 - smoothstep(sunR - 0.004, sunR, r)) * step(gap, band);
         vec3 sun = mix(vec3(1.0, 0.16, 0.55), vec3(1.0, 0.86, 0.3), clamp(yy, 0.0, 1.0));
         col = mix(col, sun * 1.25, sunMask * uSynth);
       } else {
@@ -131,12 +131,12 @@ const BACK_FRAG = /* glsl */ `
         float wz = fwidth(gz) * 1.4;
         float line = max(1.0 - smoothstep(0.0, wx, lx), 1.0 - smoothstep(0.0, wz, lz));
         float fade = smoothstep(0.0, 0.1, d);
-        vec3 floorCol = vec3(0.05, 0.0, 0.1) + vec3(1.0, 0.2, 0.85) * line * fade * 1.4 + vec3(0.4, 0.05, 0.4) * smoothstep(0.06, 0.0, d);
+        vec3 floorCol = vec3(0.05, 0.0, 0.1) + vec3(1.0, 0.2, 0.85) * line * fade * 1.4 + vec3(0.4, 0.05, 0.4) * (1.0 - smoothstep(0.0, 0.06, d));
         col = mix(col, floorCol, uSynth);
       }
     }
 
-    float vig = smoothstep(1.15, 0.35, length(vUv - 0.5) * 1.5);
+    float vig = (1.0 - smoothstep(0.35, 1.15, length(vUv - 0.5) * 1.5));
     gl_FragColor = vec4(col * (0.55 + 0.45 * vig), 1.0);
   }
 `;

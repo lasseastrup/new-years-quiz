@@ -777,8 +777,8 @@ const SPARK_FRAG = /* glsl */ `
   varying float vA;
   void main() {
     vec2 p = gl_PointCoord - 0.5;
-    float star = max(smoothstep(0.08, 0.0, abs(p.x)) * smoothstep(0.5, 0.0, abs(p.y)), smoothstep(0.08, 0.0, abs(p.y)) * smoothstep(0.5, 0.0, abs(p.x)));
-    star += smoothstep(0.18, 0.0, length(p));
+    float star = max((1.0 - smoothstep(0.0, 0.08, abs(p.x))) * (1.0 - smoothstep(0.0, 0.5, abs(p.y))), (1.0 - smoothstep(0.0, 0.08, abs(p.y))) * (1.0 - smoothstep(0.0, 0.5, abs(p.x))));
+    star += (1.0 - smoothstep(0.0, 0.18, length(p)));
     gl_FragColor = vec4(vec3(2.0, 2.0, 2.4) * star * vA * uAmt, 1.0);
   }
 `;

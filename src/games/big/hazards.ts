@@ -69,14 +69,14 @@ export class Wave {
             float d = pow(vWv.y, 1.7);
             vec2 q = vAt * vec2(0.9, 1.0);
             float n = mNoise(q * 1.5 + vec2(0.0, uWT * 0.7)) * 0.6 + mNoise(q * 3.7 - vec2(uWT * 0.4, 0.0)) * 0.4;
-            float lace = smoothstep(0.075, 0.0, abs(n - 0.5)) * smoothstep(0.6, 0.02, d);
-            float rim = smoothstep(0.028, 0.0, d - 0.008 * n);
+            float lace = (1.0 - smoothstep(0.0, 0.075, abs(n - 0.5))) * (1.0 - smoothstep(0.02, 0.6, d));
+            float rim = (1.0 - smoothstep(0.0, 0.028, d - 0.008 * n));
             float top = smoothstep(0.55, 0.95, vCrest + n * 0.28);
             float foam = clamp(rim + top + lace * 0.75, 0.0, 1.0);
             vec3 deep = vec3(0.02, 0.24, 0.32); vec3 shallow = vec3(0.12, 0.62, 0.62);
             vec3 water = mix(shallow, deep, smoothstep(0.05, 0.9, d));
             diffuseColor.rgb = mix(water, vec3(0.95, 0.99, 1.0), foam);
-            diffuseColor.a = clamp(mix(0.42 + 0.4 * uPow + 0.25 * d, 0.97, foam), 0.0, 1.0) * smoothstep(0.0, 0.16, uThin) * smoothstep(1.0, 0.72, vWv.y);
+            diffuseColor.a = clamp(mix(0.42 + 0.4 * uPow + 0.25 * d, 0.97, foam), 0.0, 1.0) * smoothstep(0.0, 0.16, uThin) * (1.0 - smoothstep(0.72, 1.0, vWv.y));
           }`,
         )
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(0.09, 0.8, smoothstep(0.5, 0.95, diffuseColor.r));');
@@ -193,8 +193,8 @@ export function ballMaterial(look: BallLook, u: { uTeam: { value: THREE.Color };
          col = mix(vec3(0.96, 0.95, 0.92), uTeam, seg);
          float cap = smoothstep(0.955, 0.965, abs(vB.y)); col = mix(col, mix(uTeam, vec3(1.0), 0.25), cap);`
       : look === 'snow'
-        ? `float band = smoothstep(0.46, 0.44, abs(vB.y));
-           float zig = smoothstep(0.03, -0.03, abs(vB.y) - 0.16 - 0.16 * abs(fract(atan(vB.z, vB.x) / 6.2832 * 14.0) * 2.0 - 1.0));
+        ? `float band = (1.0 - smoothstep(0.44, 0.46, abs(vB.y)));
+           float zig = (1.0 - smoothstep(-0.03, 0.03, abs(vB.y) - 0.16 - 0.16 * abs(fract(atan(vB.z, vB.x) / 6.2832 * 14.0) * 2.0 - 1.0)));
            col = mix(vec3(0.9, 0.94, 1.0) * (0.9 + 0.14 * mNoise(vB.xy * 9.0 + vB.z * 7.0)), mix(uTeam, vec3(0.97), zig), band);`
       : look === 'mint'
         ? `float an = atan(vB.z, vB.x) / 6.2832 * 7.0 + vB.y * 1.1;

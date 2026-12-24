@@ -160,7 +160,7 @@ const FRAG = /* glsl */ `
   void main() {
     vec3 col = gl_FrontFacing ? texture2D(tPic, vUv).rgb : vec3(0.93, 0.91, 0.87);
     // paper that turns towards the light, and a shine that runs over it
-    float shine = smoothstep(0.1, 0.0, abs(vUv.x * 0.6 + vUv.y - 0.9 - vTurn * 3.4)) * 0.1;
+    float shine = (1.0 - smoothstep(0.0, 0.1, abs(vUv.x * 0.6 + vUv.y - 0.9 - vTurn * 3.4))) * 0.1;
     col = col * (0.97 - vTurn * 0.45) + shine;
     gl_FragColor = vec4(clamp(col * uLit, 0.0, 1.0), 8.0);
   }

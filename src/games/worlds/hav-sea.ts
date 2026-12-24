@@ -57,7 +57,7 @@ const RING_FRAG = /* glsl */ `
     float d = length(vP) - vR - wob * 0.55;
     float lace = mNoise(vP * 3.1 + vec2(uTime * 0.3, -uTime * 0.2) + vSeed) * 0.62 + mNoise(vP * 8.0 - uTime * 0.35) * 0.38;
     // a collar of foam close in …
-    float collar = smoothstep(-0.55, -0.05, d) * smoothstep(0.62, 0.02, d + (lace - 0.5) * 0.9);
+    float collar = smoothstep(-0.55, -0.05, d) * (1.0 - smoothstep(0.02, 0.62, d + (lace - 0.5) * 0.9));
     // … and rings that run outwards and die
     float run = sin(d * 4.6 - uTime * 3.4 + vSeed * 6.0);
     float k = max(fwidth(d) * 4.6, 0.001);
@@ -349,7 +349,7 @@ export function wetSand(mats: Mats, level: number, o: SurfaceOpts = {}): THREE.M
           vec2 id = floor(p * 2.6); float h = mHash(id);
           if (h > 0.86) {
             vec2 c = vec2(mHash(id + 3.3), mHash(id + 8.8)) * 0.7 + 0.15;
-            float d = smoothstep(0.11, 0.06, length(fract(p * 2.6) - c)) * fine(5.0);
+            float d = (1.0 - smoothstep(0.06, 0.11, length(fract(p * 2.6) - c))) * fine(5.0);
             diffuseColor.rgb = mix(diffuseColor.rgb, h > 0.95 ? vec3(0.95, 0.86, 0.78) : h > 0.91 ? vec3(0.42, 0.25, 0.2) : vec3(0.8, 0.42, 0.33), d * 0.75);
           }
           if (uGreen > 0.0) {
@@ -368,7 +368,7 @@ export function wetSand(mats: Mats, level: number, o: SurfaceOpts = {}): THREE.M
           diffuseColor.rgb *= mix(vec3(1.0), vec3(0.6, 0.5, 0.47), wWet);
           // what's left of the froth from the last wave
           float line = vSP.y - (${L} + 0.3 + n * 0.22);
-          float froth = smoothstep(0.05, 0.0, abs(line)) * smoothstep(0.42, 0.72, mNoise(p * 2.3 + 2.0)) * smoothstep(0.3, 0.6, nz(vec3(p * 7.0, 1.0), 7.0));
+          float froth = (1.0 - smoothstep(0.0, 0.05, abs(line))) * smoothstep(0.42, 0.72, mNoise(p * 2.3 + 2.0)) * smoothstep(0.3, 0.6, nz(vec3(p * 7.0, 1.0), 7.0));
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.84, 0.76), froth * 0.4);
           // light through the waves draws a net on the bottom
           float under = sea - vSP.y;

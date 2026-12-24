@@ -125,8 +125,8 @@ const RING_FRAG = /* glsl */ `
     float r = length(vPos.xy);
     float t = (r - uIn) / (uOut - uIn);
     float bands = 0.55 + 0.45 * sin(t * 70.0) * sin(t * 23.0 + 1.0);
-    bands *= smoothstep(0.0, 0.05, t) * smoothstep(1.0, 0.85, t) * (0.6 + 0.4 * vnoise(vec2(t * 160.0, 0.5)));
-    bands *= 1.0 - smoothstep(0.42, 0.45, t) * smoothstep(0.5, 0.47, t);
+    bands *= smoothstep(0.0, 0.05, t) * (1.0 - smoothstep(0.85, 1.0, t)) * (0.6 + 0.4 * vnoise(vec2(t * 160.0, 0.5)));
+    bands *= 1.0 - smoothstep(0.42, 0.45, t) * (1.0 - smoothstep(0.47, 0.5, t));
     vec3 col = mix(vec3(0.95, 0.85, 0.65), vec3(0.65, 0.5, 0.35), t);
     gl_FragColor = vec4(col * 1.1, bands * 0.85 * uAmt);
   }

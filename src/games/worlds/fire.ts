@@ -50,10 +50,10 @@ export function flame(width: number, height: number, o: { hot?: string; cool?: s
           x += (n - 0.5) * y * mix(1.35, 0.35, uCalm);
           float w = mix(0.62, 0.34, uCalm) * pow(max(0.0, 1.0 - y), 0.62) * smoothstep(-0.02, 0.16, y + 0.06);
           float d = abs(x) / max(w, 0.001);
-          float body = smoothstep(1.0, 0.35, d + (n - 0.45) * mix(1.1, 0.25, uCalm) * (0.3 + y));
-          float core = smoothstep(0.75, 0.0, d + y * 0.75);
+          float body = (1.0 - smoothstep(0.35, 1.0, d + (n - 0.45) * mix(1.1, 0.25, uCalm) * (0.3 + y)));
+          float core = (1.0 - smoothstep(0.0, 0.75, d + y * 0.75));
           vec3 c = mix(uCool, uHot, clamp(core * 1.2 + (1.0 - y) * 0.25 - 0.1, 0.0, 1.0));
-          c = mix(c, vec3(0.2, 0.35, 1.0), smoothstep(0.12, 0.0, y) * 0.55 * uCalm);
+          c = mix(c, vec3(0.2, 0.35, 1.0), (1.0 - smoothstep(0.0, 0.12, y)) * 0.55 * uCalm);
           gl_FragColor = vec4(c * uPower * body * (0.45 + core), 1.0);
         }`,
     }),
@@ -125,7 +125,7 @@ export class FarFireworks {
           }`,
         fragmentShader: /* glsl */ `
           varying vec3 vC;
-          void main() { float r = length(gl_PointCoord - 0.5); if (r > 0.5) discard; gl_FragColor = vec4(vC * smoothstep(0.5, 0.0, r), 1.0); }`,
+          void main() { float r = length(gl_PointCoord - 0.5); if (r > 0.5) discard; gl_FragColor = vec4(vC * (1.0 - smoothstep(0.0, 0.5, r)), 1.0); }`,
       }),
     );
     this.points.frustumCulled = false;

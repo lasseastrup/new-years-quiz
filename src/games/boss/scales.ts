@@ -151,8 +151,8 @@ export class Scales {
             float ang = atan(d.y, d.x);
             float fingers = mNoise(vec2(ang * 2.2 + vPaint.w, vPaint.w * 3.0)) + 0.5 * mNoise(vec2(ang * 5.0 - vPaint.w, vPaint.w));
             float edge = vPaint.z * (0.62 + 0.42 * fingers);
-            float blob = smoothstep(edge, edge - 0.03, length(d));
-            float drops = smoothstep(0.66, 0.7, mNoise(vSheet.xy * 17.0 + vPaint.w * 7.0)) * smoothstep(vPaint.z * 1.7, vPaint.z * 0.9, length(d));
+            float blob = (1.0 - smoothstep(edge - 0.03, edge, length(d)));
+            float drops = smoothstep(0.66, 0.7, mNoise(vSheet.xy * 17.0 + vPaint.w * 7.0)) * (1.0 - smoothstep(vPaint.z * 0.9, vPaint.z * 1.7, length(d)));
             gInk = vPaint.z > 0.001 ? max(blob, drops) : 0.0;
             diffuseColor.rgb = mix(diffuseColor.rgb, vInk, gInk);
           }`)

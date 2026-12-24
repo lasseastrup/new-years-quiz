@@ -203,9 +203,9 @@ const DUST = /* glsl */ `
       float young = 0.3 + 0.7 * fract(h1 * 7.7 + h2 * 3.1);
       float w = clamp(px / (r * cell), 0.03, 1.0);
       float s = mix(x * 1.05, -0.5 * exp(-(x - 1.0) * 2.4), smoothstep(1.0 - w, 1.0 + w, x));
-      sum.xy += d / max(l, 1e-4) * s * young * smoothstep(2.2, 1.5, x);
+      sum.xy += d / max(l, 1e-4) * s * young * (1.0 - smoothstep(1.5, 2.2, x));
       float rim = (x - 1.12) * 2.6;
-      sum.z += young * (0.3 * exp(-rim * rim) - 0.14 * smoothstep(0.95, 0.2, x));
+      sum.z += young * (0.3 * exp(-rim * rim) - 0.14 * (1.0 - smoothstep(0.2, 0.95, x)));
     }
     return sum * k;
   }
@@ -336,7 +336,7 @@ export function moonRock(hot = false): THREE.MeshStandardMaterial {
               ? `// cracks: where one noise crosses its middle; wide and narrow by another
           float crack = abs(n1.x - 0.5) / max(length(n1.yzw), 0.35); float broad = 0.015 + 0.07 * smoothstep(0.35, 0.75, n0.x + (n2.x - 0.5) * 0.5);
           float w = px * 1.9;
-          gHot = smoothstep(broad + w, broad - w, crack) * 1.6 + 0.5 * exp(-crack * 9.0);`
+          gHot = (1.0 - smoothstep(broad - w, broad + w, crack)) * 1.6 + 0.5 * exp(-crack * 9.0);`
               : ''
           }
         }`,

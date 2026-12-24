@@ -40,7 +40,7 @@ export function icing(mats: Mats, rings = false): THREE.MeshPhysicalMaterial {
       float a = h2 * 6.2832; vec2 u = vec2(cos(a), sin(a)); float t = clamp(dot(f, u), -0.17, 0.17);
       float d = length(f - u * t) - 0.085;
       vec3 k = h < 0.24 ? ${c(C.white)} : h < 0.42 ? ${c(C.lemon)} : h < 0.6 ? ${c(C.sky)} : h < 0.8 ? ${c(C.berry)} : ${c('#6fcf9f')};
-      return vec4(k, smoothstep(w, -w, d) * step(0.42, mHash(id + 5.0)) * (1.0 - smoothstep(0.22, 0.6, w)));
+      return vec4(k, (1.0 - smoothstep(-w, w, d)) * step(0.42, mHash(id + 5.0)) * (1.0 - smoothstep(0.22, 0.6, w)));
     }`;
   const pools = /* glsl */ `
     float pour(vec2 p) {
@@ -76,7 +76,7 @@ export function icing(mats: Mats, rings = false): THREE.MeshPhysicalMaterial {
           float d = q.x + (exp(-a * 2.6) - exp(-b * 2.6)) * 0.95 + (mNoise(p * 0.5) - 0.5) * 0.25;
           float k = d / 0.92; float n = floor(k); float f = abs(fract(k) - 0.5);
           float w = fwidth(k) + 0.02;
-          float line = smoothstep(0.17 + w, 0.17 - w, f) * step(0.0, n) * step(n, 6.0) * (1.0 - smoothstep(0.5, 1.4, w));
+          float line = (1.0 - smoothstep(0.17 - w, 0.17 + w, f)) * step(0.0, n) * step(n, 6.0) * (1.0 - smoothstep(0.5, 1.4, w));
           vec3 col = mod(n, 2.0) < 0.5 ? ${c('#fff3e2')} : ${c('#e76a94')};
           float big = mNoise(p * 0.13) * 0.6 + mNoise(p * 0.37 + 5.0) * 0.4;
           diffuseColor.rgb *= 0.9 + 0.2 * big;
@@ -91,9 +91,9 @@ export function icing(mats: Mats, rings = false): THREE.MeshPhysicalMaterial {
           float far = smoothstep(45.0, 130.0, length(vViewPosition));
           float pink = (v - 0.585) / g; float cream = (0.36 - 0.05 * far - v) / g;
           // nothing is poured where the ground is chocolate
-          float wet = smoothstep(0.3, 0.12, diffuseColor.g);
+          float wet = (1.0 - smoothstep(0.12, 0.3, diffuseColor.g));
           float shore = vSP.y - uSea + (mNoise(p * 0.45) - 0.5) * 0.3;
-          wet = max(wet, smoothstep(1.3, 1.0, shore));
+          wet = max(wet, (1.0 - smoothstep(1.0, 1.3, shore)));
           pink -= wet * 30.0; cream -= wet * 30.0;
           // how much of the slope across the edge one pixel covers
           vec2 gn = gv / g; float w = 0.5 * (abs(dot(gn, dFdx(p))) + abs(dot(gn, dFdy(p)))) + 0.015;
@@ -117,9 +117,9 @@ export function icing(mats: Mats, rings = false): THREE.MeshPhysicalMaterial {
           sH = big * 0.5;
           iShine = max(inP, inC * 0.7);
           // the lip: from the chocolate up to about 0.9 higher, round across
-          float lw = fwidth(shore) + 0.03; float lip = smoothstep(0.92 + lw, 0.92 - lw, shore);
+          float lw = fwidth(shore) + 0.03; float lip = (1.0 - smoothstep(0.92 - lw, 0.92 + lw, shore));
           iLip = lip * (shore - 0.42) / 0.5;
-          diffuseColor.rgb *= 1.0 - 0.35 * smoothstep(1.5, 0.92, shore) * (1.0 - lip);
+          diffuseColor.rgb *= 1.0 - 0.35 * (1.0 - smoothstep(0.92, 1.5, shore)) * (1.0 - lip);
           diffuseColor.rgb = mix(diffuseColor.rgb, ${c('#f7dcae')} * (0.82 + 0.18 * smoothstep(-0.05, 0.5, shore)), lip);
           iShine = max(iShine, lip);
         }`,

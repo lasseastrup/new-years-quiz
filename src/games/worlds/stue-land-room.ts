@@ -443,10 +443,10 @@ function outside(room: Room): { night: FarFireworks; tick: (dt: number, t: numbe
       vertexShader: 'varying vec2 vQ; void main() { vQ = position.xy / 210.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: /* glsl */ `
         varying vec2 vQ;
-        float spot(vec2 c, float r) { return smoothstep(r, r * 0.6, length(vQ * 5.6 - c)); }
+        float spot(vec2 c, float r) { return (1.0 - smoothstep(r * 0.6, r, length(vQ * 5.6 - c))); }
         void main() {
           float r = length(vQ);
-          float d = smoothstep(0.182, 0.172, r);
+          float d = (1.0 - smoothstep(0.172, 0.182, r));
           float seas = spot(vec2(-0.35, 0.3), 0.42) * 0.3 + spot(vec2(0.25, 0.42), 0.3) * 0.25 + spot(vec2(0.1, -0.1), 0.36) * 0.2 + spot(vec2(-0.25, -0.5), 0.26) * 0.2;
           vec3 c = vec3(1.0, 0.97, 0.86) * (1.9 - seas * 2.2) * d;
           c += vec3(0.5, 0.65, 1.0) * (pow(max(0.0, 1.0 - r), 3.0) * 0.42 + pow(max(0.0, 1.0 - r), 14.0) * 0.8) * (1.0 - d);
@@ -486,7 +486,7 @@ function outside(room: Room): { night: FarFireworks; tick: (dt: number, t: numbe
           vA = 0.55 + 0.45 * seed;
           gl_Position = projectionMatrix * mv;
         }`,
-      fragmentShader: 'varying float vA; void main() { float r = length(gl_PointCoord - 0.5); if (r > 0.5) discard; gl_FragColor = vec4(vec3(0.74, 0.83, 1.0), smoothstep(0.5, 0.15, r) * vA * 0.8); }',
+      fragmentShader: 'varying float vA; void main() { float r = length(gl_PointCoord - 0.5); if (r > 0.5) discard; gl_FragColor = vec4(vec3(0.74, 0.83, 1.0), (1.0 - smoothstep(0.15, 0.5, r)) * vA * 0.8); }',
     }),
   );
   // (the snow and the rockets move in their shaders: this is where they can be)

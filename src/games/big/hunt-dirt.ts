@@ -497,11 +497,11 @@ export class Ring {
           void main() {
             if (uK <= 0.001) discard;
             float r = length(vP) * 1.7;
-            float dark = smoothstep(1.05, 0.45, r) * uDark * uK;
+            float dark = (1.0 - smoothstep(0.45, 1.05, r)) * uDark * uK;
             float R = mix(1.62, 1.0, smoothstep(0.0, 1.0, uK));
-            float ring = smoothstep(0.085, 0.035, abs(r - R));
+            float ring = (1.0 - smoothstep(0.035, 0.085, abs(r - R)));
             float dash = step(0.35, fract(atan(vP.y, vP.x + 1e-5) / 6.2832 * 14.0 + uTime * 0.7));
-            float edge = smoothstep(0.075, 0.03, abs(r - 1.0));
+            float edge = (1.0 - smoothstep(0.03, 0.075, abs(r - 1.0)));
             float a = max(ring * dash, edge) * (0.72 + 0.28 * sin(uTime * 22.0)) * smoothstep(0.0, 0.12, uK);
             vec3 c = mix(vec3(0.0), uCol * 2.2, clamp(a * 1.4, 0.0, 1.0));
             gl_FragColor = vec4(c, max(dark, a));

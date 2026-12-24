@@ -139,7 +139,7 @@ export function roomStuff(sheet: boolean): THREE.MeshStandardMaterial {
           } else if (g == 2) { // knitting
             vec2 q = w.y > w.x && w.y > w.z ? p.xz : (w.x > w.z ? p.zy : p.xy);
             float u = fract(q.x) - 0.5; float v = fract(q.y + abs(u) * 0.9) - 0.5;
-            h = mix(0.55, smoothstep(0.5, 0.05, abs(u) * 1.1) * smoothstep(0.5, 0.12, abs(v)), fine(1.7));
+            h = mix(0.55, (1.0 - smoothstep(0.05, 0.5, abs(u) * 1.1)) * (1.0 - smoothstep(0.12, 0.5, abs(v))), fine(1.7));
             t = (h - 0.6) * 1.3 + (nz(p * 0.3, 0.3) - 0.5) * 0.5;
           } else if (g == 3) { // wood
             vec3 q = p + vec3(0.0, nz(p * vec3(0.12, 0.5, 0.5), 0.5) * 1.5, nz(p * vec3(0.1, 0.4, 0.4) + 9.0, 0.4) * 1.5);
@@ -156,7 +156,7 @@ export function roomStuff(sheet: boolean): THREE.MeshStandardMaterial {
             t = (h - 0.5) * 1.8;
           } else if (g == 6) { // crumbs
             float c = mHash3(floor(p)); vec3 f = fract(p) - 0.5;
-            h = mix(0.35, smoothstep(0.55, 0.12, length(f)) * step(0.35, c), fine(1.2)) * 0.7 + nz(p * 0.31, 0.31) * 0.6;
+            h = mix(0.35, (1.0 - smoothstep(0.12, 0.55, length(f))) * step(0.35, c), fine(1.2)) * 0.7 + nz(p * 0.31, 0.31) * 0.6;
             t = h * 0.9 - 0.45;
           } else if (g == 7) { // brushed metal
             float s = nz(p * vec3(0.7, 24.0, 24.0), 24.0);
@@ -164,7 +164,7 @@ export function roomStuff(sheet: boolean): THREE.MeshStandardMaterial {
             t = (nz(p * 0.8, 0.8) - 0.5) * 0.8 + (s - 0.5) * 0.35;
           } else if (g == 8) { // pores
             float c = mHash3(floor(p)); vec3 f = fract(p) - 0.5;
-            h = 1.0 - smoothstep(0.42, 0.1, length(f + (c - 0.5) * 0.3)) * fine(1.2) * 0.8;
+            h = 1.0 - (1.0 - smoothstep(0.1, 0.42, length(f + (c - 0.5) * 0.3))) * fine(1.2) * 0.8;
             t = (nz(p * 0.2, 0.2) - 0.5) * 1.2 + (h - 0.8) * 0.8;
           }
           sH = h; sT = t;

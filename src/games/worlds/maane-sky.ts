@@ -134,7 +134,7 @@ function earth(o: EarthOpts, clock: { value: number }): THREE.Mesh {
             vec2 c = (id + 0.25 + 0.5 * vec2(h1, h2)) * cell;
             float z = 1.0 - dot(c, c);
             if (z < 0.05) continue;
-            float night = smoothstep(-0.03, -0.16, dot(uR * c.x + uU * c.y - uE * sqrt(z), uSun));
+            float night = (1.0 - smoothstep(-0.16, -0.03, dot(uR * c.x + uU * c.y - uE * sqrt(z), uSun)));
             if (night <= 0.0) continue;
             vec2 v = q - c; v.y += k * k * big * 0.5;
             float r = length(v);
@@ -162,7 +162,7 @@ function earth(o: EarthOpts, clock: { value: number }): THREE.Mesh {
         void main() {
           float d = length(vQ);
           float px = fwidth(d);
-          float on = smoothstep(1.0 + px, 1.0 - px, d);
+          float on = (1.0 - smoothstep(1.0 - px, 1.0 + px, d));
           vec3 col = vec3(0.0);
           if (on > 0.0) {
             float z = sqrt(max(0.0, 1.0 - d * d));
@@ -180,7 +180,7 @@ function earth(o: EarthOpts, clock: { value: number }): THREE.Mesh {
             vec3 sea = mix(vec3(0.006, 0.03, 0.115), vec3(0.02, 0.2, 0.33), smoothstep(-0.055, 0.0, coast));
             vec3 green = mix(vec3(0.035, 0.16, 0.04), vec3(0.16, 0.27, 0.06), wet);
             vec3 sand = mix(vec3(0.46, 0.31, 0.14), vec3(0.6, 0.44, 0.23), wet);
-            vec3 soil = mix(green, sand, smoothstep(0.5, 0.36, wet) * smoothstep(0.05, 0.2, lat) * smoothstep(0.62, 0.42, lat));
+            vec3 soil = mix(green, sand, (1.0 - smoothstep(0.36, 0.5, wet)) * smoothstep(0.05, 0.2, lat) * (1.0 - smoothstep(0.42, 0.62, lat)));
             soil = mix(soil, vec3(0.2, 0.17, 0.13), smoothstep(0.08, 0.17, coast) * 0.7);
             soil *= 0.72 + 0.6 * mNoise3(p * 21.0);
             vec3 c = mix(sea, soil, land);
@@ -201,7 +201,7 @@ function earth(o: EarthOpts, clock: { value: number }): THREE.Mesh {
             // towns
             float many = smoothstep(0.42, 0.72, mNoise3(p * 6.0 + 2.0) * 0.7 + mNoise3(p * 17.0) * 0.3);
             vec3 g = p * 58.0; float town = mHash3(floor(g)); vec3 g2 = p * 27.0 + 5.0; float city = mHash3(floor(g2));
-            float lamps = smoothstep(0.5, 0.08, length(fract(g) - 0.5)) * step(0.72 - many * 0.3, town) * many * 0.8 + smoothstep(0.34, 0.0, length(fract(g2) - 0.5)) * step(0.8, city) * (0.3 + many) * 1.3 + many * many * 0.035;
+            float lamps = (1.0 - smoothstep(0.08, 0.5, length(fract(g) - 0.5))) * step(0.72 - many * 0.3, town) * many * 0.8 + (1.0 - smoothstep(0.0, 0.34, length(fract(g2) - 0.5))) * step(0.8, city) * (0.3 + many) * 1.3 + many * many * 0.035;
             lamps = mix(lamps, many * 0.16, smoothstep(0.35, 0.8, px * 58.0));
             float dark = 1.0 - smoothstep(-0.14, 0.02, sun);
             c += vec3(1.0, 0.66, 0.3) * lamps * land * (1.0 - ice) * dark * (1.0 - cl * 0.75) * 1.5;
@@ -214,7 +214,7 @@ function earth(o: EarthOpts, clock: { value: number }): THREE.Mesh {
           }
           float out1 = max(d - 1.0, 0.0);
           float lit = smoothstep(-0.55, 0.7, dot(normalize(uR * vQ.x + uU * vQ.y + 1e-5), uSun));
-          float halo = (exp(-out1 * 30.0) * 0.85 + exp(-out1 * 6.5) * 0.13) * smoothstep(0.78, 0.3, out1);
+          float halo = (exp(-out1 * 30.0) * 0.85 + exp(-out1 * 6.5) * 0.13) * (1.0 - smoothstep(0.3, 0.78, out1));
           col += vec3(0.24, 0.53, 1.0) * halo * (0.06 + 0.94 * lit) * (1.0 - on);
           gl_FragColor = vec4(col, on);
           ${o.focus ? 'gl_FragDepth = d < 1.0 ? vDeep : 1.0;' : ''}
@@ -324,7 +324,7 @@ function stars(o: StarOpts, clock: { value: number }): [THREE.Mesh, THREE.Points
           vec2 q = gl_PointCoord - 0.5; float r = length(q);
           if (r > 0.5) discard;
           // the brightest have a small core and a soft light around them
-          float k = mix(exp(-r * r * 18.0), exp(-r * r * 90.0) + 0.16 * smoothstep(0.5, 0.0, r), vBig);
+          float k = mix(exp(-r * r * 18.0), exp(-r * r * 90.0) + 0.16 * (1.0 - smoothstep(0.0, 0.5, r)), vBig);
           gl_FragColor = vec4(vC * k, 1.0);
         }`,
     }),
@@ -395,7 +395,7 @@ function satellites(n: number, clock: { value: number }): THREE.Points {
           vC = mix(vec3(0.75, 0.82, 1.0) * 0.8, run.z < 0.5 ? vec3(6.0, 0.5, 0.35) : vec3(5.0), blink);
           vC *= point(s * cos(a) + t * sin(a) + position * 0.18, 3.0 + blink * 4.0, 3.0);
         }`,
-      fragmentShader: 'varying vec3 vC; void main() { float r = length(gl_PointCoord - 0.5); if (r > 0.5) discard; gl_FragColor = vec4(vC * smoothstep(0.5, 0.0, r), 1.0); }',
+      fragmentShader: 'varying vec3 vC; void main() { float r = length(gl_PointCoord - 0.5); if (r > 0.5) discard; gl_FragColor = vec4(vC * (1.0 - smoothstep(0.0, 0.5, r)), 1.0); }',
     }),
   );
   hang(p, -6);
@@ -453,7 +453,7 @@ class Meteor {
             if (vQ.z < 0.5) {
               float w = exp(-vQ.y * vQ.y * 5.0);
               float head = exp(-(1.0 - vQ.x) * 34.0);
-              c = mix(uC, vec3(1.0, 0.97, 0.9), head) * w * (vQ.x * vQ.x * 0.9 + head * 7.0) * smoothstep(1.0, 0.975, vQ.x) * step(uHead, 1.0) * smoothstep(0.0, 0.08, uHead);
+              c = mix(uC, vec3(1.0, 0.97, 0.9), head) * w * (vQ.x * vQ.x * 0.9 + head * 7.0) * (1.0 - smoothstep(0.975, 1.0, vQ.x)) * step(uHead, 1.0) * smoothstep(0.0, 0.08, uHead);
             } else {
               float r = length(vQ.xy);
               c = mix(uC, vec3(1.0, 0.95, 0.85), 0.5) * exp(-r * r * 5.0) * (1.0 - smoothstep(0.7, 1.0, r)) * uBoom;

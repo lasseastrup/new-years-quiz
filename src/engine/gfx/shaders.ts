@@ -297,21 +297,21 @@ export const COMPOSITE_FRAG = /* glsl */ `
     vec2 mid = (id + 0.5) / cells;
     float dice = fract(sin(dot(id, vec2(127.1, 311.7))) * 43758.5453);
     float d = distance(worldAt(mid), uDrain.xyz) + (dice - 0.5) * uDrainEdge.w * 2.0;
-    float gone = smoothstep(uDrain.w, uDrain.w - uDrainEdge.w * 0.25, d);
+    float gone = (1.0 - smoothstep(uDrain.w - uDrainEdge.w * 0.25, uDrain.w, d));
     float front = gone * smoothstep(uDrain.w - uDrainEdge.w * 1.1, uDrain.w - uDrainEdge.w * 0.2, d);
     vec3 p = worldAt(q);
     float keep = smoothstep(2.0, 3.6, texture2D(tColor, toUv(q)).a);
     for (int i = 0; i < 16; i++) {
       vec4 k = uKeep[i];
-      if (k.w > 0.0) keep = max(keep, smoothstep(k.w, k.w * 0.72, distance(p, k.xyz)));
+      if (k.w > 0.0) keep = max(keep, (1.0 - smoothstep(k.w * 0.72, k.w, distance(p, k.xyz))));
     }
     vec2 rainbow = vec2(0.0);
     if (uBack > 0.0) {
       float r = distance(p, uDrain.xyz);
       float wide = 6.0 + uBack * 0.22;
-      keep = max(keep, smoothstep(uBack, uBack - 3.0, r));
+      keep = max(keep, (1.0 - smoothstep(uBack - 3.0, uBack, r)));
       float k = (uBack + 1.0 - r) / wide;
-      rainbow = vec2(smoothstep(-0.02, 0.05, k) * smoothstep(1.0, 0.45, k), k);
+      rainbow = vec2(smoothstep(-0.02, 0.05, k) * (1.0 - smoothstep(0.45, 1.0, k)), k);
     }
     return vec4(gone * (1.0 - keep), front * (1.0 - keep), rainbow);
   }
@@ -368,7 +368,7 @@ export const COMPOSITE_FRAG = /* glsl */ `
     // lights out: only a circle of light is left
     if (uFxB.z > 0.0) {
       vec2 d = (vUv - uSpot.xy) * vec2(aspect, 1.0);
-      float lit = smoothstep(uSpot.z, uSpot.z * 0.55, length(d));
+      float lit = (1.0 - smoothstep(uSpot.z * 0.55, uSpot.z, length(d)));
       col *= mix(1.0, lit, uFxB.z);
     }
 

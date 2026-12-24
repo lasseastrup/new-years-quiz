@@ -69,7 +69,7 @@ const FRAG = /* glsl */ `
         float c = cfbm(m * 1.7 + 8.0) * 0.7 + mNoise(m * 6.0) * 0.3;
         face *= mix(0.62, 1.1, smoothstep(0.35, 0.65, c)) * sqrt(max(0.0, 1.0 - r * r * 0.72));
       }
-      col = mix(col, face, smoothstep(1.03, 0.97, r));
+      col = mix(col, face, (1.0 - smoothstep(0.97, 1.03, r)));
       col += uDisc.rgb * (exp(-a * 9.0) * 0.32 + exp(-a * 34.0) * 0.5) * uGlow;
     }
     if (uCloud.x > 0.0 && h > 0.012) {
@@ -84,7 +84,7 @@ const FRAG = /* glsl */ `
         col = mix(col, cc, c * smoothstep(0.012, 0.16, h) * 0.94);
       }
     }
-    col = mix(col, uBelow, smoothstep(0.0, -0.06, h));
+    col = mix(col, uBelow, (1.0 - smoothstep(-0.06, 0.0, h)));
     gl_FragColor = vec4(col, 1.0);
   }
 `;
@@ -183,7 +183,7 @@ function makeStars(amount: number): THREE.Points<THREE.BufferGeometry, THREE.Sha
         void main() {
           float r = length(gl_PointCoord - 0.5);
           if (r > 0.5) discard;
-          gl_FragColor = vec4(vC * vA * uAmount * smoothstep(0.5, 0.05, r), 1.0);
+          gl_FragColor = vec4(vC * vA * uAmount * (1.0 - smoothstep(0.05, 0.5, r)), 1.0);
         }`,
     }),
   );
@@ -226,7 +226,7 @@ export class Aurora {
             float slow = smoothstep(0.25, 0.8, mNoise(vec2(vUv.x * 5.0 + uTime * 0.05, uTime * 0.04 + uSeed)));
             float y = vUv.y;
             float body = smoothstep(0.0, 0.07, y) * exp(-y * (2.2 + 3.4 * (1.0 - ray)));
-            float ends = smoothstep(0.0, 0.14, vUv.x) * smoothstep(1.0, 0.86, vUv.x);
+            float ends = smoothstep(0.0, 0.14, vUv.x) * (1.0 - smoothstep(0.86, 1.0, vUv.x));
             vec3 c = mix(uA, uB, smoothstep(0.1, 0.72, y + ray * 0.18));
             gl_FragColor = vec4(c * body * (0.3 + ray) * slow * ends * uPower, 1.0);
           }`,

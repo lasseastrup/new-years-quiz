@@ -32,12 +32,12 @@ const ENV_FRAG = /* glsl */ `
   void main() {
     vec3 d = normalize(vDir);
     vec3 col = mix(uHorizon, uTop, smoothstep(0.0, 0.7, d.y));
-    col = mix(col, uGround, smoothstep(0.02, -0.12, d.y));
+    col = mix(col, uGround, (1.0 - smoothstep(-0.12, 0.02, d.y)));
     for (int i = 0; i < LAMPS; i++) {
       float s = uLampDir[i].w;
       if (s <= 0.0) continue;
       float a = acos(clamp(dot(d, uLampDir[i].xyz), -1.0, 1.0));
-      col += uLampCol[i] * smoothstep(s, s * 0.6, a);
+      col += uLampCol[i] * (1.0 - smoothstep(s * 0.6, s, a));
     }
     gl_FragColor = vec4(col, 1.0);
   }

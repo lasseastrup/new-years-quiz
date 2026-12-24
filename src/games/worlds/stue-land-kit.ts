@@ -639,7 +639,7 @@ export class Glows {
         void main() {
           float r = length(vQ);
           if (vS.y > 3.5) {
-            float a = smoothstep(1.0, 0.25, r + (mNoise(vQ * 2.2 + vS.x * 9.0) - 0.5) * 0.7) * vC.x * 0.5; if (a < 0.004) discard;
+            float a = (1.0 - smoothstep(0.25, 1.0, r + (mNoise(vQ * 2.2 + vS.x * 9.0) - 0.5) * 0.7)) * vC.x * 0.5; if (a < 0.004) discard;
             // lit from above, a little warm from below
             gl_FragColor = vec4(mix(vec3(0.42, 0.34, 0.31), vec3(0.72, 0.71, 0.76), vQ.y * 0.5 + 0.5) * a, a);
           } else if (vS.y > 2.5) {
@@ -647,10 +647,10 @@ export class Glows {
             // a drop: round at the bottom, pointed at the top
             float w = 0.5 * sqrt(max(0.0, sin(min(1.0, y * 1.02) * 3.1416))) * mix(1.15, 0.32, y);
             float d = abs(vQ.x) / max(w, 0.001);
-            float body = smoothstep(1.0, 0.45, d) * smoothstep(1.0, 0.86, y);
-            float core = smoothstep(0.85, 0.1, d) * smoothstep(0.02, 0.35, y);
+            float body = (1.0 - smoothstep(0.45, 1.0, d)) * (1.0 - smoothstep(0.86, 1.0, y));
+            float core = (1.0 - smoothstep(0.1, 0.85, d)) * smoothstep(0.02, 0.35, y);
             vec3 c = mix(vec3(1.0, 0.32, 0.05), vec3(1.0, 0.86, 0.5), core);
-            c = mix(c, vec3(0.16, 0.3, 1.0), smoothstep(0.2, 0.0, y) * 0.8);
+            c = mix(c, vec3(0.16, 0.3, 1.0), (1.0 - smoothstep(0.0, 0.2, y)) * 0.8);
             gl_FragColor = vec4(c * vC * body * (0.7 + core * 2.6) * (0.9 + 0.1 * sin(uTime * 11.0 + vS.x * 60.0)), 0.0);
           } else {
             if (r > 1.0) discard;

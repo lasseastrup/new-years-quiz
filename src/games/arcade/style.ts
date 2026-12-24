@@ -154,7 +154,7 @@ const FRAG = /* glsl */ `
     c *= mix(0.62, 1.08, pow(line, 0.6 + 0.8 * (1.0 - l)));
     float m = mod(gl_FragCoord.x, 3.0);
     c *= vec3(m < 1.0 ? 1.1 : 0.94, m >= 1.0 && m < 2.0 ? 1.1 : 0.94, m >= 2.0 ? 1.1 : 0.94);
-    float roll = smoothstep(0.12, 0.0, abs(fract(w.y + uTime * 0.09) - 0.5));
+    float roll = (1.0 - smoothstep(0.0, 0.12, abs(fract(w.y + uTime * 0.09) - 0.5)));
     c += 0.018 * roll;
     vec2 v = w * (1.0 - w);
     return c * pow(clamp(v.x * v.y * 18.0, 0.0, 1.0), 0.18);
@@ -170,7 +170,7 @@ const FRAG = /* glsl */ `
     vec3 c = src(uv, 2.0);
     float m = max(c.r, max(c.g, c.b));
     vec3 h = pow(c / max(m, 0.02), vec3(2.2));
-    h = mix(h, vec3(0.45, 0.75, 1.0), smoothstep(0.25, 0.02, max(h.r, max(h.g, h.b)) - min(h.r, min(h.g, h.b))) * 0.8);
+    h = mix(h, vec3(0.45, 0.75, 1.0), (1.0 - smoothstep(0.02, 0.25, max(h.r, max(h.g, h.b)) - min(h.r, min(h.g, h.b)))) * 0.8);
     float line = smoothstep(0.16, 0.55, e);
     vec3 col = c * c * 0.14 + vec3(0.012, 0.004, 0.03);
     col += h * (line * 1.05 + smoothstep(0.1, 1.0, g1) * 0.55 + g2 * 0.3) + vec3(line * line * 0.35);
@@ -242,8 +242,8 @@ const FRAG = /* glsl */ `
     float h1 = smoothstep(0.35, 0.6, abs(fract((s.x + s.y) / 9.0) - 0.5) * 2.0);
     float h2 = smoothstep(0.35, 0.6, abs(fract((s.x - s.y) / 9.0) - 0.5) * 2.0);
     float ink = 0.0;
-    ink = max(ink, h1 * smoothstep(0.52, 0.4, l) * 0.55);
-    ink = max(ink, h2 * smoothstep(0.3, 0.18, l) * 0.7);
+    ink = max(ink, h1 * (1.0 - smoothstep(0.4, 0.52, l)) * 0.55);
+    ink = max(ink, h2 * (1.0 - smoothstep(0.18, 0.3, l)) * 0.7);
     ink = max(ink, smoothstep(0.18, 0.5, e));
     float paper = 0.955 + 0.045 * hash(floor(s / 2.0));
     vec3 col = mix(vec3(paper, paper * 0.985, paper * 0.94), vec3(0.13, 0.13, 0.17), ink);
@@ -258,7 +258,7 @@ const FRAG = /* glsl */ `
     c = floor(c * 5.0 + 0.5) / 5.0;
     vec2 d = p.f - 0.5;
     float r = length(d);
-    float stud = smoothstep(0.36, 0.32, r);
+    float stud = (1.0 - smoothstep(0.32, 0.36, r));
     float light = dot(normalize(d + 1e-4), vec2(-0.7, 0.7));
     float rim = smoothstep(0.24, 0.33, r) * stud;
     c *= 1.0 + light * rim * 0.45;
@@ -275,7 +275,7 @@ const FRAG = /* glsl */ `
     flat_ = floor(flat_ * 4.0 + 0.6) / 4.0;
     mat2 m = mat2(0.7071, -0.7071, 0.7071, 0.7071);
     vec2 g = fract(m * gl_FragCoord.xy / (9.0 * k)) - 0.5;
-    float dotR = smoothstep(0.02, -0.06, length(g) - 0.62 * sqrt(clamp(0.62 - l, 0.0, 1.0)));
+    float dotR = (1.0 - smoothstep(-0.06, 0.02, length(g) - 0.62 * sqrt(clamp(0.62 - l, 0.0, 1.0))));
     vec3 col = mix(flat_ * 1.12, flat_ * 0.55, dotR);
     float e = max(edge(uv, 2.2 * k / uRes, 0.0), edge(uv, 3.4 * k / uRes, 1.0) * 0.8);
     return mix(col, vec3(0.04, 0.03, 0.09), smoothstep(0.42, 0.62, e));
@@ -322,7 +322,7 @@ const FRAG = /* glsl */ `
     vec2 off = max(abs(uv - 0.5) - 0.5, 0.0);
     if (off.x + off.y > 0.0) {
       // outside the picture: the back of the television
-      float s = smoothstep(0.02, 0.0, abs(fract((vUv.x * asp + vUv.y) * 9.0 - uTime * 0.15) - 0.5) - 0.24);
+      float s = (1.0 - smoothstep(0.0, 0.02, abs(fract((vUv.x * asp + vUv.y) * 9.0 - uTime * 0.15) - 0.5) - 0.24));
       col = mix(vec3(0.05, 0.03, 0.12), vec3(0.09, 0.05, 0.2), s);
     } else col = style(newer ? uB : uA, uv);
     if (uDark > 0.0) {
@@ -331,14 +331,14 @@ const FRAG = /* glsl */ `
       for (int i = 0; i < 6; i++) {
         if (uSpots[i].z <= 0.0) continue;
         float d = length(a - uSpots[i].xy * vec2(asp, 1.0));
-        lit = max(lit, smoothstep(uSpots[i].z, uSpots[i].z * 0.62, d));
+        lit = max(lit, (1.0 - smoothstep(uSpots[i].z * 0.62, uSpots[i].z, d)));
       }
       col *= mix(1.0, 0.018 + lit, uDark);
     }
     if (uA != uB) {
       float d = vUv.x - w;
       float bar = exp(-d * d * 9000.0) + 0.45 * exp(-abs(d) * 26.0) * step(0.0, d) + 0.25 * exp(-abs(d) * 14.0);
-      col += uWipeCol * bar * smoothstep(0.0, 0.04, uWipe) * smoothstep(1.0, 0.96, uWipe);
+      col += uWipeCol * bar * smoothstep(0.0, 0.04, uWipe) * (1.0 - smoothstep(0.96, 1.0, uWipe));
     }
     if (inside < 0.5) {
       // around the little window
@@ -346,7 +346,7 @@ const FRAG = /* glsl */ `
       float d = length(max(r, 0.0));
       float glow = exp(-d * 38.0) * uWindow.w;
       vec2 g = abs(fract(vUv * vec2(asp, 1.0) * 14.0) - 0.5);
-      float lines = smoothstep(0.03, 0.0, 0.5 - max(g.x, g.y)) * 0.05;
+      float lines = (1.0 - smoothstep(0.0, 0.03, 0.5 - max(g.x, g.y))) * 0.05;
       col = vec3(0.012, 0.01, 0.035) + lines * vec3(0.5, 0.4, 1.0) + uWipeCol * glow * 0.7;
     }
     gl_FragColor = vec4(col, 1.0);

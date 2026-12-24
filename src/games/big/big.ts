@@ -273,11 +273,11 @@ export function strikeMark(reach: number): THREE.Mesh<THREE.PlaneGeometry, THREE
         void main() {
           if (uK <= 0.001) discard;
           float r = length(vP) * 1.7;
-          float dark = smoothstep(1.05, 0.55, r) * 0.55 * uK;
+          float dark = (1.0 - smoothstep(0.55, 1.05, r)) * 0.55 * uK;
           float R = mix(1.65, 1.0, smoothstep(0.0, 1.0, uK));
-          float ring = smoothstep(0.075, 0.03, abs(r - R));
+          float ring = (1.0 - smoothstep(0.03, 0.075, abs(r - R)));
           float dash = step(0.35, fract(atan(vP.y, vP.x) / 6.2832 * 14.0 + uTime * 0.7));
-          float edge = smoothstep(0.06, 0.02, abs(r - 1.0)) * 0.9;
+          float edge = (1.0 - smoothstep(0.02, 0.06, abs(r - 1.0))) * 0.9;
           float a = max(ring * dash, edge) * (0.65 + 0.35 * sin(uTime * 22.0)) * smoothstep(0.0, 0.12, uK);
           vec3 c = mix(vec3(0.0), vec3(2.4, 0.12, 0.1), clamp(a * 1.4, 0.0, 1.0));
           gl_FragColor = vec4(c, max(dark, a));

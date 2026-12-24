@@ -60,7 +60,7 @@ export function skin(move: SkinMove, grain = 0.03): THREE.MeshPhysicalMaterial {
             if (h < 0.3) continue;
             vec3 o = vec3(mHash3(c + 11.1), mHash3(c + 23.9), mHash3(c + 37.3)) * 0.7 + 0.15;
             float r = 0.1 + 0.34 * h * h;
-            s = max(s, smoothstep(r, r * 0.7, length(g + o - f)));
+            s = max(s, (1.0 - smoothstep(r * 0.7, r, length(g + o - f))));
           }
           return s;
         }
@@ -291,20 +291,20 @@ export class SeaEye {
             vec3 ir = mix(vec3(1.0, 0.74, 0.13), vec3(0.86, 0.24, 0.03), smoothstep(R * 0.45, R, r));
             ir *= 0.84 + 0.3 * fibre * smoothstep(0.12, R, r);
             // lighter where the light comes out again
-            ir += vec3(1.0, 0.62, 0.16) * 0.55 * smoothstep(0.3, -0.75, e.y / R);
+            ir += vec3(1.0, 0.62, 0.16) * 0.55 * (1.0 - smoothstep(-0.75, 0.3, e.y / R));
             // the pupil: a bar with round ends, that swells until it's nearly round
             float hh = mix(0.13, 0.4, uPupil);
             float ww = mix(0.43, 0.49, uPupil);
             float d = length(vec2(max(abs(e.x) - (ww - hh), 0.0), e.y - 0.05 * cos(e.x * 5.0) * (1.0 - uPupil))) - hh;
             float w = fwidth(d) + 0.006;
             ir = mix(vec3(0.012, 0.004, 0.012), ir, smoothstep(-w, w, d));
-            ir *= 1.0 - 0.3 * smoothstep(0.09, 0.0, d);
+            ir *= 1.0 - 0.3 * (1.0 - smoothstep(0.0, 0.09, d));
             float w2 = fwidth(r) + 0.012;
             vec3 white = mix(vec3(1.0, 0.97, 0.93), vec3(1.0, 0.72, 0.68), smoothstep(0.95, 1.5, r));
             vec3 c = mix(ir, white, smoothstep(R - w2, R + w2, r));
-            c *= 1.0 - 0.6 * smoothstep(R * 0.86, R * 0.99, r) * smoothstep(R * 1.1, R, r);
+            c *= 1.0 - 0.6 * smoothstep(R * 0.86, R * 0.99, r) * (1.0 - smoothstep(R, R * 1.1, r));
             // two painted highlights: the eye looks alive in any light
-            gHi = smoothstep(0.19, 0.14, length(e.xy - vec2(-0.24, 0.32))) + 0.6 * smoothstep(0.09, 0.055, length(e.xy - vec2(0.27, -0.26)));
+            gHi = (1.0 - smoothstep(0.14, 0.19, length(e.xy - vec2(-0.24, 0.32)))) + 0.6 * (1.0 - smoothstep(0.055, 0.09, length(e.xy - vec2(0.27, -0.26))));
             diffuseColor.rgb = c;
           }`,
         )
@@ -449,12 +449,12 @@ export function sparkler(mats: Mats): { root: THREE.Group; star: THREE.Mesh<THRE
             float id = floor(a * n); float x = abs(fract(a * n) - 0.5) * 2.0;
             float len = 0.25 + 0.72 * h1(id + f * 7.0 + float(k) * 50.0);
             // each spark is a thin ray with a bright end
-            float ray = smoothstep(0.5, 0.0, x * (0.2 + r * 1.9)) * smoothstep(len, len * 0.7, r) * step(0.25, h1(id * 3.0 + f));
+            float ray = (1.0 - smoothstep(0.0, 0.5, x * (0.2 + r * 1.9))) * (1.0 - smoothstep(len * 0.7, len, r)) * step(0.25, h1(id * 3.0 + f));
             s += ray * (0.35 + 1.5 * smoothstep(len * 0.72, len * 0.95, r));
           }
           float core = exp(-r * r * 60.0) * 6.0 + exp(-r * 6.0) * 0.8;
-          vec3 c = mix(vec3(1.0, 0.62, 0.2), vec3(1.0, 0.93, 0.75), smoothstep(0.7, 0.1, r));
-          gl_FragColor = vec4(c * (s * 1.5 + core) * smoothstep(1.0, 0.8, r), 1.0);
+          vec3 c = mix(vec3(1.0, 0.62, 0.2), vec3(1.0, 0.93, 0.75), (1.0 - smoothstep(0.1, 0.7, r)));
+          gl_FragColor = vec4(c * (s * 1.5 + core) * (1.0 - smoothstep(0.8, 1.0, r)), 1.0);
         }`,
     }),
   );

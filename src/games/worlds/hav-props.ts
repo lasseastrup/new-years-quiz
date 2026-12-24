@@ -475,7 +475,7 @@ export class Bag {
           varying vec2 vP; varying vec3 vC;
           void main() {
             float d = length(vP);
-            float a = pow(max(0.0, 1.0 - d), 2.6) * 0.75 + smoothstep(0.2, 0.0, d) * 0.7;
+            float a = pow(max(0.0, 1.0 - d), 2.6) * 0.75 + (1.0 - smoothstep(0.0, 0.2, d)) * 0.7;
             gl_FragColor = vec4(vC * a, 1.0);
           }`,
       }),

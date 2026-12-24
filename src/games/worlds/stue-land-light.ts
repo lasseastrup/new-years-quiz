@@ -192,7 +192,7 @@ function beams(): THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> {
         ${NOISE3}
         void main() {
           vec3 to = cameraPosition - vP; float far = length(to);
-          float k = smoothstep(0.0, 0.16, vE.x) * smoothstep(1.0, 0.84, vE.x);
+          float k = smoothstep(0.0, 0.16, vE.x) * (1.0 - smoothstep(0.84, 1.0, vE.x));
           // a sheet seen from the edge, or one we're just walking through, mustn't show
           k *= smoothstep(0.04, 0.45, abs(dot(vN, to / far))) * smoothstep(3.0, 26.0, far);
           // the air is clearest near the windows; down among the toys a beam would cut through them like a pane of glass

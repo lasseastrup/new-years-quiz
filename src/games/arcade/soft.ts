@@ -59,12 +59,12 @@ const MEM_FRAG = /* glsl */ `
       float s = L > 0.0001 ? clamp(dot(p - a.xy, d) / L, 0.0, 1.0) : 0.0;
       float q = length(p - a.xy - d * s) / b.x;
       q += rough * 0.5 * step(0.05, b.z + b.w);
-      float k = smoothstep(1.0, 0.6, q);
-      float rim = smoothstep(0.82, 1.06, q) * smoothstep(1.5, 1.06, q) * b.y;
+      float k = (1.0 - smoothstep(0.6, 1.0, q));
+      float rim = smoothstep(0.82, 1.06, q) * (1.0 - smoothstep(1.06, 1.5, q)) * b.y;
       v.a = max(v.a * (1.0 - k), rim);
       v.r = max(v.r, k * b.y);
       v.g = max(v.g, k * b.z);
-      v.b = max(v.b, smoothstep(1.25, 0.4, q) * b.w);
+      v.b = max(v.b, (1.0 - smoothstep(0.4, 1.25, q)) * b.w);
     }
     gl_FragColor = v;
   }`;
@@ -265,7 +265,7 @@ export class SoftGround {
             vec3 v = normalize((vec4(normalize(vViewPosition), 0.0) * viewMatrix).xyz);
             vec3 flake = normalize(vec3(mHash(id + 3.1) - 0.5, 1.1, mHash(id + 7.7) - 0.5));
             float s = pow(max(dot(reflect(-v, flake), normalize(vec3(-0.35, 1.0, 0.42))), 0.0), 30.0);
-            outgoingLight += vec3(0.85, 0.93, 1.0) * s * smoothstep(0.36, 0.05, length(fract(g) - 0.5)) * step(0.7, mHash(id)) * 1.6 * soft;
+            outgoingLight += vec3(0.85, 0.93, 1.0) * s * (1.0 - smoothstep(0.05, 0.36, length(fract(g) - 0.5))) * step(0.7, mHash(id)) * 1.6 * soft;
             outgoingLight += diffuseColor.rgb * vec3(0.04, 0.065, 0.12) * soft;`
                 : `// light goes a little way into cream
             outgoingLight += diffuseColor.rgb * vec3(0.16, 0.1, 0.07) * soft;`

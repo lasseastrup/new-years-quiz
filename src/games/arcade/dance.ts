@@ -1058,17 +1058,17 @@ const ROAD_FRAG = /* glsl */ `
     int i = int(clamp(floor(lx), 0.0, 3.0));
     // every other lane a shade lighter
     c += inside * mod(float(i), 2.0) * vec3(0.012, 0.01, 0.03);
-    float sep = smoothstep(0.035, 0.0, abs(fract(lx + 0.5) - 0.5)) * inside;
+    float sep = (1.0 - smoothstep(0.0, 0.035, abs(fract(lx + 0.5) - 0.5))) * inside;
     c += uTeam * sep * 0.22 * (0.6 + 0.4 * uPower);
     // a line for every beat, rolling with the arrows
     float b = d / uUnit + uPos;
     float q = abs(fract(b + 0.5) - 0.5) * uUnit;
     float bar = step(mod(floor(b + 0.5) + 0.01, 4.0), 0.5);
-    c += (uTeam + 0.25) * smoothstep(0.075, 0.0, q) * inside * mix(0.16, 0.6, bar);
+    c += (uTeam + 0.25) * (1.0 - smoothstep(0.0, 0.075, q)) * inside * mix(0.16, 0.6, bar);
     // the lane lights up when you press
     c += uCol[i] * uFlash[i] * inside * exp(-max(d, 0.0) * 0.24) * (0.35 + 0.65 * uPower) * 1.1;
     // rails, hotter and hotter
-    float rail = smoothstep(0.17, 0.02, abs(abs(vP.x) - 2.0 * uLane - 0.16));
+    float rail = (1.0 - smoothstep(0.02, 0.17, abs(abs(vP.x) - 2.0 * uLane - 0.16)));
     vec3 hot = mix(uTeam, vec3(1.0, 0.42, 0.06), uFire);
     c += hot * rail * (0.9 + uBeat * 0.7 + uFire * 2.4) * (0.45 + 0.55 * uPower);
     // flames licking in from the sides
@@ -1079,7 +1079,7 @@ const ROAD_FRAG = /* glsl */ `
     c += mix(hot * 0.9, vec3(1.6, 1.1, 0.35), fl * fl) * fl * 1.5 * uPower;
     if (uFlat > 0.5) {
       // old computers: a flat road with drawn lines
-      c = mix(uFlatCol, vec3(uInk), clamp(sep * 0.5 + rail + smoothstep(0.09, 0.0, q) * inside * mix(0.25, 0.7, bar), 0.0, 1.0));
+      c = mix(uFlatCol, vec3(uInk), clamp(sep * 0.5 + rail + (1.0 - smoothstep(0.0, 0.09, q)) * inside * mix(0.25, 0.7, bar), 0.0, 1.0));
       c = mix(c, vec3(1.0 - uInk), uFlash[i] * inside * exp(-max(d, 0.0) * 0.35) * 0.5);
     }
     float far = smoothstep(${LEN.toFixed(1)}, ${(LEN - 4.5).toFixed(1)}, d);
@@ -1112,7 +1112,7 @@ const WALL_FRAG = /* glsl */ `
   void main() {
     vec2 g = vUv * vec2(46.0, 20.0);
     vec2 id = floor(g), f = fract(g) - 0.5;
-    float cell = smoothstep(0.44, 0.36, max(abs(f.x), abs(f.y)));
+    float cell = (1.0 - smoothstep(0.36, 0.44, max(abs(f.x), abs(f.y))));
     float h = level(id.x, uPos) * 20.0;
     float on = step(id.y, h);
     float top = step(abs(id.y - floor(h)), 0.5);
@@ -1123,5 +1123,5 @@ const WALL_FRAG = /* glsl */ `
     vec3 col = vec3(0.008, 0.005, 0.02) + c * cell * (on * (0.34 + 0.4 * uBeat) + top * 1.1) * (0.4 + 0.6 * uPower);
     // a slow pattern in the lamps that are off
     col += cell * (1.0 - on) * vec3(0.05, 0.02, 0.1) * step(0.8, hash(id + floor(uPos)));
-    gl_FragColor = vec4(col * smoothstep(1.02, 0.72, vUv.y), 1.0);
+    gl_FragColor = vec4(col * (1.0 - smoothstep(0.72, 1.02, vUv.y)), 1.0);
   }`;

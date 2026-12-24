@@ -381,8 +381,8 @@ export class Guide {
             float s = abs(vP.x - 0.5) * 2.0;
             // chevrons that run ahead
             float y = vP.y * 9.0 + s * 0.42 - uTime * 2.4;
-            float a = smoothstep(0.0, 0.12, fract(y)) * smoothstep(0.62, 0.5, fract(y));
-            a *= smoothstep(1.0, 0.8, s) * smoothstep(1.0, 0.55, vP.y) * smoothstep(0.0, 0.08, vP.y);
+            float a = smoothstep(0.0, 0.12, fract(y)) * (1.0 - smoothstep(0.5, 0.62, fract(y)));
+            a *= (1.0 - smoothstep(0.8, 1.0, s)) * (1.0 - smoothstep(0.55, 1.0, vP.y)) * smoothstep(0.0, 0.08, vP.y);
             vec3 c = mix(uCol * 1.15, vec3(1.0, 0.06, 0.1) * (1.4 + 0.6 * sin(uTime * 26.0)), uRed);
             gl_FragColor = vec4(c, a * uK * mix(0.85, 1.0, uRed));
           }`,

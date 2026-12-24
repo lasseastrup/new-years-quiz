@@ -1550,7 +1550,7 @@ function glassMaterial(): THREE.ShaderMaterial {
         vec3 n = normalize(vN);
         float f = pow(1.0 - abs(dot(n, normalize(vV))), 2.2);
         // two tall windows, reflected
-        float shine = smoothstep(0.03, 0.0, abs(n.x - 0.42) - 0.05) + smoothstep(0.02, 0.0, abs(n.x + 0.62) - 0.03) * 0.6;
+        float shine = (1.0 - smoothstep(0.0, 0.03, abs(n.x - 0.42) - 0.05)) + (1.0 - smoothstep(0.0, 0.02, abs(n.x + 0.62) - 0.03)) * 0.6;
         gl_FragColor = vec4(vec3(0.82, 0.93, 1.0) * (0.75 + shine * 0.5), 0.1 + f * 0.7 + shine * 0.42);
       }`,
   });

@@ -61,7 +61,7 @@ function sparks(n: number, rng: Rng, time: { value: number }): THREE.Mesh {
         }`,
       fragmentShader: /* glsl */ `
         varying vec2 vQ; varying vec3 vC;
-        void main() { gl_FragColor = vec4(vC * smoothstep(1.0, 0.2, length(vQ)), 1.0); }`,
+        void main() { gl_FragColor = vec4(vC * (1.0 - smoothstep(0.2, 1.0, length(vQ))), 1.0); }`,
     }),
   );
   m.frustumCulled = false;
@@ -483,13 +483,13 @@ export function dents(ctx: Ctx, list: Dent[], top: (x: number, z: number) => num
           vec2 a = (q - vec2(0.0, 0.3)) / vec2(0.92, 0.66); vec2 b = (q + vec2(0.0, 0.56)) / vec2(0.72, 0.42);
           float ra = length(a); float rb = length(b); r = min(ra, rb); q = ra < rb ? a : b;
         } else r = length(q);
-        float hole = smoothstep(0.86, 0.66, r);
-        float wall = smoothstep(0.35, 0.74, r) * smoothstep(1.0, 0.8, r);
+        float hole = (1.0 - smoothstep(0.66, 0.86, r));
+        float wall = smoothstep(0.35, 0.74, r) * (1.0 - smoothstep(0.8, 1.0, r));
         float side = dot(q / max(r, 1e-3), vDir);
         // towards the moon the wall lies in shade, the far wall catches the light
         vec3 c = mix(vec3(1.0), vec3(0.66, 0.74, 0.9), hole * vD);
         c *= mix(vec3(1.0), side > 0.0 ? vec3(0.5, 0.6, 0.82) : vec3(1.16, 1.15, 1.12), wall * abs(side) * vD);
-        gl_FragColor = vec4(mix(vec3(1.0), c, smoothstep(1.0, 0.9, r)), 1.0);
+        gl_FragColor = vec4(mix(vec3(1.0), c, (1.0 - smoothstep(0.9, 1.0, r))), 1.0);
       }`,
   });
   const im = new THREE.InstancedMesh(g, m, list.length);
@@ -583,7 +583,7 @@ export class Ice {
               float ray = mNoise(vec2(x * 96.0 + uTime * 0.35, seed)) * 0.6 + mNoise(vec2(x * 300.0 - uTime * 0.5, seed + 9.0)) * 0.4;
               float slow = smoothstep(0.25, 0.8, mNoise(vec2(x * 5.0 + uTime * 0.05, uTime * 0.04 + seed)));
               float body = smoothstep(0.0, 0.07, y) * exp(-max(y, 0.0) * (2.2 + 3.4 * (1.0 - ray)));
-              float ends = smoothstep(0.0, 0.14, x) * smoothstep(1.0, 0.86, x);
+              float ends = smoothstep(0.0, 0.14, x) * (1.0 - smoothstep(0.86, 1.0, x));
               sum += mix(uA, uB, smoothstep(0.1, 0.72, y + ray * 0.18)) * body * (0.3 + ray) * slow * ends;
             }
             return sum;
@@ -592,7 +592,7 @@ export class Ice {
           float split(vec2 q, vec2 n, float c, float w) {
             float d = dot(q, n) - c + (mNoise(q * 0.8 + c + vI.zw) - 0.5) * 1.1 + (mNoise(q * 3.0 + c) - 0.5) * 0.16;
             float part = smoothstep(0.3, 0.5, mNoise(vec2(dot(q, vec2(-n.y, n.x)) * 0.22, c)));
-            return (smoothstep(w * 0.45, 0.0, abs(d)) + 0.3 * smoothstep(1.1, 0.0, d) * step(0.0, d)) * part;
+            return ((1.0 - smoothstep(0.0, w * 0.45, abs(d))) + 0.3 * (1.0 - smoothstep(0.0, 1.1, d)) * step(0.0, d)) * part;
           }
           void main() {
             float r = length(vP);
@@ -611,7 +611,7 @@ export class Ice {
             col += vec3(0.85, 0.92, 1.0) * (pow(max(dot(d, uMoon), 0.0), 1300.0) * 1.3 + pow(max(dot(d, uMoon), 0.0), 60.0) * 0.12);
             // cracks, scratches from skates, and snow that has blown in from the bank
             float crack = split(q, vec2(0.86, 0.51), -0.1, 0.16) + split(q, vec2(-0.42, 0.91), 0.4, 0.12) + split(q, vec2(0.98, -0.17), -2.5, 0.1) + split(q, vec2(0.3, 0.95), -2.0, 0.12) + split(q, vec2(-0.77, 0.64), -2.9, 0.09) + split(q, vec2(0.62, -0.78), 3.1, 0.09);
-            float ring = smoothstep(0.02, 0.0, abs(length(vP - vec2(0.28, 0.12)) - 0.3 - 0.03 * sin(a * 2.0))) + smoothstep(0.02, 0.0, abs(length((vP - vec2(0.2, 0.2)) * vec2(1.0, 1.4)) - 0.36));
+            float ring = (1.0 - smoothstep(0.0, 0.02, abs(length(vP - vec2(0.28, 0.12)) - 0.3 - 0.03 * sin(a * 2.0)))) + (1.0 - smoothstep(0.0, 0.02, abs(length((vP - vec2(0.2, 0.2)) * vec2(1.0, 1.4)) - 0.36)));
             float big = smoothstep(5.0, 10.0, vI.x);
             float drift = smoothstep(rim - mix(0.13, 0.226, big), rim, r + (mNoise(q * mix(1.1, 0.55, big) + vI.zw) - 0.5) * 0.32) + smoothstep(0.68, 0.8, mNoise(q * vec2(0.25, 0.6) + 20.0 + vI.zw)) * 0.55;
             col += vec3(0.3, 0.42, 0.62) * (crack + ring * 0.3 * big) * (0.35 + 0.65 * calm) * 0.6 * clamp(1.0 - 1.6 * drift, 0.0, 1.0);

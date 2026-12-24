@@ -815,10 +815,10 @@ export class Bottle {
             float r = length(vP); float a = atan(vP.y, vP.x);
             float w = sin(a * 5.0 + log(r + 0.05) * 7.0 + uTime * 6.0);
             vec3 c = mix(vec3(1.0, 0.5, 0.08), vec3(1.0, 0.86, 0.42), smoothstep(-0.2, 0.7, w));
-            c = mix(c, vec3(1.0, 0.97, 0.85), smoothstep(0.55, 0.0, r));
+            c = mix(c, vec3(1.0, 0.97, 0.85), (1.0 - smoothstep(0.0, 0.55, r)));
             // bubbles that rise in it
             vec2 q = vP * 4.0 + vec2(0.0, -uTime * 1.6); vec2 f = fract(q) - 0.5; float h = fract(sin(dot(floor(q), vec2(12.99, 78.23))) * 43758.5);
-            c += smoothstep(0.05, 0.0, abs(length(f - (h - 0.5) * 0.4) - 0.16 * h)) * 0.5;
+            c += (1.0 - smoothstep(0.0, 0.05, abs(length(f - (h - 0.5) * 0.4) - 0.16 * h))) * 0.5;
             gl_FragColor = vec4(c * (1.15 + 0.35 * sin(uTime * 9.0) * uLoad + uLoad * 0.8) * mix(1.0, 0.5, smoothstep(0.75, 1.0, r)), 1.0);
             #include <colorspace_fragment>
           }`,
@@ -882,7 +882,7 @@ export class Bottle {
           varying vec2 vP; uniform float uTime, uOn;
           void main() {
             float x = abs(vP.x - 0.5) * 2.0; float y = vP.y * 9.0 + x * 0.7 - uTime * 3.2; float f = fract(y); float w = fwidth(y);
-            float a = smoothstep(0.3 - w, 0.3 + w, f) * smoothstep(0.82 + w, 0.82 - w, f) * smoothstep(1.0, 0.92, x);
+            float a = smoothstep(0.3 - w, 0.3 + w, f) * (1.0 - smoothstep(0.82 - w, 0.82 + w, f)) * (1.0 - smoothstep(0.92, 1.0, x));
             gl_FragColor = vec4(mix(vec3(1.0, 0.45, 0.03), vec3(1.0, 0.85, 0.3), vP.y) * 1.5, a * uOn * smoothstep(0.0, 0.2, vP.y));
             #include <colorspace_fragment>
           }`,

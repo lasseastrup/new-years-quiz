@@ -39,7 +39,7 @@ const FRAG_SOFT = /* glsl */ `
   void main() {
     float r = length(gl_PointCoord - 0.5);
     if (r > 0.5) discard;
-    gl_FragColor = vec4(vColor, uOpacity * vAlpha * smoothstep(0.5, 0.1, r));
+    gl_FragColor = vec4(vColor, uOpacity * vAlpha * (1.0 - smoothstep(0.1, 0.5, r)));
   }
 `;
 /** A puff of smoke or dust: ragged at the edge, lighter on top – and it gets thin where it touches the floor. */
@@ -61,7 +61,7 @@ const FRAG_PUFF = /* glsl */ `
     float r = length(q);
     if (r > 0.5) discard;
     float n = n2(q * 5.5 + vSeed) * 0.62 + n2(q * 12.0 + vSeed * 1.7) * 0.38;
-    float a = smoothstep(0.5, 0.14, r + (n - 0.42) * 0.36) * smoothstep(0.5, 0.42, r);
+    float a = (1.0 - smoothstep(0.14, 0.5, r + (n - 0.42) * 0.36)) * (1.0 - smoothstep(0.42, 0.5, r));
     float y = vFoot.x - q.y * vFoot.y;
     a *= smoothstep(uFloor, uFloor + 0.12 + vFoot.y * 0.22, y);
     gl_FragColor = vec4(vColor * (0.9 + clamp(-q.y * 0.55 + (n - 0.5) * 0.5, -0.32, 0.28)), uOpacity * vAlpha * a);

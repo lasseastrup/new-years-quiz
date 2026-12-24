@@ -50,14 +50,14 @@ const STAMP_FRAG = /* glsl */ `
     float n = mNoise(dir * 1.7 + vSeed * 7.3) - 0.5;
     float t = mNoise(dir * 4.6 + vSeed * 3.1);
     float R = 0.8 + n * (0.12 + 0.3 * wild) + smoothstep(0.72, 0.95, t) * 0.3 * wild;
-    float a = smoothstep(R, R - 0.34, d);
+    float a = (1.0 - smoothstep(R - 0.34, R, d));
     // drops that flew a little further
     for (int i = 0; i < 6; i++) {
       float k = float(i) + vSeed * 17.0;
       float an = mHash(vec2(k, 1.3)) * 6.2832;
       float r = 0.05 + 0.08 * mHash(vec2(k, 4.7));
       vec2 c = vec2(cos(an), sin(an)) * (0.98 + 0.28 * mHash(vec2(k, 9.1)));
-      a = max(a, smoothstep(r, r * 0.35, length(vQ - c)) * wild);
+      a = max(a, (1.0 - smoothstep(r * 0.35, r, length(vQ - c))) * wild);
     }
     if (a < 0.01) discard;
     gl_FragColor = vec4(vB.rgb, a * min(1.0, vB.w));
@@ -160,7 +160,7 @@ export class PaintFloor {
         .replace(
           '#include <emissivemap_fragment>',
           `#include <emissivemap_fragment>
-          totalEmissiveRadiance += vec3(0.7, 1.0, 0.85) * smoothstep(0.5, 0.0, abs(length(vFloor - uRing.xy) - uRing.z)) * smoothstep(9.0, 2.0, uRing.z) * 1.6;
+          totalEmissiveRadiance += vec3(0.7, 1.0, 0.85) * (1.0 - smoothstep(0.0, 0.5, abs(length(vFloor - uRing.xy) - uRing.z))) * (1.0 - smoothstep(2.0, 9.0, uRing.z)) * 1.6;
           ${o.kind === 'neon' ? 'totalEmissiveRadiance += gPaintCol * gPaint * (0.34 + 0.3 * mNoise(vFloor * 0.6 + uPTime * 0.5)) + gPaintCol * gEdge * 1.1;' : ''}`,
         );
     };
@@ -299,7 +299,7 @@ const PAINT_GLSL = /* glsl */ `
     float n = mNoise(p * 1.3 + vec2(0.0, uPTime * 0.05)) * 0.6 + mNoise(p * 3.4 + 4.0) * 0.4;
     gThick = smoothstep(0.42, 0.86, big) * 0.8 + n * 0.55;
     gPaintCol = c * (0.86 + 0.22 * n);
-    gEdge = smoothstep(0.3, 0.5, big) * smoothstep(0.72, 0.5, big);
+    gEdge = smoothstep(0.3, 0.5, big) * (1.0 - smoothstep(0.5, 0.72, big));
   }`;
 
 /** Coloured sprinkles on top of the icing. */
@@ -315,7 +315,7 @@ const SPRINKLES = /* glsl */ `
       if (max(at.r, at.g) < 0.85) continue;
       float an = h1 * 6.2832; vec2 q = g - o; q = vec2(q.x * cos(an) + q.y * sin(an), -q.x * sin(an) + q.y * cos(an));
       q.x = abs(q.x) - 0.16; q.x = max(q.x, 0.0);
-      float s = smoothstep(0.075, 0.055, length(q));
+      float s = (1.0 - smoothstep(0.055, 0.075, length(q)));
       vec3 sc = h2 < 0.2 ? vec3(1.0, 0.95, 0.85) : h2 < 0.4 ? vec3(1.0, 0.72, 0.1) : h2 < 0.6 ? vec3(0.2, 0.75, 0.45) : h2 < 0.8 ? vec3(0.95, 0.2, 0.42) : vec3(0.42, 0.3, 0.85);
       gPaintCol = mix(gPaintCol, sc, s);
       gThick += s * 0.45;

@@ -64,15 +64,15 @@ export class Eye {
             float a = atan(e.y, e.x);
             float fibre = 0.5 + 0.5 * sin(a * 34.0 + sin(a * 9.0) * 2.0);
             vec3 ir = mix(uIris * 1.25, uRimC, smoothstep(R * 0.35, R, r)) * (0.86 + 0.24 * fibre * smoothstep(0.1, R, r));
-            ir += uIris * 0.55 * smoothstep(0.35, -0.65, e.y / max(R, 0.01));
+            ir += uIris * 0.55 * (1.0 - smoothstep(-0.65, 0.35, e.y / max(R, 0.01)));
             vec2 q = e.xy / R;
             q.x *= mix(1.0, 2.9 - 2.0 * uPupil, ${(o.slit ?? 0).toFixed(2)});
             float p = length(q) / mix(0.34, 0.86, uPupil);
             ir = mix(vec3(0.004, 0.004, 0.008), ir, smoothstep(0.92, 1.06, p));
             vec3 c = mix(ir, uWhite, smoothstep(R * 0.97, R * 1.03, r));
-            c *= 1.0 - 0.45 * smoothstep(R * 0.88, R * 0.99, r) * smoothstep(R * 1.12, R * 1.0, r);
+            c *= 1.0 - 0.45 * smoothstep(R * 0.88, R * 0.99, r) * (1.0 - smoothstep(R * 1.0, R * 1.12, r));
             // two painted highlights: the eye looks alive in any light
-            float hi = smoothstep(0.17, 0.12, length(e.xy - vec2(-0.27, 0.33))) + 0.55 * smoothstep(0.085, 0.05, length(e.xy - vec2(0.26, -0.28)));
+            float hi = (1.0 - smoothstep(0.12, 0.17, length(e.xy - vec2(-0.27, 0.33)))) + 0.55 * (1.0 - smoothstep(0.05, 0.085, length(e.xy - vec2(0.26, -0.28))));
             diffuseColor.rgb = c;
             gHi = hi;
           }`,

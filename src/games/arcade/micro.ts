@@ -718,7 +718,7 @@ const BACK_FRAG = /* glsl */ `
     float r = length(p), a = atan(p.y, p.x);
     if (id < 0.5) return step(0.5, fract(a / 6.2832 * 14.0 + uT * 0.07 + r * 0.02));                    // sun
     if (id < 1.5) return step(0.5, fract((p.x + p.y) * 0.16 - uT * 0.5));                                // stripes
-    if (id < 2.5) { vec2 q = p * 0.42 + vec2(uT * 0.5, uT * 0.3); q.x += 0.5 * mod(floor(q.y), 2.0); return smoothstep(0.31, 0.29, length(fract(q) - 0.5)); }   // dots
+    if (id < 2.5) { vec2 q = p * 0.42 + vec2(uT * 0.5, uT * 0.3); q.x += 0.5 * mod(floor(q.y), 2.0); return (1.0 - smoothstep(0.29, 0.31, length(fract(q) - 0.5))); }   // dots
     if (id < 3.5) { vec2 q = p * 0.26 + vec2(uT * 0.24, -uT * 0.2); return mod(floor(q.x) + floor(q.y), 2.0); }  // checks
     if (id < 4.5) return step(0.5, fract(p.y * 0.22 + abs(fract(p.x * 0.12) - 0.5) * 1.1 - uT * 0.42));  // zigzag
     if (id < 5.5) return step(0.5, fract(r * 0.2 - uT * 0.55));                                          // rings
@@ -731,8 +731,8 @@ const BACK_FRAG = /* glsl */ `
     vec3 b = mix(uB1, uB2, pat(uPB, p));
     vec3 c = mix(a, b, in_);
     // a bright line where the new paint runs out
-    c += smoothstep(1.6, 0.0, abs(length(p) - uK * uK * 52.0)) * (1.0 - uK) * 1.6;
+    c += (1.0 - smoothstep(0.0, 1.6, abs(length(p) - uK * uK * 52.0))) * (1.0 - uK) * 1.6;
     c *= 0.62 + 0.09 * uBeat;
-    c *= smoothstep(46.0, 8.0, length(p)) * 0.55 + 0.45;
+    c *= (1.0 - smoothstep(8.0, 46.0, length(p))) * 0.55 + 0.45;
     gl_FragColor = vec4(c, 1.0);
   }`;

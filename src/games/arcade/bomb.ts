@@ -220,7 +220,7 @@ export class BombGame extends ArcadeGame {
           vec2 gp = p / ${T.toFixed(1)} + uCells * 0.5;
           vec4 cell = texture2D(tGrid, gp / uCells);
           vec2 cf = abs(fract(gp) - 0.5) * 2.0;
-          float pad = smoothstep(0.98, 0.8, max(cf.x, cf.y));
+          float pad = (1.0 - smoothstep(0.8, 0.98, max(cf.x, cf.y)));
           float edge = pad * smoothstep(0.62, 0.9, max(cf.x, cf.y));
           float danger = cell.r * step(0.0, gp.x) * step(gp.x, uCells.x) * step(0.0, gp.y) * step(gp.y, uCells.y);
           float blink = 0.65 + 0.35 * sin(uClock * (6.0 + danger * 16.0));
@@ -239,7 +239,7 @@ export class BombGame extends ArcadeGame {
               float back = L - along;
               if (along < 0.5 || back < 0.4 || back > 3.2) continue;
               float side = length(t - dir * along);
-              safe = max(safe, smoothstep(1.0, 0.86, side) * smoothstep(3.2, 3.0, back));
+              safe = max(safe, (1.0 - smoothstep(0.86, 1.0, side)) * (1.0 - smoothstep(3.0, 3.2, back)));
             }
             float pulse = 0.55 + 0.45 * sin(uClock * (5.0 + 14.0 * uGiant.w) - L * 0.7);
             vec3 no = vec3(1.0, 0.08, 0.05);
@@ -1415,11 +1415,11 @@ export function snowfall(hx: number, hz: number, count: number, high = 14): THRE
         p.x += sin(uTime * (0.5 + rnd.y) + rnd.x * 40.0) * 0.6;
         p.z += cos(uTime * (0.4 + rnd.x) + rnd.y * 40.0) * 0.5;
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
-        vA = smoothstep(0.0, 1.0, p.y) * smoothstep(uHigh, uHigh - 2.0, p.y);
+        vA = smoothstep(0.0, 1.0, p.y) * (1.0 - smoothstep(uHigh - 2.0, uHigh, p.y));
         gl_PointSize = (1.6 + rnd.x * 2.6) * 95.0 / -mv.z * projectionMatrix[1][1] * 0.32;
         gl_Position = projectionMatrix * mv;
       }`,
-    fragmentShader: 'varying float vA; void main() { float r = length(gl_PointCoord - 0.5); gl_FragColor = vec4(0.95, 0.97, 1.0, vA * 0.75 * smoothstep(0.5, 0.15, r)); }',
+    fragmentShader: 'varying float vA; void main() { float r = length(gl_PointCoord - 0.5); gl_FragColor = vec4(0.95, 0.97, 1.0, vA * 0.75 * (1.0 - smoothstep(0.15, 0.5, r))); }',
   });
   const s = new THREE.Points(geo, mat);
   s.frustumCulled = false;

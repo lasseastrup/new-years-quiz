@@ -118,7 +118,7 @@ export function lacquer(room: Room, shine: Shine): THREE.Material {
         /** How much of a bright rectangle (b = x0, x1, y0, y1) a ray hits; the lacquer isn't perfectly even, so far things blur, mostly up and down. */
         float fRect(vec2 p, vec4 b, float s) {
           vec2 e = vec2(s, s * 2.6);
-          return smoothstep(b.x - e.x, b.x + e.x, p.x) * smoothstep(b.y + e.x, b.y - e.x, p.x) * smoothstep(b.z - e.y, b.z + e.y, p.y) * smoothstep(b.w + e.y, b.w - e.y, p.y);
+          return smoothstep(b.x - e.x, b.x + e.x, p.x) * (1.0 - smoothstep(b.y - e.x, b.y + e.x, p.x)) * smoothstep(b.z - e.y, b.z + e.y, p.y) * (1.0 - smoothstep(b.w - e.y, b.w + e.y, p.y));
         }
         vec3 fRoom(vec3 o, vec3 r) {
           vec3 c = vec3(0.045, 0.03, 0.022);
@@ -127,7 +127,7 @@ export function lacquer(room: Room, shine: Shine): THREE.Material {
             float win = fRect(p.xy, vec4(${f1(w.x[0] - w.hw)}, ${f1(w.x[0] + w.hw)}, ${f1(w.y0)}, ${f1(w.y1)}), s) + fRect(p.xy, vec4(${f1(w.x[1] - w.hw)}, ${f1(w.x[1] + w.hw)}, ${f1(w.y0)}, ${f1(w.y1)}), s) + fRect(p.xy, vec4(${f1(w.x[2] - w.hw)}, ${f1(w.x[2] + w.hw)}, ${f1(w.y0)}, ${f1(w.y1)}), s);
             c += (vec3(0.16, 0.24, 0.62) + uFlash) * win;
             float star = length((p.xy - vec2(${f1(w.x[1])}, ${f1(w.y0 + 32)})) / vec2(1.0, 1.8));
-            c += vec3(1.5, 0.55, 0.14) * smoothstep(9.0 + s, 4.0, star);
+            c += vec3(1.5, 0.55, 0.14) * (1.0 - smoothstep(4.0, 9.0 + s, star));
           } else if (r.z > 0.02) {
             float t = (${f1(WALL.s - 8)} - o.z) / r.z; vec3 p = o + r * t; float s = 0.8 + t * 0.03;
             c += uTv * fRect(p.xy, vec4(23.0, 77.0, 18.5, 50.5), s);
@@ -141,14 +141,14 @@ export function lacquer(room: Room, shine: Shine): THREE.Material {
             // the tree: a dark cone full of lights
             vec2 T = vec2(-76.0, 4.0) - o.xz; float L = dot(r.xz, r.xz); float t = dot(T, r.xz) / L;
             vec3 p = o + r * t; float d = length(p.xz - vec2(-76.0, 4.0)); float R = 28.0 * (1.0 - (p.y - 8.0) / 68.0);
-            float in_ = smoothstep(R + 2.0, R * 0.75, d) * smoothstep(5.0, 11.0, p.y) * step(p.y, 76.0) * step(0.0, t);
+            float in_ = (1.0 - smoothstep(R * 0.75, R + 2.0, d)) * smoothstep(5.0, 11.0, p.y) * step(p.y, 76.0) * step(0.0, t);
             float side = dot(vec2(-r.z, r.x) / sqrt(L), p.xz - vec2(-76.0, 4.0));
             float spark = smoothstep(0.55, 0.95, mNoise(vec2(side * 0.34, p.y * 0.2)));
             c = mix(c, vec3(0.16, 0.085, 0.026) + vec3(1.5, 0.75, 0.24) * spark, in_);
           }
           // the lamp
           vec3 l = vec3(-88.0, 47.0, 34.0) - o; float t = dot(l, r); float d = length((o + r * t - vec3(-88.0, 47.0, 34.0)) * vec3(1.0, 0.45, 1.0));
-          c += vec3(1.7, 0.85, 0.3) * smoothstep(13.0 + t * 0.02, 5.0, d) * step(0.0, t);
+          c += vec3(1.7, 0.85, 0.3) * (1.0 - smoothstep(5.0, 13.0 + t * 0.02, d)) * step(0.0, t);
           return c;
         }`,
       )
@@ -180,8 +180,8 @@ export function lacquer(room: Room, shine: Shine): THREE.Material {
           float worn = mNoise(vFw.xz * 0.045 + 3.0) * 0.6 + mNoise(vFw.xz * 0.13) * 0.4;
           wood *= 0.8 + 0.4 * worn;
           float e = min(min(q.y, 3.0 - q.y), min(q.x, 12.0 - q.x));
-          fGap = smoothstep(0.035 + w, 0.035, e);
-          diffuseColor.rgb = wood * (1.0 - 0.86 * fGap * mix(0.45, 1.0, near)) * (1.0 - 0.22 * smoothstep(0.16, 0.0, e) * near);
+          fGap = (1.0 - smoothstep(0.035, 0.035 + w, e));
+          diffuseColor.rgb = wood * (1.0 - 0.86 * fGap * mix(0.45, 1.0, near)) * (1.0 - 0.22 * (1.0 - smoothstep(0.0, 0.16, e)) * near);
           fTilt = (fLot.yz - 0.5) * 0.02 + (vec2(mNoise(vFw.xz * 0.55), mNoise(vFw.zx * 0.55 + 20.0)) - 0.5) * 0.028;
           fTilt += (fibre - 0.5) * 0.012 * near;
         }`,
@@ -229,7 +229,7 @@ export function lacquer(room: Room, shine: Shine): THREE.Material {
 /** The pattern is worked out stitch by stitch, so it's a real woven rug from two centimetres and a clean ornament from across the room. */
 const RUG = /* glsl */ `
   const vec3 rRed = vec3(0.33, 0.028, 0.035); const vec3 rBlue = vec3(0.022, 0.062, 0.098); const vec3 rCream = vec3(0.6, 0.47, 0.3); const vec3 rGold = vec3(0.52, 0.25, 0.045); const vec3 rGreen = vec3(0.035, 0.135, 0.09);
-  float rIn(float d, float a) { return smoothstep(a, -a, d); }
+  float rIn(float d, float a) { return (1.0 - smoothstep(-a, a, d)); }
   /** The nearest of n equal slices of a ring: x = along the ring, y = outwards. */
   vec2 rSlice(vec2 p, float n, float at, float turn) {
     float a = atan(p.x, p.y) / 6.28318 * n + turn; float r = length(p);

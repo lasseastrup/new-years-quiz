@@ -58,10 +58,10 @@ export function flames(at: V3[], h: number, time: THREE.IUniform<number>): THREE
         void main() {
           float y = vC.y; float w = 0.95 * pow(max(0.0, 1.0 - y), 0.72) * smoothstep(-0.05, 0.28, y);
           float d = abs(vC.x) / max(w, 0.001);
-          float a = smoothstep(1.0, 0.72, d);
-          float core = smoothstep(0.9, 0.0, d + y * 0.7);
+          float a = (1.0 - smoothstep(0.72, 1.0, d));
+          float core = (1.0 - smoothstep(0.0, 0.9, d + y * 0.7));
           vec3 c = mix(vec3(1.5, 0.42, 0.05), vec3(2.0, 1.45, 0.62), core);
-          c = mix(c, vec3(0.35, 0.55, 1.3), smoothstep(0.2, 0.02, y) * 0.6);
+          c = mix(c, vec3(0.35, 0.55, 1.3), (1.0 - smoothstep(0.02, 0.2, y)) * 0.6);
           gl_FragColor = vec4(c, a * (0.75 + 0.25 * core));
         }`,
     }),

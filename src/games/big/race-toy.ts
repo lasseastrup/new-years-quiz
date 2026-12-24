@@ -95,7 +95,7 @@ export function toyMaterial(): THREE.MeshPhysicalMaterial {
             float k = 1.0 - smoothstep(0.004, 0.02, w); tH = mNoise3(p * 60.0) * 0.004 * k;
           } else if (vGrain > 2.5 && vGrain < 3.5) {
             float k = 1.0 - smoothstep(0.012, 0.05, w); vec3 a = abs(vObjN); float u = a.x > a.z ? p.z : p.x; float v = a.y > 0.8 ? p.z : p.y;
-            float x = fract(u * 11.0) - 0.5; float y = fract(v * 13.0 + abs(x) * 1.3); float h = smoothstep(0.5, 0.18, abs(x)) * (0.45 + 0.55 * sin(y * 3.1416));
+            float x = fract(u * 11.0) - 0.5; float y = fract(v * 13.0 + abs(x) * 1.3); float h = (1.0 - smoothstep(0.18, 0.5, abs(x))) * (0.45 + 0.55 * sin(y * 3.1416));
             tH = h * 0.014 * k; diffuseColor.rgb *= mix(1.0, 0.62 + 0.55 * h, k);
           } else if (vGrain > 3.5 && vGrain < 4.5) {
             float f = mNoise3(p * 5.0) * 0.5 + mNoise3(p * 14.0) * 0.5; diffuseColor.rgb *= 0.84 + 0.32 * f; float k = 1.0 - smoothstep(0.01, 0.05, w); tH = f * 0.012 * k;

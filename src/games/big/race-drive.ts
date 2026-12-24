@@ -505,8 +505,8 @@ function flames(pipes: readonly (readonly [number, number, number])[]): THREE.Me
         uniform float uK; uniform vec3 uTip, uCore; varying vec2 vL;
         void main() {
           float w = mix(1.0, 0.12, pow(vL.y, 0.8)); float x = abs(vL.x) / w;
-          float a = smoothstep(1.0, 0.2, x) * smoothstep(1.0, 0.55, vL.y) * smoothstep(0.0, 0.05, vL.y + 0.02);
-          vec3 c = mix(uTip, uCore, smoothstep(0.8, 0.0, x + vL.y * 0.75));
+          float a = (1.0 - smoothstep(0.2, 1.0, x)) * (1.0 - smoothstep(0.55, 1.0, vL.y)) * smoothstep(0.0, 0.05, vL.y + 0.02);
+          vec3 c = mix(uTip, uCore, (1.0 - smoothstep(0.0, 0.8, x + vL.y * 0.75)));
           gl_FragColor = vec4(c * 1.9, a * min(1.0, uK * 1.6));
         }`,
     }),
@@ -644,7 +644,7 @@ export class Beams {
           void main() {
             float v = vC.y; float c = 0.3 + 0.12 * v; float w = 0.2 + 0.24 * v;
             float a = exp(-pow((vC.x - c) / w, 2.0)) + exp(-pow((vC.x + c) / w, 2.0));
-            a *= pow(1.0 - v, 1.5) * smoothstep(0.0, 0.05, v) * smoothstep(1.0, 0.7, abs(vC.x));
+            a *= pow(1.0 - v, 1.5) * smoothstep(0.0, 0.05, v) * (1.0 - smoothstep(0.7, 1.0, abs(vC.x)));
             gl_FragColor = vec4(vec3(1.0, 0.82, 0.52) * a * vK, 1.0);
           }`,
       }),

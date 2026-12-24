@@ -1235,8 +1235,8 @@ function boostPad(color: string, w = 2.1, len = 3): THREE.Group {
         varying vec2 vP; uniform vec3 uCol; uniform float uTime, uLen;
         void main() {
           float y = vP.y * uLen - abs(vP.x - 0.5) * 1.5 - uTime * 2.6;
-          float a = smoothstep(0.42, 0.5, fract(y)) * smoothstep(0.98, 0.9, fract(y));
-          float edge = smoothstep(0.0, 0.08, vP.x) * smoothstep(1.0, 0.92, vP.x) * smoothstep(0.0, 0.1, vP.y) * smoothstep(1.0, 0.9, vP.y);
+          float a = smoothstep(0.42, 0.5, fract(y)) * (1.0 - smoothstep(0.9, 0.98, fract(y)));
+          float edge = smoothstep(0.0, 0.08, vP.x) * (1.0 - smoothstep(0.92, 1.0, vP.x)) * smoothstep(0.0, 0.1, vP.y) * (1.0 - smoothstep(0.9, 1.0, vP.y));
           gl_FragColor = vec4(mix(uCol * 0.12, mix(uCol, vec3(1.0), 0.2) * 1.9, a), (0.55 + 0.45 * a) * edge);
         }`,
     }),

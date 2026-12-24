@@ -372,7 +372,7 @@ class Beam {
               // soft at the sides, as if it had volume
               float soft = smoothstep(0.02, 0.85, edge);
               // (but a hoop is brightest where one looks along it)
-              float hoop = 0.4 + 0.6 * smoothstep(0.75, 0.1, edge) * smoothstep(0.0, 0.08, edge);
+              float hoop = 0.4 + 0.6 * (1.0 - smoothstep(0.1, 0.75, edge)) * smoothstep(0.0, 0.08, edge);
               float y = h * vL;
               // broad rings run down it, fine lines stand still
               float run = pow(max(0.5 + 0.5 * cos((y * 0.62 - uTime * 2.6) * 6.2832), 0.0), mix(26.0, 9.0, uFill)) * (1.0 - 0.75 * uCalm);
@@ -539,7 +539,7 @@ export function clearGlass(o: { color?: string; body?: number; edge?: number; sh
         vec3 wn = normalize(vWN);
         vec3 sx = normalize(cross(vec3(0.0, 1.0, 0.0), uShine)); vec3 sy = cross(uShine, sx);
         vec2 q = vec2(dot(wn, sx), dot(wn, sy)) / vec2(0.16, 0.3);
-        float win = smoothstep(1.0, 0.8, pow(abs(q.x), 3.0) + pow(abs(q.y), 3.0)) * step(0.0, dot(wn, uShine)) * (0.55 + 0.45 * q.y);
+        float win = (1.0 - smoothstep(0.8, 1.0, pow(abs(q.x), 3.0) + pow(abs(q.y), 3.0))) * step(0.0, dot(wn, uShine)) * (0.55 + 0.45 * q.y);
         // (faint reflections all over would only lie like a haze on what's inside)
         vec3 sp = min(totalSpecular, vec3(4.0)); sp *= mix(smoothstep(0.0, 0.34, max(sp.r, max(sp.g, sp.b))), 1.0, f);
         gl_FragColor = vec4(clamp(totalDiffuse * a + sp + uTint * (f * 0.34 + win * 0.2), vec3(0.0), vec3(60.0)), a);

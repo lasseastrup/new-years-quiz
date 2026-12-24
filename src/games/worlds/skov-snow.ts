@@ -140,7 +140,7 @@ export function winter(o: WinterOpts): THREE.MeshStandardMaterial {
           float d = length(fract(q) - 0.5 - (vec3(a, b, c) - 0.5) * 0.5);
           vec3 fn = normalize(nw + (vec3(b, c, a) - 0.5) * 1.9 + 0.08 * sin(uWind.x * (0.5 + a) + b * 40.0));
           float big = mHash3(id + 5.1);
-          return smoothstep(0.3, 0.06, d) * step(0.45, big) * (0.25 + 1.6 * pow(big, 9.0)) * pow(max(dot(fn, hv), 0.0), 60.0);
+          return (1.0 - smoothstep(0.06, 0.3, d)) * step(0.45, big) * (0.25 + 1.6 * pow(big, 9.0)) * pow(max(dot(fn, hv), 0.0), 60.0);
         }`,
       )
       .replace(
@@ -197,10 +197,10 @@ export function winter(o: WinterOpts): THREE.MeshStandardMaterial {
             vec3 M = directionalLights[0].direction; vec3 Mc = directionalLights[0].color;
             // the moonlight creeps a little way round into the shade, and turns blue on the way
             float nl = dot(normal, M);
-            snowLight += Mc * vec3(0.03, 0.065, 0.15) * smoothstep(-0.8, 0.1, nl) * smoothstep(0.8, 0.05, nl);
+            snowLight += Mc * vec3(0.03, 0.065, 0.15) * smoothstep(-0.8, 0.1, nl) * (1.0 - smoothstep(0.05, 0.8, nl));
             // glitter: always a few pixels wide, near and far
             float lum = dot(reflectedLight.directDiffuse, vec3(0.34));
-            float want = gSnow * smoothstep(0.03, 0.2, lum) * smoothstep(0.3, 0.09, gPx);
+            float want = gSnow * smoothstep(0.03, 0.2, lum) * (1.0 - smoothstep(0.09, 0.3, gPx));
             if (want > 0.01) {
               vec3 mw = (vec4(M, 0.0) * viewMatrix).xyz; vec3 nw = (vec4(normal, 0.0) * viewMatrix).xyz;
               vec3 hv = normalize(mw + normalize(cameraPosition - vWP));
@@ -419,7 +419,7 @@ export class Snowfall {
           }`,
         fragmentShader: /* glsl */ `
           varying vec2 vQ; varying float vA;
-          void main() { gl_FragColor = vec4(vec3(0.62, 0.74, 1.0), smoothstep(1.0, 0.25, length(vQ)) * vA); }`,
+          void main() { gl_FragColor = vec4(vec3(0.62, 0.74, 1.0), (1.0 - smoothstep(0.25, 1.0, length(vQ))) * vA); }`,
       }),
     );
     this.mesh.renderOrder = 6;
@@ -499,7 +499,7 @@ const PUFF_FRAG = /* glsl */ `
   float puff(vec2 q, float s) {
     float r = length(q);
     float n = mNoise(q * 1.7 + s) * 0.6 + mNoise(q * 4.1 + s * 2.0) * 0.4;
-    return smoothstep(1.0, 0.15, r + (n - 0.5) * 0.75);
+    return (1.0 - smoothstep(0.15, 1.0, r + (n - 0.5) * 0.75));
   }
 `;
 
