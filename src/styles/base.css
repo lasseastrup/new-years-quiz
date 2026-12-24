@@ -125,6 +125,7 @@ body[data-level="3"] .hud-team, body[data-level="4"] .hud-team, body[data-level=
 .kurt-bubble.pop { animation: bubble-pop .35s cubic-bezier(.2, 1.6, .4, 1); }
 @keyframes bubble-pop { from { transform: scale(.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .kurt-name { font-size: 22px; font-weight: 700; color: var(--pink); text-transform: uppercase; letter-spacing: 2px; }
+.kurt-bubble.guest .kurt-name { color: #7a4fd6; }
 .kurt[data-look="svg"] .kurt-bubble::before {
   content: ''; position: absolute; left: -26px; bottom: 30px; border: 18px solid transparent; border-right: 26px solid #fff; border-left: 0;
 }

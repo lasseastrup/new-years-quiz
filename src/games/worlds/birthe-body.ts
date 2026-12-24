@@ -428,7 +428,8 @@ export function sparkler(mats: Mats): { root: THREE.Group; star: THREE.Mesh<THRE
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
-      uniforms: { uTime: { value: 0 } },
+      // (uK = how bright it is: right beside somebody's face it's better with a bit less)
+      uniforms: { uTime: { value: 0 }, uK: { value: 1 } },
       vertexShader: /* glsl */ `
         varying vec2 vP;
         void main() {
@@ -438,7 +439,7 @@ export function sparkler(mats: Mats): { root: THREE.Group; star: THREE.Mesh<THRE
           gl_Position = projectionMatrix * (c + vec4(position.xy * k, 0.0, 0.0));
         }`,
       fragmentShader: /* glsl */ `
-        varying vec2 vP; uniform float uTime;
+        varying vec2 vP; uniform float uTime; uniform float uK;
         float h1(float x) { return fract(sin(x * 91.7) * 4371.3); }
         void main() {
           float r = length(vP); float a = atan(vP.y, vP.x) / 6.28318 + 0.5;
@@ -454,7 +455,7 @@ export function sparkler(mats: Mats): { root: THREE.Group; star: THREE.Mesh<THRE
           }
           float core = exp(-r * r * 60.0) * 6.0 + exp(-r * 6.0) * 0.8;
           vec3 c = mix(vec3(1.0, 0.62, 0.2), vec3(1.0, 0.93, 0.75), (1.0 - smoothstep(0.1, 0.7, r)));
-          gl_FragColor = vec4(c * (s * 1.5 + core) * (1.0 - smoothstep(0.8, 1.0, r)), 1.0);
+          gl_FragColor = vec4(c * (s * 1.5 + core) * uK * (1.0 - smoothstep(0.8, 1.0, r)), 1.0);
         }`,
     }),
   );

@@ -24,6 +24,8 @@ export class Press {
   private t = 0;
   /** It sweeps (0–1). */
   sweeping = 0;
+  /** Somebody else moves it along: how fast it waddles (as in walk(): 2.4). */
+  marching = 0;
   /** What it looks at, seen from where it stands. */
   readonly eyes = new THREE.Vector3(0, 0, 10);
   private going: { from: THREE.Vector3; to: THREE.Vector3; t: number; secs: number; turn: number } | null = null;
@@ -105,7 +107,7 @@ export class Press {
     if (dt <= 0 || !this.root.visible) return;
     this.t += dt;
     const g = this.look;
-    g.vz = 0;
+    g.vz = this.marching;
     const go = this.going;
     if (go) {
       go.t += dt;

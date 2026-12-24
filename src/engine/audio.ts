@@ -15,9 +15,9 @@ export type SfxName =
   | 'heart' | 'splat' | 'svup' | 'clack' | 'cluck' | 'quack' | 'oink' | 'croak' | 'phone' | 'whip'
   | 'horn' | 'hooter' | 'ooh' | 'clunk' | 'snore' | 'crowd' | 'drum' | 'cymbal' | 'braam' | 'riser'
   | 'plop' | 'psst' | 'poweroff' | 'poweron' | 'gnaw' | 'scratch' | 'rattle' | 'flap' | 'step' | 'raspberry'
-  | 'rimshot' | 'applause' | 'laugh' | 'boo' | 'trombone' | 'crickets' | 'moo' | 'cuckoo';
+  | 'rimshot' | 'applause' | 'laugh' | 'boo' | 'trombone' | 'crickets' | 'moo' | 'cuckoo' | 'projector' | 'giant';
 
-export type TrackName = 'lounge' | 'groove' | 'synthwave' | 'chiptune' | 'tension' | 'finale' | 'disko' | 'duel' | 'boss' | 'gala' | 'nyt' | 'vest' | 'museum' | 'tivoli';
+export type TrackName = 'lounge' | 'groove' | 'synthwave' | 'chiptune' | 'tension' | 'finale' | 'disko' | 'duel' | 'boss' | 'gala' | 'nyt' | 'vest' | 'museum' | 'tivoli' | 'hjem';
 
 /** The music's intensity (see AudioEngine.setIntensity) in scenes that don't set their own. */
 export const DEFAULT_INTENSITY = 0.6;
@@ -909,6 +909,23 @@ export class AudioEngine {
         this.osc('sawtooth', 62 * p, t + 0.1, 0.65, 0.12 * v, out, { filter: 380, q: 4, slideTo: 84 * p, attack: 0.2 });
         this.osc('sine', 760 * p, t + 1.0, 0.75, 0.05 * v, out, { slideTo: 430 * p, attack: 0.12 });
         this.noise(t + 1.0, 0.7, 0.05 * v, out, { type: 'bandpass', freq: 1900 * p, freqTo: 1100 * p, q: 3, attack: 0.15 });
+        break;
+      case 'projector':
+        // a strip of film with holes in it, a second of it, and a motor that ought to be oiled
+        for (let i = 0; i < 18; i++) {
+          const at = t + i * (1 / 18) + (i % 5 === 3 ? 0.006 : 0);
+          this.noise(at, 0.016, (i % 2 ? 0.1 : 0.15) * v, out, { type: 'bandpass', freq: (i % 2 ? 1900 : 2600) * p, q: 2.2 });
+          this.osc('square', (i % 2 ? 96 : 118) * p, at, 0.02, 0.05 * v, out, { filter: 700 });
+        }
+        this.osc('triangle', 58 * p, t, 1.02, 0.07 * v, out, { attack: 0.03, filter: 240 });
+        break;
+      case 'giant':
+        // somebody very big puts down a foot, on the other side of the wood
+        this.osc('sine', 74 * p, t, 0.85, 1 * v, out, { slideTo: 26 * p });
+        this.osc('triangle', 41 * p, t + 0.02, 0.6, 0.5 * v, out, { slideTo: 22 * p, filter: 160 });
+        this.noise(t, 0.5, 0.5 * v, out, { type: 'lowpass', freq: 260 * p, freqTo: 60, q: 0.7 });
+        // (and snow falls off the trees)
+        this.noise(t + 0.22, 0.9, 0.09 * v, out, { type: 'highpass', freq: 2600, q: 0.5, attack: 0.25 });
         break;
       case 'cuckoo':
         // two little wooden pipes with a bellows behind them
@@ -2395,6 +2412,8 @@ function under(n: number, chord: number[], k: number): number[] {
   return out;
 }
 
+/** Little steel tongues, and a drum with pins that plucks them. */
+const CELESTA: Patch = { wave: 'sine', vol: 0.12, attack: 0.001, release: 0.7, plucked: true };
 const TUBA: Patch = { wave: 'sawtooth', vol: 0.085, attack: 0.035, release: 0.14, detune: 9, cutoff: 700, sweep: 2.6, q: 2.5 };
 
 // ── what the host's phone brings along (src/magi/) ──
@@ -2429,6 +2448,52 @@ const WEST = {
   ),
 };
 // very fine art: a harpsichord and a violin with its nose in the air
+/** The way home: a music box, a drum, and in the end everybody. */
+const HOME = {
+  A: [[53, 57, 60, 65], [52, 55, 60, 67], [50, 57, 62, 65], [46, 58, 62, 65], [53, 57, 60, 65], [48, 58, 64, 67], [46, 58, 62, 65], [48, 55, 60, 64]],
+  B: [[50, 57, 62, 65], [45, 57, 60, 64], [46, 58, 62, 65], [53, 57, 60, 65], [43, 58, 62, 67], [45, 57, 60, 65], [46, 58, 62, 65], [48, 58, 64, 67]],
+  tuneA: line(
+    'a5 -  -  -  g5 -  f5 -  c5 -  -  -  f5 -  g5 -',
+    'g5 -  -  -  -  -  a5 -  g5 -  e5 -  c5 -  -  -',
+    'f5 -  -  -  e5 -  d5 -  a4 -  -  -  d5 -  e5 -',
+    'd5 -  -  -  -  -  -  -  .  .  bb4 - c5 -  d5 -',
+    'c5 -  -  -  f5 -  -  -  a5 -  -  -  c6 -  -  -',
+    'bb5 - -  -  a5 -  g5 -  e5 -  -  -  g5 -  -  -',
+    'd5 -  f5 -  bb5 - -  -  a5 -  g5 -  f5 -  e5 -',
+    'f5 -  -  -  e5 -  -  -  c5 -  -  -  -  -  .  .',
+  ),
+  tuneB: line(
+    'd6 -  -  -  -  -  c6 -  a5 -  -  -  f5 -  a5 -',
+    'c6 -  -  -  -  -  a5 -  e5 -  -  -  a5 -  -  -',
+    'bb5 - -  -  -  -  a5 -  g5 -  -  -  f5 -  g5 -',
+    'a5 -  -  -  -  -  -  -  .  .  c5 -  f5 -  a5 -',
+    'bb5 - -  -  a5 -  g5 -  d5 -  -  -  g5 -  a5 -',
+    'a5 -  -  -  g5 -  f5 -  c5 -  -  -  f5 -  -  -',
+    'd5 -  f5 -  g5 -  a5 -  bb5 - -  -  d6 -  -  -',
+    'c6 -  -  -  bb5 - g5 -  e5 -  -  -  g5 -  -  -',
+  ),
+  celloA: line(
+    'a3 -  -  -  -  -  -  -  c4 -  -  -  -  -  -  -',
+    'g3 -  -  -  -  -  -  -  e4 -  -  -  d4 -  c4 -',
+    'a3 -  -  -  -  -  -  -  f4 -  -  -  e4 -  -  -',
+    'd4 -  -  -  -  -  -  -  f4 -  -  -  -  -  -  -',
+    'a3 -  -  -  -  -  -  -  f4 -  -  -  -  -  -  -',
+    'e4 -  -  -  -  -  -  -  bb3 - -  -  c4 -  -  -',
+    'd4 -  -  -  -  -  -  -  g4 -  -  -  f4 -  -  -',
+    'f4 -  -  -  e4 -  -  -  g4 -  -  -  -  -  -  -',
+  ),
+  celloB: line(
+    'f4 -  -  -  -  -  -  -  a4 -  -  -  -  -  -  -',
+    'e4 -  -  -  -  -  -  -  c4 -  -  -  -  -  -  -',
+    'd4 -  -  -  -  -  -  -  f4 -  -  -  -  -  -  -',
+    'c4 -  -  -  -  -  -  -  f4 -  -  -  a4 -  -  -',
+    'g4 -  -  -  -  -  -  -  bb4 - -  -  -  -  -  -',
+    'a4 -  -  -  -  -  -  -  f4 -  -  -  -  -  -  -',
+    'bb4 - -  -  -  -  -  -  g4 -  -  -  f4 -  -  -',
+    'e4 -  -  -  -  -  -  -  g4 -  -  -  bb4 - -  -',
+  ),
+};
+
 const FINE = {
   A: [[48, 64, 67, 72], [45, 64, 69, 72], [50, 65, 69, 74], [43, 62, 67, 71], [48, 64, 67, 72], [41, 65, 69, 72], [43, 65, 67, 71], [48, 64, 67, 72]],
   violin: line(
@@ -2536,6 +2601,49 @@ const TRACKS: Record<TrackName, TrackSpec> = {
         });
       } else if (i % 4 === 0) a.wood(t, 0.4, i ? 1500 : 1900);
       if (lv >= 0.75) a.shaker(t, i % 2 ? 0.35 : 0.6);
+    },
+  },
+  hjem: {
+    bpm: 96,
+    verb: 1.7,
+    echo: 0.16,
+    gain: 1,
+    play(a, b) {
+      const { i, t, sd, lv, bar } = b;
+      const H = HOME;
+      const [chord] = chordsAt(b, H.A, H.B);
+      const full = lv >= 0.75;
+      // a music box that somebody has wound up
+      const box = (n: number, v: number) => {
+        a.lead(t, n, sd * 5, v, CELESTA);
+        a.lead(t, n + 12, sd * 3, v * 0.34, CELESTA);
+        a.lead(t, n + 24, sd * 1.5, v * 0.13, CELESTA);
+      };
+      const tune = b.B ? H.tuneB : H.tuneA;
+      at(tune, b, (n) => box(n, 1.25));
+      const step = [1, 2, 3, 2, 1, 3, 2, 3][(i >> 1) % 8];
+      if (i % 2 === 0) a.pluck(t, chord[step] + 12, sd * 1.8, i % 8 ? 0.3 : 0.45, 'triangle', 3400);
+      if (lv < 0.15) return;
+      if (i === 0 || i === 8) a.bass(t, chord[0] - (i || chord[0] > 50 ? 12 : 0), sd * 6, 0.62, 'triangle');
+      if (i === 14 && bar % 2) a.bass(t, chord[0] - 5, sd * 1.6, 0.4, 'triangle');
+      if (lv < 0.35) return;
+      // the little one in the middle of the row has got a drum: dum, da, dum
+      const fill = escalate(a, b, 0.5);
+      if (i === 0 || i === 8) a.tom(t, i ? 45 : 43, 0.75);
+      if (!fill && (i === 2 || i === 4 || i === 10 || i === 12)) a.snare(t, i % 4 ? 0.13 : 0.26);
+      if (i % 4 === 0) a.shaker(t, 0.5);
+      else if (i % 2 === 0) a.shaker(t, 0.28);
+      if (lv < 0.55) return;
+      const k = amt(lv, 0.55);
+      if (i === 0) a.pad(t, chord.map((n) => n + 12), sd * 15.5, 0.55 * k, 1500);
+      at(b.B ? H.celloB : H.celloA, b, (n, len) => a.lead(t, n, len * sd * 0.97, 1.15 * k, STRINGS));
+      if (!full) return;
+      if (i % 8 === 0) a.kick(t, 0.6);
+      at(tune, b, (n, len) => {
+        a.lead(t, n, len * sd * 0.94, 0.85, STRINGS);
+        a.lead(t, n - 12, len * sd * 0.92, 0.75, SECTION);
+        for (const m of under(n - 12, chord, 1)) a.lead(t, m, len * sd * 0.92, 0.5, SECTION);
+      });
     },
   },
   gala: {

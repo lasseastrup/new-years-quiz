@@ -17,6 +17,35 @@ export const DRUM = new THREE.Vector3(DESK.x - 3.4, FLOOR, 2.2);
 /** How big it is (of the monster). */
 const SIZE = 0.058;
 
+/** A big parade drum: red, with golden rims and a white zigzag of cord. It stands on three legs, or hangs on somebody. */
+export function paradeDrum(mats: Mats, legs: boolean, into = new THREE.Group()): THREE.Group {
+  const b = new Build();
+  const gloss = mats.get('gloss');
+  const gold = mats.get('gold');
+  const R = 0.82;
+  const H = 0.86;
+  b.at([0, 1.0, 0], [0.32, 0, 0]);
+  b.add(gloss, cyl(R, R, H, 44, true), '#c4232f');
+  for (const s of [-1, 1]) {
+    b.add(gold, ring(R + 0.03, 0.065, 48, 10), '#ffc04a', [0, (s * H) / 2, 0], [PI / 2, 0, 0]);
+    b.add(mats.get('matte'), cyl(R - 0.01, R - 0.01, 0.03, 44), '#fff4e0', [0, (s * H) / 2, 0]);
+  }
+  const n = 9;
+  for (let i = 0; i < n * 2; i++) {
+    const a = (i / (n * 2)) * PI * 2;
+    const c = ((i + 1) / (n * 2)) * PI * 2;
+    const up = i % 2 ? 1 : -1;
+    const p = new THREE.Vector3(Math.sin(a) * (R + 0.03), (up * H) / 2 - up * 0.06, Math.cos(a) * (R + 0.03));
+    const q = new THREE.Vector3(Math.sin(c) * (R + 0.03), (-up * H) / 2 + up * 0.06, Math.cos(c) * (R + 0.03));
+    b.add(mats.get('cloth', 0.4), new THREE.TubeGeometry(new THREE.LineCurve3(p, q), 1, 0.03, 6), '#fff4e0');
+  }
+  b.at([0, 0, 0]);
+  if (legs) for (const a of [0.5, 2.6, 4.7]) b.add(gold, cyl(0.045, 0.045, 0.95, 10), '#ffc04a', [Math.sin(a) * 0.52, 0.42, Math.cos(a) * 0.52], [Math.cos(a) * 0.22, 0, -Math.sin(a) * 0.22]);
+  b.add(gloss, box(0.02, 0.02, 0.02, 0.005), '#c4232f', [0, 0.02, 0]);
+  b.into(into);
+  return into;
+}
+
 export class Drummer {
   readonly drum = new THREE.Group();
   readonly little: LittleKede | null;
@@ -26,31 +55,7 @@ export class Drummer {
 
   /** `there` = the family has met it (without the boss there's only a drum that plays by itself). */
   constructor(parent: THREE.Object3D, mats: Mats, there: boolean) {
-    const b = new Build();
-    const gloss = mats.get('gloss');
-    const gold = mats.get('gold');
-    // a big parade drum on three legs: red, with golden rims and a white zigzag of cord
-    const R = 0.82;
-    const H = 0.86;
-    b.at([0, 1.0, 0], [0.32, 0, 0]);
-    b.add(gloss, cyl(R, R, H, 44, true), '#c4232f');
-    for (const s of [-1, 1]) {
-      b.add(gold, ring(R + 0.03, 0.065, 48, 10), '#ffc04a', [0, (s * H) / 2, 0], [PI / 2, 0, 0]);
-      b.add(mats.get('matte'), cyl(R - 0.01, R - 0.01, 0.03, 44), '#fff4e0', [0, (s * H) / 2, 0]);
-    }
-    const n = 9;
-    for (let i = 0; i < n * 2; i++) {
-      const a = (i / (n * 2)) * PI * 2;
-      const c = ((i + 1) / (n * 2)) * PI * 2;
-      const up = i % 2 ? 1 : -1;
-      const p = new THREE.Vector3(Math.sin(a) * (R + 0.03), (up * H) / 2 - up * 0.06, Math.cos(a) * (R + 0.03));
-      const q = new THREE.Vector3(Math.sin(c) * (R + 0.03), (-up * H) / 2 + up * 0.06, Math.cos(c) * (R + 0.03));
-      b.add(mats.get('cloth', 0.4), new THREE.TubeGeometry(new THREE.LineCurve3(p, q), 1, 0.03, 6), '#fff4e0');
-    }
-    b.at([0, 0, 0]);
-    for (const a of [0.5, 2.6, 4.7]) b.add(gold, cyl(0.045, 0.045, 0.95, 10), '#ffc04a', [Math.sin(a) * 0.52, 0.42, Math.cos(a) * 0.52], [Math.cos(a) * 0.22, 0, -Math.sin(a) * 0.22]);
-    b.add(gloss, box(0.02, 0.02, 0.02, 0.005), '#c4232f', [0, 0.02, 0]);
-    b.into(this.drum);
+    paradeDrum(mats, true, this.drum);
     this.drum.position.copy(DRUM).add(new THREE.Vector3(0.45, 0, 1.05));
     this.drum.rotation.y = 0.42;
     parent.add(this.drum);

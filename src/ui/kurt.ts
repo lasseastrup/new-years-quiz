@@ -16,6 +16,8 @@ export interface SayOpts {
   bubble?: boolean;
   /** Somebody else is speaking (Kurt's own mouth is shut), at this speed: under 1 is slow and deep. */
   guest?: number;
+  /** … and what they're called: it stands over the words instead of his own name. */
+  who?: string;
   /** Said from outside the scene (the host's phone), also while the scene is standing still. */
   over?: boolean;
   /** The voice for it, if it has just been made (an mp3). */
@@ -104,6 +106,7 @@ export class Kurt {
   private avatar: HTMLElement;
   private bubble: HTMLElement;
   private text: HTMLElement;
+  private name: HTMLElement;
   private skipFn: (() => void) | null = null;
   private blinkT = 2;
   private token = 0;
@@ -120,6 +123,7 @@ export class Kurt {
     this.bubble = el('div', 'kurt-bubble');
     this.bubble.innerHTML = `<div class="kurt-name">${esc(CONFIG.botName)}</div><div class="kurt-text"></div>`;
     this.text = this.bubble.querySelector('.kurt-text')!;
+    this.name = this.bubble.querySelector('.kurt-name')!;
     this.box.append(this.avatar, this.bubble);
     show.stage.hudLayer.appendChild(this.box);
     this.setLook('svg');
@@ -208,6 +212,8 @@ export class Kurt {
     } else {
       this.text.innerHTML = text;
     }
+    this.name.textContent = o.who ?? CONFIG.botName;
+    this.bubble.classList.toggle('guest', !!o.who);
     this.speaking = true;
     this.line = text;
     this.guest = o.guest !== undefined;

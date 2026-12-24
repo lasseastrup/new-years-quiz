@@ -8,7 +8,8 @@ import { TeamsScene } from './scenes/teams.ts';
 import { Board2D } from './scenes/board2d.ts';
 import { Board3D } from './scenes/act3.ts';
 import { Enter3D } from './scenes/enter3d.ts';
-import { CreditsScene, MidnightScene } from './scenes/act5.ts';
+import { MidnightScene } from './scenes/act5.ts';
+import { Credits } from './scenes/credits.ts';
 import { FinaleGame } from './games/final/final.ts';
 import { ShopScene } from './games/final/shop.ts';
 import { BossGame } from './games/boss/boss.ts';
@@ -120,6 +121,6 @@ export const RUNNING_ORDER: SceneDef[] = [
   // Alle får en pris, de hemmelige billeder bliver afsløret, og så tælles
   // aftenens point op (tekster: content/kaaring.ts).
   { id: 'finale', title: 'Kurt-Prisen: Hvem vinder?', create: (s) => new Ceremony(s) },
-  { id: 'credits', title: 'Rulletekster', create: (s) => new CreditsScene(s) },
+  { id: 'credits', title: 'Rulletekster', create: (s) => new Credits(s) },
   { id: 'midnight', title: 'Nedtælling til midnat', create: (s) => new MidnightScene(s) },
 ];

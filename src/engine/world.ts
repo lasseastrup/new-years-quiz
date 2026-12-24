@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CONFIG } from '../config.ts';
 import { Fireworks } from './fireworks.ts';
 import { disposeObject } from './textures.ts';
 import { rand } from './util.ts';
+import { spruce } from '../games/worlds/skov-trees.ts';
 import { Spectacle } from '../spectacle/spectacle.ts';
 import { MAT_NOISE, snowMaterial } from './gfx/materials.ts';
 import { Pipeline, ViewFx, type PartRect, type PipeView } from './gfx/pipeline.ts';
@@ -141,6 +141,8 @@ const SNOW_FRAG = /* glsl */ `
 /** Which way the moon is (it stands at MOON_POS). */
 const MOON_POS = new THREE.Vector3(-420, 380, -900);
 const MOON_DIR = MOON_POS.clone().normalize();
+/** How much of its light hangs in the air. */
+const RAYS = 0.5;
 /** The moonlight comes from more behind the camera than the moon you see, or everything would be a silhouette. */
 const LIGHT_DIR = new THREE.Vector3(-40, 62, 26).normalize();
 
@@ -172,7 +174,14 @@ export class World3D {
   readonly moon: THREE.Mesh;
   readonly ground: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial>;
   readonly city: { mesh: THREE.InstancedMesh<THREE.BoxGeometry, THREE.MeshStandardMaterial>; base: THREE.Matrix4[] };
-  readonly forest: THREE.InstancedMesh;
+  readonly forest: THREE.Group;
+  /** Hang the moon somewhere else in the sky (null = back where it belongs). The light it gives stays as it is. */
+  setMoon(at: THREE.Vector3 | null): void {
+    this.moon.position.copy(at ?? MOON_POS);
+    MOON_DIR.copy(this.moon.position).normalize();
+    this.pipe.rays.dir?.copy(MOON_DIR);
+  }
+
   /** The moonlight's shadows. Scenes far from the middle move it with shadow.focus(). */
   readonly shadow: SunShadow;
   /** The KAOS upgrades of round 2 (a snowman, a Ferris wheel, a dragon …). */
@@ -299,7 +308,7 @@ export class World3D {
     this.pipe.setGrade({ contrast: 0.16, saturation: 1.12, shadows: [0, 0.002, 0.014], vignette: 0.34 });
     this.pipe.rays.dir = MOON_DIR.clone();
     this.pipe.rays.color.set('#9fb4ff');
-    this.pipe.rays.strength = 0.5;
+    this.pipe.rays.strength = RAYS;
     this.view = { camera: this.camera, rect: { x: 0, y: 0, w: 1, h: 1 }, fx: this.fx };
 
     this.spectacle = new Spectacle(this);
@@ -395,17 +404,20 @@ export class World3D {
     return { mesh, base };
   }
 
-  private makeForest(): THREE.InstancedMesh {
-    const geo = spruceGeometry();
-    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: false });
-    const n = 620;
-    const mesh = new THREE.InstancedMesh(geo, mat, n);
+  /** Snowed-up spruces (Skoven's own): a finer kind for the front rows, two simpler ones behind them. */
+  private makeForest(): THREE.Group {
+    const group = new THREE.Group();
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide });
+    const n = quality.tier.name === 'lav' ? 380 : 620;
+    const kinds = [1, 0, 0].map((lod, i) => {
+      const geo = spruce({ h: [7.6, 7.4, 8][i], r: [2.45, 2.5, 2.3][i], tiers: 7, paws: 7, droop: 0.55, snow: 1.05, seed: 31 + i, lod: lod as 0 | 1 });
+      return { mesh: new THREE.InstancedMesh(geo, mat, n), used: 0 };
+    });
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     const up = new THREE.Vector3(0, 1, 0);
     const col = new THREE.Color();
-    let i = 0;
-    for (let tries = 0; tries < 9000 && i < n; tries++) {
+    for (let tries = 0, i = 0; tries < 9000 && i < n; tries++) {
       const a = rand(-Math.PI, Math.PI);
       const r = 62 + Math.pow(Math.random(), 1.4) * 300;
       const x = Math.sin(a) * r;
@@ -416,13 +428,17 @@ export class World3D {
       if (Math.sin(x * 0.03 + 1.7) * Math.cos(z * 0.026) + rand(-0.6, 0.6) < -0.15) continue;
       const s = rand(0.75, 1.75) * (1 + r / 900);
       m.compose(new THREE.Vector3(x, hillHeight(x, z) - 0.3, z), q.setFromAxisAngle(up, rand(0, 6.28)), new THREE.Vector3(s * rand(0.85, 1.1), s * rand(0.9, 1.25), s));
-      mesh.setMatrixAt(i, m);
-      mesh.setColorAt(i, col.setScalar(rand(0.75, 1.15)));
+      const kind = kinds[r < 96 ? 0 : 1 + (i % 2)];
+      kind.mesh.setMatrixAt(kind.used, m);
+      kind.mesh.setColorAt(kind.used++, col.setScalar(rand(0.5, 0.78)));
       i++;
     }
-    mesh.count = i;
-    mesh.castShadow = false;
-    return mesh;
+    for (const { mesh, used } of kinds) {
+      mesh.count = used;
+      mesh.castShadow = false;
+      group.add(mesh);
+    }
+    return group;
   }
 
   /** A few cabins between the trees, with light in the windows and smoke-free chimneys. */
@@ -525,6 +541,8 @@ export class World3D {
     this.shadow.setRange(34);
     this.shadow.focus(new THREE.Vector3(0, 0, 0));
     this.sky.material.uniforms.uAurora.value = 0.42;
+    this.setMoon(null);
+    this.pipe.rays.strength = RAYS;
   }
 
   /** CONFIG.look.bloom as the scenes know it. */
@@ -538,55 +556,6 @@ export function hillHeight(x: number, z: number): number {
   const d = Math.hypot(x, z);
   const hills = Math.sin(x * 0.012) * Math.cos(z * 0.015) * 10 + Math.sin(x * 0.031 + z * 0.02) * 4;
   return hills * THREE.MathUtils.smoothstep(d, 60, 400) - 0.01;
-}
-
-/** A spruce with snow on its branches: 4 skirts, dark below and white on top (one geometry, vertex colours). */
-export function spruceGeometry(): THREE.BufferGeometry {
-  const parts: THREE.BufferGeometry[] = [];
-  const paint = (g: THREE.BufferGeometry, fn: (x: number, y: number, z: number, c: THREE.Color) => void) => {
-    const p = g.attributes.position as THREE.BufferAttribute;
-    const col = new Float32Array(p.count * 3);
-    const c = new THREE.Color();
-    for (let i = 0; i < p.count; i++) {
-      fn(p.getX(i), p.getY(i), p.getZ(i), c);
-      col.set([c.r, c.g, c.b], i * 3);
-    }
-    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    return g;
-  };
-  const trunk = new THREE.CylinderGeometry(0.22, 0.32, 1.4, 6);
-  trunk.translate(0, 0.7, 0);
-  parts.push(paint(trunk, (_x, _y, _z, c) => c.set('#2a1a12')));
-  const green = new THREE.Color('#0d2a22');
-  const snow = new THREE.Color('#a9bdf0');
-  const rings = [
-    [2.3, 1.0, 2.6],
-    [1.85, 2.5, 2.4],
-    [1.35, 3.9, 2.2],
-    [0.8, 5.2, 2.0],
-  ];
-  for (const [r, y, h] of rings) {
-    const cone = new THREE.ConeGeometry(r, h, 11, 3, true);
-    const p = cone.attributes.position as THREE.BufferAttribute;
-    for (let i = 0; i < p.count; i++) {
-      // jagged, drooping branches
-      const a = Math.atan2(p.getZ(i), p.getX(i));
-      const k = Math.hypot(p.getX(i), p.getZ(i)) / r;
-      const jag = 1 + 0.16 * Math.sin(a * 5.5 + r * 7) * k;
-      p.setXYZ(i, p.getX(i) * jag, p.getY(i) + h / 2 + y - k * k * 0.35 * (1 + 0.5 * Math.sin(a * 11)), p.getZ(i) * jag);
-    }
-    cone.computeVertexNormals();
-    parts.push(
-      paint(cone, (x, py, z, c) => {
-        const k = Math.hypot(x, z) / r;
-        const n = Math.sin(x * 9 + r) * Math.cos(z * 8) * 0.25;
-        c.copy(green).lerp(snow, THREE.MathUtils.clamp(0.72 - Math.abs(k - 0.7) * 2.6 + n * 1.6 + (py - y) * 0.03, 0, 0.92));
-      }),
-    );
-  }
-  const g = mergeGeometries(parts.map((x) => (x.index ? x.toNonIndexed() : x)));
-  for (const p of parts) p.dispose();
-  return g;
 }
 
 /** The moon's face: seas and craters. */

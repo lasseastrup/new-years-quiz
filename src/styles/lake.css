@@ -1,0 +1,52 @@
+/* ── RULLETEKSTERNE OG MIDNAT (scenes/credits.ts, scenes/midnight.ts, scenes/lake/) ── */
+
+/* the film before the film */
+.cr-film { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+.cr-film.dark { box-shadow: 0 0 0 2400px #140c04; }
+
+/* what the buttons do */
+.cr-hint {
+  position: absolute; right: 44px; top: 44px; display: flex; align-items: center; gap: 18px; padding: 10px 34px 14px 22px; border-radius: 99px;
+  background: rgba(16, 14, 48, .8); border: 4px solid rgba(255, 203, 98, .75); font: 600 36px/1.2 var(--fun); color: #fff; opacity: 0; transform: translateY(-60px); transition: opacity .4s, transform .5s cubic-bezier(.3, 1.4, .5, 1);
+}
+.cr-hint.on { opacity: 1; transform: none; }
+.cr-hint i { font: normal 46px/1 var(--emoji); animation: cr-beat .62s ease-in-out infinite alternate; }
+@keyframes cr-beat { to { transform: scale(1.25); } }
+
+/* the iris of an old film, and what comes after it */
+.cr-iris { position: absolute; display: none; left: var(--x, 960px); top: var(--y, 540px); width: 0; height: 0; pointer-events: none; }
+.cr-iris::before { content: ''; position: absolute; left: calc(var(--r, 0px) * -1); top: calc(var(--r, 0px) * -1); width: calc(var(--r, 0px) * 2); height: calc(var(--r, 0px) * 2); border-radius: 50%; box-shadow: 0 0 0 3600px #06030d, 0 0 0 5px #06030d inset; }
+.cr-end { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; pointer-events: none; }
+.cr-end.on { opacity: 1; transition: opacity .7s .1s; }
+.cr-end b { font: 900 260px/1 'Playfair Display', serif; letter-spacing: .06em; color: #fff3d6; text-shadow: 0 0 60px rgba(255, 203, 98, .35); }
+.cr-end b::before, .cr-end b::after { content: ''; display: block; width: 620px; height: 5px; margin: 26px auto; background: linear-gradient(90deg, transparent, #ffcb62 30%, #ffcb62 70%, transparent); }
+.cr-end.jump b { animation: cr-jump .5s cubic-bezier(.3, .6, .4, 1); }
+@keyframes cr-jump {
+  0% { transform: none; }
+  18% { transform: translate(6px, calc(var(--k, 1) * -46px)) rotate(calc(var(--k, 1) * -2.4deg)); }
+  46% { transform: translate(-4px, calc(var(--k, 1) * 16px)) rotate(calc(var(--k, 1) * 1.3deg)); }
+  72% { transform: translateY(calc(var(--k, 1) * -9px)); }
+  100% { transform: none; }
+}
+.cr-flash { position: absolute; inset: -2000px; background: #fff; opacity: 0; pointer-events: none; }
+
+/* the little one can write */
+.cr-bubble { position: absolute; width: 0; height: 0; opacity: 0; transition: opacity .2s; font-size: 60px; }
+.cr-bubble.on { opacity: 1; }
+.cr-bubble span {
+  position: absolute; left: 0; bottom: 34px; width: max-content; max-width: 1100px; padding: 16px 38px 20px; border-radius: 44px; background: #fff; border: 7px solid #1a1138; color: #1a1138; font: 700 1em/1.12 var(--fun); text-align: center;
+  transform: translateX(-50%); transform-origin: 50% 130%; box-shadow: 0 12px 0 rgba(10, 5, 30, .35);
+}
+.cr-bubble span::after { content: ''; position: absolute; left: 50%; bottom: -31px; margin-left: -19px; border: 19px solid transparent; border-top-color: #1a1138; border-bottom: 0; border-top-width: 26px; }
+.cr-bubble.new span { animation: cr-say .42s cubic-bezier(.3, 1.7, .5, 1); }
+@keyframes cr-say { 0% { transform: translateX(-50%) scale(.1) rotate(-14deg); } }
+
+/* how long there is left */
+.cr-clock {
+  position: absolute; right: 40px; top: 36px; display: flex; align-items: center; gap: 16px; padding: 8px 32px 12px 20px; border-radius: 99px; background: rgba(16, 14, 48, .78); border: 4px solid rgba(255, 203, 98, .75);
+  font: 500 34px/1.2 var(--fun); color: rgba(255, 255, 255, .85); opacity: 0; transform: translateY(-50px); transition: opacity .6s, transform .6s;
+}
+.cr-clock.on:not(:empty) { opacity: 1; transform: none; }
+.cr-clock i { font: normal 44px/1 var(--emoji); }
+.cr-clock b { font-size: 50px; font-weight: 700; color: #ffe39a; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.cr-keep { position: absolute; inset: 0; pointer-events: none; }

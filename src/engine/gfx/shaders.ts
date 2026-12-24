@@ -182,7 +182,8 @@ export const BLOOM_DOWN_FRAG = /* glsl */ `
   uniform float uStrict;
   uniform float uFirst;
   varying vec2 vUv;
-  vec3 s(float x, float y) { return texture2D(tSrc, vUv + vec2(x, y) * uTexel).rgb; }
+  // (finished colours, alpha 8, are paint and paper: they don't glow, and they don't wash out whoever stands in front of them)
+  vec3 s(float x, float y) { vec4 t = texture2D(tSrc, vUv + vec2(x, y) * uTexel); return t.rgb * (1.0 - smoothstep(4.6, 7.0, t.a)); }
   float karis(vec3 c) { return 1.0 / (1.0 + max(c.r, max(c.g, c.b)) * 0.35); }
   void main() {
     vec3 a = s(-2.0, 2.0), b = s(0.0, 2.0), c = s(2.0, 2.0);
