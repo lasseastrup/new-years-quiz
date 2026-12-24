@@ -51,8 +51,13 @@ export class HostPhotos {
     this.list.push(p);
     if (this.list.length > 14) this.list.shift()!.pic.width = 0;
     await breathe();
-    const { album } = this.show;
-    p.snap = album.add({ kind: FOTO, title: MAGI_TEKST.caption, icon: '📱', who, why: FOTO, worth: 3.2, visit: album.newVisit() }, cut(p, 1280, 960));
+    p.snap = this.keep(cut(p, 1280, 960), who);
     return p;
+  }
+
+  /** Into the album with it (it's emptied there). */
+  keep(pic: HTMLCanvasElement, who: string[] = []): Snap | null {
+    const { album } = this.show;
+    return album.add({ kind: FOTO, title: MAGI_TEKST.caption, icon: '📱', who, why: FOTO, worth: 3.2, visit: album.newVisit() }, pic);
   }
 }

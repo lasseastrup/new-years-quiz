@@ -10,6 +10,7 @@ import type { Front, Tenant } from './front.ts';
 // ─────────────────────────────────────────────────────────────────────────────
 
 export abstract class GlassAct extends Act {
+  override readonly behind = false;
   /** Everything it puts into the glass. */
   protected readonly root = new THREE.Group();
   /** The host has seen enough: say goodbye nicely, now. */

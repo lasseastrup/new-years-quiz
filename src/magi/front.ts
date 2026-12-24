@@ -36,14 +36,15 @@ export class Front {
   readonly tenants = new Set<Tenant>();
   private drift = 0;
 
+  /** `under`: the layer it lies on top of. */
   constructor(
     show: Show,
-    parent: HTMLElement,
+    under: HTMLElement,
     shake: (amount: number) => void,
   ) {
     const { audio } = show;
     this.glass = new Glass(show.stage);
-    parent.prepend(this.shade, this.glass.canvas);
+    under.after(this.shade, this.glass.canvas);
     this.glass.scene.add(this.goo.mesh);
     this.throws = new Throws(this.glass, this.goo, { play: (n, o) => audio.play(n, o), shake });
     this.confetti = new Confetti(this.glass);

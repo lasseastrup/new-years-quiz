@@ -26,6 +26,8 @@ export abstract class Act {
   buttons: ActButton[] = [];
   /** A slider on the phone: where it is (0–1). */
   slider: number | undefined;
+  /** It takes the TV's place: snowballs, drawings and snow land on it as they do on the show. (Otherwise it's in front of all that.) */
+  readonly behind: boolean = true;
   /** Seconds since it began. */
   protected time = 0;
   protected readonly s = new Script();

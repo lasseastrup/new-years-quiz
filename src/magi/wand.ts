@@ -8,6 +8,7 @@ import { Kurt3D } from '../engine/kurt3d.ts';
 import type { Act } from './act.ts';
 import { Card } from './act-card.ts';
 import { News } from './act-news.ts';
+import { Replay } from './act-replay.ts';
 import { Sky } from './act-sky.ts';
 import { Wanted } from './act-wanted.ts';
 import { Effects } from './effects.ts';
@@ -38,6 +39,8 @@ export class Wand {
   readonly dom = el('div', 'magi-dom');
   private readonly box = document.getElementById('magi')!;
   private readonly fit = el('div', 'fit');
+  /** … and one behind the glass, for what takes the show's place for a while. */
+  private readonly low = el('div', 'fit magi-low');
 
   private act: Act | null = null;
   private queue: Act[] = [];
@@ -68,7 +71,7 @@ export class Wand {
 
   constructor(private readonly show: Show) {
     this.fit.append(this.dom);
-    this.box.append(this.fit);
+    this.box.append(this.low, this.fit);
     this.dom.append(this.reactions);
     this.effects = new Effects(show, this.dom);
     this.effects.onChange = (id, on) => this.effect(id, on);
@@ -81,7 +84,7 @@ export class Wand {
 
   get front(): Front {
     if (!this._front) {
-      this._front = new Front(this.show, this.box, (amount) => this.effects.hit(amount));
+      this._front = new Front(this.show, this.low, (amount) => this.effects.hit(amount));
       const w = this._front.wiper;
       w.onSqueak = (n) => this.show.audio.play('squeak', { pitch: 0.8 + n * 0.16, vol: 0.5 });
       w.onSweep = (x, done) => this.sweep(x, done);
@@ -205,7 +208,7 @@ export class Wand {
     this.act = act;
     const back = kurt.lend(this.dom);
     try {
-      await act.play(this.dom);
+      await act.play(act.behind ? this.low : this.dom);
     } catch (err) {
       console.error('Tryllestaven gik i stykker', err);
       act.end();
@@ -329,6 +332,9 @@ export class Wand {
           console.error(err);
           this.show.hud.toast('📸 Billedet kunne ikke hentes');
         });
+        break;
+      case 'clip':
+        this.add(new Replay(this.show, String(m.media)));
         break;
       case 'watch':
         this.watch.look(!!m.on);
