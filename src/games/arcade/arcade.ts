@@ -1,4 +1,3 @@
-import '../../styles/act4.css';
 import '../../styles/arcade.css';
 import * as THREE from 'three';
 import { CONFIG, type TeamId } from '../../config.ts';
