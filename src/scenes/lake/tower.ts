@@ -26,7 +26,10 @@ export const DIAL = 3.2;
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
-/** Light from below that only the tower knows about: `lamps` in the world, each with its colour. */
+/**
+ *  Light from below that only the tower knows about: `lamps` in the world, each with its colour.
+ *  (It comes from such a low angle that every bump in the stone would be a bright spot: they're evened out.)
+ */
 function flood<M extends THREE.MeshStandardMaterial>(m: M, lamps: [THREE.Vector3, string, number, number][], power: THREE.IUniform<number>, name: string): M {
   const was = m.onBeforeCompile;
   const key = m.customProgramCacheKey();
@@ -37,7 +40,7 @@ function flood<M extends THREE.MeshStandardMaterial>(m: M, lamps: [THREE.Vector3
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uFlood;').replace(
       '#include <opaque_fragment>',
       `{
-        mat3 fW = transpose(mat3(viewMatrix)); vec3 fP = fW * (-vViewPosition) + cameraPosition; vec3 fN = fW * normal; vec3 fS = vec3(0.0); vec3 fL; float fD;
+        mat3 fW = transpose(mat3(viewMatrix)); vec3 fP = fW * (-vViewPosition) + cameraPosition; vec3 fN = fW * normalize(mix(normal, nonPerturbedNormal, 0.62)); vec3 fS = vec3(0.0); vec3 fL; float fD;
         ${lamps.map(([p, c, k, far]) => {
           const col = new THREE.Color(c);
           return `fL = vec3(${g(p.x)}, ${g(p.y)}, ${g(p.z)}) - fP; fD = length(fL); fS += vec3(${g(col.r)}, ${g(col.g)}, ${g(col.b)}) * ${g(k)} * (0.12 + 0.88 * max(dot(fN, fL / fD), 0.0)) / (1.0 + fD * fD / ${g(far * far)});`;
@@ -549,7 +552,10 @@ export class Tower {
   strike(k = 1, all = false): void {
     this.bells.forEach((b, i) => {
       if (i && !all) return;
-      b.v += (b.a >= 0 ? -1 : 1) * 2.6 * k * (i ? 1.25 : 1);
+      // (whoever pulls the rope lets go when it swings high enough, or it would end up on its head)
+      const w = b.hz * PI * 2;
+      const room = 1 - Math.hypot(b.a, b.v / w) / 0.72;
+      if (room > 0) b.v += (b.a >= 0 ? -1 : 1) * 2.6 * k * (i ? 1.25 : 1) * Math.min(1, room * 1.6);
     });
     this.tremble = Math.min(1, this.tremble + 0.5 * k);
   }
@@ -567,7 +573,7 @@ export class Tower {
       b.g.rotation.x = b.a;
     }
     this.tremble *= Math.exp(-dt * 3);
-    this.belfry.material.uniforms.uK.value = 0.5 + this.tremble * 1.4;
+    this.belfry.material.uniforms.uK.value = 0.4 + this.tremble * 0.5;
     const blink = this.t % 2 < 0.16 ? 2.6 : 0.35;
     this.beacon.material.color.setRGB(blink, blink * 0.16, blink * 0.12);
   }

@@ -8,7 +8,7 @@ import { TeamsScene } from './scenes/teams.ts';
 import { Board2D } from './scenes/board2d.ts';
 import { Board3D } from './scenes/act3.ts';
 import { Enter3D } from './scenes/enter3d.ts';
-import { MidnightScene } from './scenes/act5.ts';
+import { Midnight } from './scenes/midnight.ts';
 import { Credits } from './scenes/credits.ts';
 import { FinaleGame } from './games/final/final.ts';
 import { ShopScene } from './games/final/shop.ts';
@@ -122,5 +122,7 @@ export const RUNNING_ORDER: SceneDef[] = [
   // aftenens point op (tekster: content/kaaring.ts).
   { id: 'finale', title: 'Kurt-Prisen: Hvem vinder?', create: (s) => new Ceremony(s) },
   { id: 'credits', title: 'Rulletekster', create: (s) => new Credits(s) },
-  { id: 'midnight', title: 'Nedtælling til midnat', create: (s) => new MidnightScene(s) },
+  // Følger det rigtige ur, uanset hvad. S = prøv det hele med midnat om 15 sekunder.
+  // (Er I midt i noget andet, når klokken nærmer sig, siger alarmen til: ui/alarm.ts)
+  { id: 'midnight', title: 'Nedtælling til midnat', create: (s) => new Midnight(s) },
 ];

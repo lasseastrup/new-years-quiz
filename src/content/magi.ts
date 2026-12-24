@@ -370,6 +370,8 @@ export const STATUE_POINT = 200;
 export const SKALA = ['BALANCE', 'MOD', 'FJOLLETHED', 'MAVE INDE', 'KUNST'];
 
 export const MAGI_TEKST = {
+  /** Står kun på telefonen: lige op til midnat kan showet ikke vente. */
+  live: '🕛 Ikke lige nu – vi tæller ned!',
   paper: 'Kurt-Posten',
   paperTag: 'Landets eneste avis skrevet af en robot',
   price: 'Pris: 1 kransekage',

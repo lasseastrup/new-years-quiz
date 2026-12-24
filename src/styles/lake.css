@@ -50,3 +50,91 @@
 .cr-clock i { font: normal 44px/1 var(--emoji); }
 .cr-clock b { font-size: 50px; font-weight: 700; color: #ffe39a; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
 .cr-keep { position: absolute; inset: 0; pointer-events: none; }
+
+/* ── midnight ── */
+.ny-dark { position: absolute; inset: -2000px; background: #05040f; opacity: 1; transition: opacity 1.3s ease-out; pointer-events: none; }
+.ny-dark.gone { opacity: 0; }
+/* (the lake couldn't be built: then at least there's a night sky) */
+.ny-dark.plain { background: radial-gradient(1500px 900px at 50% 62%, #3a2a78, #150f3a 55%, #07051a); }
+
+/* the board: numbers that turn over, like the ones in the tower */
+.ny-panel {
+  position: absolute; left: 690px; top: 30px; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 40px 16px; border-radius: 30px; transform: translateX(-50%); transform-origin: 50% 0;
+  background: linear-gradient(#251a3f, #120c26); border: 5px solid #d9a13a; box-shadow: 0 0 0 3px #4a2f10, 0 18px 40px rgba(0, 0, 0, .45), inset 0 0 40px rgba(0, 0, 0, .55);
+  transition: transform .8s cubic-bezier(.4, 0, .2, 1), top .8s cubic-bezier(.4, 0, .2, 1), left .8s cubic-bezier(.4, 0, .2, 1), opacity .5s;
+}
+.ny-title { white-space: nowrap; font: 600 32px/1 var(--fun); letter-spacing: .13em; text-transform: uppercase; color: #ffcb62; }
+.ny-time { display: flex; align-items: center; gap: 8px; }
+.ny-time .flap { position: relative; display: grid; place-items: center; width: 82px; height: 112px; border-radius: 12px; background: linear-gradient(#3b3158 0 49%, #07050f 49% 51%, #2a2243 51%); box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .5), 0 4px 0 #0a0716; perspective: 420px; overflow: hidden; }
+.ny-time .flap b { font: 700 98px/1 var(--fun); color: #fff3d6; font-variant-numeric: tabular-nums; animation: ny-flap .26s cubic-bezier(.3, .2, .5, 1); }
+.ny-time .flap::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 3px; margin-top: -1px; background: rgba(5, 3, 14, .78); }
+.ny-time .dot { width: 30px; text-align: center; }
+.ny-time .dot b { font: 700 84px/1 var(--fun); color: #ffcb62; position: relative; top: -10px; }
+@keyframes ny-flap { 0% { transform: rotateX(-88deg); filter: brightness(.35); } 60% { transform: rotateX(16deg); } }
+.ny-now { font: 500 27px/1 var(--fun); color: rgba(255, 255, 255, .72); font-variant-numeric: tabular-nums; }
+.ny-panel.soon { left: 1666px; top: 26px; transform: translateX(-50%) scale(.72); }
+.ny-panel.soon .ny-now { display: none; }
+.ny-panel.away, .ny-panel.hidden { transform: translate(-50%, -360px) scale(.72); opacity: 0; }
+
+/* the powder */
+.ny-powder { position: absolute; left: 36px; top: 34px; display: flex; flex-direction: column; gap: 13px; padding: 16px 16px 18px; border-radius: 50px; background: rgba(16, 12, 40, .74); border: 4px solid rgba(255, 203, 98, .55); opacity: 0; transform: translateX(-160px); transition: opacity .5s, transform .7s cubic-bezier(.3, 1.3, .5, 1); }
+.ny-powder.on { opacity: 1; transform: none; }
+.ny-powder > b { position: absolute; left: 116px; top: 18px; font: 600 34px/1 var(--fun); letter-spacing: .1em; text-transform: uppercase; color: #ffcb62; text-shadow: 0 2px 12px #000, 0 0 4px #000; opacity: 0; transition: opacity .6s; white-space: nowrap; }
+.ny-powder.look > b { opacity: 1; }
+.ny-powder i { position: relative; display: grid; place-items: center; width: 74px; height: 74px; border-radius: 50%; background: #2a2148; box-shadow: inset 0 0 0 4px rgba(255, 255, 255, .13); overflow: hidden; }
+.ny-powder i s { position: absolute; inset: 0; background: linear-gradient(#ffdf7a, #ff8a1f); transform: translateY(calc(100% - var(--k, 0) * 100%)); transition: transform .35s cubic-bezier(.3, 1.6, .5, 1); }
+.ny-powder i u { position: relative; font: normal 40px/1 var(--emoji); text-decoration: none; filter: grayscale(1) brightness(.75); opacity: .6; transition: filter .4s, opacity .4s; }
+.ny-powder i.now { box-shadow: inset 0 0 0 4px #ffcb62, 0 0 22px rgba(255, 203, 98, .5); }
+.ny-powder i.now u { filter: none; opacity: 1; }
+.ny-powder i.full { animation: ny-full .6s cubic-bezier(.3, 1.8, .5, 1); }
+.ny-powder i.full u { filter: none; opacity: 1; }
+.ny-powder.done { border-color: #ffcb62; box-shadow: 0 0 46px rgba(255, 170, 60, .55); }
+@keyframes ny-full { 0% { transform: scale(1); } 35% { transform: scale(1.45) rotate(-14deg); } }
+
+/* what the buttons do */
+.ny-help { position: absolute; left: 0; right: 0; bottom: 34px; margin: 0 auto; width: fit-content; display: flex; gap: 38px; padding: 12px 36px 15px; border-radius: 99px; background: rgba(16, 12, 40, .74); border: 4px solid rgba(255, 255, 255, .2); font: 500 33px/1.2 var(--fun); color: rgba(255, 255, 255, .92); opacity: 0; transform: translateY(130px); transition: opacity .35s, transform .5s cubic-bezier(.3, 1.2, .5, 1); }
+.ny-help.on { opacity: 1; transform: none; }
+.ny-help.on.hush { opacity: 0; transform: translateY(130px); }
+.ny-help div { display: flex; align-items: center; gap: 13px; white-space: nowrap; padding: 0 22px 0 8px; border-left: 9px solid var(--t); padding-left: 20px; border-radius: 9px; }
+.ny-help .btn-dot { width: auto; min-width: 1.6em; padding: 0 .35em; box-sizing: border-box; border-radius: .9em; font-style: normal; font-size: 32px; height: 1.6em; line-height: 1; display: inline-grid; place-items: center; }
+.ny-help small { font-size: 26px; color: rgba(255, 255, 255, .65); margin-right: 16px; }
+
+/* everybody's own cross in the sky */
+.ny-aims { position: absolute; inset: 0; pointer-events: none; }
+.ny-aim { position: absolute; left: 0; top: 0; width: 0; height: 0; --k: 0; transition: opacity .5s; }
+.ny-aim svg { position: absolute; left: -60px; top: -60px; width: 120px; height: 120px; overflow: visible; filter: drop-shadow(0 0 7px rgba(0, 0, 0, .8)); transform: rotate(-90deg) scale(calc(1 + var(--k) * .5)); }
+.ny-aim circle { fill: none; stroke-width: 7; }
+.ny-aim .a { stroke: var(--c); stroke-dasharray: 52.4 26.14; stroke-dashoffset: 26.2; opacity: .95; }
+.ny-aim .c { stroke: #fff; stroke-width: 11; stroke-dasharray: 100; stroke-dashoffset: calc(100 - var(--k) * 100); opacity: calc(var(--k) * 6); }
+.ny-aim i { position: absolute; left: -40px; top: -40px; width: 80px; height: 80px; display: grid; place-items: center; font: normal 43px/1 var(--emoji); filter: drop-shadow(0 0 5px rgba(0, 0, 0, .7)); transform: scale(calc(1 + var(--k) * .45)); }
+.ny-aim.new i { animation: ny-new .34s cubic-bezier(.3, 1.8, .5, 1); }
+.ny-aim.bang svg { animation: ny-bang .42s ease-out; }
+.ny-aim.full svg { animation: ny-shake .09s linear infinite alternate; }
+.ny-aim.full .c { stroke: #ffd23f; }
+.ny-aim.away { opacity: 0; }
+@keyframes ny-new { 0% { transform: scale(.2) rotate(-90deg); } }
+@keyframes ny-bang { 0% { transform: rotate(-90deg) scale(1.75); opacity: .3; } }
+@keyframes ny-shake { 0% { transform: rotate(-94deg) scale(1.52) translate(3px, 0); } 100% { transform: rotate(-86deg) scale(1.56) translate(-3px, 2px); } }
+
+/* big words */
+.ny-big { position: absolute; inset: 0; pointer-events: none; }
+.ny-word { position: absolute; left: 0; right: 0; top: 210px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; animation: ny-word .5s cubic-bezier(.2, 1.7, .4, 1) both; }
+.ny-word.low { top: 372px; }
+.ny-word b { font: 700 176px/.94 var(--fun); color: #fff; letter-spacing: .01em; paint-order: stroke; -webkit-text-stroke: 26px #2a0f4a; text-shadow: 0 14px 0 #2a0f4a, 0 26px 60px rgba(0, 0, 0, .5); }
+.ny-word small { font: 600 50px/1.1 var(--fun); color: #ffe39a; paint-order: stroke; -webkit-text-stroke: 14px #2a0f4a; }
+.ny-word.out { animation: ny-gone .35s ease-in both; }
+@keyframes ny-word { 0% { transform: scale(2.4) rotate(-6deg); opacity: 0; } }
+@keyframes ny-gone { 100% { transform: scale(.6); opacity: 0; } }
+.ny-banner { position: absolute; left: 0; right: 0; top: 60px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; animation: ny-word .7s cubic-bezier(.2, 1.5, .4, 1) both; pointer-events: none; }
+.ny-banner b { padding: 50px 60px 0; margin-bottom: -20px; font: 700 230px/1.18 var(--fun); color: #ffd23f; background: linear-gradient(#fff8d8 12%, #ffd23f 48%, #ff8a1f 86%); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 3px #5a1020) drop-shadow(0 9px 0 #5a1020) drop-shadow(0 20px 40px rgba(0, 0, 0, .6)); }
+.ny-banner.out { animation: ny-gone .6s ease-in both; }
+
+/* the countdown when there's nothing else */
+.ny-plain { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.ny-plain b { font: 700 640px/1 var(--fun); color: #ffd23f; paint-order: stroke; -webkit-text-stroke: 40px #2a0f4a; animation: ny-word .32s cubic-bezier(.2, 1.7, .4, 1); }
+.ny-plain b.word { font-size: 260px; }
+.ny-rehearsal { position: absolute; right: 40px; bottom: 40px; font: 700 34px/1 var(--fun); letter-spacing: .12em; padding: 13px 26px 15px; border-radius: 14px; color: #1a1138; background: repeating-linear-gradient(-45deg, #ffd23f 0 26px, #ffb62e 26px 52px); transform: rotate(-3deg); box-shadow: 0 8px 20px rgba(0, 0, 0, .4); }
+.ny-back { position: absolute; right: 40px; top: 36px; display: flex; flex-direction: column; gap: 6px; padding: 14px 34px 18px; border-radius: 30px; background: rgba(16, 12, 40, .84); border: 4px solid rgba(255, 203, 98, .75); font: 500 31px/1.25 var(--fun); color: rgba(255, 255, 255, .85); animation: ny-back .7s cubic-bezier(.3, 1.4, .5, 1); }
+.ny-back b { font-size: 38px; font-weight: 700; color: #ffe39a; }
+.ny-back kbd { font: 700 24px/1 var(--fun); padding: 5px 12px 7px; border-radius: 9px; background: #fff; color: #1a1138; }
+@keyframes ny-back { 0% { transform: translateX(700px); } }

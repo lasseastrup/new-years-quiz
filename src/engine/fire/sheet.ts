@@ -18,6 +18,8 @@ export const HOT = 32;
 export const SPARK = 64;
 /** A dot in a picture. */
 export const TWINKLE = 128;
+/** One of hundreds that start in the same place: gets its light as they get room (or they'd only be a white spot). */
+export const CROWD = 256;
 
 /** A colour as the graphics card wants it: linear, 0–255. */
 export type Ink = readonly [number, number, number];
@@ -68,9 +70,12 @@ export class Sheet {
   c2: Ink = WHITE;
   /** Lit this much later. */
   delay = 0;
+  /** This sheet is one big burst (see CROWD). */
+  crowd = false;
 
   begin(now: number, at: THREE.Vector3): this {
     this.n = 0;
+    this.crowd = false;
     this.dies = now;
     this.now = now;
     this.at.copy(at);
@@ -115,7 +120,7 @@ export class Sheet {
     time[b + 2] = this.drag;
     time[b + 3] = this.grav;
     look[b] = this.size;
-    look[b + 1] = this.what;
+    look[b + 1] = this.crowd && x === 0 && y === 0 && z === 0 && !(this.what & (FORM | SPARK | SMOKE)) ? this.what | CROWD : this.what;
     look[b + 2] = Math.random();
     look[b + 3] = this.change;
     col[a] = c1[0];
@@ -152,6 +157,8 @@ export class Sheet {
     for (let j = 0; j < n; j++) {
       const t = ((j + Math.random()) / n) * until;
       const q = Math.exp(-k * t);
+      // (near the middle every star's sparks lie on top of each other: a few are plenty)
+      if (this.crowd && Math.random() > (1 - q) * 2.5) continue;
       const s = (1 - q) / k;
       this.delay = delay + t;
       this.life = o.life * (0.55 + Math.random() * 0.75) * (1 - (0.35 * t) / until);

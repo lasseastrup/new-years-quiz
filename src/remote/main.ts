@@ -159,6 +159,15 @@ app.addEventListener('click', (e) => {
     case 'goto':
       void send({ type: 'goto', index: Number(d.index) });
       break;
+    case 'clock':
+      void send({ type: 'clock', delta: Number(d.delta) > 0 ? 1 : -1 });
+      break;
+    case 'midnight':
+      void send({ type: 'key', code: 'KeyN' });
+      break;
+    case 'stay':
+      void send({ type: 'stay' });
+      break;
     case 'stop':
       void send({ type: 'stop' });
       break;

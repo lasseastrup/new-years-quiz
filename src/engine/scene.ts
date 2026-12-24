@@ -6,7 +6,8 @@ import type { StageMode } from './stage.ts';
 import type { Show } from './show.ts';
 import type { World3D } from './world.ts';
 import type { SayOpts } from '../ui/kurt.ts';
-import type { SceneHostInfo } from '../remote/protocol.ts';
+import type { HostPhoto } from '../magi/photos.ts';
+import type { PhotoUse, SceneHostInfo } from '../remote/protocol.ts';
 
 /** Thrown inside scene scripts when the host has already moved on. */
 const DEAD = Symbol('scene-dead');
@@ -46,13 +47,21 @@ export abstract class Scene {
     return false;
   }
   onPad(_e: PadEvent): void {}
-  /** Host keys that scenes may use (e.g. R = rigtigt, F = forkert). Return true if handled. */
+  /** Host keys that a scene may use itself. Return true if it was one of them. */
   onKey(_e: KeyboardEvent): boolean {
     return false;
   }
-  /** What the host's phone shows for this scene: whose turn it is, the answer on screen … */
+  /** What the host's phone shows for this scene: whose turn it is, how long there is left … */
   hostInfo(): SceneHostInfo | null {
     return null;
+  }
+  /** Nothing can wait right now (it's a few seconds to midnight): what the phone conjures up mustn't stop the show. */
+  get urgent(): boolean {
+    return false;
+  }
+  /** A picture from the host's phone. True = the scene itself has a place for it. */
+  onPhoto(_photo: HostPhoto, _as: PhotoUse): boolean {
+    return false;
   }
 
   // ── helpers ──

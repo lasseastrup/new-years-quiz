@@ -188,6 +188,10 @@ export class World3D {
   readonly spectacle: Spectacle;
   private readonly view: PipeView;
   private windows: THREE.MeshStandardMaterial;
+  /** How much light there is in the city's windows (1 = as on any other evening). */
+  cityLight = 1;
+  /** The houses hop to the music: how much, and which beat we've come to. */
+  private hop = 0;
 
   constructor(readonly renderer: THREE.WebGLRenderer) {
     this.scene.fog = new THREE.FogExp2('#0d1236', 0.0021);
@@ -495,7 +499,7 @@ export class World3D {
     su.uTime.value = this.time;
     su.uCam.value.copy(this.camera.position);
     // a few windows' worth of life in the city
-    this.windows.emissiveIntensity = 2.6 + Math.sin(this.time * 0.7) * 0.08;
+    this.windows.emissiveIntensity = (2.6 + Math.sin(this.time * 0.7) * 0.08) * this.cityLight;
 
     const rate = this.autoFireworks;
     if (rate > 0 && dt > 0) {
@@ -515,6 +519,27 @@ export class World3D {
     this.fireworks.update(dt);
     this.spectacle.update(Math.max(0, dt), Math.max(0, -dt));
     this.fx.decay(real);
+  }
+
+  /** The whole city dances: `k` = how much (0 = it stands still again), `beat` = the music's. */
+  dance(k: number, beat: number): void {
+    if (!k && !this.hop) return;
+    this.hop = k;
+    const { mesh, base } = this.city;
+    const m = new THREE.Matrix4();
+    const step = new THREE.Matrix4();
+    base.forEach((b, i) => {
+      // (every other house on every other beat, and nobody is quite in time)
+      const on = Math.abs(Math.sin(Math.PI * (beat / 2 + (i % 2) * 0.5 + (i % 5) * 0.03)));
+      const [thin, tall] = [1 - k * 0.12 * on, 1 + k * 0.62 * on * on];
+      // (their feet stay where they are: it's only the roofs that sway)
+      const sway = k * 0.42 * Math.sin((Math.PI / 2) * beat + i * 1.7);
+      step.set(thin, sway, 0, 0, 0, tall, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1);
+      mesh.setMatrixAt(i, m.multiplyMatrices(b, step));
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    this.windows.emissive.setHSL((beat * 0.0625) % 1, 0.55 * k, 1 - 0.32 * k);
+    if (!k) this.windows.emissive.set('#ffffff');
   }
 
   /** Draw it: on the whole screen, or only in a part of it (the picture on a slide). */
@@ -543,6 +568,8 @@ export class World3D {
     this.sky.material.uniforms.uAurora.value = 0.42;
     this.setMoon(null);
     this.pipe.rays.strength = RAYS;
+    this.cityLight = 1;
+    this.dance(0, 0);
   }
 
   /** CONFIG.look.bloom as the scenes know it. */

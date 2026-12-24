@@ -2,13 +2,15 @@
 //  RULLETEKSTERNE OG MIDNAT. Aftenens sidste sted: en frossen sø med et klokketårn.
 //
 //  RULLE         = det, der bliver sagt højt under rulleteksterne.
+//  MIDNAT        = det, der bliver sagt højt, mens vi venter på klokken tolv.
+//  TOENDER       = krudttønderne: det, familien fylder op, mens den venter.
 //  TAVLER        = skiltene, der hænger mellem billederne rundt om søen.
 //  NABOER        = dem, der bor i spillene og er kommet for at vinke.
 //  TAL           = "Aftenen i tal".
 //  NYTAAR_TEKST  = det, der ellers står på skærmen.
 //
-//  Retter du noget i RULLE, skal stemmen laves igen: npm run voice
-//  (Resten kan rettes frit. Det står kun på skærmen.)
+//  Retter du noget i RULLE, MIDNAT eller TOENDER (say), skal stemmen laves igen:
+//  npm run voice. (Resten kan rettes frit. Det står kun på skærmen.)
 // ─────────────────────────────────────────────────────────────────────────────
 import { CONFIG } from '../config.ts';
 import type { Stat } from '../engine/state.ts';
@@ -38,6 +40,58 @@ export const RULLE = {
   mum2: 'Klokken er mange, lille skat. Har du husket at sige pænt tak?',
   mum3: 'Må du blive til klokken tolv? Hm. Okay så. Men så bliver jeg også!',
 };
+
+// (Velkomsten "Nu tæller vi ned", "Op på stolene" og "Godt nytår!" står i lines.ts: midnight1, midnightLast, midnightGo.)
+export const MIDNAT = {
+  // ═══════════ MENS VI VENTER ═══════════
+  shoot: 'Mens vi venter, må I skyde raketter af. Tryk! Og hold knappen nede, så bliver de større.',
+  powder: 'Hver raket giver krudt til det store fyrværkeri klokken tolv. Fyld alle tønderne!',
+  full: 'Alle tønderne er fulde! Nu må ingen nyse.',
+  face: 'Hov! Det er jo jer. I himlen! Så store har I aldrig været før.',
+  together: 'Alle på én gang! Det var den største endnu!',
+  photo: 'Et billede fra telefonen! Det sender jeg direkte op.',
+
+  /** Kurt snakker, når der har været stille længe. Én ad gangen, i tilfældig rækkefølge. */
+  wait: [
+    'Fyrværkeri er ligesom mig. Det blinker, det larmer, og det koster strøm.',
+    'Jeg har talt alle sekunderne i år. Der var enogtredive millioner. Jeg er lidt træt.',
+    'Har alle fundet en stol? Og et glas? Og deres sokker?',
+    'Mit nytårsforsæt er at blive ti procent sjovere. Så er jeg oppe på elleve.',
+    'Kransekagen ville gerne med op i himlen. Jeg sagde nej. Den er til jer.',
+    'Hvorfor hopper man ned fra en stol klokken tolv? Fordi det gør ondt at hoppe op på den.',
+    'Om lidt er alt det her noget, der skete sidste år.',
+    'Min fætter støvsugeren har gemt sig bag kransekagen. Han kan ikke lide høje lyde.',
+  ],
+
+  // ═══════════ URET ═══════════
+  min10: 'Ti minutter igen! Hvis nogen skal på toilettet, så er det nu. Løb!',
+  min5: 'Fem minutter igen! Find glassene frem. Sodavand bobler også!',
+  min3: 'Tre minutter igen! Nu kilder det i mit batteri.',
+  min2: 'To minutter! Find jeres stole frem! Den med armlæn er min.',
+  min1: 'Ét minut igen! Kom så. Op på stolene med jer! Og pas på loftslampen!',
+  /** De sidste tønder bliver trillet ind, hvis familien ikke nåede at fylde dem. */
+  rolled: 'De sidste tønder havde jeg gemt under sofaen. Værsgo!',
+  /** Hvis showet først når hertil efter midnat. */
+  late: 'Øh … klokken er over tolv! Pyt med det. Jeg stiller bare uret tilbage. Op på stolene!',
+
+  // ═══════════ DET NYE ÅR ═══════════
+  /** Han slukkede for sin flamme for at hoppe med. */
+  fell: 'Av! Jeg glemte, at jeg ikke har nogen ben.',
+  hug: 'Så! Et helt nyt år. Det er stadig pakket ind. Giv hinanden et kram!',
+  lanterns: 'Se! Der er alle billederne fra i aften. Nu flyver de op og bor hos stjernerne.',
+  night: 'Tak for i år, mennesker. Jeg glæder mig allerede til næste gang!',
+};
+
+/** Tønderne i den rækkefølge, de bliver fyldt. Hver af dem giver et nummer i det store fyrværkeri. */
+export const TOENDER: { icon: string; name: string; say: string }[] = [
+  { icon: '🌠', name: 'Stjerneskud', say: 'Den første tønde er fuld! Der er stjerneskud i. Tænk på et ønske!' },
+  { icon: '❤️', name: 'Hjerter', say: 'Tønde nummer to! Den er fyldt med hjerter. Føj, hvor er det sødt.' },
+  { icon: '🌌', name: 'Nordlys', say: 'Tønde nummer tre! Nu kan jeg skrue helt op for nordlyset.' },
+  { icon: '🏙️', name: 'Byen danser', say: 'Tønde nummer fire! Så danser hele byen med. Den ved det bare ikke endnu.' },
+  { icon: '🛸', name: 'Zorp', say: 'Tønde nummer fem! Zorp har lovet at flyve forbi. Han skulle alligevel samme vej.' },
+  { icon: '⛲', name: 'Springvand', say: 'Tønde nummer seks! Birthe ligger under isen og puster. Bare vent!' },
+  { icon: '🎆', name: 'Den allerstørste', say: 'Den sidste tønde! Den er så stor, at jeg ikke tør sige, hvad der er i.' },
+];
 
 /** Et skilt mellem billederne: lille tekst øverst, stor tekst, en bemærkning – eller rækker med [hvad, hvem]. */
 export interface Tavle {
@@ -149,6 +203,42 @@ export const NYTAAR_TEKST = {
   empty: 'Kommer\nstraks!',
   hearts: 'hjerter',
   end: 'SLUT',
+
+  // ── Midnat ──
+  count: `Nedtælling til ${CONFIG.nextYear}`,
+  now: 'Klokken er',
+  /** Knapperne forklares med A, B og en pil. */
+  fire: 'Raket',
+  bigger: 'Hold = større',
+  kind: 'Skift',
+  aim: 'Sigt',
+  powder: 'Krudt',
+  filled: 'er fyldt!',
+  charge: 'FULD KRAFT!',
+  together: 'SAMMEN!',
+  chairs: 'OP PÅ\nSTOLENE!',
+  glass: 'Find en stol · Find glasset',
+  hop: 'HOP!',
+  happy: 'GODT NYTÅR!',
+  rehearsal: 'PRØVE',
+  tooLate: '🕛 Nej, nu er det lige om lidt for alvor!',
+  /** Værten har flyttet midnat med + eller - (sekunder). */
+  shifted: 'Midnat er flyttet. Sekunder:',
+  /** Skrevet med ild på himlen. */
+  words: ['GODT NYTÅR', 'SKÅL!', 'HURRA!'],
+  /** Når alarmen har afbrudt showet, og det nye år er begyndt. */
+  back: 'Showet er ikke slut endnu!',
+  backTo: 'videre med',
+
+  // ── Alarmen (hvis klokken nærmer sig tolv, og I er midt i noget andet) ──
+  /** Kun på værtens telefon. {TI} minutter før. */
+  alarm10: '🕛 10 minutter til midnat. Den røde knap på forsiden her går direkte til nedtællingen.',
+  alarmSoon: 'til midnat!',
+  alarmGo: 'Vi tæller ned om {N} …',
+  alarmNow: 'til nedtællingen',
+  alarmStay: 'bliv her',
+
+  // ── Den lille ──
   /** Den lille, når dens mor spørger, om den har sagt tak. */
   mum: 'Kedezillas mor',
   thanks: 'TAK FOR I AFTEN!',

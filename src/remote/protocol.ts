@@ -21,6 +21,18 @@ export interface SceneHostInfo {
   stop?: StopInfo | null;
   /** Bumperbold: a stuck ball can be replaced (B). */
   newBall?: boolean;
+  /** It's counting down: the host can move this computer's midnight a second at a time. */
+  clock?: ClockInfo | null;
+}
+
+export interface ClockInfo {
+  /** Seconds to midnight (negative when it has been). */
+  left: number;
+  /** How much the host has moved it. */
+  shift: number;
+  rehearsal: boolean;
+  /** The show waits for "next" to go back to this part. */
+  back?: string | null;
 }
 
 export interface TeamInfo {
@@ -47,6 +59,9 @@ export interface RemoteState {
   canEndRound: boolean;
   stop: StopInfo | null;
   newBall: boolean;
+  clock: ClockInfo | null;
+  /** It's soon midnight, and the show is somewhere else: how many seconds until it goes there by itself (null = it won't). */
+  alarm: { left: number; jump: number | null } | null;
   /** The message that pops up on the TV right now, e.g. "🔇 Lyd slukket". */
   toast: { id: number; text: string } | null;
   speaking: boolean;
@@ -58,7 +73,7 @@ export interface RemoteState {
 }
 
 /** Host keys the phone may press (the same as on the keyboard). */
-export const REMOTE_KEYS = ['Space', 'ArrowLeft', 'KeyT', 'KeyB', 'KeyM', 'KeyS', 'KeyD', 'Escape'] as const;
+export const REMOTE_KEYS = ['Space', 'ArrowLeft', 'KeyT', 'KeyB', 'KeyM', 'KeyS', 'KeyD', 'KeyN', 'Escape'] as const;
 export type RemoteKey = (typeof REMOTE_KEYS)[number];
 
 /** Phone → show. */
@@ -68,6 +83,10 @@ export type RemoteCmd =
   | { type: 'joker'; team: TeamId; delta: 1 | -1 }
   | { type: 'pass'; team: TeamId }
   | { type: 'goto'; index: number }
+  /** Midnight comes a second earlier or later. */
+  | { type: 'clock'; delta: 1 | -1 }
+  /** No, we'll stay here: don't go to midnight by itself. */
+  | { type: 'stay' }
   /** End what SceneHostInfo.stop names: "next" twice quickly. */
   | { type: 'stop' }
   /** End the board round now: E twice. */

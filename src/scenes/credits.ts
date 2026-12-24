@@ -249,6 +249,7 @@ export class Credits extends Scene {
       this.mum.root.visible = true;
       this.mum.update(0);
     }
+    place.thrift(this.parade.root, this.neighbours.root, kurt.root, ...(this.parade.kede ? [this.parade.kede.little.root] : []));
     this.lens.cut(HEAD);
     this.lens.update(0);
     for (const s of this.sheets) show.stage.renderer.initTexture(s.mesh.material.uniforms.tPic.value as THREE.Texture);
@@ -305,6 +306,7 @@ export class Credits extends Scene {
     this.keep.offer();
     this.pads = 'hop';
     this.over = true;
+    this.show.state.set('credits.done', true);
     this.clock.classList.add('on');
     this.lens.go(FINAL[1], 18, E.inOutSine);
   }

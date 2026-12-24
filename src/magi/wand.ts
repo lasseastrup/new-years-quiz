@@ -1,4 +1,4 @@
-import { EFFEKTER, LYDE, MAGI, SVAR_LISTE } from '../content/magi.ts';
+import { EFFEKTER, LYDE, MAGI, MAGI_TEKST, SVAR_LISTE } from '../content/magi.ts';
 import type { PadEvent } from '../engine/input.ts';
 import type { Show } from '../engine/show.ts';
 import { allMembers, memberKey, TEAM_IDS } from '../engine/state.ts';
@@ -134,6 +134,11 @@ export class Wand {
     this._front?.update(dt, this.beat);
     if (this.act) this.act.tick(dt);
     if (this.count > 0) this.countIn(dt);
+    // (there are things that wait for nobody)
+    if (this.show.current?.urgent) {
+      if (this.act || this.starting || this.count || this.queue.length) this.sceneChange();
+      return;
+    }
     if (!this.act && !this.starting && !this.count && this.queue.length && !this.show.changing) void this.start(this.queue.shift()!);
   }
 
@@ -186,6 +191,11 @@ export class Wand {
 
   /** Let an act begin as soon as there's room for it. */
   add(act: Act): void {
+    if (this.show.current?.urgent) {
+      act.end();
+      this.show.hud.whisper(MAGI_TEKST.live, 5000);
+      return;
+    }
     this.queue.push(act);
     if (!act.atOnce) void act.prepare().catch((err) => console.error('Kunne ikke gøres klar', err));
   }
@@ -201,6 +211,7 @@ export class Wand {
       return;
     }
     if (now) return;
+    if (this.show.current?.urgent) return void this.show.hud.whisper(MAGI_TEKST.live, 5000);
     // (whatever is on may say goodbye first)
     this.act?.close();
     // before the family has met Kurt it's a slide like all the others
@@ -420,6 +431,7 @@ export class Wand {
     const text = String(m.text ?? '').trim().slice(0, 90);
     // (from now on it's no secret any more, unless it's only for the album)
     if (m.as !== 'album') photo.seen = true;
+    if (m.as !== 'album' && show.current?.onPhoto(photo, m.as)) return;
     switch (m.as) {
       case 'avis':
         this.add(new News(show, this.front, photo, text));

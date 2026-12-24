@@ -307,6 +307,16 @@ export class Stage {
     return { x: (wx - ox) / this.scale, y: (wy - oy) / this.scale, behind: p.z > 1 };
   }
 
+  /** The other way: what one sees at a place in the frame, `far` away. */
+  reach(x: number, y: number, cam: THREE.PerspectiveCamera, far: number, out = new THREE.Vector3()): THREE.Vector3 {
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    const wx = x * this.scale + (W - 1920 * this.scale) / 2;
+    const wy = y * this.scale + (H - 1080 * this.scale) / 2;
+    out.set((wx / W) * 2 - 1, 1 - (wy / H) * 2, 0.5).unproject(cam).sub(cam.position);
+    return out.setLength(far).add(cam.position);
+  }
+
   /** Rect in 1920×1080 frame coordinates used by the 'window' mode. */
   windowRect = { x: 0, y: 0, w: 1920, h: 1080 };
   /** Freeze the 3D world (used to make the "picture" look like a still image). */

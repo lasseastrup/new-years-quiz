@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { CONFIG } from '../../config.ts';
 import type { Show } from '../../engine/show.ts';
 import { disposeObject } from '../../engine/textures.ts';
+import { fewShadows, tiny } from '../../games/final/thrift.ts';
 import { flameClock } from '../../games/worlds/fire.ts';
 import { Lake, SPAN } from './lake.ts';
 import { Mum } from './mum.ts';
@@ -37,6 +38,7 @@ export class Place {
     this.tower = new Tower(w.renderer, CONFIG.year);
     this.enter();
     w.shadows(this.tower.root);
+    fewShadows(this.tower.root, 0.5);
   }
 
   /** Into the world (once more). */
@@ -47,6 +49,19 @@ export class Place {
     // (on the other side of the tower: there's room for it, and it mirrors itself in the ice)
     w.setMoon(MOON);
     w.pipe.rays.strength = 0.26;
+    // (the wood behind the wood can't be seen in the ice)
+    const { unmirrored } = this.lake.ice;
+    unmirrored.length = 0;
+    unmirrored.push(w.snow, w.ground, w.forest, ...w.ambience.children.filter((o) => (o as THREE.Group).isGroup), ...tiny(this.tower.root, 0.5));
+    if (this.mum) unmirrored.push(...tiny(this.mum.root, 1.2));
+  }
+
+  /** Buttons and noses: nobody can see them in the ice, and nobody misses their shadows. */
+  thrift(...roots: THREE.Object3D[]): void {
+    for (const o of roots) {
+      this.lake.ice.unmirrored.push(...tiny(o, 0.3));
+      fewShadows(o, 0.3);
+    }
   }
 
   get roots(): THREE.Object3D[] {
@@ -55,7 +70,12 @@ export class Place {
 
   /** The little one's mother: she's made the first time somebody asks for her. */
   mother(): Mum {
-    return (this.mum ??= new Mum(this.guests));
+    if (this.mum) return this.mum;
+    this.mum = new Mum(this.guests);
+    // (she's behind the wood: no shadow of hers gets as far as this)
+    fewShadows(this.mum.root, Infinity);
+    this.lake.ice.unmirrored.push(...tiny(this.mum.root, 1.2));
+    return this.mum;
   }
 
   update(dt: number): void {

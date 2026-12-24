@@ -212,6 +212,24 @@ function flatten(g: THREE.BufferGeometry): void {
   }
 }
 
+/** Points along the edges of a word (the same size and place as `letters`), `every` so far from each other: for lamps, for instance. */
+export function rims(text: string, every: number, o: LetterOpts = {}): [number, number][] {
+  const { height = 1, gap = 0, font = FONT_FUN, weight = 700 } = o;
+  const s = height / 0.7;
+  const all = [...text].map((char) => outline(char, font, weight));
+  const wide = all.reduce((w, l) => w + l.step + gap * 0.7, -gap * 0.7);
+  const out: [number, number][] = [];
+  let x = -wide / 2;
+  for (const { shapes, step } of all) {
+    for (const path of shapes.flatMap((q) => [q, ...q.holes])) {
+      const n = Math.max(3, Math.round((path.getLength() * s) / every));
+      for (const p of path.getSpacedPoints(n).slice(0, n)) out.push([(p.x + x) * s, p.y * s]);
+    }
+    x += step + gap * 0.7;
+  }
+  return out;
+}
+
 /** The whole word as one piece. */
 export function lettering(text: string, o: LetterOpts = {}): THREE.BufferGeometry {
   const all = letters(text, o);

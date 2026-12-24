@@ -17,7 +17,7 @@ export type SfxName =
   | 'plop' | 'psst' | 'poweroff' | 'poweron' | 'gnaw' | 'scratch' | 'rattle' | 'flap' | 'step' | 'raspberry'
   | 'rimshot' | 'applause' | 'laugh' | 'boo' | 'trombone' | 'crickets' | 'moo' | 'cuckoo' | 'projector' | 'giant';
 
-export type TrackName = 'lounge' | 'groove' | 'synthwave' | 'chiptune' | 'tension' | 'finale' | 'disko' | 'duel' | 'boss' | 'gala' | 'nyt' | 'vest' | 'museum' | 'tivoli' | 'hjem';
+export type TrackName = 'lounge' | 'groove' | 'synthwave' | 'chiptune' | 'tension' | 'finale' | 'disko' | 'duel' | 'boss' | 'gala' | 'nyt' | 'vest' | 'museum' | 'tivoli' | 'hjem' | 'slag' | 'midnat';
 
 /** The music's intensity (see AudioEngine.setIntensity) in scenes that don't set their own. */
 export const DEFAULT_INTENSITY = 0.6;
@@ -2522,7 +2522,118 @@ const FAIR = {
   ),
 };
 
+// midnight: a tune one can hum while one waits for it, and jump up and down to when it's there
+const BM = [47, 54, 59, 62];
+const GG = [43, 55, 59, 62];
+const DD = [50, 57, 62, 66];
+const AA = [45, 57, 61, 64];
+const DF = [42, 57, 62, 66];
+const MIDNIGHT = {
+  A: [BM, GG, DD, AA, BM, GG, DD, AA],
+  B: [GG, AA, BM, DF, GG, AA, DD, [45, 57, 62, 64]],
+  tuneA: line(
+    'f#5 - -  -  -  -  e5 -  d5 -  -  -  f#5 - -  -',
+    'b5 -  -  -  -  -  a5 -  f#5 - -  -  d5 -  -  -',
+    'a5 -  -  -  -  -  f#5 - d5 -  -  -  e5 -  f#5 -',
+    'e5 -  -  -  -  -  -  -  c#5 - -  -  e5 -  -  -',
+    'f#5 - -  -  -  -  e5 -  d5 -  -  -  f#5 - -  -',
+    'b5 -  -  -  -  -  a5 -  d6 -  -  -  b5 -  -  -',
+    'a5 -  -  -  -  -  d6 -  f#6 - -  -  e6 -  d6 -',
+    'e6 -  -  -  -  -  -  -  c#6 - -  -  a5 -  -  -',
+  ),
+  tuneB: line(
+    'd5 -  -  -  g5 -  -  -  b5 -  -  -  a5 -  g5 -',
+    'a5 -  -  -  -  -  -  -  e5 -  -  -  -  -  -  -',
+    'f#5 - -  -  b5 -  -  -  d6 -  -  -  c#6 - b5 -',
+    'a5 -  -  -  -  -  -  -  f#5 - -  -  -  -  -  -',
+    'g5 -  -  -  a5 -  -  -  b5 -  -  -  d6 -  -  -',
+    'c#6 - -  -  -  -  b5 -  a5 -  -  -  e6 -  -  -',
+    'd6 -  -  -  -  -  -  -  f#6 - -  -  -  -  e6 -',
+    'e6 -  -  -  -  -  -  -  -  -  -  -  -  -  .  .',
+  ),
+  /** Which of the chord's notes the little steel tongues play. */
+  drops: [1, 3, 2, 3, 1, 2, 3, 2],
+  bass: riff('0  .  0  12 .  0  12 .  0  .  0  12 .  0  7  >'),
+};
+
 const TRACKS: Record<TrackName, TrackSpec> = {
+  // twelve strokes of the bell are exactly this long: it begins as a breath, and ends right before the first beat of the year
+  slag: {
+    bpm: 128,
+    verb: 1.8,
+    echo: 0.2,
+    gain: 1.1,
+    play(a, b) {
+      const { i, t, sd, bar, s } = b;
+      if (s >= 128) return;
+      const k = s / 128;
+      const chord = [BM, GG, DD, AA][bar >> 1];
+      if (i === 0 && bar % 2 === 0) {
+        a.pad(t, [...chord, ...chord.map((n) => n + 12)], sd * 30, 0.7 + k * 0.9, 600 + 3600 * k * k);
+        a.lead(t, [71, 74, 78, 81][bar >> 1], sd * 31, 0.7 + k * 0.8, STRINGS);
+        a.lead(t, [59, 62, 66, 69][bar >> 1], sd * 31, 0.8 + k * 0.5, SECTION);
+        a.bass(t, chord[0] - 12, sd * 26, 0.7, 'triangle');
+      }
+      // somebody has begun to roll on a very big drum
+      if (bar >= 3) a.tom(t, 38 + (i % 2 ? 0 : 1), (0.1 + 0.5 * ((s - 48) / 80) ** 2) * (i % 2 ? 0.7 : 1));
+      if (bar >= 6) a.snare(t, 0.06 + 0.5 * ((s - 96) / 32) ** 2);
+      if (bar >= 4 && i % 4 === 0) a.pluck(t, chord[1 + ((s >> 2) % 3)] + 24, sd * 3, 0.3 + k * 0.4, 'triangle', 5200);
+      if (bar === 6 && i === 0) a.riser(t, sd * 32, 1.3);
+    },
+  },
+  midnat: {
+    bpm: 128,
+    verb: 1.25,
+    echo: 0.24,
+    gain: 1.12,
+    play(a, b) {
+      const { i, t, sd, lv, bar } = b;
+      const M = MIDNIGHT;
+      const [chord, next] = chordsAt(b, M.A, M.B);
+      const tune = b.B ? M.tuneB : M.tuneA;
+      const round = Math.floor(b.s / 128);
+      const box = (n: number, v: number) => {
+        a.lead(t, n, sd * 5, v, CELESTA);
+        a.lead(t, n + 12, sd * 3, v * 0.3, CELESTA);
+      };
+      // ── we wait: snow, and little steel tongues (the tune only now and then: it may take an hour) ──
+      if (i === 0) a.pad(t, chord.map((n) => n + 12), sd * 15.5, 0.5 + 0.5 * lv, 900 + 2600 * lv * lv);
+      if (lv < 0.6) {
+        if (i % 4 === 0) box(chord[M.drops[(i >> 2) + (bar % 2) * 4]] + 12, i ? 0.3 : 0.44);
+        if (lv >= 0.3 || round % 4 === 1 || round % 4 === 2) at(tune, b, (n) => box(n, 0.8));
+      }
+      if (lv < 0.12) return;
+      const full = lv >= 0.75;
+      const fill = escalate(a, b, 0.9);
+      if (lv < 0.35) {
+        if (i === 0 || i === 10) a.bass(t, chord[0] - 12, sd * (i ? 4 : 8), 0.6, 'triangle');
+        if (i === 0 || i === 8) a.kick(t, 0.42);
+        if (i % 4 === 2) a.shaker(t, 0.4);
+        return;
+      }
+      // ── it can be danced to ──
+      playRiff(a, b, M.bass, chord[0] - 12, next[0] - 12, 0.85, full ? 0.95 : 0.7, full ? 'sawtooth' : 'triangle');
+      if (i % 4 === 0) a.kick(t, full ? 1.1 : 0.7);
+      if (!fill && (i === 4 || i === 12)) {
+        a.clap(t, full ? 0.7 : 0.35);
+        if (full) a.snare(t, 0.75);
+      }
+      a.hat(t, i % 4 === 2 ? 0.55 : 0.2, full && i % 4 === 2);
+      if (i % 2) a.shaker(t, 0.35);
+      const arp = [0, 1, 2, 3, 2, 1, 3, 2][i % 8];
+      a.pluck(t, chord[arp] + (arp ? 24 : 36), sd * 1.1, 0.24 + 0.24 * lv, 'square', 2200 + 2600 * lv);
+      if (lv < 0.6) return;
+      const k = amt(lv, 0.6);
+      at(tune, b, (n, len) => {
+        a.lead(t, n, len * sd * 0.95, 1.05 * k, SAWLEAD);
+        if (!full) return;
+        a.lead(t, n - 12, len * sd * 0.95, 0.9, STRINGS);
+        for (const m of under(n, chord, 2)) a.lead(t, m, len * sd * 0.93, 0.6, SECTION);
+        box(n + 12, 0.6);
+      });
+      if (full && !fill && (i === 0 || i === 3 || i === 6 || i === 10)) a.stab(t, chord.slice(1).map((n) => n + 12), sd * 1.6, i ? 0.7 : 1, BRASS);
+    },
+  },
   nyt: {
     bpm: 126,
     verb: 0.8,

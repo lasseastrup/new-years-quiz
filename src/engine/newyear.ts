@@ -52,6 +52,12 @@ export const newYear = {
   get rehearsal(): boolean {
     return fake !== null;
   },
+  /** It's the real night, and there are fewer than so many seconds left – also if somebody is rehearsing right now. */
+  near(secs: number): boolean {
+    const d = new Date();
+    const left = (real() + shift * 1000 - d.getTime()) / 1000;
+    return d.getMonth() === 11 && d.getDate() === 31 && left > 0 && left < secs;
+  },
   /** What the clocks show. */
   now(): Date {
     if (fake === null) return new Date(Date.now() - shift * 1000);

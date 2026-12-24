@@ -14,6 +14,7 @@ import { quality } from './gfx/quality.ts';
 import { Photographer } from '../figures/portrait.ts';
 import { Curtain, type FieldLook } from '../ui/curtain.ts';
 import { Wand } from '../magi/wand.ts';
+import { Alarm } from '../ui/alarm.ts';
 
 /**
  * The show: owns the running order, routes host keys and controller presses
@@ -34,6 +35,8 @@ export class Show {
   readonly remote: Remote;
   /** What the phone can conjure up in front of the show. */
   readonly wand: Wand;
+  /** Sees to it that nobody misses midnight. */
+  readonly alarm: Alarm;
   index = -1;
   current: Scene | null = null;
   private last = performance.now();
@@ -56,6 +59,7 @@ export class Show {
     this.curtain = new Curtain(this.stage.frame);
     this.kurt = new Kurt(this);
     this.wand = new Wand(this);
+    this.alarm = new Alarm(this);
     this.remote = new Remote(this);
     this.stage.onFireworkSound = (name, vol, delay) =>
       this.audio.play(name, { vol: vol * CONFIG.audio.fireworksVolume, delay, pitch: rand(0.85, 1.15) });
@@ -282,6 +286,7 @@ export class Show {
     this.guard('Kurt', () => this.kurt.update(dt));
     this.guard('pointtavlen', () => this.hud.update(dt));
     this.guard('tæppet', () => this.curtain.update(dt));
+    this.guard('vækkeuret', () => this.alarm.update());
   }
 
   /** The scene and its world, a little further. */
@@ -326,6 +331,10 @@ export class Show {
       return;
     }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (this.alarm.onKey(e)) {
+      e.preventDefault();
+      return;
+    }
     // (while something from the phone fills the picture, only the host's own keys below work)
     if (!this.wand.still && this.current?.onKey(e)) {
       e.preventDefault();

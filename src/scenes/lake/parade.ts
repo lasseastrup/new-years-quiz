@@ -129,7 +129,7 @@ abstract class Walker {
 
 // ───────────────────────────── who walks ─────────────────────────────
 
-class KurtWalk extends Walker {
+export class KurtWalk extends Walker {
   private readonly torch: THREE.Group;
   private k = 0;
   /** Somebody else moves him. */
@@ -273,7 +273,7 @@ export class FigureWalk extends Walker {
   }
 }
 
-class KedeWalk extends Walker {
+export class KedeWalk extends Walker {
   readonly little: LittleKede;
   private readonly drum: THREE.Group;
   private side = 0;
@@ -334,7 +334,7 @@ class KedeWalk extends Walker {
   }
 }
 
-class PressWalk extends Walker {
+export class PressWalk extends Walker {
   readonly bird: Press;
   private snap = 4;
   /** It goes off (0–1): whoever films may use it. */
@@ -369,7 +369,7 @@ class PressWalk extends Walker {
   }
 }
 
-class FinnWalk extends Walker {
+export class FinnWalk extends Walker {
   readonly finn: Finn;
   readonly sledge = new THREE.Group();
   readonly cake: THREE.Group;

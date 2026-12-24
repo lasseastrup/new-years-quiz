@@ -1,12 +1,13 @@
 import { CONFIG, type TeamId } from '../config.ts';
 import { REMOTE_KEYS, type RemoteCmd, type RemoteExtra, type RemoteState, type ServerMsg, type TeamInfo } from '../remote/protocol.ts';
+import { newYear } from './newyear.ts';
 import { TEAM_IDS } from './state.ts';
 import type { Show } from './show.ts';
 import { esc } from './util.ts';
 
 /** `key` values for the host keys the phone presses. */
 const KEY_CHAR: Record<string, string> = {
-  Space: ' ', ArrowLeft: 'ArrowLeft', KeyT: 't', KeyB: 'b', KeyM: 'm', KeyS: 's', KeyD: 'd', KeyE: 'e', Escape: 'Escape',
+  Space: ' ', ArrowLeft: 'ArrowLeft', KeyT: 't', KeyB: 'b', KeyM: 'm', KeyS: 's', KeyD: 'd', KeyE: 'e', KeyN: 'n', Escape: 'Escape',
 };
 
 /**
@@ -92,6 +93,12 @@ export class Remote {
           this.show.goto(m.index);
         }
         break;
+      case 'clock':
+        newYear.shift += m.delta > 0 ? 1 : -1;
+        break;
+      case 'stay':
+        this.show.alarm.stay();
+        break;
       case 'stop':
         // "next" twice quickly, like on the keyboard – only while that ends something
         if (this.show.panelOpen || !this.show.current?.hostInfo()?.stop) break;
@@ -139,6 +146,8 @@ export class Remote {
       canEndRound: info?.canEndRound ?? false,
       stop: info?.stop ?? null,
       newBall: info?.newBall ?? false,
+      clock: info?.clock ?? null,
+      alarm: show.alarm.info(),
       toast: toast && toast.until > performance.now() ? { id: toast.id, text: toast.text } : null,
       speaking: show.kurt.speaking,
       muted: show.audio.muted,

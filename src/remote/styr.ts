@@ -7,10 +7,12 @@ import type { RemoteState } from './protocol.ts';
 export const openSections = new Set<string>();
 
 export function styr(): Tab {
-  const root = box('tab', '<section class="teams"></section><section class="now"></section><section class="main"></section><section class="extra"></section><section class="more"></section>');
+  const root = box('tab', '<section class="alarm"></section><section class="alarmgo"></section><section class="teams"></section><section class="now"></section><section class="main"></section><section class="extra"></section><section class="more"></section>');
   return {
     root,
     update(s) {
+      put(get(root, '.alarm'), s.alarm ? `<div class="card alarmcard"><h2>🕛 ${clock(s.alarm.left)} til midnat</h2><p>${s.alarm.jump === null ? 'Gå til nedtællingen, når I er klar. Bagefter kommer I tilbage hertil.' : `Showet går selv til nedtællingen om <b>${s.alarm.jump}</b> sek.`}</p></div>` : '');
+      put(get(root, '.alarmgo'), s.alarm ? `<div class="row"><button class="hot" data-cmd="midnight">🕛 Til nedtællingen</button>${s.alarm.jump === null ? '' : '<button data-cmd="stay">Bliv her</button>'}</div>` : '');
       put(get(root, '.teams'), teams(s));
       put(get(root, '.now'), now(s));
       put(get(root, '.main'), s.panel ? '' : main(s));
@@ -32,6 +34,12 @@ function teams(s: RemoteState): string {
   }).join('');
 }
 
+/** 754 → 12:34 */
+const clock = (s: number) => {
+  const [h, m] = [Math.floor(s / 3600), Math.floor(s / 60) % 60];
+  return `${h ? `${h}:${String(m).padStart(2, '0')}` : m}:${String(Math.floor(s) % 60).padStart(2, '0')}`;
+};
+
 export const info = (title: string, text = '', extra = '') => `<div class="card"><h2>${title}</h2>${text ? `<p>${text}</p>` : ''}${extra}</div>`;
 
 function now(s: RemoteState): string {
@@ -40,6 +48,12 @@ function now(s: RemoteState): string {
   if (s.game) return info(`🎮 ${esc(s.game.title)}`, s.stop ? playing : '');
   if (s.part.id === 'bumper' && s.stop) return info('🏒 Bumperbold', `${playing} Sidder bolden fast, så tryk <b>Ny bold</b>.`);
   if (s.part.id === 'shop' && s.stop) return info('🛒 Kurts butik', 'Holdene handler med deres controllere. Butikken lukker, når begge hold er færdige.');
+  if (s.clock) {
+    const c = s.clock;
+    if (c.left <= 0) return info('🎆 Godt nytår!', c.back ? `<b>Næste</b> går tilbage til ${esc(c.back)}.` : 'Tag det helt roligt. Raketterne virker stadig.');
+    const moved = c.shift ? ` Midnat er flyttet <b>${c.shift > 0 ? '+' : '−'}${Math.abs(c.shift)} sek.</b>` : '';
+    return info(`🕛 ${clock(c.left)} til midnat${c.rehearsal ? ' (prøve)' : ''}`, `Passer uret ikke med klokkerne i fjernsynet, så flyt midnat et sekund ad gangen.${moved}`);
+  }
   if (s.turn) return info(`${s.teams[s.turn].emoji} ${esc(s.teams[s.turn].name)} vælger et felt`, 'De vælger selv med deres controller.');
   return '';
 }
@@ -52,11 +66,15 @@ function main(s: RemoteState): string {
 
 function extra(s: RemoteState): string {
   const b: string[] = [];
+  const time: string[] = [];
   if (s.newBall) b.push('<button data-key="KeyB">⚽ Ny bold</button>');
   if (s.stop) b.push(`<button class="warn" data-cmd="stop" data-confirm="${esc(s.stop.confirm)}">${esc(s.stop.label)}</button>`);
-  if (s.part.id === 'midnight') b.push('<button data-key="KeyS">🕛 Prøv midnat om 15 sek.</button>');
+  if (s.clock) {
+    if (s.clock.left > 0) time.push('<button data-cmd="clock" data-delta="-1">⏪ 1 sek. før</button>', '<button data-cmd="clock" data-delta="1">⏩ 1 sek. senere</button>');
+    if (s.clock.left > 150 || s.clock.left < 0 || s.clock.rehearsal) b.push('<button data-key="KeyS">🎬 Prøv midnat om 15 sek.</button>');
+  }
   b.push(`<button data-cmd="pause">${s.wand.paused ? '▶️ Fortsæt showet' : '⏸️ Pause'}</button>`);
-  return `<div class="row">${b.join('')}</div>`;
+  return `${time.length ? `<div class="row">${time.join('')}</div>` : ''}<div class="row">${b.join('')}</div>`;
 }
 
 function more(s: RemoteState): string {

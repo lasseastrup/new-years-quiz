@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { pictureDots, wordDots, type Dot } from './fire/pictures.ts';
 import { drawShape, FAVOURITES } from './fire/shapes.ts';
-import { BEE, FORM, HOT, SMOKE, SPARK, SPARKLE, STROBE, Sheet, TWINKLE, ink } from './fire/sheet.ts';
+import { BEE, CROWD, FORM, HOT, ink, Sheet, SMOKE, SPARK, SPARKLE, STROBE, TWINKLE } from './fire/sheet.ts';
 import { quality } from './gfx/quality.ts';
 import { pick, rand } from './util.ts';
 
@@ -40,6 +40,8 @@ export interface LaunchOpts {
   height?: number;
   /** How long a word or a picture stays. */
   hold?: number;
+  /** The word glows in its own colours instead of sparkling (what sparkles looks white from far away). */
+  calm?: boolean;
   /** Strength of the light flash (default 1). Use ~0 for rockets close to the camera. */
   flash?: number;
   /** Seconds in the air before it bursts. */
@@ -119,17 +121,22 @@ const VERT = /* glsl */ `
     float size = aLook.x;
     float g = 9.8 * aTime.w;
     vec3 p = position;
+    float open = 1.0;
+    // how long the wind has had hold of it
+    float blown = t;
 
     if ((what & ${FORM}) != 0) {
       // into its place in the picture, stay there, and then let go
       float e = 1.0 - min(t, 1.0);
       p += aVel * (1.0 - e * e * e);
       float over = max(0.0, t - 1.0 - when);
+      blown = over;
       p.y -= 2.45 * over * over;
       p += (vec3(h1(seed), h1(seed + 3.1), h1(seed + 7.7)) - 0.5) * over * over * 2.6;
     } else {
       float k = max(aTime.z, 0.02);
-      float s = (1.0 - exp(-k * t)) / k;
+      open = 1.0 - exp(-k * t);
+      float s = open / k;
       p += aVel * s;
       p.y -= g * (t - s) / k;
       if ((what & ${BEE}) != 0) {
@@ -148,12 +155,12 @@ const VERT = /* glsl */ `
       vec3 lit = vec3(0.012, 0.012, 0.022);
       for (int i = 0; i < ${GLOWS}; i++) {
         vec3 d = p - uGlow[i].xyz;
-        lit += uGlowC[i] * uGlow[i].w * exp(-dot(d, d) / 1500.0);
+        lit += uGlowC[i] * uGlow[i].w * 0.42 * exp(-dot(d, d) / 1500.0);
       }
       vCol = lit;
       vSmoke = vec2(1.0, seed * 6.2831 + t * 0.12 * (h1(seed) - 0.5));
     } else {
-      p.x += uWind * t * t * 0.12;
+      p.x += uWind * blown * blown * 0.12;
       vCol = mix(aCol, aCol2, (what & ${FORM}) != 0 ? 0.0 : smoothstep(when - 0.05, when + 0.06, 1.0 - left));
       a = min(1.0, left * 2.5);
       size *= 0.4 + 0.6 * min(1.0, left * 2.0);
@@ -175,6 +182,7 @@ const VERT = /* glsl */ `
         vCol = mix(vCol, vec3(1.6, 1.5, 1.25), hot * 0.85);
         size *= 1.0 + hot * 0.7;
       }
+      if ((what & ${CROWD}) != 0) a *= clamp(open * open * 2.2, 0.03, 1.0);
     }
 
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
@@ -403,11 +411,12 @@ export class Fireworks {
     s.plenty = Math.min(1.25, 0.35 + 0.65 * quality.tier.density);
     if (o.text || o.picture) {
       const tall = o.picture ? (o.height ?? 40) : (o.textScale ?? 40) * size;
-      this.form(o.picture ? pictureDots(o.picture) : wordDots(o.text!, colors), right, up, tall, o.hold ?? 3, o.picture ? TWINKLE : SPARKLE);
+      this.form(o.picture ? pictureDots(o.picture) : wordDots(o.text!, colors), right, up, tall, o.hold ?? 3, o.picture || o.calm ? TWINKLE : SPARKLE, o.calm ? 1.35 : 1);
       this.onSound?.('boom', loud, 0, at);
       this.onSound?.('crackle', 0.6 * loud, 0.4, at);
     } else {
       const shape = o.shape ?? pick(FAVOURITES);
+      s.crowd = true;
       const noise = drawShape(s, shape, size, colors.map(ink), right, up);
       this.onSound?.('boom', size * loud, 0, at);
       if (noise) this.onSound?.(noise, 0.7 * loud, 0.45, at);
@@ -429,7 +438,7 @@ export class Fireworks {
   }
 
   /** Dots that fly out and form a picture. */
-  private form(dots: Dot[], right: THREE.Vector3, up: THREE.Vector3, tall: number, hold: number, light: number): void {
+  private form(dots: Dot[], right: THREE.Vector3, up: THREE.Vector3, tall: number, hold: number, light: number, big: number): void {
     const s = this.sheet;
     // (a computer with little to spare gets every second dot, but bigger ones)
     const share = quality.tier.density < 0.6 ? 0.45 : 1;
@@ -440,7 +449,7 @@ export class Fireworks {
       const x = d.x * tall;
       const y = d.y * tall;
       s.life = hold + rand(1.5, 2.6);
-      s.size = d.size * tall * rand(0.8, 1.2) * (share < 1 ? 1.4 : 1);
+      s.size = d.size * tall * big * rand(0.8, 1.2) * (share < 1 ? 1.4 : 1);
       s.color(d.ink);
       s.star(right.x * x + up.x * y, right.y * x + up.y * y, right.z * x + up.z * y);
     }
