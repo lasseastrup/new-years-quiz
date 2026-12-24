@@ -109,6 +109,10 @@ button.next:disabled { background: #262158; color: var(--muted); font-size: 28px
 .grid small { display: block; font-size: 12px; font-weight: 500; line-height: 1.2; }
 .uses button { min-height: 96px; }
 .team-btn { background: color-mix(in srgb, var(--team) 45%, #1f1b45); min-height: 72px; }
+.team-btn.done::after { content: '✅ Taget'; font-size: 14px; }
+/* "Næste" is on its way (it only shows when the TV takes its time) */
+[data-cmd=next] { transition: opacity .15s; }
+.asking [data-cmd=next] { opacity: .45; transition: opacity .3s .35s; }
 
 /* ── fields ── */
 input:not([type]), textarea, select {
@@ -128,7 +132,7 @@ input[type=range] { width: 100%; height: 40px; margin: 0; accent-color: var(--ye
 .switch input:checked + span::after { transform: translateX(22px); background: #fff; }
 
 /* ── Kaos ── */
-.pad { position: relative; margin: 0 calc(-1 * var(--side)); aspect-ratio: 16 / 9; background: #000; touch-action: none; overflow: hidden; }
+.pad { position: relative; margin: 0 calc(-1 * var(--side)); aspect-ratio: 16 / 9; background: #000; touch-action: none; overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .pad canvas { width: 100%; height: 100%; display: block; touch-action: none; }
 .pad .hint { position: absolute; inset: auto 0 10px; margin: 0; text-align: center; font-size: 14px; pointer-events: none; text-shadow: 0 1px 4px #000, 0 0 12px #000; transition: opacity .3s; }
 .pad .hint.off { opacity: 0; }

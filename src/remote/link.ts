@@ -10,6 +10,9 @@ const STORE = 'kurt-remote-key';
 
 let key = readKey();
 let es: EventSource | null = null;
+/** When the computer last said something. It says "ping" every five seconds (SILENCE ms without a word: the line is dead). */
+let heard = 0;
+const SILENCE = 12_000;
 
 export const link = {
   conn: 'connecting' as Conn,
@@ -78,8 +81,10 @@ export function connect(): void {
   if (link.conn !== 'online') become('connecting');
   const src = new EventSource(address('events?role=remote'));
   es = src;
+  heard = Date.now();
   src.onopen = () => void send({ type: 'hello' });
   src.onmessage = (e) => {
+    heard = Date.now();
     const m = JSON.parse(e.data) as RemoteState | RemoteExtra | ServerMsg;
     if (m.type === 'tv') return on.tv(m.jpg);
     if (m.type === 'faces') {
@@ -119,17 +124,26 @@ async function diagnose(): Promise<void> {
   become(conn);
 }
 
-export async function send(cmd: RemoteCmd): Promise<void> {
+/** False when it didn't get there (and then the host has been told). */
+export async function send(cmd: RemoteCmd): Promise<boolean> {
   try {
     const r = await fetch(address('send'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ to: 'game', msg: cmd }),
+      // (a "next" that has been hanging in the air for long is better forgotten)
+      signal: AbortSignal.timeout?.(5000),
     });
-    if (r.status === 403) become('denied');
+    if (r.ok) return true;
+    if (r.status === 403) {
+      become('denied');
+      return false;
+    }
   } catch {
-    on.trouble('Ingen forbindelse til computeren');
+    /* no wifi, or it took too long */
   }
+  on.trouble('Ingen forbindelse til computeren');
+  return false;
 }
 
 /**
@@ -140,18 +154,26 @@ export async function send(cmd: RemoteCmd): Promise<void> {
 export class Flow {
   private busy = false;
   private more = false;
-  /** `next` gives what there is to send right now (null = nothing). */
-  constructor(private readonly next: () => RemoteCmd | null) {}
+  /** `next` gives what there is to send right now (null = nothing). `lost`: it didn't get there, and what's new since then is sent in a moment. */
+  constructor(private readonly next: () => RemoteCmd | null, private readonly lost?: () => void) {}
 
   poke(): void {
     if (this.busy) {
       this.more = true;
       return;
     }
-    const cmd = this.next();
-    if (!cmd) return;
+    // (busy already now: a long line pokes again from in there, and its pieces must arrive in order)
     this.busy = true;
-    void send(cmd).finally(() => {
+    const cmd = this.next();
+    if (!cmd) {
+      this.busy = this.more = false;
+      return;
+    }
+    void send(cmd).then((ok) => {
+      if (!ok && this.lost) {
+        this.lost();
+        this.more = true;
+      }
       // (not more often than the TV can show it)
       window.setTimeout(() => {
         this.busy = false;
@@ -159,10 +181,14 @@ export class Flow {
           this.more = false;
           this.poke();
         }
-      }, 24);
+      }, ok ? 24 : 1000);
     });
   }
 }
+
+/** The most a clip may weigh (see CAMERA in scripts/phone-remote.mjs). */
+export const MOST = 250e6;
+export const TOO_BIG = 'Det fylder for meget. Prøv med et kortere klip.';
 
 /** A picture or a clip on its way to the computer. Gives back its id. (XMLHttpRequest, because fetch can't tell how far it is.) */
 export function upload(file: Blob, type: string, progress: (k: number) => void): Promise<string> {
@@ -179,15 +205,21 @@ export function upload(file: Blob, type: string, progress: (k: number) => void):
           /* not from our server */
         }
       }
-      no(new Error(x.status === 413 ? 'Det fylder for meget. Prøv med et kortere klip.' : x.status === 415 ? 'Den slags fil kan showet ikke vise.' : 'Det kom ikke frem. Prøv igen.'));
+      no(new Error(x.status === 413 ? TOO_BIG : x.status === 415 ? 'Den slags fil kan showet ikke vise.' : 'Det kom ikke frem. Prøv igen.'));
     };
     x.onerror = () => no(new Error('Ingen forbindelse til computeren.'));
     x.send(file);
   });
 }
 
-// a phone that wakes up, or comes back to the page, reconnects straight away
+// A phone that wakes up, or comes back to the page, gets a new line: the old one
+// may be dead although it says it's open. (Not in the very first moment: there
+// an iPhone can let a request hang.)
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && es?.readyState !== EventSource.OPEN && link.conn !== 'denied') connect();
+  if (document.visibilityState === 'visible' && link.conn !== 'denied') window.setTimeout(connect, 300);
 });
+window.setInterval(() => {
+  if (document.visibilityState !== 'visible' || link.conn === 'denied' || link.conn === 'noserver') return;
+  if (Date.now() - heard > SILENCE) connect();
+}, 1000);
 window.addEventListener('online', () => connect());

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { TeamId } from '../../config.ts';
 import { HURLUM, LYNSPIL, TALE_TITEL } from '../../content/spil/hurlumhej.ts';
 import type { SfxName } from '../../engine/audio.ts';
 import type { Btn } from '../../engine/input.ts';
@@ -426,6 +427,11 @@ export class MicroGame extends ArcadeGame implements Ctx {
       if (this.stepT > (this.stands.length > 2 ? 1.25 : 1.1) / Math.sqrt(this.speed)) this.next1();
     } else if (this.step === 'boss') this.runBoss(dt);
     for (const s of this.stands) s.flick = -1;
+  }
+
+  /** Everybody plays the same round: in sudden death it's played to the end before anybody has won (see stop). */
+  protected addPoints(team: TeamId, n: number): void {
+    this.setPoints(team, Math.max(0, this.score[team] + n));
   }
 
   private judge(): void {

@@ -68,6 +68,8 @@ export interface TeamInfo {
 /** The show → phones, whenever something changes. */
 export interface RemoteState {
   type: 'state';
+  /** The last press of a key that the TV has obeyed (its `id`), so the phone knows it got there. */
+  heard: number;
   /** The start screen is up: the show starts with a key press on the computer (it may play sound after that). */
   boot: boolean;
   part: { index: number; id: string; title: string };
@@ -102,7 +104,7 @@ export type RemoteKey = (typeof REMOTE_KEYS)[number];
 
 /** Phone → show. */
 export type RemoteCmd =
-  | { type: 'key'; code: RemoteKey }
+  | { type: 'key'; code: RemoteKey; id?: number }
   | { type: 'score'; team: TeamId; delta: number }
   | { type: 'joker'; team: TeamId; delta: 1 | -1 }
   | { type: 'pass'; team: TeamId }
@@ -125,7 +127,7 @@ export type RemoteCmd =
   | WandCmd;
 
 /** Server → show / phones. */
-export type ServerMsg = { type: 'remotes'; count: number } | { type: 'game'; online: boolean };
+export type ServerMsg = { type: 'remotes'; count: number } | { type: 'game'; online: boolean } | { type: 'ping' };
 
 /** The phone's stop buttons (see SceneHostInfo.stop). */
 export const STOPS = {

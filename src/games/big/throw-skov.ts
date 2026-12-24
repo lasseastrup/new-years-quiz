@@ -531,7 +531,7 @@ export class SnowballGame extends ThrowGame {
     this.sound('crunch', { vol: 1, pitch: 0.4 });
     const taken = g.riders;
     g.riders = [];
-    taken.forEach(({ r }, i) => {
+    this.atOnce(() => taken.forEach(({ r }, i) => {
       const a = (i / Math.max(1, taken.length)) * Math.PI * 2 + 0.6;
       const [px, pz] = [THREE.MathUtils.clamp(x - g.way * (1.2 + Math.cos(a) * 1.6), -this.hx + 1, this.hx - 1), THREE.MathUtils.clamp(z + Math.sin(a) * 2, -this.hz + 1, this.hz - 1)];
       this.drop(r, px, pz, 2.6, 6);
@@ -542,7 +542,7 @@ export class SnowballGame extends ThrowGame {
       this.popAt(v0.set(px, 5, pz), KAST_TEKST.frozen, '', r.p.color);
       this.show.state.count(r.p.member, 'taken');
       this.show.input.rumble(r.p.team, 1, 1, 420, r.p.slot);
-    });
+    }));
     if (taken.length) {
       this.slowmo(0.35, 0.6);
       this.comment(KAST.rolled, true);

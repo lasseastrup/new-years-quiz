@@ -7,7 +7,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { BILLEDER, STATUER } from '../content/magi.ts';
 import { box, esc, flash, get, People, put, TEAMS, type Tab } from './bits.ts';
-import { send, upload } from './link.ts';
+import { MOST, send, TOO_BIG, upload } from './link.ts';
 import { PHOTO_USES, type PhotoUse, type RemoteState } from './protocol.ts';
 import { CONFIG, type TeamId } from '../config.ts';
 
@@ -34,8 +34,9 @@ export function kamera(): Tab {
     </div>
     <div class="card">
       <h2>🎬 Replay</h2>
-      <p class="help">Film noget sjovt, og se det igen på fjernsynet – i slowmotion.</p>
-      <div class="row">${file('accept="video/*" capture="environment" data-clip', '🎥 Film', 'yes')}${file('accept="video/*" data-clip', '🎞️ Vælg et klip')}</div>
+      <p class="help">Film noget sjovt med telefonens <b>kamera-app</b>, og vælg klippet her: så ser I det igen på fjernsynet – i slowmotion.</p>
+      <div class="row">${file('accept="video/*" data-clip', '🎞️ Vælg et klip', 'yes')}${file('accept="video/*" capture="environment" data-clip', '🎥 Film herfra')}</div>
+      <p class="help">„Film herfra“ er hurtigere, men en iPhone laver så kun et lille og sløret klip.</p>
       <div class="bar" hidden><i></i><span></span></div>
     </div>
     <div class="card contest"></div>`);
@@ -94,8 +95,8 @@ export function kamera(): Tab {
     try {
       sent ??= upload(picture, picture.type, () => {});
       const media = await sent;
-      await send({ type: 'photo', media, as, who: [...who.chosen], text: get<HTMLInputElement>(root, '[name=text]').value.trim(), focus });
-      flash(as === 'album' ? 'Gemt i albummet' : `${BILLEDER[as].icon} På vej til fjernsynet`);
+      const ok = await send({ type: 'photo', media, as, who: [...who.chosen], text: get<HTMLInputElement>(root, '[name=text]').value.trim(), focus });
+      if (ok) flash(as === 'album' ? 'Gemt i albummet' : `${BILLEDER[as].icon} På vej til fjernsynet`);
     } catch (err) {
       sent = null;
       flash((err as Error).message, 4000);
@@ -106,6 +107,7 @@ export function kamera(): Tab {
   let filming = false;
   async function clip(f: File): Promise<void> {
     if (filming) return;
+    if (f.size > MOST) return flash(TOO_BIG, 5000);
     filming = true;
     const bar = get(root, '.bar');
     bar.hidden = false;
@@ -116,8 +118,7 @@ export function kamera(): Tab {
     show(0, 'Sender klippet …');
     try {
       const media = await upload(f, f.type || 'video/mp4', (k) => show(k, `Sender klippet … ${Math.round(k * 100)} %`));
-      await send({ type: 'clip', media });
-      flash('🎬 Klippet er på vej til fjernsynet');
+      if (await send({ type: 'clip', media })) flash('🎬 Klippet er på vej til fjernsynet');
     } catch (err) {
       flash((err as Error).message, 4000);
     }
@@ -162,7 +163,7 @@ export function kamera(): Tab {
         <button class="wide" data-win="both">🤝 Begge to!</button>`;
     }
     return `${head}<p class="lead">${esc(c.theme)}</p><p class="help">Tag et billede af hvert hold, når de er klar.</p>
-      <div class="row">${TEAMS.map((t) => file(`accept="image/*" capture="environment" data-team="${t}"`, `${c[t] ? '✅' : '📷'} ${esc(CONFIG.teams[t].name)}`, 'team-btn').replace('<label', `<label style="--team:${CONFIG.teams[t].color}"`)).join('')}</div>`;
+      <div class="row">${TEAMS.map((t) => file(`accept="image/*" capture="environment" data-team="${t}"`, `📷 ${esc(CONFIG.teams[t].name)}`, 'team-btn').replace('<label', `<label style="--team:${CONFIG.teams[t].color}"`)).join('')}</div>`;
   };
 
   return {
@@ -177,6 +178,8 @@ export function kamera(): Tab {
       );
       put(get(root, '.face'), s.wand.face ? '<button class="wide" data-unface>🤖 Giv Kurt sit eget ansigt tilbage</button>' : '');
       put(get(root, '.contest'), contest(s));
+      // (not in the html: the button must not be replaced while the camera is open for the other team, or that picture is lost)
+      for (const i of root.querySelectorAll<HTMLElement>('input[data-team]')) i.parentElement!.classList.toggle('done', !!s.wand.contest?.[i.dataset.team as TeamId]);
       who.draw();
     },
     open(yes) {

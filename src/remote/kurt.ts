@@ -50,16 +50,22 @@ export function kurt(): Tab {
     else if (b.dataset.lod) get<HTMLInputElement>(root, '[name=title]').value = b.dataset.lod;
   });
 
+  let saying = false;
   const say = get<HTMLFormElement>(root, 'form.say');
   const text = get<HTMLTextAreaElement>(root, 'textarea');
   say.addEventListener('submit', (e) => {
     e.preventDefault();
-    const t = text.value.replace(/\s+/g, ' ').trim();
-    if (!t) return;
-    void send({ type: 'say', text: t, own: live && own.checked });
-    text.value = '';
+    const typed = text.value;
+    const t = typed.replace(/\s+/g, ' ').trim();
+    if (!t || saying) return;
+    saying = true;
     text.blur();
-    flash('Kurt siger det nu');
+    void send({ type: 'say', text: t, own: live && own.checked }).then((ok) => {
+      saying = false;
+      if (!ok) return; // (then the text is still there)
+      if (text.value === typed) text.value = '';
+      flash('Kurt siger det nu');
+    });
   });
   text.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' || e.shiftKey) return;
@@ -71,8 +77,7 @@ export function kurt(): Tab {
     e.preventDefault();
     const title = get<HTMLInputElement>(root, '[name=title]');
     title.blur();
-    void send({ type: 'lots', text: title.value.trim() || LOD[0], who: [...who.chosen][0] ?? null, among: PEOPLE.map((p) => p.key) });
-    flash('Gribekranen kører frem');
+    void send({ type: 'lots', text: title.value.trim() || LOD[0], who: [...who.chosen][0] ?? null, among: PEOPLE.map((p) => p.key) }).then((ok) => ok && flash('Gribekranen kører frem'));
   });
 
   return {

@@ -62,6 +62,7 @@ export class Album {
   private readonly db = open();
   private nextId = 1;
   private _visit = 0;
+  private cleared = false;
 
   constructor() {
     this.ready = this.load().catch(() => {});
@@ -75,6 +76,8 @@ export class Album {
       q.onsuccess = () => done(q.result as Row[]);
       q.onerror = () => done([]);
     });
+    // (a new evening began while the old one was being fetched)
+    if (this.cleared) return;
     for (const r of rows) {
       // (a game may have been quicker than the database)
       if (this.blobs.has(r.id)) r.snap.id = r.id = this.nextId++;
@@ -121,6 +124,7 @@ export class Album {
   }
 
   clear(): void {
+    this.cleared = true;
     this.snaps.length = 0;
     this.blobs.clear();
     void this.write((s) => s.clear());

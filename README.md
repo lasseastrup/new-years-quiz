@@ -23,7 +23,8 @@ only ready-made files are the voices and seven open fonts.
 
 ## Run it
 
-You need [Node.js](https://nodejs.org) 22 or newer.
+You need [Node.js](https://nodejs.org) 22.12 or newer. On Windows, type the two commands in the
+**Command Prompt** (cmd): PowerShell often refuses to run `npm`.
 
 ```bash
 npm install
@@ -53,7 +54,8 @@ and press Space: you're back where you were (see [If something goes wrong](#if-s
 - **Seven chairs.** Everybody jumps into the new year from one.
 - **Your phone**: scan the code on the start screen, and try it on the Wi-Fi you'll use that night.
   It's the best way to host, and it can do tricks.
-- Turn off the computer's sleep mode, screen saver and notifications.
+- Turn off the computer's sleep mode, screen saver and notifications. On Windows, also stop controllers
+  from opening the Game Bar (Settings → Gaming → Game Bar), or it lands on top of the show.
 - Keep a keyboard nearby as a backup.
 
 The first time the show runs on a computer, it measures the graphics card while the boring grey
@@ -126,6 +128,9 @@ Every game can be played with one stick, A and B.
 suddenly steer the parents. When a controller has come or gone, the card before each game says what to do:
 push the stick towards your own side of the screen (kids left, parents right) and press A.
 
+**A controller drops out during a game?** The TV says whose it is. Press a button on it, and they're back.
+If it stays away for 15 seconds, the two on the team share the other one until it returns.
+
 Without controllers, the keyboard stands in:
 
 | Player | A B X Y | Steer | Joker |
@@ -142,7 +147,7 @@ Press **H** during the show to see these on screen.
 | Key | Does |
 | --- | --- |
 | Space / → / Enter / PageDown | Next |
-| ← / Backspace / PageUp | Back |
+| ← / Backspace / PageUp | Back. Twice, if that means leaving the part you're in |
 | T | Skip Kurt's current line |
 | Next twice quickly | Stop a game early, or skip the rest of a film or a surprise |
 | Arrows | Move around the board, then Space to pick |
@@ -152,11 +157,11 @@ Press **H** during the show to see these on screen.
 | G | Time plan, and jump to any part of the show |
 | B | Bumperbold: a new ball, if it's stuck |
 | D | Save the poster of the evening. Once more: all the evening's pictures (from the award show on) |
-| S | In the countdown: rehearse midnight, 15 seconds away |
+| Shift+S | In the countdown: rehearse midnight, 15 seconds away |
 | − and + | In the countdown: move midnight a second, to match the TV or the radio |
 | N / Esc | When the alarm shows: go to the countdown, or stay |
 | M | Sound on/off |
-| Shift+F | Full screen |
+| Shift+F | Full screen. To leave it, hold Esc for a moment |
 
 In every part with a story, **Next once** jumps over what's being said and shown right now, and
 **twice quickly** skips the rest. Nothing important is ever lost by skipping: points, prizes and
@@ -181,7 +186,7 @@ Below that: points, jokers, passing the controller, and jumping to any part. Whi
 Næste is locked, so two quick taps can't end it by accident; a stop button asks first. Now and then
 Kurt whispers something that only shows on the phone.
 
-**⏸️ Pause** is a break with a show of its own: Kurt tucks himself in on the sofa and mumbles in his
+**⏸️ Pause** is a break with a show of its own: Kurt tucks himself up in his armchair and mumbles in his
 sleep while robot vacuum cleaners tidy up. The phone has buttons for vacuum cleaners, jokes and calling
 everybody back.
 
@@ -200,8 +205,9 @@ Take a picture (or choose one), say who's in it if you like, and pick what happe
 | 📖 Kun albummet | Nothing now, but it turns up later in the evening |
 
 **🎬 Replay:** film something funny and see it again on the TV in slow motion, with Kurt as the
-referee. On an iPhone, choose *Settings → Camera → Formats → Most Compatible* first, or the
-computer may not be able to play the film.
+referee. Film it with the phone's own camera app and pick it with **🎞️ Vælg et klip**: a film made with
+**🎥 Film herfra** is quicker to send, but an iPhone makes it small and blurry. On an iPhone, choose
+*Settings → Camera → Formats → Most Compatible* first, or the computer may not be able to play the film.
 
 **🏛️ Statueleg:** both teams make a statue together, you photograph them, and the statues are shown
 in Kurt's museum. You are the judge (200 points, until the shop opens).
@@ -223,15 +229,22 @@ slow motion, an old television, and more.
 
 ### Good to know
 
-- **Windows** asks once whether Node.js may use the network. Allow it on **private networks**. On a
-  Mac, allow incoming connections for node if it asks. Without that, the phone can't connect.
-- Guest Wi-Fi networks often keep devices apart. Use your main network.
+- **Windows** asks once whether Node.js may use the network. Say yes, with a tick at both private and
+  public networks (Windows calls a new Wi-Fi public until you change it). If nobody said yes the first
+  time, it never asks again: open *Windows Security → Firewall → Allow an app through firewall*, and
+  tick both boxes at Node.js. On a Mac, allow incoming connections for node if it asks. Without that,
+  the code scans, but the page never loads.
+- Guest Wi-Fi networks often keep devices apart. Use your main network. Turn off VPN on both devices.
+- If an iPhone says that the page isn't secure and won't open it, turn off *Settings → Apps → Safari →
+  Not Secure Connection Warning* for the evening. (The page comes from your own computer over your own
+  Wi-Fi, so there's no certificate.)
 - Only a phone with the code can control the show. The code stays the same between restarts. To
-  change it, delete `node_modules/.cache/phone-remote-key`.
+  change it, delete `node_modules/.cache/phone-remote.key`.
 - Pictures and films stay on your own network. They are kept in the computer's memory and in the
   evening's album in the browser.
 - When something from the phone is on the TV, Næste ends it nicely, and twice quickly removes it at once.
-- Turn off the phone's auto-lock for the evening.
+- Turn off the phone's auto-lock for the evening, and keep it charged: in low power mode it locks after
+  30 seconds whatever you've chosen. (It doesn't matter much. It finds the show again when you unlock it.)
 - `npm run preview` has the remote too. The GitHub Pages version doesn't (there's no server to talk to).
 
 ## If something goes wrong
@@ -241,13 +254,15 @@ slow motion, an old television, and more.
 | Anything strange | Reload the page (F5) and press Space. You're back in the same part with the same points. A game that was under way starts over from the board |
 | A controller plays for the wrong team | On the card before the next game: push its stick towards your own side, and press A. If the card doesn't mention it, press **P** and then **B**, or *🎮 Controllerne er byttet om* on the phone |
 | A controller does nothing | Press one of its buttons to wake it. Otherwise use a cable, share the other one, or use the keyboard |
+| *Port 5173 is already in use* | The show is already running in another terminal window. Use that one, or close it and try again |
 | Parts are skipped, or the mouse moves by itself | Close Steam. It turns controllers into a mouse and keyboard |
 | A game is stuck, or nobody wants to play it | Next twice quickly. Nobody gets the points, and a joker is given back |
 | Kurt shuts his eyes and says *Øjeblik!* | The graphics card has restarted. The game waits, and goes on after a few seconds. If it doesn't, Kurt asks you to press Space |
 | The picture stutters | Plug the computer into the wall, and close other programs. If that's not enough, turn down the [picture quality](#picture-quality) |
 | No sound | Press M. Then check the volume on the TV, and that the computer sends its sound there. If the TV has been off, or the speaker ran out of battery, the show starts its sound again by itself, in the right place in the music |
+| *Showet kører i et andet vindue* | The show is open twice, and only the newest one plays. Close this window, or press Space to have the show here |
 | The points are wrong | Press P. ← and → take away and add 100 |
-| The phone has lost the show | Is it on the same Wi-Fi? Press H and scan the code again |
+| The phone has lost the show | Is it on the same Wi-Fi? Press H and scan the code again. If the page never loads, see [Good to know](#good-to-know) |
 | You're late | Press **✂️** on the phone, or − on a board (see [Will we make it to midnight?](#will-we-make-it-to-midnight)) |
 
 ## The games
@@ -496,7 +511,7 @@ Handy for testing. Combine them with `&`, for example `http://localhost:5173/?sc
 
 | Option | Does |
 | --- | --- |
-| `?reset` | Clears saved scores and progress |
+| `?reset` | Clears saved scores and progress (once: a reload afterwards keeps them) |
 | `?scene=boss` | Starts at a part (the ids are in `src/running-order.ts`) |
 | `?bots` | The computer plays for everybody |
 | `?surprise=hjul` | That surprise comes straight away on the board (`reklame strøm gammel gemme` · `dias hjul mor midnat skygge`) |

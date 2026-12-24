@@ -525,10 +525,10 @@ export class HuntGame extends BigGame {
 
   protected timeUp(): void {
     const { kids, adults } = this.score;
-    // whoever is carrying something that matters may finish their run
-    const l = this.loots.find((x) => x.state === 'held' && x.kind !== 'jack' && this.matters(x));
+    // whoever is carrying something that matters may finish their run (or it's in the air already, on its way to the tent)
+    const l = this.loots.find((x) => x.kind !== 'jack' && this.matters(x));
     if (this.lastRun < 0) {
-      if (l && flat(l.pos, this.sim.camps[l.by[0].team]) < 40) {
+      if (l) {
         this.lastRun = this.heldAt = this.played;
         this.message(SKAT_TEKST.last, 'warn', 1.6);
         this.comment(SKAT.last, true);
@@ -552,7 +552,8 @@ export class HuntGame extends BigGame {
   }
   /** Could this chest still change who wins? */
   private matters(l: Chest): boolean {
-    const t = l.by[0].team;
+    const t = (l.state === 'held' ? l.by[0] : l.state === 'air' ? l.from : null)?.team;
+    if (!t) return false;
     const [me, they] = [this.score[t], this.score[otherTeam(t)]];
     return me <= they && me + l.worth >= they;
   }

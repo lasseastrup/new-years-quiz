@@ -214,6 +214,8 @@ export class Midnight extends Scene {
     if (newYear.rehearsal && !this.late) this.html('ny-rehearsal', `<b>${esc(T.rehearsal)}</b>`);
     this.panel.classList.toggle('hidden', this.phase === 'party' || this.late);
     this.clockFace(left);
+    // (it's remembered from the test run: nobody should find out when the bells ring too soon)
+    if (newYear.shift && !newYear.rehearsal && left > 15) this.tellShift(7000);
     if (left < UP) show.audio.setMusic(null, 0.5);
 
     void this.voice.run(() => this.talking());
@@ -552,14 +554,20 @@ export class Midnight extends Scene {
   private get back(): number | null {
     return this.show.state.get<number | null>('midnight.back', null);
   }
+  private tellShift(ms: number): void {
+    this.show.hud.toast(`🕛 ${esc(T.shifted)} <b>${newYear.shift > 0 ? '+' : ''}${newYear.shift}</b>`, ms, 'midnat');
+  }
   override onKey(e: KeyboardEvent): boolean {
     if (this.keep.onKey(e)) return true;
     if ((e.key === '+' || e.key === '-') && !newYear.rehearsal) {
+      // (not while the key is held down: that's two minutes in no time)
+      if (e.repeat) return true;
       newYear.shift += e.key === '+' ? 1 : -1;
-      this.show.hud.toast(`🕛 ${esc(T.shifted)} <b>${newYear.shift > 0 ? '+' : ''}${newYear.shift}</b>`, 2200);
+      this.tellShift(2200);
       return true;
     }
-    if (e.code !== 'KeyS' || e.repeat) return false;
+    // (with Shift: S on its own is a way to aim for whoever plays on the keyboard, and this shows them the whole thing)
+    if (e.code !== 'KeyS' || !e.shiftKey || e.repeat) return false;
     // (not while the real one is almost here)
     if (newYear.near(REHEARSAL)) {
       this.show.hud.whisper(T.tooLate, 3000);

@@ -1,7 +1,7 @@
 import { CONFIG, type TeamId } from '../config.ts';
 import { Album } from './album.ts';
 import { AudioEngine } from './audio.ts';
-import { Input } from './input.ts';
+import { Input, type PadNews, type Slot } from './input.ts';
 import { Stage } from './stage.ts';
 import { GameState, TEAM_IDS } from './state.ts';
 import { Hud } from '../ui/hud.ts';
@@ -57,6 +57,8 @@ export class Show {
   private maxDt = new URLSearchParams(location.search).has('fast') ? 0.15 : 0.05;
   /** Draw every frame (the test scripts switch it off to play a whole game in seconds). */
   drawing = true;
+  /** When somebody last asked to go back. */
+  private backAt = -Infinity;
   /** How many frames in a row the scene has failed: it must never take the whole show down. */
   private failures = 0;
 
@@ -82,6 +84,7 @@ export class Show {
     this.input.on((e) => {
       if (!this.guard('tryllestaven', () => this.wand.onPad(e))) this.current?.onPad(e);
     });
+    this.input.onNews = (team, slot, news) => this.padNews(team, slot, news);
     // a new evening, a new album
     this.state.onScore((e) => e.reason === 'reset' && this.album.clear());
     requestAnimationFrame(() => this.loop());
@@ -105,7 +108,13 @@ export class Show {
   boot(): void {
     keepAwake();
     const params = new URLSearchParams(location.search);
-    if (params.has('reset')) this.state.reset();
+    if (params.has('reset')) {
+      this.state.reset();
+      // (only this once: whoever reloads the page at ten o'clock wants their points back)
+      params.delete('reset');
+      const rest = String(params);
+      history.replaceState(null, '', location.pathname + (rest && `?${rest}`) + location.hash);
+    }
     const jump = params.get('scene');
     if (jump !== null) {
       const i = this.scenes.findIndex((s) => s.id === jump);
@@ -140,7 +149,7 @@ export class Show {
       box.remove();
       delete document.body.dataset.boot;
       this.audio.unlock();
-      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+      if (!document.fullscreenElement) fillScreen();
       if (fresh) this.state.reset();
       this.goto(fresh ? 0 : saved);
     };
@@ -276,8 +285,16 @@ export class Show {
   prev(): void {
     if (!this.current) return;
     if (this.guard('tryllestaven', () => this.wand.prev())) return;
-    if (this.current.prev() || this.sub) return;
-    if (this.index > 0) this.goto(this.index - 1);
+    if (this.current.prev() || this.sub || this.index <= 0) return;
+    // (on the phone, "back" is right under "next": one wrong tap mustn't cost them the final)
+    const now = performance.now();
+    if (now - this.backAt > 2600) {
+      this.backAt = now;
+      this.hud.toast(`◀ Én gang til = tilbage til “${esc(this.scenes[this.index - 1].title)}”`, 2600, 'tilbage');
+      return;
+    }
+    this.backAt = -Infinity;
+    this.goto(this.index - 1);
   }
 
   private loop(): void {
@@ -391,7 +408,7 @@ export class Show {
       case 'KeyF':
         if (e.shiftKey) {
           if (document.fullscreenElement) void document.exitFullscreen();
-          else void document.documentElement.requestFullscreen?.();
+          else fillScreen();
         }
         break;
       case 'KeyM':
@@ -467,7 +484,8 @@ export class Show {
       if (e.code === 'ArrowUp') this.menuIndex = Math.max(0, this.menuIndex - 1);
       if (e.code === 'Enter') {
         this.closePanel();
-        this.goto(this.menuIndex);
+        // (one opens it to look at the time as well, and gets away from it with Enter: that mustn't begin the game all over again)
+        if (this.menuIndex !== this.index) this.goto(this.menuIndex);
         return;
       }
       this.renderMenu();
@@ -492,6 +510,17 @@ export class Show {
     }).join('');
     this.panel.innerHTML = `<h2>Point (værtspanel)</h2>${rows}
       <p>↑↓ vælg hold · ←→ −/+100 point · J = +1 joker · C = send controlleren videre · B = controllerne er byttet om · Esc = luk</p>`;
+  }
+
+  /** A battery runs flat in the middle of a game: who is it, and what do they do now? */
+  private padNews(team: TeamId, slot: Slot, news: PadNews): void {
+    const [left, right] = ([0, 1] as const).map((s) => `<b>${esc(this.current?.playerOf(team, s) ?? '')}</b>`);
+    // (only the games need them all the time. Anywhere else it's nobody's business that one has fallen asleep)
+    if (!this.current?.playerOf(team, slot)) return;
+    const who = this.input.hasPad(team) ? (slot ? right : left) : `<b>${esc(CONFIG.teams[team].name)}</b>`;
+    if (news === 'lost') this.hud.toast(`🎮 ${who} mangler ${this.input.hasPad(team) ? 'sin' : 'deres'} controller! Tryk på en knap på den`, 9000, `pad-${team}`);
+    else if (news === 'back') this.hud.toast(`🎮 ${this.input.shared(team) ? `<b>${esc(CONFIG.teams[team].name)}</b>` : who} er med igen!`, 2200, `pad-${team}`);
+    else this.hud.toast(`🎮 I deler controlleren nu: ${left} har venstre side, ${right} har højre`, 9000, `pad-${team}`);
   }
 
   /** The controllers have ended up on the wrong teams: they can be moved on the rule card (see VersusCard.move). */
@@ -530,7 +559,7 @@ export class Show {
         <tr><td>E to gange</td><td>Afslut runden nu (på spillepladen)</td></tr>
         <tr><td>B</td><td>Ny bold (i Bumperbold, hvis bolden sidder fast)</td></tr>
         <tr><td>D</td><td>Gem plakaten – og én gang til: alle aftenens billeder (fra Kurt-Prisen og frem)</td></tr>
-        <tr><td>S</td><td>Prøv midnat om 15 sekunder (i nedtællingen)</td></tr>
+        <tr><td>Shift+S</td><td>Prøv midnat om 15 sekunder (i nedtællingen)</td></tr>
         <tr><td>− og +</td><td>Flyt midnat et sekund (i nedtællingen)</td></tr>
         <tr><td>N eller Esc</td><td>Gå til nedtællingen, eller bliv (når vækkeuret ringer før midnat)</td></tr>
         <tr><td>P</td><td>Pointpanel (ret point og jokere, controllere på forkert hold)</td></tr>
@@ -551,6 +580,19 @@ export class Show {
 }
 
 /**
+ * Full screen. Chrome uses the first Esc to leave it again, and the show never
+ * hears about that one ("Esc = we're staying", two minutes to midnight). So Esc
+ * is ours, and one holds it down for a moment to get out.
+ */
+function fillScreen(): void {
+  const { keyboard } = navigator as { keyboard?: { lock?: (keys: string[]) => Promise<void> } };
+  document.documentElement
+    .requestFullscreen?.()
+    .then(() => keyboard?.lock?.(['Escape']))
+    .catch(() => {});
+}
+
+/**
  * Keep the screen on. The computer doesn't count controllers as somebody being
  * there: it would fall asleep in the middle of a long game.
  */
@@ -563,7 +605,7 @@ function keepAwake(): void {
     wakeLock.request('screen').then(
       // (it's taken back when the page is hidden, or when the battery is low)
       (lock) => lock.addEventListener('release', () => window.setTimeout(ask, 5000), { once: true }),
-      () => {},
+      () => window.setTimeout(ask, 30000),
     );
   };
   document.addEventListener('visibilitychange', ask);

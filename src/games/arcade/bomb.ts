@@ -832,6 +832,10 @@ export class BombGame extends ArcadeGame {
 
   private burn(dt: number): void {
     for (let i = 0; i < this.flame.length; i++) if (this.flame[i] > 0) this.flame[i] -= dt;
+    this.atOnce(() => this.scorch());
+  }
+  /** Whoever stands in the fire. */
+  private scorch(): void {
     for (const m of this.men) {
       if (!m.alive || m.safe > 0 || m.drop < 1) continue;
       const c = this.col(m.x);
@@ -1138,21 +1142,29 @@ export class BombGame extends ArcadeGame {
     for (let r = 0; r < this.R; r++) for (let c = 0; c < this.C; c++) if (this.at(c, r) === GIFT && !this.sheltered(this.xOf(c), this.zOf(r)) && Math.random() < 0.7) this.openGift(c, r);
     for (const b of [...this.bombs]) if (!this.sheltered(b.x, b.z)) b.t = Math.max(b.t, b.fuse - 0.15 - Math.random() * 0.3);
     let n = 0;
-    for (const m of this.men) {
-      if (!m.alive || m.safe > 0 || m.drop < 1 || this.sheltered(m.x, m.z)) continue;
-      this.hit(m, null, true);
-      n++;
-    }
+    this.atOnce(() => {
+      for (const m of this.men) {
+        if (!m.alive || m.safe > 0 || m.drop < 1 || this.sheltered(m.x, m.z)) continue;
+        this.hit(m, null, true);
+        n++;
+      }
+    });
     window.setTimeout(() => this.alive && this.phase === 'play' && this.comment(n ? KANON.giantHit : KANON.giantAll, true), 900);
   }
 
   // ───────────────────────────── Kurt flies past ─────────────────────────────
 
+  /** Sudden death: if nobody dares to do anything, Kurt soon comes to get it over with. */
+  protected timeUp(): void {
+    super.timeUp();
+    this.kurtT = 14;
+  }
+
   private runKurt(dt: number): void {
-    if (this.row < 3) return;
+    if (this.row < 3 && !this.overtime) return;
     if (!this.kurt) {
       this.kurtT -= dt;
-      if (this.kurtT > 0 || this.giant || this.left < 8) return;
+      if (this.kurtT > 0 || this.giant || (this.left < 8 && !this.overtime)) return;
       this.kurtT = 13;
       const k = new Kurt3D();
       k.root.visible = true;

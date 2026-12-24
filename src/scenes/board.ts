@@ -127,10 +127,11 @@ export abstract class BoardScene extends Scene {
     const [c, r] = p.key.split('-').map(Number);
     this.cur = { c, r };
     this.turn = p.team;
-    // no result: the field is still open, and nobody loses a joker on it
-    if (p.joker && !this.used[p.key]) {
+    // no result, or the host stopped it: nobody loses a joker on that
+    if (p.joker && (this.used[p.key] ?? 'none') === 'none') {
       this.show.state.teams[p.team].jokers++;
       this.show.state.save();
+      this.show.hud.toast(`🃏 <b>${esc(CONFIG.teams[p.team].name)}</b> får deres joker igen`, 2600, 'joker');
     }
     return p;
   }
@@ -246,6 +247,7 @@ export abstract class BoardScene extends Scene {
       this.finishRound();
       return;
     }
+    this.calm = 0.9;
     this.show.plan.turn();
     this.phase = 'board';
     this.joker = false;
@@ -384,7 +386,14 @@ export abstract class BoardScene extends Scene {
   }
 
   // ── per frame / input ──
+  /**
+   * Seconds in which no button counts. They were hammering on them a moment ago,
+   * to cheer or to get on, and would pick a field without having looked at it.
+   */
+  private calm = 0;
+
   update(dt: number): void {
+    if (this.calm > 0) this.calm -= dt;
     if (this.endArmed > 0) this.endArmed -= dt;
     if (this.skipArmed > 0) this.skipArmed -= dt;
     this.surprise?.tick(dt);
@@ -420,6 +429,11 @@ export abstract class BoardScene extends Scene {
   onPad(e: PadEvent): void {
     this.surprise?.press(e);
     if (this.phase !== 'board' || e.team !== this.turn) return;
+    if (this.calm > 0) {
+      // (still hammering: then it takes a little longer)
+      this.calm = Math.max(this.calm, 0.35);
+      return;
+    }
     if (e.btn === 'A') this.pick();
     else if (e.btn === 'X' || e.btn === 'Y') this.toggleJoker();
   }
@@ -455,7 +469,7 @@ export abstract class BoardScene extends Scene {
   next(): boolean {
     switch (this.phase) {
       case 'board':
-        this.pick();
+        if (this.calm <= 0) this.pick();
         return true;
       case 'outro':
         if (this.skipLine()) return true;

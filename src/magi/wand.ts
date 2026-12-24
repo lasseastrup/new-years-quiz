@@ -102,6 +102,12 @@ export class Wand {
     }
     return this._front;
   }
+  /** The phone has gone away, perhaps with its finger on the screen: nobody is pointing any more. */
+  letGo(): void {
+    this.effects.point(null);
+    this.laser?.point(null);
+  }
+
   /** A phone is there: get everything ready, so nothing stutters when it's used the first time. */
   private warm(): void {
     this.warming = true;

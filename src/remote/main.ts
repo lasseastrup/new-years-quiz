@@ -11,12 +11,14 @@ import { esc, flash, get, put, type Tab } from './bits.ts';
 import { kamera } from './kamera.ts';
 import { kaos } from './kaos.ts';
 import { kurt } from './kurt.ts';
-import { connect, link, on, remember, remembered, send, useKey } from './link.ts';
+import { connect, Flow, link, on, remember, remembered, send, useKey } from './link.ts';
 import type { RemoteKey, RemoteState } from './protocol.ts';
 import { info, openSections, styr } from './styr.ts';
 
 /** Ignore a second tap on "Næste" this soon after the first: in the games, two quick ones stop the game. */
 const NEXT_GAP_MS = 450;
+/** … and this long, if the TV hasn't answered: two that arrive together would skip a whole part of the show. */
+const NO_ANSWER_MS = 3000;
 const TIP = 'kurt-tip-lock';
 
 const app = document.getElementById('app')!;
@@ -30,7 +32,11 @@ const TABS: { id: string; icon: string; name: string; tab: Tab }[] = [
 ];
 let open = 'styr';
 let lastNext = 0;
+/** The number of that tap: the TV says it back when it has obeyed. */
+let asked = 0;
 let lastToast = 0;
+/** A finger is on the slider until then: it must not be replaced under it. */
+let held = 0;
 
 for (const t of TABS) {
   t.tab.root.hidden = t.id !== open;
@@ -47,9 +53,10 @@ function render(): void {
   const live = !!s && !s.boot;
   put(get(app, '#top'), top(s));
   put(get(app, '#card'), live ? tip() : card(s));
-  put(get(app, '#act'), live ? act(s) : '');
+  if (performance.now() >= held) put(get(app, '#act'), live ? act(s) : '');
   put(get(app, '#nav'), live ? TABS.map((t) => `<button data-tab="${t.id}" class="${t.id === open ? 'on' : ''}"><i>${t.icon}</i>${t.name}</button>`).join('') : '');
   get(app, '#tabs').hidden = !live;
+  if (s?.heard === asked) app.classList.remove('asking');
   if (live) for (const t of TABS) t.tab.update(s);
 }
 on.change = render;
@@ -142,9 +149,14 @@ app.addEventListener('click', (e) => {
   switch (d.cmd) {
     case 'next': {
       const now = Date.now();
-      if (now - lastNext < NEXT_GAP_MS) return;
+      if (now - lastNext < (asked && link.state?.heard !== asked ? NO_ANSWER_MS : NEXT_GAP_MS)) return;
       lastNext = now;
-      void send({ type: 'key', code: 'Space' });
+      asked = Math.ceil(Math.random() * 1e9);
+      app.classList.add('asking');
+      window.setTimeout(() => Date.now() - lastNext >= NO_ANSWER_MS && app.classList.remove('asking'), NO_ANSWER_MS + 50);
+      void send({ type: 'key', code: 'Space', id: asked }).then((ok) => {
+        if (!ok) lastNext = 0; // it never got there: one more tap is fine
+      });
       break;
     }
     case 'score':
@@ -189,10 +201,37 @@ app.addEventListener('click', (e) => {
   }
 });
 
-app.addEventListener('input', (e) => {
-  const r = e.target as HTMLInputElement;
-  if ('slider' in r.dataset) void send({ type: 'act', cmd: 'scrub', value: Number(r.value) / 1000 });
+/** Dragging the slider: where it is right now, one message at a time. */
+let where = -1;
+const scrub = new Flow(() => {
+  if (where < 0) return null;
+  const cmd = { type: 'act', cmd: 'scrub', value: where } as const;
+  where = -1;
+  return cmd;
 });
+const isSlider = (e: Event) => 'slider' in ((e.target as HTMLElement).dataset ?? {});
+app.addEventListener('input', (e) => {
+  if (!isSlider(e)) return;
+  where = Number((e.target as HTMLInputElement).value) / 1000;
+  held = performance.now() + 2500;
+  scrub.poke();
+});
+app.addEventListener('pointerdown', (e) => {
+  if (isSlider(e)) held = performance.now() + 2500;
+});
+app.addEventListener('change', (e) => {
+  if (!isSlider(e)) return;
+  // (let go: a moment later the TV has told where it has got to)
+  held = performance.now() + 300;
+  window.setTimeout(render, 350);
+});
+window.setInterval(() => {
+  // (a finger that only touched it)
+  if (held && performance.now() >= held) {
+    held = 0;
+    render();
+  }
+}, 500);
 
 // <details> don't bubble 'toggle': listen while it travels down
 app.addEventListener(
@@ -213,5 +252,10 @@ app.addEventListener('submit', (e) => {
   const v = String(new FormData(e.target as HTMLFormElement).get('k') ?? '').trim().toLowerCase();
   if (v) useKey(v);
 });
+
+// While the phone sleeps, Vite's own line to the page breaks, and then it would
+// load the page anew: what one has typed, and a picture that isn't sent yet,
+// would be gone. It waits for this first – for ever.
+import.meta.hot?.on('vite:ws:disconnect', () => new Promise<void>(() => {}));
 
 connect();

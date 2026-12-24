@@ -4,7 +4,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { EFFEKTER, FARVER, KAST, LYDE, MÆRKER, PENNE, REAKTIONER } from '../content/magi.ts';
 import { box, get, put, type Tab } from './bits.ts';
-import { Flow, on, send } from './link.ts';
+import { Flow, link, on, send } from './link.ts';
 import { EFFECTS, PENS, THROWS, type EffectId, type PenId, type RemoteCmd, type RemoteState, type ThrowId } from './protocol.ts';
 
 type Tool = 'tegn' | 'kast' | 'mærke' | 'peg';
@@ -77,7 +77,7 @@ export function kaos(): Tab {
     if (now === told) return null;
     told = now;
     return { type: 'point', what, at };
-  });
+  }, () => (told = null)); // (it didn't get there: say it once more, or the dot stays on the TV)
 
   const place = (e: PointerEvent): [number, number] => {
     const r = canvas.getBoundingClientRect();
@@ -94,6 +94,8 @@ export function kaos(): Tab {
     inkFlow.poke();
   };
 
+  // (quick dots and a finger that stays put look like "tap and hold" to an iPhone: up comes the magnifying glass)
+  canvas.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
   canvas.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     canvas.setPointerCapture(e.pointerId);
@@ -253,6 +255,14 @@ export function kaos(): Tab {
     options();
   });
 
+  // The TV stops sending pictures after a while, when it has been reloaded, or
+  // when another phone has had enough of them: so it's told now and then.
+  let watching = 0;
+  const look = () => {
+    if (watching && document.visibilityState === 'visible' && link.conn === 'online') void send({ type: 'watch', on: true });
+  };
+  document.addEventListener('visibilitychange', () => window.setTimeout(look, 900));
+
   options();
   return {
     root,
@@ -267,6 +277,8 @@ export function kaos(): Tab {
     },
     open(yes) {
       void send({ type: 'watch', on: yes });
+      window.clearInterval(watching);
+      watching = yes ? window.setInterval(look, 20_000) : 0;
       if (!yes) picture = null;
       wake();
     },

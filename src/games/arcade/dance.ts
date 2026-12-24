@@ -679,6 +679,7 @@ export class DanceGame extends ArcadeGame {
     for (const q of this.tracks) if (q.p.team === t.p.team) sum += q.points;
     const v = Math.round(sum);
     if (v !== this.score[t.p.team]) this.setPoints(t.p.team, v);
+    this.settleTie();
   }
 
   private fail(t: Track, late: boolean): void {

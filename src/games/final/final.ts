@@ -91,13 +91,6 @@ export class FinaleGame extends Match {
     return [];
   }
   enter(): void {
-    // played before? Then the points from that time are given back first
-    const { state } = this.show;
-    const before = state.get<Record<string, number> | null>(AWARDED, null);
-    if (before) {
-      for (const t of TEAM_IDS) if (before[t]) state.addScore(t, -before[t], 'silent');
-      state.set(AWARDED, null);
-    }
     super.enter();
     this.oldFace = skyFace();
     this.oldWords = T.thanks.map(skyWord);
@@ -794,6 +787,11 @@ export class FinaleGame extends Match {
   /** Goals are worth points – but nobody gets to see how many there are now. */
   protected award(winner: 0 | 1 | null): void {
     const { state } = this.show;
+    // Played before (the page was reloaded while they were cheering, say)? Then the new match counts instead of the old one –
+    // if they did play it. Without a goal the host has only hurried through it, and nobody would notice that the points are gone.
+    const before = state.get<Record<string, number> | null>(AWARDED, null);
+    if (before && !this.goals[0] && !this.goals[1]) return;
+    if (before) for (const t of TEAM_IDS) if (before[t]) state.addScore(t, -before[t], 'silent');
     const paid: Record<string, number> = {};
     TEAM_IDS.forEach((t, i) => {
       const n = this.goals[i] * CONFIG.finale.goalPoints + (winner === null ? CONFIG.finale.winBonus / 2 : winner === i ? CONFIG.finale.winBonus : 0);

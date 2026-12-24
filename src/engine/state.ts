@@ -53,6 +53,15 @@ const freshTeams = (): Record<TeamId, TeamState> => ({
 
 export const memberKey = (team: TeamId, index: number): string => `${team}${index}`;
 
+/** Has an evening begun in this browser (at this address)? */
+export function begun(): boolean {
+  try {
+    return localStorage.getItem(KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
 /** Everybody in the family, the kids first. */
 export function allMembers(): Member[] {
   return TEAM_IDS.flatMap((team) => CONFIG.teams[team].members.map((name, index) => ({ team, index, name })));

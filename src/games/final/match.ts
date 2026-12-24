@@ -604,7 +604,8 @@ export abstract class Match extends ArcadeGame {
         say.on('kede', 1);
         break;
       case 'goal':
-        if (this.wentIn) break;
+        // (the ice goes on for a moment after the whistle: what goes in then doesn't count)
+        if (this.wentIn || !this.driving) break;
         this.scored(e);
         break;
       default:

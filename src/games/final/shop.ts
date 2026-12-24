@@ -762,6 +762,7 @@ export class ShopScene extends Scene {
     this.tv.fly(GOODBYE, 5.4);
     this.party([0, 1], 'cheer');
     const talking = this.tell(F.shopDone);
+    talking.catch(() => {}); // (the host may have gone somewhere else before anybody waits for it)
     await this.pause(1.1);
     this.sound('crowd', { vol: 1.6, pitch: 0.95 });
     this.sound('cheer', { vol: 0.8, pitch: 0.9 });

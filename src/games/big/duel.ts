@@ -949,6 +949,9 @@ export class DuelGame extends BigGame {
 
   // ═════════════════════════════ what comes of it ═════════════════════════════
 
+  /** Rounds in a row in which nobody has pressed. */
+  private asleep = 0;
+
   private async finish(r: Round, out: Verdict): Promise<void> {
     const a = this.show.audio;
     this.tips(null);
@@ -959,6 +962,13 @@ export class DuelGame extends BigGame {
     }
     a.setIntensity(0.55, 0.2);
     this.sign.mode = 'alarm';
+    this.asleep = out.how === 'slow' ? this.asleep + 1 : 0;
+    if (this.asleep > 4) {
+      // (nobody has pressed anything for five rounds: they've gone to fetch more cake)
+      const { kids, adults } = this.score;
+      this.win(kids === adults ? null : kids > adults ? 'kids' : 'adults');
+      return;
+    }
     switch (out.how) {
       case 'slow':
         this.message(T.slow, 'warn', 1.6);

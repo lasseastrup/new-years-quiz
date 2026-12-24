@@ -88,6 +88,8 @@ export interface Framing {
 }
 
 const DEG = Math.PI / 180;
+/** The longest a sudden death may take (seconds). After that they're equally good. */
+const SUDDEN_MAX = 120;
 const tmp = new THREE.Vector3();
 const tmp2 = new THREE.Vector3();
 
@@ -224,6 +226,8 @@ export abstract class ArcadeGame extends Scene {
     }
   }
   protected overtime = false;
+  /** Seconds of sudden death. If nobody wants to win, they share the points in the end. */
+  private suddenFor = 0;
   /** The celebration begins: put away what's in the way (the figures move to the podium by themselves). */
   protected onWon(_team: TeamId | null): void {}
   /** How many cameras: 1 = everybody looks at the same picture, 2 or 4 = one each. */
@@ -652,8 +656,23 @@ export abstract class ArcadeGame extends Scene {
   /** Give a team points (negative too), with a bump on the board. */
   protected addPoints(team: TeamId, n: number): void {
     this.setPoints(team, Math.max(0, this.score[team] + n));
-    if (this.overtime && this.phase === 'play' && this.score.kids !== this.score.adults) this.win(this.score.kids > this.score.adults ? 'kids' : 'adults');
+    this.settleTie();
   }
+  /** Sudden death: is somebody ahead now? */
+  protected settleTie(): void {
+    if (this.overtime && !this.undecided && this.phase === 'play' && this.score.kids !== this.score.adults) this.win(this.score.kids > this.score.adults ? 'kids' : 'adults');
+  }
+  /** What's in here happens at the same moment (one bang hits both teams): in sudden death, who's ahead is only settled afterwards. */
+  protected atOnce(fn: () => void): void {
+    this.undecided = true;
+    try {
+      fn();
+    } finally {
+      this.undecided = false;
+    }
+    this.settleTie();
+  }
+  private undecided = false;
   protected setPoints(team: TeamId, value: number, quiet = false): void {
     const up = value > this.score[team] && !quiet;
     this.score[team] = value;
@@ -781,6 +800,7 @@ export abstract class ArcadeGame extends Scene {
 
     if (this.readyNag > 0) {
       this.readyNag -= real;
+      this.show.input.settle();
       this.card.refresh();
       if (this.readyNag <= 0) {
         this.readyNag = 22;
@@ -811,6 +831,7 @@ export abstract class ArcadeGame extends Scene {
           this.sound('tick', { vol: 2, pitch: 1.2 });
         }
         if (this.left <= 0 && !this.overtime) this.timeUp();
+        if (this.overtime && (this.suddenFor += real) > SUDDEN_MAX) this.win(null);
       }
       if (this.phase === 'play') this.tick(dt);
     }
@@ -856,6 +877,10 @@ export abstract class ArcadeGame extends Scene {
       p.a = inp.held(p.team, 'A', slot);
       p.b = inp.held(p.team, 'B', slot);
     }
+  }
+  override playerOf(team: TeamId, slot: Slot): string | null {
+    if (this.phase !== 'ready' && this.phase !== 'play') return null;
+    return this.players.find((p) => p.team === team && !p.bot && this.slotOf(p) === slot)?.name ?? null;
   }
   /** Whose controller steers a player (the partners may have swapped). */
   private slotOf(p: Player): Slot {

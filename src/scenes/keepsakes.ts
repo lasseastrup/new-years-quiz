@@ -52,7 +52,7 @@ export class Keepsakes {
   }
 
   onKey(e: KeyboardEvent): boolean {
-    if (!this.on || e.code !== 'KeyD') return false;
+    if (!this.on || e.code !== 'KeyD' || (e.isTrusted && this.show.input.typing)) return false;
     if (!e.repeat && !this.busy) void this.save();
     return true;
   }

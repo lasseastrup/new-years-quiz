@@ -84,7 +84,7 @@ function extra(s: RemoteState): string {
   if (s.stop) b.push(`<button class="warn" data-cmd="stop" data-confirm="${esc(s.stop.confirm)}">${esc(s.stop.label)}</button>`);
   if (s.clock) {
     if (s.clock.left > 0) time.push('<button data-cmd="clock" data-delta="-1">⏪ 1 sek. før</button>', '<button data-cmd="clock" data-delta="1">⏩ 1 sek. senere</button>');
-    if (s.clock.left > 150 || s.clock.left < 0 || s.clock.rehearsal) b.push('<button data-key="KeyS">🎬 Prøv midnat om 15 sek.</button>');
+    if (s.clock.left > 150 || s.clock.left < 0 || s.clock.rehearsal) b.push('<button data-key="KeyS" data-confirm="Prøv midnat nu? Så ser alle ved TV’et hele fyrværkeriet på forhånd.">🎬 Prøv midnat om 15 sek.</button>');
   }
   b.push(`<button data-cmd="pause">${s.wand.paused ? '▶️ Fortsæt showet' : '⏸️ Pause'}</button>`);
   return `${time.length ? `<div class="row">${time.join('')}</div>` : ''}<div class="row">${b.join('')}</div>`;

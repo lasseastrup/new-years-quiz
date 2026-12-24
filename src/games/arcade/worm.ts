@@ -405,7 +405,7 @@ export class WormGame extends ArcadeGame {
       for (const w of this.worms) if (w.team === t && w.alive) n += Math.round(w.len);
       if (n !== this.score[t]) this.setPoints(t, n);
     }
-    if (this.overtime && this.phase === 'play' && this.score.kids !== this.score.adults) this.win(this.score.kids > this.score.adults ? 'kids' : 'adults');
+    this.settleTie();
   }
   protected scoreText(team: TeamId): string {
     return `${this.score[team]}`;
@@ -534,8 +534,10 @@ export class WormGame extends ArcadeGame {
         const hh = Math.hypot(w.x - o.x, w.z - o.z);
         if (hh < r + 0.1) {
           const strong = (x: Worm) => x.len + (x.chili > 0 ? 1000 : 0);
-          if (strong(w) <= strong(o)) this.pop(w, o);
-          if (strong(o) <= strong(w) && o.alive) this.pop(o, w);
+          // (both before anybody pops: that makes a worm short)
+          const [a, b] = [strong(w), strong(o)];
+          if (a <= b) this.pop(w, o);
+          if (b <= a) this.pop(o, w);
           break;
         }
         const n = Math.floor(this.long(o) / GAP);

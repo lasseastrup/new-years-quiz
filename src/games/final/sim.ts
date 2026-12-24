@@ -115,7 +115,8 @@ export class Sim {
     const { hx, hz } = c;
     const ahead = Math.max(0, c.vx * hx + c.vz * hz);
     const side = c.vx * hz - c.vz * hx;
-    const v = Math.max(speed, ahead * (tap ? 0.72 : 0.35) + speed * (tap ? 0.62 : 0.92));
+    // (a tap is a little push. Hammering on the button is no faster way to drive: it stops helping a bit above top speed)
+    const v = Math.max(speed, tap ? Math.min(ahead * 0.72 + speed * 0.62, Math.max(ahead, c.top * 1.25)) : ahead * 0.35 + speed * 0.92);
     // the drift is mostly forgotten: it goes where the nose points
     c.vx = hx * v + hz * side * 0.25;
     c.vz = hz * v - hx * side * 0.25;

@@ -97,6 +97,11 @@ const RIGHT_HALF: Partial<Record<Btn, Btn>> = { A: 'A', RB: 'A', RT: 'A', B: 'B'
 const none = { x: 0, y: 0 };
 type Vec = { x: number; y: number };
 
+/** What has happened to a controller in the middle of something. */
+export type PadNews = 'lost' | 'back' | 'share';
+/** Ms a player has to wake up a controller that dropped out, before the two on the team have to share the other one. */
+const PATIENCE = 15000;
+
 export class Input {
   /** Which gamepads each team uses, at most two. */
   binding: Record<TeamId, number[]> = { kids: [], adults: [] };
@@ -105,7 +110,23 @@ export class Input {
    * all the team's controllers steer that player. With two, each has their own –
    * or half of one, if the team only has one.
    */
-  perTeam: 1 | 2 = 1;
+  get perTeam(): 1 | 2 {
+    return this._perTeam;
+  }
+  set perTeam(n: 1 | 2) {
+    // (something new begins, and those who have a controller now share what there is)
+    if (n !== this._perTeam) this.gone.clear();
+    this._perTeam = n;
+  }
+  private _perTeam: 1 | 2 = 1;
+  /**
+   * Controllers that dropped out while two were playing on the team, and when.
+   * For a while their player keeps the place: otherwise the partner's stick
+   * would suddenly steer the other figure, in the middle of a game.
+   */
+  private readonly gone = new Map<number, number>();
+  /** A controller has dropped out or come back, or the two on a team have to share from now on. */
+  onNews: ((team: TeamId, slot: Slot, news: PadNews) => void) | null = null;
   /** When true, unbound controllers go to the team with the fewest. */
   autoBind = true;
   /**
@@ -118,6 +139,11 @@ export class Input {
   private prevButtons = new Map<number, boolean[]>();
   private listeners = new Set<(e: PadEvent) => void>();
   private kbHeld = new Set<string>();
+  private typedAt = -Infinity;
+  /** Somebody plays on the keyboard (then D is a way to go, not the host saving the poster). */
+  get typing(): boolean {
+    return performance.now() - this.typedAt < 20000;
+  }
   private pads = new Map<number, PadLike>();
   /** Phones used as controllers (see remote.ts), by index 100 and up. */
   readonly phones = new Map<number, PadLike>();
@@ -133,6 +159,7 @@ export class Input {
         return;
       }
       this.kbHeld.add(e.code);
+      if (e.code !== 'KeyD') this.typedAt = performance.now();
       this.emit({ team: m[0], slot: m[1], btn: m[2], pad: -1 });
       e.preventDefault();
     });
@@ -172,10 +199,19 @@ export class Input {
   bind(pad: number, team: TeamId | null): void {
     for (const t of TEAM_IDS) this.binding[t] = this.binding[t].filter((p) => p !== pad);
     if (team) {
-      const list = this.binding[team].filter((p) => this.pads.has(p));
-      if (list.length >= 2) list.shift();
-      list.push(pad);
+      const lost = this.binding[team].findIndex((p) => this.gone.has(p));
+      const list = this.binding[team].filter((p, i) => this.pads.has(p) || i === lost);
+      if (lost >= 0) {
+        // (somebody has fetched another one: it takes the place of the one that dropped out)
+        const old = this.binding[team][lost];
+        list[list.indexOf(old)] = pad;
+        this.gone.delete(old);
+      } else {
+        if (list.length >= 2) list.shift();
+        list.push(pad);
+      }
       this.binding[team] = list;
+      if (lost >= 0) this.onNews?.(team, list.indexOf(pad) === 1 ? 1 : 0, 'back');
     }
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify(this.binding));
@@ -231,18 +267,24 @@ export class Input {
   hasPad(team: TeamId): boolean {
     return this.padsOf(team).length > 0;
   }
+  /** Whose is whose: the team's connected controllers, and the one that dropped out a moment ago. */
+  private places(team: TeamId): number[] {
+    return this.binding[team].filter((i) => this.pads.has(i) || this.gone.has(i));
+  }
   /** Two players, one controller: they hold half each. */
   shared(team: TeamId): boolean {
-    return this.perTeam === 2 && this.padsOf(team).length === 1;
+    return this.perTeam === 2 && this.places(team).length === 1 && this.hasPad(team);
   }
 
   // ── reading ──
 
   /** Call once per frame. Detects button presses on all controllers. */
   poll(): void {
+    const before = new Set(this.pads.keys());
     this.pads.clear();
     for (const gp of navigator.getGamepads ? navigator.getGamepads() : []) if (gp && gp.connected) this.pads.set(gp.index, gp);
     for (const [i, p] of this.phones) if (p.connected) this.pads.set(i, p);
+    if (this.perTeam === 2) this.watch(before);
     for (const gp of this.pads.values()) {
       const prev = this.prevButtons.get(gp.index) ?? [];
       const now: boolean[] = [];
@@ -268,6 +310,30 @@ export class Input {
     }
   }
 
+  /** Nobody is in the middle of anything: those who have a controller now share what there is, at once. */
+  settle(): void {
+    this.gone.clear();
+  }
+
+  /** Two on each team, and a battery runs flat. */
+  private watch(before: ReadonlySet<number>): void {
+    const now = performance.now();
+    for (const t of TEAM_IDS)
+      for (const i of [...this.binding[t]]) {
+        if (before.has(i) && !this.pads.has(i)) {
+          this.gone.set(i, now);
+          this.onNews?.(t, this.places(t).indexOf(i) === 1 ? 1 : 0, 'lost');
+        } else if (!before.has(i) && this.pads.has(i)) {
+          this.gone.delete(i);
+          this.onNews?.(t, this.places(t).indexOf(i) === 1 ? 1 : 0, 'back');
+        } else if (now - (this.gone.get(i) ?? now) > PATIENCE && this.hasPad(t)) {
+          const slot = this.places(t).indexOf(i) === 1 ? 1 : 0;
+          this.gone.delete(i);
+          this.onNews?.(t, slot, 'share');
+        }
+      }
+  }
+
   private press(gp: PadLike, btn: Btn, rightStick: boolean): void {
     let team = this.teamOfPad(gp.index);
     if (team === null && this.autoBind) {
@@ -290,7 +356,7 @@ export class Input {
     }
     // the right stick is no d-pad when you have the controller to yourself
     if (rightStick) return;
-    const slot: Slot = this.perTeam === 2 && this.padsOf(team).findIndex((p) => p.index === gp.index) === 1 ? 1 : 0;
+    const slot: Slot = this.perTeam === 2 && this.places(team).indexOf(gp.index) === 1 ? 1 : 0;
     this.emit({ team, slot, btn, pad: gp.index });
   }
 
@@ -298,8 +364,9 @@ export class Input {
   private source(team: TeamId, slot: Slot): { pads: PadLike[]; half: 'all' | 'left' | 'right' } {
     const pads = this.padsOf(team);
     if (this.perTeam === 1) return { pads: slot === 0 ? pads : [], half: 'all' };
-    if (pads.length === 1) return { pads, half: slot === 0 ? 'left' : 'right' };
-    return { pads: pads[slot] ? [pads[slot]] : [], half: 'all' };
+    if (this.shared(team)) return { pads, half: slot === 0 ? 'left' : 'right' };
+    const own = this.pads.get(this.places(team)[slot]);
+    return { pads: own ? [own] : [], half: 'all' };
   }
 
   private axis(gp: PadLike, k: 0 | 1): Vec {

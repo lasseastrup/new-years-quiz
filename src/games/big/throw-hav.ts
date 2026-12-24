@@ -407,17 +407,19 @@ export class BalloonGame extends ThrowGame {
     for (const f of this.forts) if (Math.hypot(f.solid.x - at.x, f.solid.z - at.z) < BOMB + 1) this.wash(f, 1);
     if (this.phase !== 'play') return;
     let n = 0;
-    for (const o of this.runners) {
-      if (o.flat > 0 || Math.hypot(o.pos.x - at.x, o.pos.z - at.z) > BOMB) continue;
-      n++;
-      this.strikeDown(o, o.pos.x - at.x || 0.1, o.pos.z - at.z, 1.8);
-      o.vy = 9;
-      const to = otherTeam(o.p.team);
-      this.addPoints(to, 1);
-      this.popAt(v1.set(o.pos.x, o.pos.y + 3.6, o.pos.z), pick(KAST_TEKST.splash), '', o.p.color);
-      this.show.state.count(o.p.member, 'taken');
-      this.show.input.rumble(o.p.team, 1, 1, 420, o.p.slot);
-    }
+    this.atOnce(() => {
+      for (const o of this.runners) {
+        if (o.flat > 0 || Math.hypot(o.pos.x - at.x, o.pos.z - at.z) > BOMB) continue;
+        n++;
+        this.strikeDown(o, o.pos.x - at.x || 0.1, o.pos.z - at.z, 1.8);
+        o.vy = 9;
+        const to = otherTeam(o.p.team);
+        this.addPoints(to, 1);
+        this.popAt(v1.set(o.pos.x, o.pos.y + 3.6, o.pos.z), pick(KAST_TEKST.splash), '', o.p.color);
+        this.show.state.count(o.p.member, 'taken');
+        this.show.input.rumble(o.p.team, 1, 1, 420, o.p.slot);
+      }
+    });
     if (n) {
       this.slowmo(0.35, 0.5);
       this.comment(KAST.gull3, true);

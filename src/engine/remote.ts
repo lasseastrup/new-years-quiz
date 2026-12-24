@@ -25,6 +25,9 @@ export class Remote {
   phones = 0;
   readonly ready: Promise<void>;
   private sent = '';
+  /** The last key press the phone has made (it wants to know that it got here). */
+  private heard = 0;
+  private greeted = false;
 
   constructor(private show: Show) {
     this.ready = this.start();
@@ -51,7 +54,10 @@ export class Remote {
 
   private onMessage(m: RemoteCmd | ServerMsg): void {
     if (m.type === 'remotes') {
-      if (m.count > this.phones) this.show.hud.toast('📱 Telefonen er forbundet', 2500);
+      // (only the first time: it comes back every time it has been asleep, and that's nothing to tell everybody in the middle of midnight)
+      if (m.count && !this.greeted) this.show.hud.toast('📱 Telefonen er forbundet', 2500);
+      this.greeted ||= m.count > 0;
+      if (m.count < this.phones) this.show.wand.letGo();
       this.phones = m.count;
       this.sent = '';
       for (const s of document.querySelectorAll('.remote-status')) {
@@ -59,7 +65,7 @@ export class Remote {
       }
       return;
     }
-    if (m.type === 'game') return;
+    if (m.type === 'game' || m.type === 'ping') return;
     // The show starts with a key press on the computer: only that lets the browser play sound.
     if (document.body.dataset.boot) return;
     const state = this.show.state;
@@ -70,6 +76,7 @@ export class Remote {
         break;
       case 'key':
         if ((REMOTE_KEYS as readonly string[]).includes(m.code)) this.press(m.code);
+        this.heard = Number(m.id) || 0;
         break;
       case 'score':
         if (team(m.team) && Number.isFinite(m.delta) && Math.abs(m.delta) <= 5000) state.addScore(m.team, Math.round(m.delta), 'host');
@@ -128,7 +135,7 @@ export class Remote {
 
   /** Press and release a host key, exactly as if it came from the keyboard (S and E are also controller stand-ins). */
   private press(code: string): void {
-    const init = { code, key: KEY_CHAR[code] ?? code, bubbles: true, cancelable: true };
+    const init = { code, key: KEY_CHAR[code] ?? code, shiftKey: code === 'KeyS', bubbles: true, cancelable: true };
     window.dispatchEvent(new KeyboardEvent('keydown', init));
     window.dispatchEvent(new KeyboardEvent('keyup', init));
   }
@@ -146,6 +153,7 @@ export class Remote {
     }
     return {
       type: 'state',
+      heard: this.heard,
       boot: !!document.body.dataset.boot,
       part: { index: show.index, id: def?.id ?? '', title: def?.title ?? '' },
       game: show.subInfo,

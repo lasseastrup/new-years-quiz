@@ -35,7 +35,8 @@ import { networkInterfaces } from 'node:os';
 const qrLib = import('uqr').catch(() => null);
 
 const API = '/remote-api/';
-const KEY_FILE = new URL('../node_modules/.cache/phone-remote-key', import.meta.url);
+/** (Vite shows any file in this folder to anyone on the wifi, except the ones that end in .key and a few more.) */
+const KEY_FILE = new URL('../node_modules/.cache/phone-remote.key', import.meta.url);
 const PAGE = 'remote.html';
 
 /** What the camera may send, the most it may weigh, and how many are kept (the oldest go first). */
@@ -140,6 +141,10 @@ export function phoneRemote() {
     for (const set of Object.values(clients)) for (const res of set) write(res, ': ping\n\n');
   }, 15000);
   heartbeat.unref?.();
+  // An iPhone that has been locked can keep a dead line "open" for ages. The page
+  // can't hear the pings above, but it can hear these, so silence means something.
+  const pulse = setInterval(() => broadcast('remote', { type: 'ping' }), 5000);
+  pulse.unref?.();
 
   const phoneUrl = (port) => lanAddresses().map((ip) => `http://${ip}:${port}/${PAGE}#k=${key}`);
 

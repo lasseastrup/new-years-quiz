@@ -50,7 +50,9 @@ export class Alarm {
       // (a clock that's a little behind the bells is already in January when it's twelve)
       if (d.getMonth() !== 0 || d.getDate() !== 1 || newYear.left < -8) return null;
     }
-    if (this.target < 0 || this.show.index === this.target) return null;
+    if (this.target < 0) return null;
+    // (the countdown counts for itself – unless the graphics card has given up right now: then the numbers come from here)
+    if (this.show.index === this.target && !(this.show.faint.still && newYear.left < 11)) return null;
     return newYear.left;
   }
 

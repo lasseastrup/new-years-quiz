@@ -9,7 +9,9 @@ export default defineConfig({
   base: './',
   // the host's phone remote (only when the show runs from this computer)
   plugins: [phoneRemote()],
-  server: { port: 5173 },
+  // (always the same address: the browser keeps the evening's points and pictures for each address by itself,
+  // so on another port they would seem to be gone. If this one is taken, the show is running already.)
+  server: { port: 5173, strictPort: true },
   build: {
     target: 'es2022',
     chunkSizeWarningLimit: 2000,

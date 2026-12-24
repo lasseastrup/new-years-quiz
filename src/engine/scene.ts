@@ -1,7 +1,8 @@
 import type * as THREE from 'three';
 import { Timeline } from './tween.ts';
 import { el } from './util.ts';
-import type { PadEvent } from './input.ts';
+import type { TeamId } from '../config.ts';
+import type { PadEvent, Slot } from './input.ts';
 import type { StageMode } from './stage.ts';
 import type { Show } from './show.ts';
 import type { World3D } from './world.ts';
@@ -47,6 +48,10 @@ export abstract class Scene {
     return false;
   }
   onPad(_e: PadEvent): void {}
+  /** Who plays with a team's first or second controller right now – only while they can't do without it. */
+  playerOf(_team: TeamId, _slot: Slot): string | null {
+    return null;
+  }
   /** Host keys that a scene may use itself. Return true if it was one of them. */
   onKey(_e: KeyboardEvent): boolean {
     return false;
