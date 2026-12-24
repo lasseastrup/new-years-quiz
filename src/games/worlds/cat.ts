@@ -15,24 +15,21 @@ import type { Resident } from './resident.ts';
 //  towards +z. The head is about 7 units wide.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const ORANGE = '#e98a34';
-const DARK = '#b4561a';
-const LIGHT = '#f7b96a';
-const WHITE = '#fff6ea';
+export const ORANGE = '#e98a34';
+export const DARK = '#b4561a';
+export const LIGHT = '#f7b96a';
+export const WHITE = '#fff6ea';
 const PINK = '#f2a0a0';
 
-const FUR: FurOpts = { length: 0.85, density: 9, droop: new THREE.Vector3(0, -0.45, -0.1), rim: '#ffd9a8', rimK: 0.4, clumps: 0.55 };
+export const FUR: FurOpts = { length: 0.85, density: 9, droop: new THREE.Vector3(0, -0.45, -0.1), rim: '#ffd9a8', rimK: 0.4, clumps: 0.55 };
 
-let made: { head: THREE.BufferGeometry; body: THREE.BufferGeometry; paw: THREE.BufferGeometry } | null = null;
+const stripe = (c: THREE.Color, k: number, col: THREE.Color) => c.lerp(col, k);
+const dark = new THREE.Color(DARK);
+const smooth = THREE.MathUtils.smoothstep;
 
-/** The clay is only shaped once per evening. */
-function shapes(): NonNullable<typeof made> {
-  if (made) return made;
-  const stripe = (c: THREE.Color, k: number, col: THREE.Color) => c.lerp(col, k);
-  const dark = new THREE.Color(DARK);
-  const smooth = THREE.MathUtils.smoothstep;
-
-  const h = new Clay([-5, -4, -4.2], [5, 6.2, 4.8], 0.15);
+/** Her head, looking towards +z (`cell` = how fine: she's asleep in another world, and coarser there). */
+export function catHead(cell: number): THREE.BufferGeometry {
+  const h = new Clay([-5, -4, -4.2], [5, 6.2, 4.8], cell);
   h.egg([0, 0.6, -0.2], [3.35, 2.85, 2.9], ORANGE, 0);
   for (const s of [-1, 1]) {
     h.egg([s * 1.75, -0.75, 0.7], [1.75, 1.5, 1.6], LIGHT, 0.8);
@@ -60,7 +57,26 @@ function shapes(): NonNullable<typeof made> {
   h.dab([0, -0.5, 3.2], [0.45, 0.32, 0.4], PINK, 0.15, 0);
   // the mouth
   h.scoop([0, -1.05, 3.05], [0.07, 0.42, 0.4], '#6b2c20', 0.06);
+  return h.skin();
+}
 
+/** A front paw, toes towards +z. */
+export function catPaw(cell: number): THREE.BufferGeometry {
+  const p = new Clay([-2.6, -1.9, -2.6], [2.6, 1.9, 3.2], cell);
+  p.egg([0, 0.1, 0], [1.75, 1.25, 2.0], WHITE, 0);
+  p.ball(0, 0.35, -1.5, 1.35, WHITE, 0.6);
+  for (const [x, z] of [[-1.15, 1.35], [-0.42, 1.85], [0.42, 1.85], [1.15, 1.35]]) p.ball(x, -0.08, z, 0.68, WHITE, 0.22, 0.7);
+  // the soft pink pads underneath
+  p.dab([0, -1.2, 0.1], [0.95, 0.5, 0.8], PINK, 0.12, 0);
+  for (const [x, z] of [[-1.15, 1.4], [-0.42, 1.95], [0.42, 1.95], [1.15, 1.4]]) p.dab([x, -0.72, z], [0.36, 0.35, 0.4], PINK, 0.15, 0);
+  return p.skin();
+}
+
+let made: { head: THREE.BufferGeometry; body: THREE.BufferGeometry; paw: THREE.BufferGeometry } | null = null;
+
+/** The clay is only shaped once per evening. */
+function shapes(): NonNullable<typeof made> {
+  if (made) return made;
   const b = new Clay([-9, -0.4, -24], [9, 11, 6], 0.3);
   b.egg([0, 4.3, -4.5], [4.5, 4.5, 5.2], ORANGE, 0);
   b.egg([0, 4.5, -11.5], [5.6, 5.0, 7.8], ORANGE, 2.2);
@@ -80,15 +96,7 @@ function shapes(): NonNullable<typeof made> {
   });
   b.warp((d, _x, y) => Math.max(d, -y));
 
-  const p = new Clay([-2.6, -1.9, -2.6], [2.6, 1.9, 3.2], 0.13);
-  p.egg([0, 0.1, 0], [1.75, 1.25, 2.0], WHITE, 0);
-  p.ball(0, 0.35, -1.5, 1.35, WHITE, 0.6);
-  for (const [x, z] of [[-1.15, 1.35], [-0.42, 1.85], [0.42, 1.85], [1.15, 1.35]]) p.ball(x, -0.08, z, 0.68, WHITE, 0.22, 0.7);
-  // the soft pink pads underneath
-  p.dab([0, -1.2, 0.1], [0.95, 0.5, 0.8], PINK, 0.12, 0);
-  for (const [x, z] of [[-1.15, 1.4], [-0.42, 1.95], [0.42, 1.95], [1.15, 1.4]]) p.dab([x, -0.72, z], [0.36, 0.35, 0.4], PINK, 0.15, 0);
-
-  made = { head: h.skin(), body: b.skin(), paw: p.skin() };
+  made = { head: catHead(0.15), body: b.skin(), paw: catPaw(0.13) };
   return made;
 }
 

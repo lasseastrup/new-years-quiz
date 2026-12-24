@@ -77,7 +77,7 @@ export function dirOf(az: number, el: number): THREE.Vector3 {
 /** Build a whole world. Nothing is added to a scene – add `root` yourself. */
 export function makeWorld(id: WorldId, o: WorldOpts): World {
   const def = WORLDS[id];
-  const { theme } = def;
+  const theme = o.stage ? def.theme : { ...def.theme, ...def.land };
   const rng = new Rng(o.seed);
   const root = new THREE.Group();
   root.name = `world-${id}`;

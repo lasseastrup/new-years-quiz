@@ -116,6 +116,8 @@ export interface Stage {
 
 export interface WorldDef {
   theme: Theme;
+  /** What is different about the light when the world is a landscape. */
+  land?: Partial<Theme>;
   /** The rolling landscape before the game flattens it. */
   height(x: number, z: number, craters: Ctx['craters']): number;
   ground(mats: Mats): THREE.Material;

@@ -7,6 +7,7 @@ import { canvasTex, lathe } from '../kit.ts';
 import { Cat } from './cat.ts';
 import { FarFireworks, flame, flameClock } from './fire.ts';
 import { Build, box, fade, glow, heroGroup, pillow, shot, solidBox, stripes, type Ctx, type Hero, type Stage, type Theme, type WorldDef } from './kit.ts';
+import { LAND_HEROES, landLight, finishRoom, isRoom } from './stue-land.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  STUEN – the living room at home on New Year's Eve, seen from the floor by
@@ -969,6 +970,9 @@ const stage: Stage = {
 
 export const STUE: WorldDef = {
   theme,
+  get land() {
+    return landLight();
+  },
   height: () => 0,
   ground(mats) {
     const t = parquet();
@@ -984,6 +988,7 @@ export const STUE: WorldDef = {
     return m;
   },
   build(ctx) {
+    if (!ctx.stage && isRoom(ctx)) return finishRoom(ctx);
     const { rng } = ctx;
     // what a New Year's Eve leaves on a floor: confetti, streamers, corks and party hats
     const bits = new Build();
@@ -1020,6 +1025,6 @@ export const STUE: WorldDef = {
     hat.add(ctx.mats.get('cloth', 0.6), ball(0.8, 12, 9), '#ffffff', [0, 6.1, 0]);
     ctx.add(hat.many(ctx.place(8, 2.6, { scale: [0.8, 1.3], spot: true, height: 6 }), rng));
   },
-  heroes: { sofa, armchair, tree: xmasTree, presents, fireplace, lamp: floorLamp, tv, window: windowWall, rug, table, blocks, nutcracker, train, tiger, cat },
+  heroes: { sofa, armchair, tree: xmasTree, presents, fireplace, lamp: floorLamp, tv, window: windowWall, rug, table, blocks, nutcracker, train, tiger, cat, ...LAND_HEROES },
   stage,
 };
