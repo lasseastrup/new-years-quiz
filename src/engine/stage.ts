@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { World3D } from './world.ts';
 import { Fx2D } from './fx2d.ts';
+import type { FireSound } from './fireworks.ts';
 import { compileScene } from './gfx/pipeline.ts';
 import { quality } from './gfx/quality.ts';
 
@@ -241,7 +242,7 @@ export class Stage {
   onWorld: ((w: World3D) => void) | null = null;
 
   /** Set by the show: plays firework sounds. */
-  onFireworkSound: ((name: 'launch' | 'boom' | 'crackle', vol: number, delay: number) => void) | null = null;
+  onFireworkSound: ((name: FireSound, vol: number, delay: number) => void) | null = null;
 
   /** Compile all shaders of the 3D world now, so the first 3D frame doesn't stutter. */
   warmUp(): void {

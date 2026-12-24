@@ -8,7 +8,7 @@ import { clamp, hash, levelVoice, voiceText } from './util.ts';
 
 export type SfxName =
   | 'click' | 'type' | 'glitch' | 'boot' | 'install' | 'correct' | 'wrong' | 'buzz' | 'lock' | 'tick'
-  | 'whoosh' | 'pop' | 'boom' | 'crackle' | 'launch' | 'fanfare' | 'drumroll' | 'coin' | 'stamp'
+  | 'whoosh' | 'pop' | 'boom' | 'crackle' | 'sizzle' | 'launch' | 'fanfare' | 'drumroll' | 'coin' | 'stamp'
   | 'thud' | 'perfect' | 'beep' | 'error' | 'sparkle' | 'shatter' | 'join' | 'swoosh-up' | 'tada' | 'bell'
   | 'whistle' | 'bump' | 'kick' | 'freeze' | 'cheer' | 'pin' | 'roll' | 'choo' | 'paper' | 'pump' | 'squeak' | 'shutter'
   | 'splash' | 'squish' | 'wave' | 'meow' | 'growl' | 'boing' | 'zap' | 'hum' | 'slap' | 'crunch' | 'gong'
@@ -441,6 +441,15 @@ export class AudioEngine {
         for (let i = 0; i < 26; i++) {
           this.noise(t + 0.05 + Math.random() * 1.0, 0.012, (0.1 + Math.random() * 0.25) * v, out, {
             type: 'highpass', freq: 2500 + Math.random() * 4000,
+          });
+        }
+        break;
+      case 'sizzle':
+        // golden rain: a long soft hiss with a thousand tiny ticks in it
+        this.noise(t, 2.4, 0.1 * v, out, { type: 'highpass', freq: 5200, freqTo: 2600, attack: 0.25 });
+        for (let i = 0; i < 34; i++) {
+          this.noise(t + 0.1 + Math.pow(Math.random(), 1.4) * 2.1, 0.008, (0.04 + Math.random() * 0.12) * v, out, {
+            type: 'highpass', freq: 3800 + Math.random() * 5000,
           });
         }
         break;
