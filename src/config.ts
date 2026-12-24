@@ -75,17 +75,19 @@ export const CONFIG = {
     /** Kastekampen: hvor tæt på holdet (i meter) et kast skal komme for at ramme. Mindre = sværere at ramme. */
     throwHitbox: { kids: 0.8, adults: 1.0 },
     /** Farvekampen: løbefart (1 = normal). */
-    paintSpeed: { kids: 1.1, adults: 1.0 },
+    paintSpeed: { kids: 1.06, adults: 1.0 },
     /** Farvekampen: hvor bred en stribe holdet maler (1 = normal). */
-    paintBrush: { kids: 1.15, adults: 1.0 },
+    paintBrush: { kids: 1.08, adults: 1.0 },
     /** Lynduellen: ekstra sekunder, der lægges oven i holdets reaktionstid. */
     duelHandicap: { kids: 0, adults: 0.15 },
     /** Lynduellen: hvor mange sekunder ringen er grøn, når man skal kaste sig ind foran sin makker. */
     duelRescue: { kids: 0.6, adults: 0.42 },
     /** Keglekampen: bander langs banen, så kuglen ikke kan ryge i rendestenen. */
     bowlBumpers: { kids: true, adults: false },
-    /** Keglekampen: hvor hurtigt sigtepilen svinger frem og tilbage (1 = normal). Mindre = lettere at ramme. */
-    bowlAimSpeed: { kids: 0.8, adults: 1.0 },
+    /** Keglekampen: hvor let det er at ramme (1 = normal). Større = et bredere grønt felt og en større kugle til de sidste kegler. */
+    bowlAim: { kids: 1.3, adults: 1.0 },
+    /** Keglekampen: hvor hurtigt keglerne bliver stillet op igen (1 = normal). Større = man når flere kugler. */
+    bowlPace: { kids: 1.3, adults: 1.0 },
   },
 
   /** Spillene på spillepladerne. */
@@ -134,7 +136,13 @@ export const CONFIG = {
     legSeconds: 55,
     /** Point for hvert mål. */
     goalPoints: 500,
-    /** Ekstra point til holdet, der vinder Bumperbold (uafgjort = halvdelen til hver). */
+    /**
+     * Er der langt mellem holdene, når finalen begynder, er målene mere værd for begge hold: så meget, at en klar
+     * sejr i finalen kan vende hele aftenen. (Så er den aldrig afgjort på forhånd.) Kurt siger det højt, og det står
+     * på skærmen. Her er det højeste, et mål kan give. Det samme tal som goalPoints = aldrig mere end det.
+     */
+    goalPointsMax: 1500,
+    /** Ekstra point til holdet, der vinder Bumperbold (uafgjort = halvdelen til hver). Bliver målene mere værd, gør sejren det også. */
     winBonus: 2000,
     /** Står det lige til sidst, er der "gyldent mål", til nogen scorer. Målene vokser i så mange sekunder (0 = intet gyldent mål: så vinder begge hold). */
     goldenGoalSeconds: 30,

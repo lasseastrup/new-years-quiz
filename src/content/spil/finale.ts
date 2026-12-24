@@ -62,6 +62,8 @@ export const FINALE = {
   open1: 'Mine damer og herrer, børn og snemænd: Velkommen til Kurts Isstadion!',
   open2: 'Det er udsolgt! Jeg har selv købt halvdelen af billetterne!',
   secret: 'Fra nu af er pointene hemmelige. Selv for mig. Jeg har gemt dem et sted, jeg har glemt.',
+  /** Kun hvis der er langt mellem holdene (config: finale.goalPointsMax). */
+  dear: 'Og i aften giver hvert mål EKSTRA mange point! Det har jeg lige bestemt. Det er mit stadion!',
   rule1: 'Bolden er det gamle år. Det vil ikke gå hjem. Så nu skyder vi det ud!',
   rule2: 'Kør med pinden, og bump med A. Holder I A inde og giver slip, siger det BANG!',
   rule3: 'B er jeres særlige ting. Og rammer I bolden lige efter jeres makker, går der ild i den!',

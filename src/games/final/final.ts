@@ -4,6 +4,7 @@ import { CONFIG } from '../../config.ts';
 import { getPurchases } from '../../content/shop.ts';
 import { SKIFT_TEKST } from '../../content/spil/arkade.ts';
 import { FINALE as F, FINALE_LEGS, FINALE_TEKST as T } from '../../content/spil/finale.ts';
+import { AWARDED } from '../../engine/fair.ts';
 import type { Btn } from '../../engine/input.ts';
 import { allMembers, TEAM_IDS } from '../../engine/state.ts';
 import { clamp, ease, formatPoints, pick } from '../../engine/util.ts';
@@ -36,7 +37,6 @@ import type { Mate } from './squad.ts';
 
 /** Where Zorp waits with his saucer while the match is on. */
 const PARKED = new THREE.Vector3(-13, 21, -23);
-const AWARDED = 'finale.awarded';
 const v3 = new THREE.Vector3();
 const eye = new THREE.Vector3();
 /** Over the roofs of the city: that's where the old year says goodbye. (To the right, because the moon has the left side.) */
@@ -85,7 +85,12 @@ export class FinaleGame extends Match {
 
   protected onCard(o: CardOpts): CardOpts {
     this.tv.go(carousel, 999, 1.4);
-    return { ...o, points: `${formatPoints(CONFIG.finale.goalPoints)} ${T.reward}`, together: T.mid };
+    return { ...o, points: `${formatPoints(this.worth)} ${T.reward}`, together: T.mid };
+  }
+
+  /** What a goal is worth tonight (see goalWorth in engine/fair.ts). */
+  protected get worth(): number {
+    return this.cell.value;
   }
 
   protected eventTimes(): number[] {
@@ -142,9 +147,11 @@ export class FinaleGame extends Match {
         await this.pause(1.4, () => tv.done);
         tv.fly(SLEEPER, 6);
         await this.tell(F.secret, 0.5);
+        if (this.worth > CONFIG.finale.goalPoints) await this.dearer();
       }),
     );
     // (the same picture, whether somebody was in a hurry or not)
+    if (this.worth > CONFIG.finale.goalPoints) this.price(this.worth);
     s.light = 1;
     this.wantGloom = 0;
     this.rolling = false;
@@ -154,6 +161,36 @@ export class FinaleGame extends Match {
     a.setMusic('finale');
     a.setIntensity(0.45, 0.5);
     tv.go(carousel, 999, 0);
+  }
+
+  /** There's a long way between the teams, so the goals are worth more tonight. That's a rule, so everybody gets to know. */
+  private async dearer(): Promise<void> {
+    const { tv, stadium: s } = this;
+    this.price(CONFIG.finale.goalPoints);
+    this.sound('whoosh', { vol: 0.8, pitch: 0.7 });
+    tv.fly(upTo(s.screen.root.position), 2.2, 0.4);
+    await this.pause(1.7);
+    this.kurtSays.line(F.dear, 3);
+    await this.pause(1.1);
+    // up it goes, note by note
+    const steps = Math.ceil((this.worth - CONFIG.finale.goalPoints) / 100);
+    for (let i = 1; i <= steps; i++) {
+      this.price(Math.min(this.worth, CONFIG.finale.goalPoints + i * 100));
+      this.sound('tick', { vol: 0.8, pitch: 0.8 + i * 0.09 });
+      await this.pause(Math.max(0.09, 1.5 / steps));
+    }
+    this.sound('tada', { vol: 0.8 });
+    this.sound('cheer', { vol: 1.1 });
+    s.cheer('all', 1);
+    s.flash(1);
+    s.crowd.startWave(1);
+    for (const x of [240, 1680]) this.show.stage.fx.confetti(x, 420, 90, 1.1);
+    await this.pause(1.6);
+    await this.pause(8, () => !this.show.kurt.speaking);
+    await this.pause(0.5);
+  }
+  private price(n: number): void {
+    this.stadium.screen.words(formatPoints(n), T.reward, '#ffe14d', '#7a2fd0');
   }
 
   /** Before 3 – 2 – 1: Zorp comes with the ball. */
@@ -781,8 +818,10 @@ export class FinaleGame extends Match {
     if (before && !this.goals[0] && !this.goals[1]) return;
     if (before) for (const t of TEAM_IDS) if (before[t]) state.addScore(t, -before[t], 'silent');
     const paid: Record<string, number> = {};
+    // (dearer goals: then winning is worth more, too)
+    const bonus = CONFIG.finale.winBonus * (this.worth / Math.max(1, CONFIG.finale.goalPoints));
     TEAM_IDS.forEach((t, i) => {
-      const n = this.goals[i] * CONFIG.finale.goalPoints + (winner === null ? CONFIG.finale.winBonus / 2 : winner === i ? CONFIG.finale.winBonus : 0);
+      const n = Math.round(this.goals[i] * this.worth + (winner === null ? bonus / 2 : winner === i ? bonus : 0));
       paid[t] = n;
       if (n) state.addScore(t, n, 'silent');
     });

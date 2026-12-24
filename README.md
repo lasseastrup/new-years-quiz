@@ -358,7 +358,8 @@ drives. A bumps, and holding A charges a super-bump (hold it too long and it goe
 your special thing from the shop, or the horn. Hit the ball right after your partner and it catches fire.
 There are as many rounds as the bigger team has members (55 s each), and the drivers change every time, so
 everyone plays. The last round counts double. If it's level, there's a golden goal. Every goal is 500
-points, and winning is 2.000 more.
+points, and winning is 2.000 more. If one team is more than 3.000 ahead by then, Kurt makes every goal worth
+more, for both teams: whoever is behind can still turn the whole evening by winning clearly.
 
 ## Curveballs (spoilers)
 
@@ -450,9 +451,9 @@ kids get exactly this much all evening:
 | Skattejagt | Run 5 % faster, and their detector points the way | A detector that only says warm or cold |
 | Racerløbet | Steering help, 2 % faster, and more extra speed when behind | A little extra speed when behind |
 | Kastekampen | Throw more often, and are harder to hit | |
-| Farvekampen | Run 10 % faster and paint a wider stripe | |
+| Farvekampen | Run 6 % faster and paint a wider stripe | |
 | Lynduellen | More time to save each other | 0.15 seconds are added to their reactions |
-| Keglekampen | Bumpers along the lane, and a slower arrow | No bumpers |
+| Keglekampen | Bumpers along the lane, easier aiming, and new pins sooner | No bumpers |
 | Bumperbold | Faster cars, a smaller goal, and shots that bend towards the goal | A little bend |
 
 On top of that, whoever is behind gets a discreet hand in most games, an extra joker, and the first thing

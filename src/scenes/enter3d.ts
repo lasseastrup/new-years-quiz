@@ -374,6 +374,7 @@ export class Enter3D extends Scene {
     document.body.dataset.level = '3';
     kurt.hide();
     const flash = this.html('white-flash');
+    this.show.stage.flash(1, 1.3);
     void this.wait(1.4).then(() => flash.remove());
     a.play('shatter', { vol: 1.3 });
     a.play('boom', { vol: 1.1 });

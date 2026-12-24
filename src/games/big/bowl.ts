@@ -109,6 +109,8 @@ interface Lane {
   rollT: number;
   botAim: number;
   botAt: number;
+  /** How many seconds its finger is off, like anybody's. */
+  botSlip: number;
 }
 
 const v0 = new THREE.Vector3();
@@ -122,6 +124,14 @@ const R = 1.12;
 const SIDE = 6.3;
 /** The steepest pull on the run, and how hard the stick steers. */
 const PULL = 21;
+/** The marker at the top: so many times a second it's back where it started, and so far from the middle it's still green. */
+const SWEEP = 0.62;
+const GREEN = 0.115;
+/** Seconds: the points are shown, and new pins are put up. */
+const COUNT = 1.05;
+const BACK = 0.55;
+/** How far off a finger is (seconds): mostly a little, now and then a lot. */
+const slip = (): number => (Math.random() + Math.random() + Math.random() - 1.5) * 0.2;
 const STEER = 25;
 const RACKS: Rack[] = ['plain', 'sway', 'tower', 'gold', 'wall', 'run', 'giant', 'plain', 'run', 'tower', 'gold', 'giant'];
 
@@ -241,6 +251,8 @@ export class BowlGame extends BigGame {
     root.innerHTML = `<div class="kg-who"></div><div class="kg-bar"><div class="kg-zone"></div><i></i></div><div class="kg-tip"></div><div class="kg-big"></div><div class="kg-ball"></div>`;
     this.layer.appendChild(root);
     const q = (s: string) => root.querySelector<HTMLElement>(s)!;
+    const green = GREEN * fair.of('bowlAim', team);
+    Object.assign(q('.kg-zone').style, { left: `${(50 - green * 100).toFixed(1)}%`, width: `${(green * 200).toFixed(1)}%` });
     const mates = this.mates(team);
     const field = new PinField({ bed: BED, gutter: GUTTER, end: DECK_END, height: DECK_Y });
     field.gravity = this.gravity;
@@ -295,6 +307,7 @@ export class BowlGame extends BigGame {
       rollT: 0,
       botAim: 0,
       botAt: 0,
+      botSlip: 0,
     };
     field.onHit = (power, at) => this.pinHit(l, power, at);
     field.onDown = () => this.pinDown(l);
@@ -353,6 +366,7 @@ export class BowlGame extends BigGame {
     l.power = Math.random();
     l.botAim = 0.7 + Math.random() * 1.4;
     l.botAt = (Math.random() - 0.5) * 1.5;
+    l.botSlip = slip();
     l.trail.cut();
     l.trail.strength = 0;
     l.shot = -1;
@@ -436,7 +450,7 @@ export class BowlGame extends BigGame {
       l.t += h;
       switch (l.state) {
         case 'back':
-          if (l.t > 0.55) this.go(l, 'aim');
+          if (l.t > BACK / fair.of('bowlPace', l.team)) this.go(l, 'aim');
           break;
         case 'aim':
           this.aim(l, h);
@@ -451,7 +465,7 @@ export class BowlGame extends BigGame {
           this.spare(l, h);
           break;
         case 'count':
-          if (l.t > 1.05) {
+          if (l.t > COUNT / fair.of('bowlPace', l.team)) {
             if (this.closing) this.finish(l);
             else this.nextBall(l);
           }
@@ -506,7 +520,7 @@ export class BowlGame extends BigGame {
   /** At the top: a marker swings, and the one who pushes presses in the green. */
   private aim(l: Lane, dt: number): void {
     const [push, ride] = l.who;
-    l.power += dt * 0.62 * fair.of('bowlAimSpeed', l.team);
+    l.power += dt * SWEEP;
     const k = Math.abs(((l.power % 1) + 1) % 1 * 2 - 1); // 0 – 1 – 0
     l.ui.mark.style.left = `${(k * 100).toFixed(1)}%`;
     l.u = clamp(l.u + push.move.x * 3 * dt + ride.move.x * 1.5 * dt, -1.4, 1.4);
@@ -517,7 +531,7 @@ export class BowlGame extends BigGame {
     if (!(press && l.t > 0.15) && !auto) return;
     // the green zone is in the middle
     const off = Math.abs(k - 0.5);
-    const good = off < 0.115;
+    const good = off < GREEN * fair.of('bowlAim', l.team);
     l.v = good ? 14.5 : 11.5 - off * 8;
     l.ui.root.classList.remove('aiming');
     this.go(l, 'run');
@@ -720,6 +734,7 @@ export class BowlGame extends BigGame {
     }
     l.wasA = push.a;
     l.botAim = 0.5 + Math.random() * 1.1;
+    l.botSlip = slip();
     l.arrow.visible = true;
     l.ui.tip.innerHTML = this.tip(push, KEGLE_TEKST.spareTip);
     l.ui.who.innerHTML = `<b>${esc(push.name)}</b> ${esc(KEGLE_TEKST.aims)}`;
@@ -729,9 +744,14 @@ export class BowlGame extends BigGame {
     if (this.show.state.firstTime('bowl:spare')) this.comment(KEGLE.spare);
   }
 
+  /** Where the arrow for the small ball points after t seconds. */
+  private swing(l: Lane, t: number): number {
+    return l.side * Math.sin(t * 2.2 + 1) * (BED - 0.45);
+  }
+
   private spare(l: Lane, dt: number): void {
     const [push] = l.who;
-    const x = l.side * Math.sin(l.t * 2.2 * fair.of('bowlAimSpeed', l.team) + 1) * (BED - 0.45);
+    const x = this.swing(l, l.t);
     if (l.shot < 0) {
       l.arrow.position.set(l.side * SIDE + x, DECK_Y + 0.05, 4);
       const press = push.a && !l.wasA && l.t > 0.2;
@@ -742,7 +762,7 @@ export class BowlGame extends BigGame {
       l.ui.root.classList.remove('sparing');
       const o = new THREE.Mesh(l.skin.geometry, l.skin.material);
       this.plant(o);
-      const b: Ball = { pos: new THREE.Vector3(x, 1.3, 8.8), v: new THREE.Vector3(0, 1.5, -27), w: new THREE.Vector3(), r: 0.6, mass: 5, on: true };
+      const b: Ball = { pos: new THREE.Vector3(x, 1.3, 8.8), v: new THREE.Vector3(0, 1.5, -27), w: new THREE.Vector3(), r: 0.6 * fair.of('bowlAim', l.team), mass: 5, on: true };
       l.extra.push({ o, u: x, dz: 0, b });
       l.field.balls.push(b);
       this.sound('launch', { vol: 0.5, pitch: 1.3 });
@@ -881,7 +901,7 @@ export class BowlGame extends BigGame {
     const ballZ = l.state === 'run' ? l.z : l.main ? l.main.pos.z : 60;
     const afraid = ballZ < 21 || l.state === 'crash' || l.state === 'count';
     // a new rack drops into place, one after the other
-    const inn = l.state === 'back' ? l.t / 0.55 : 1;
+    const inn = l.state === 'back' ? (l.t * fair.of('bowlPace', l.team)) / BACK : 1;
     l.field.pins.forEach((p, i) => {
       if (!p.on) return;
       const key = p.gold ? (afraid ? 'goldScared' : 'goldCalm') : afraid ? 'scared' : 'calm';
@@ -1209,14 +1229,16 @@ export class BowlGame extends BigGame {
     p.a = p.b = false;
     p.move.x = p.move.y = 0;
     if (l.state === 'aim' && l.who[0] === p) {
-      const k = Math.abs(((l.power % 1) + 1) % 1 * 2 - 1);
-      if (l.t > l.botAim && Math.abs(k - 0.5) < 0.115) p.a = true;
+      // (they try to hit the middle, and miss by a blink of an eye: so a wider green helps them as it helps people)
+      const f = ((l.power % 1) + 1) % 1;
+      const until = ((0.5 - Math.abs(f * 2 - 1)) * (f < 0.5 ? -1 : 1)) / (2 * SWEEP);
+      if (l.t > l.botAim && Math.abs(until - l.botSlip) < 0.03) p.a = true;
       return;
     }
     if (l.state === 'spare' && l.who[0] === p && l.shot < 0 && l.t > l.botAim) {
       const left = l.field.pins.filter((q) => !q.down);
       const want = left.reduce((q, r) => q + r.pos.x, 0) / Math.max(1, left.length);
-      if (Math.abs(l.arrow.position.x - l.side * SIDE - want) < 0.5) p.a = true;
+      if (Math.abs(this.swing(l, l.t + l.botSlip) - want) < 0.3) p.a = true;
       return;
     }
     if (l.who[1] !== p || (l.state !== 'run' && l.state !== 'crash')) return;

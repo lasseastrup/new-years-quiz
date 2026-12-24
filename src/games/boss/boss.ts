@@ -418,7 +418,9 @@ export class BossGame extends ArcadeGame {
   }
   /** Like at the cinema: black bars, no numbers and no names. */
   private film(on: boolean): void {
+    const was = this.layer.classList.contains('film');
     this.layer.classList.toggle('film', on);
+    if (on !== was) this.show.stage.bars(on ? 1 : 0, on ? '#000' : '', 0.6);
   }
   /** Something that takes a while, in the fight's own time (`fn` gets 0 → 1). */
   private glide(secs: number, fn: (k: number) => void, how: (k: number) => number = ease.inOutSine): Promise<void> {
@@ -1026,6 +1028,7 @@ export class BossGame extends ArcadeGame {
     this.flat = f;
     this.view.off = true;
     this.view.after = () => f.draw();
+    this.show.stage.bars(1);
     this.layer.classList.add('flat');
     this.fliers = [];
     this.now = 'flat';
@@ -1132,6 +1135,7 @@ export class BossGame extends ArcadeGame {
     const f = this.flat;
     if (!f) return;
     this.view.off = false;
+    this.show.stage.bars(0, '', 0.25);
     this.layer.classList.remove('flat');
     f.goal = '';
     f.burst();

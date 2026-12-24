@@ -286,6 +286,7 @@ export class Pipeline {
     uDrainEdge: { value: new THREE.Vector4() },
     uBack: { value: 0 },
     uKeep: { value: this.drain.keep },
+    uLine: { value: 0 },
   });
 
   private probeT: THREE.WebGLRenderTarget | null = null;
@@ -495,6 +496,8 @@ export class Pipeline {
       u.uFlash.value.copy(fx.flashColor);
       u.uEdge.value.copy(fx.edgeColor);
       u.uSpot.value.copy(fx.spot);
+      // (a small picture on top of another has a frame of its own)
+      u.uLine.value = v.over ? 0 : (3.2 * this.h) / 1080;
       if (dr.radius > 0) u.uToWorld.value.multiplyMatrices(v.camera.matrixWorld, v.camera.projectionMatrixInverse);
       if (out) this.draw(this.compMat, out, shown.length === 1 && v.rect.w === 1 && v.rect.h === 1 ? FULL : v.rect);
       else {

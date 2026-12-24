@@ -19,7 +19,7 @@ body[data-cover] #frame { visibility: hidden; }
 #scene, #hud { position: absolute; inset: 0; }
 #hud, #host, #fx, #bars { pointer-events: none; }
 /* (a shadow is only drawn outside its box, and that's exactly what lies outside the 16:9 picture) */
-#bars { position: absolute; inset: 0; box-shadow: 0 0 0 4000px #000; }
+#bars { position: absolute; inset: 0; box-shadow: 0 0 0 4000px currentColor; }
 body > .fit { pointer-events: none; }
 #fx { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
 .scene-root { position: absolute; inset: 0; overflow: hidden; isolation: isolate; }

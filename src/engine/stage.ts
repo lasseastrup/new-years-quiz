@@ -322,11 +322,22 @@ export class Stage {
   /**
    * On a screen that isn't 16:9 the pictures behind the slides fill the strips above and
    * below, too (or at the sides). When something covers the whole slide, they must be
-   * covered as well: 1 = black, 0 = nothing there.
+   * covered as well, and by the same colour: 1 = all of it, 0 = nothing there.
    */
-  bars(k: number): void {
-    this.barsEl.style.opacity = String(k);
-    this.barsEl.style.visibility = k > 0 ? 'visible' : 'hidden';
+  bars(k: number, color = k > 0 ? '#000' : '', secs = 0): void {
+    const s = this.barsEl.style;
+    s.transition = secs > 0 ? `opacity ${secs}s, visibility ${secs}s, color ${secs}s` : 'none';
+    // (on its way out it keeps the colour it had)
+    if (color) s.color = color;
+    s.opacity = String(k);
+    s.visibility = k > 0 ? 'visible' : 'hidden';
+  }
+
+  /** The scene has gone white: so do the strips, and they fade as fast. */
+  flash(k: number, secs: number): void {
+    this.bars(k, '#fff');
+    void this.barsEl.offsetWidth;
+    this.bars(0, '', secs);
   }
 
   /** Project a 3D point to 1920×1080 frame coordinates (for DOM labels). */

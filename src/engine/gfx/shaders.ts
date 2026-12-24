@@ -258,6 +258,7 @@ export const COMPOSITE_FRAG = /* glsl */ `
   uniform vec4 uDrainEdge;
   uniform float uBack;
   uniform vec4 uKeep[16];
+  uniform float uLine;
   varying vec2 vUv;
 
   vec2 toUv(vec2 q) {
@@ -401,6 +402,12 @@ export const COMPOSITE_FRAG = /* glsl */ `
     col += (rnd(gl_FragCoord.xy) - 0.5) * uGrade.w * (0.35 + 0.65 * (1.0 - l));
     // half a step of noise, so dark gradients don't show stripes
     col += (rnd(gl_FragCoord.yx + 7.0) - 0.5) / 255.0;
+    // several pictures: a dark line where they meet, but not along the edge of the screen
+    if (uLine > 0.0) {
+      vec4 inner = step(vec4(0.001), vec4(uRect.xy, 1.0 - uRect.xy - uRect.zw));
+      vec4 far = vec4(vUv, 1.0 - vUv) * uRect.zwzw * uRes.xyxy + (1.0 - inner) * 1e4;
+      col = mix(vec3(0.078, 0.063, 0.165), col, smoothstep(uLine - 0.7, uLine + 0.7, min(min(far.x, far.y), min(far.z, far.w))));
+    }
     gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
   }
 `;

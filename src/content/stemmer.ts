@@ -162,6 +162,7 @@ export const REGI: [regi: string, replikker: string[]][] = [
   ['[stern police announcement]', MAGI.wanted],
   ['[grand award show host]', [KAARING.welcome, KAARING.all]],
   ['[stadium announcer, booming]', [FINALE.open1, FINALE.open2]],
+  ['[stadium announcer, very pleased with himself]', [FINALE.dear]],
   ['[solemn judge]', [RET.sat, RET.hævet]],
   ['[pretentious art critic]', [FARVE.art1, FARVE.art2, FARVE.art3, KAARING.photo1, KAARING.photo3]],
   ['[dramatic, like the showdown in a western]', [DUEL.stue, DUEL.hav, DUEL.maane]],

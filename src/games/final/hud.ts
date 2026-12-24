@@ -168,14 +168,33 @@ export class FinaleHud {
     this.wipeBox.classList.remove('go');
     void this.wipeBox.offsetWidth;
     this.wipeBox.classList.add('go');
+    // (outside the 16:9 picture as well, on a screen that has something there)
+    this.show.stage.bars(1, '#e0233a', 0.22);
+    window.clearTimeout(this.wiped);
+    this.wiped = window.setTimeout(() => {
+      this.wiped = 0;
+      this.outside(0.25);
+    }, 430);
+  }
+  private wiped = 0;
+  /** The frame, or the bars, go on outside the 16:9 picture. */
+  private outside(secs = 0): void {
+    // (what changes behind the logo can be seen when that has passed)
+    if (this.wiped || !this.layer.isConnected) return;
+    const c = this.layer.classList;
+    if (c.contains('tv')) this.show.stage.bars(1, '#1b0f3d', secs);
+    else if (c.contains('film')) this.show.stage.bars(1, '#05030d', secs);
+    else this.show.stage.bars(0, '', secs);
   }
   replay(on: boolean, by = '', skip = ''): void {
     this.layer.classList.toggle('tv', on);
+    this.outside();
     this.tv.querySelector('.fb-by')!.innerHTML = `${by ? `<b>${esc(by)}</b>` : ''}${skip}`;
   }
   /** Black bars, no numbers and no names. */
   film(on: boolean): void {
     this.layer.classList.toggle('film', on);
+    this.outside(0.5);
   }
 
   // ── somebody else's turn ──

@@ -603,6 +603,7 @@ export class Board3D extends BoardScene {
       </div>`,
     );
     this.ui.appendChild(box);
+    this.show.stage.bars(1, 'rgba(0, 0, 0, .35)');
     const win = box.querySelector<HTMLElement>('.inst-win')!;
     const fill = box.querySelector<HTMLElement>('.inst-fill')!;
     const pct = box.querySelector<HTMLElement>('.inst-pct')!;
@@ -641,6 +642,7 @@ export class Board3D extends BoardScene {
       { duration: 700, easing: 'cubic-bezier(.6,0,.3,1)', fill: 'forwards' },
     );
     box.animate([{ backgroundColor: 'rgba(0,0,0,.35)' }, { backgroundColor: 'rgba(0,0,0,0)' }], { duration: 700, fill: 'forwards' });
+    this.show.stage.bars(0, '', 0.7);
     await anim.finished.catch(() => {});
     box.remove();
     this.meter.animate([{ scale: '1' }, { scale: '1.15' }, { scale: '1' }], { duration: 420, easing: 'ease-out' });

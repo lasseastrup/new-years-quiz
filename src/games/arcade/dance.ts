@@ -27,6 +27,9 @@ const AHEAD = 5;
 const PHRASE = 8;
 /** What a perfect phrase is worth, before it's multiplied. */
 const WORTH = 20;
+/** An arrow that's held gives this much more while the finger is there, and this much for staying to the end. */
+const HELD = 0.5;
+const DONE = 0.35;
 
 /** The four ways, in the order of the lanes: ← ↓ ↑ →, coloured like the buttons X A Y B. */
 const COLORS = ['#2f9bff', '#2fd673', '#ffd12e', '#ff4660'];
@@ -46,6 +49,8 @@ interface Note {
   /** 0 = on its way, 1 = hit, 2 = gone by, 3 = being held. */
   st: 0 | 1 | 2 | 3;
   worth: number;
+  /** How big a part of its phrase it is. */
+  part: number;
   /** The computer's mistake, in seconds (99 = it misses). */
   slip: number;
 }
@@ -508,13 +513,18 @@ export class DanceGame extends ArcadeGame {
       let len = 0;
       while (s[i + 1 + len] === '=') len++;
       const wild = Math.random();
-      made.push({ b: at + i / 2, dir, len: len ? len / 2 : 0, kind: star ? 'star' : 'tap', st: 0, worth: 0, slip: wild < 0.11 ? 99 : (Math.random() + Math.random() - 1) * 0.135 });
+      made.push({ b: at + i / 2, dir, len: len ? len / 2 : 0, kind: star ? 'star' : 'tap', st: 0, worth: 0, part: 0, slip: wild < 0.11 ? 99 : (Math.random() + Math.random() - 1) * 0.135 });
     }
-    for (const n of made) n.worth = (WORTH / made.length) * (star ? 2 : 1);
+    // danced perfectly, every phrase gives the same, easy or hard (one that's held gives more, so it counts for more)
+    const all = made.reduce((q, n) => q + (n.len ? 1 + HELD + DONE : 1), 0);
+    for (const n of made) {
+      n.worth = (WORTH / all) * (star ? 2 : 1);
+      n.part = 1 / made.length;
+    }
     if (this.row === 3 && !star && Math.random() < 0.75) {
       // Kurt's own face, somewhere there's room for it
       const free = Array.from({ length: 7 }, (_, i) => at + 1.5 + i).filter((b) => made.every((n) => Math.abs(n.b - b) >= 0.5 && !(n.len && b > n.b && b < n.b + n.len + 0.5)));
-      if (free.length) made.push({ b: pick(free), dir: Math.floor(Math.random() * 4), len: 0, kind: 'kurt', st: 0, worth: 0, slip: Math.random() < 0.07 ? 0 : 99 });
+      if (free.length) made.push({ b: pick(free), dir: Math.floor(Math.random() * 4), len: 0, kind: 'kurt', st: 0, worth: 0, part: 0, slip: Math.random() < 0.07 ? 0 : 99 });
     }
     made.sort((a, b) => a.b - b.b);
     t.notes.push(...made);
@@ -571,7 +581,7 @@ export class DanceGame extends ArcadeGame {
 
   private windows(t: Track): [number, number, number] {
     const h = fair.help(t.p.team);
-    return [0.057 + 0.015 * h, 0.108 + 0.027 * h, Math.min(0.23, 0.168 + 0.04 * h)];
+    return [0.057 + 0.008 * h, 0.108 + 0.014 * h, Math.min(0.23, 0.168 + 0.025 * h)];
   }
 
   /** Somebody pressed: which arrow did they mean? */
@@ -598,7 +608,7 @@ export class DanceGame extends ArcadeGame {
     }
     if (!best) {
       // near an arrow that points another way: that costs the streak
-      if (other) this.fail(t, false);
+      if (other) this.fail(t, false, 0.17);
       return;
     }
     if (best.kind === 'kurt') {
@@ -619,7 +629,7 @@ export class DanceGame extends ArcadeGame {
   private hit(t: Track, n: Note, grade: number): void {
     n.st = n.len ? 3 : 1;
     t.combo++;
-    t.run += [1, 0.8, 0.5][grade] * (n.worth / WORTH) * (n.kind === 'star' ? 0.5 : 1);
+    t.run += [1, 0.8, 0.5][grade] * n.part;
     const before = t.shownMult;
     const m = this.mult(t);
     this.give(t, n.worth * [1, 0.72, 0.42][grade] * m);
@@ -683,11 +693,12 @@ export class DanceGame extends ArcadeGame {
     this.settleTie();
   }
 
-  private fail(t: Track, late: boolean): void {
+  /** (`part`: how big a part of the phrase that was. Then a mistake among many arrows doesn't cost more than one among few.) */
+  private fail(t: Track, late: boolean, part: number): void {
     const had = t.combo;
     t.combo = 0;
-    // one mistake costs a step, not everything
-    t.run = Math.max(0, Math.min(t.run, 5) - (1.7 - 0.6 * fair.help(t.p.team)));
+    // one mistake costs a step, not everything: who hits four out of five can hold on to what they've got
+    t.run = Math.max(0, Math.min(t.run, 5) - (3.2 - 0.6 * fair.help(t.p.team)) * part);
     t.shownMult = this.mult(t);
     this.word(t, 'forbi');
     t.trip = 0.4;
@@ -702,7 +713,7 @@ export class DanceGame extends ArcadeGame {
   private hitKurt(t: Track, n: Note): void {
     n.st = 1;
     this.give(t, -10);
-    this.fail(t, false);
+    this.fail(t, false, 0.5);
     this.word(t, 'av');
     this.shake(0.3);
     this.sound('kick', { vol: 0.7 });
@@ -739,7 +750,7 @@ export class DanceGame extends ArcadeGame {
       if (n.b > this.pos + 1) break;
       if (n.st === 0 && (this.pos - n.b) * sec > late) {
         n.st = 2;
-        if (n.kind !== 'kurt') this.fail(t, true);
+        if (n.kind !== 'kurt') this.fail(t, true, n.part);
       } else if (n.st === 3) {
         // held: points and sparks as long as the finger stays there
         const done = this.pos >= n.b + n.len;
@@ -747,14 +758,14 @@ export class DanceGame extends ArcadeGame {
           n.st = 1;
           if (done) {
             this.sound('sparkle', { vol: 0.2, pitch: 1.4 });
-            this.give(t, n.worth * 0.35 * t.shownMult);
+            this.give(t, n.worth * DONE * t.shownMult);
           }
           continue;
         }
         t.pads[n.dir].k = 1;
         t.pose = n.dir;
         t.poseT = 0.2;
-        this.give(t, (dt / sec / n.len) * n.worth * 0.5 * t.shownMult);
+        this.give(t, (dt / sec / n.len) * n.worth * HELD * t.shownMult);
         this.glow.emit(this.spot(t, n.dir), { count: 2, jitter: 0.2, spread: 3, vel: V2.set(0, 6, 0), gravity: 9, colors: [COLORS[n.dir], '#ffffff'], size: [0.12, 0.3], life: [0.2, 0.5] });
       }
     }

@@ -622,6 +622,7 @@ export class RaceGame extends BigGame {
     const far = Math.max(0.1, gap).toFixed(1).replace('.', ',');
     const frame = el('div', 'rc-album', `<div class="rc-print"><b>${T.foto}</b><i>${T.forskel} ${far} m</i></div>`);
     this.layer.append(frame, el('div', 'rc-flash'));
+    this.show.stage.flash(1, 0.8);
     this.sound('shutter', { vol: 1.2 });
     this.slowmo(0.03, 1.7);
     void this.wait(1.7).then(() => {

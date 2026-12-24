@@ -78,4 +78,3 @@
 .installer.lvl0 .inst-log .ok { color: #b8ffcc; }
 .inst-done { font-size: 54px; font-weight: 700; color: #ff4d8d; margin-top: 10px; text-align: center; }
 .installer.lvl0 .inst-done { font-size: 32px; color: #fff; }
-.flash { position: absolute; inset: 0; background: #fff; pointer-events: none; }

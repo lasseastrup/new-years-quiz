@@ -3,7 +3,7 @@ import { CONFIG } from '../../config.ts';
 import { getPurchases } from '../../content/shop.ts';
 import { FINALE as F, FINALE_TEKST as T } from '../../content/spil/finale.ts';
 import type { Why } from '../../engine/album.ts';
-import { fair } from '../../engine/fair.ts';
+import { fair, goalWorth } from '../../engine/fair.ts';
 import { enableShadows } from '../../engine/gfx/light.ts';
 import { quality } from '../../engine/gfx/quality.ts';
 import type { Show } from '../../engine/show.ts';
@@ -197,7 +197,7 @@ export abstract class Match extends ArcadeGame {
   protected over = false;
 
   constructor(show: Show) {
-    super(show, { boardId: 'finale', key: '0-0', value: CONFIG.finale.goalPoints });
+    super(show, { boardId: 'finale', key: '0-0', value: goalWorth(show.state) });
     this.ownCamera = true;
   }
 

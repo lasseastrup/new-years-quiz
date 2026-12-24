@@ -76,7 +76,7 @@ export class Trailer extends Scene {
     this.fill = q('.inst-fill');
     this.pct = q('.inst-pct');
     this.log = q('.inst-log');
-    this.screen = new Screen(root);
+    this.screen = new Screen(root, (k) => this.show.stage.bars(k));
     this.screen.black(0);
     void this.script.run(() => this.evening());
     void this.build();
@@ -205,6 +205,8 @@ export class Trailer extends Scene {
       world.cityLight = 1 - k;
     }, E.inOutSine);
     await this.talk(V.hush);
+    // (that goes for himself as well)
+    this.show.kurt.hide();
     // the window creeps up into the corner, where it can hang on
     audio.play('svup', { vol: 0.5 });
     await script.glide(0.7, (k) => {

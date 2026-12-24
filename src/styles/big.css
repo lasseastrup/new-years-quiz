@@ -126,7 +126,8 @@
   opacity: 0; transform: scale(0.8); transition: opacity 0.2s, transform 0.25s cubic-bezier(0.2, 1.6, 0.4, 1);
 }
 .kg-lane.aiming .kg-bar { opacity: 1; transform: none; }
-.kg-zone { position: absolute; left: 38.5%; width: 23%; top: 0; bottom: 0; background: linear-gradient(180deg, #a5f56b, #37b24d); box-shadow: inset 0 0 0 4px rgba(255, 255, 255, 0.75); }
+/* (how wide: see GREEN in bowl.ts) */
+.kg-zone { position: absolute; top: 0; bottom: 0; background: linear-gradient(180deg, #a5f56b, #37b24d); box-shadow: inset 0 0 0 4px rgba(255, 255, 255, 0.75); }
 .kg-bar i { position: absolute; top: -17px; width: 18px; height: 98px; margin-left: -9px; border-radius: 9px; background: #14102a; box-shadow: 0 0 0 5px #fff; }
 .kg-tip { position: absolute; left: 0; right: 0; bottom: 294px; text-align: center; font-size: 40px; font-weight: 700; color: #fff; -webkit-text-stroke: 9px #1b1330; paint-order: stroke fill; opacity: 0; transition: opacity 0.2s; }
 .kg-tip .btn-dot { -webkit-text-stroke: 0; width: auto; min-width: 1.6em; padding: 0 0.35em; border-radius: 0.9em; }

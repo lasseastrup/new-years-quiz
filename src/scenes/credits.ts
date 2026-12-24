@@ -346,6 +346,7 @@ export class Credits extends Scene {
   private async film(): Promise<void> {
     const { script } = this;
     const film = this.leader!;
+    this.show.stage.bars(1, '#140c04');
     const rattle = script.each(this.every(1, () => this.sound('projector', { vol: 0.8 })));
     this.sound('clunk', { vol: 0.6 });
     for (const n of [5, 4, 3, 2]) {
@@ -376,7 +377,14 @@ export class Credits extends Scene {
     this.sound('sizzle', { vol: 0.8 });
     this.sound('crackle', { vol: 0.35, delay: 0.5 });
     await script.pause(0.35);
-    await script.glide(1.5, (k) => (film.burn = k), E.inQuad);
+    // (outside the picture it's still dark in the cinema, but not when it's gone)
+    let light = false;
+    await script.glide(1.5, (k) => {
+      film.burn = k;
+      if (k < 0.4 || light) return;
+      light = true;
+      this.show.stage.bars(0, '', 0.35);
+    }, E.inQuad);
     film.remove();
     this.leader = null;
   }
@@ -754,6 +762,8 @@ export class Credits extends Scene {
   /** The iris of an old film: 1 = open, 0 = shut. */
   private wide(k: number, x = 960, y = 560): void {
     this.iris.style.display = k >= 1 ? 'none' : 'block';
+    // (its darkness goes on outside the 16:9 picture)
+    this.root.classList.toggle('wide', k < 1);
     this.iris.style.setProperty('--r', `${Math.max(0, k) * 1250}px`);
     this.iris.style.setProperty('--x', `${x}px`);
     this.iris.style.setProperty('--y', `${y}px`);
@@ -1012,6 +1022,7 @@ export class Credits extends Scene {
   }
   private flash(k: number): void {
     this.flashK = Math.max(this.flashK, k);
+    this.show.stage.flash(this.flashK, 0.6);
   }
 
   override update(dt: number): void {

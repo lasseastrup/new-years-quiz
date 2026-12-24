@@ -24,7 +24,7 @@ export class Screen {
   /** Everything that belongs to the film (hidden until it starts). */
   readonly film: HTMLElement;
   private readonly veil: HTMLElement;
-  private readonly bars: [HTMLElement, HTMLElement];
+  private readonly strips: [HTMLElement, HTMLElement];
   private readonly sub: HTMLElement;
   private readonly name: HTMLElement;
   private readonly quote: HTMLElement;
@@ -34,8 +34,10 @@ export class Screen {
   /** The installation goes on, up there in the corner. */
   private readonly pct: HTMLElement;
   private subOff = 0;
+  private rolling = false;
 
-  constructor(root: HTMLElement) {
+  /** `bars` = how black it is outside the 16:9 picture, on a screen that has something there. */
+  constructor(root: HTMLElement, private readonly bars: (k: number) => void) {
     this.root = root;
     const add = (cls: string, html = '', to = root) => to.appendChild(el('div', cls, html));
     this.veil = add('tr-veil');
@@ -43,7 +45,7 @@ export class Screen {
     this.dull = add('s23 tr-dull', '<div class="line title">Nytårsquiz 2023</div><div class="line" style="top:470px;font-size:76px">Spørgsmål 1 af 100</div><div class="disclaimer" style="top:620px;text-align:center">(næste spørgsmål kommer efter dette spørgsmål)</div>', this.film);
     this.name = add('tr-name', '', this.film);
     this.quote = add('tr-quote', '', this.film);
-    this.bars = [add('tr-bar up', '', this.film), add('tr-bar low', '', this.film)];
+    this.strips = [add('tr-bar up', '', this.film), add('tr-bar low', '', this.film)];
     this.sub = add('tr-sub', '', this.film);
     // (a line may end with a dot, but never begin with one)
     this.small = add('tr-small', esc(T.small).replace(/ · /g, '&nbsp;· '), this.film);
@@ -63,6 +65,7 @@ export class Screen {
   black(k: number): void {
     this.veil.style.opacity = String(k);
     this.veil.style.visibility = k > 0.002 ? 'visible' : 'hidden';
+    if (!this.rolling) this.bars(k);
   }
   /** The sign: on or off. */
   approved(on: boolean): void {
@@ -71,6 +74,8 @@ export class Screen {
   /** The film starts, or it's over. */
   roll(on: boolean): void {
     this.film.classList.toggle('on', on);
+    this.rolling = on;
+    this.bars(on ? 1 : Number(this.veil.style.opacity));
     if (!on) this.clear();
   }
   /** Nothing is written anywhere. */
@@ -86,7 +91,7 @@ export class Screen {
   /** How much the black bars have closed: 0 = cinema, 1 = nothing left. */
   strip(k: number): void {
     const h = 138 + k * (540 - 138);
-    for (const b of this.bars) b.style.height = `${h}px`;
+    for (const b of this.strips) b.style.height = `${h}px`;
   }
 
   say(text: string): void {

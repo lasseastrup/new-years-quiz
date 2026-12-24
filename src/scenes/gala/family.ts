@@ -213,6 +213,8 @@ export class Family {
     lens.sway = 0.012;
     hall.eyes.set(0, 6, 14);
     this.finder.classList.add('on');
+    // (what lies outside the 16:9 picture, too)
+    hall.show.stage.bars(1, 'rgba(0, 0, 0, .36)');
     this.count.textContent = '';
     this.names();
     c.pads = 'pose';
@@ -539,6 +541,7 @@ export class Family {
     if (two) frame('was', this.first, T.before);
     frame(two ? 'is' : 'alone', this.after, two ? T.after : '');
     this.pics.className = 'ga-pics on';
+    hall.show.stage.bars(1, 'rgba(13, 6, 34, .83)', 0.45);
     hall.sound('slap', { vol: 0.6 });
     if (two) hall.sound('slap', { vol: 0.8, pitch: 0.85, delay: 0.95 });
     script.aside(async () => {
@@ -562,6 +565,7 @@ export class Family {
 
   compared(): void {
     this.pics.classList.remove('on');
+    this.c.hall.show.stage.bars(0, '', 0.45);
     this.c.hall.show.kurt.hide();
   }
 
