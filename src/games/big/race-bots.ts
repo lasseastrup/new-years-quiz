@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GIFT_LATS, JOB, LINK, TOP, type Kart } from './race-rules.ts';
+import { BOTTLE_HALF, GIFT_LATS, JOB, LINK, TOP, type Kart } from './race-rules.ts';
 import type { Race } from './race-sim.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -84,9 +84,11 @@ export class RaceBot {
     }
     for (const b of race.balls) if (b.dist < k.dist && k.dist - b.dist < 16 && Math.abs(b.lat - k.lat) < 4) lat = b.lat > 0 ? -5.4 : 5.4;
     const c = T.def.cannon;
-    if (race.bottle.open && this.wantsBottle) {
+    if (race.bottle.open) {
       const d = T.gap(T.at(c.at), s);
-      if (d > 0 && d < 46) lat = c.lat;
+      if (d > 0 && d < 46 && this.wantsBottle) lat = c.lat;
+      // into it, or well past it, but not along the glass
+      else if (d > -12 && d < 34 && lat < c.lat - BOTTLE_HALF) lat = Math.min(lat, c.lat - 5.4);
     }
     lat = clamp(lat, -5.9, 5.9);
 

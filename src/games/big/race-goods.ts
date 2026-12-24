@@ -83,6 +83,8 @@ export class Goods {
   /** Where the corks and the balls are right now, for their trails. */
   onCork: ((p: THREE.Vector3, id: number) => void) | null = null;
   onBall: ((p: THREE.Vector3, r: number) => void) | null = null;
+  /** The snowballs that are rolling right now. */
+  readonly rolling: { at: THREE.Vector3; r: number }[] = [];
 
   constructor(
     private readonly site: Site,
@@ -229,6 +231,7 @@ export class Goods {
     this.shots.end();
 
     this.balls.begin();
+    this.rolling.length = 0;
     for (const b of race.balls) {
       let o = this.rolled.get(b.id);
       if (!o) this.rolled.set(b.id, (o = { q: new THREE.Quaternion(), at: b.dist }));
@@ -241,6 +244,7 @@ export class Goods {
       v0.y += bump;
       this.balls.put(v0, o.q, v1.setScalar(b.r));
       this.onBall?.(v0, b.r);
+      this.rolling.push({ at: v0.clone(), r: b.r });
     }
     this.balls.end();
     if (!race.balls.length) this.rolled.clear();

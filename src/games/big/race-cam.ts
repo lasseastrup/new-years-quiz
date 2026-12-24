@@ -28,6 +28,8 @@ export class Chase {
   private high = 3.3;
   /** 1 = down, because there's a board or a roof overhead. */
   private duck = 0;
+  /** 1 = high up, because a snowball comes rolling from behind. */
+  private over = 0;
   private swing = 0;
   private roll = 0;
   private fresh = true;
@@ -44,13 +46,12 @@ export class Chase {
 
   update(dt: number, cart: Cart, race: Race, cam: THREE.PerspectiveCamera, shake: number): void {
     const k = cart.kart;
-    const T = race.track;
     this.t += dt;
     this.jolt *= Math.exp(-dt * 6);
     const giant = race.isGiant(k) || race.rides(k);
     if (k.job) this.fromAir(dt, cart, race);
-    else if (k.fly && k.fly.why === 'kanon') this.fromBelow(dt, cart);
-    else this.behind(dt, cart, T, giant);
+    else if (k.fly && k.fly.why === 'kanon') this.fromBelow(dt, cart, race.track);
+    else this.behind(dt, cart, race, giant);
     // the fast it goes, the wider it sees
     const speed = clamp(k.v / TOP, 0, 1.7);
     const wide = k.job ? 56 : giant ? 70 : 52 + speed * 4 + (k.boost > 0 ? 11 : 0) + (k.fly ? 8 : 0);
@@ -72,8 +73,9 @@ export class Chase {
     cam.updateMatrixWorld();
   }
 
-  private behind(dt: number, cart: Cart, T: Track, giant: boolean): void {
+  private behind(dt: number, cart: Cart, race: Race, giant: boolean): void {
     const k = cart.kart;
+    const T: Track = race.track;
     const s = T.wrap(k.dist);
     // between where the road goes and where the vehicle points; a spin doesn't turn the camera
     const road = T.yawAt(T.wrap(s + 5));
@@ -84,8 +86,19 @@ export class Chase {
     // (a giant is seen from so high up that the picture has to duck under gates and through the tunnel; and so is one that's being slung)
     const low = T.low(T.wrap(s - this.far));
     this.duck = this.fresh ? Number(low) : lerp(this.duck, Number(low), damp(low ? 5.5 : 2.4, dt));
-    const far = giant ? 14.5 : 6.7 + fast * 0.7 + (k.boost > 0 ? 1.1 : 0) + (k.fly ? 5 : 0);
-    const high = giant ? 8.2 : 3.5 + (k.fly ? 1.8 : 0) + (k.flat > 0 ? 0.8 : 0);
+    let far = giant ? 14.5 : 6.7 + fast * 0.7 + (k.boost > 0 ? 1.1 : 0) + (k.fly ? 5 : 0);
+    let high = giant ? 8.2 : 3.5 + (k.fly ? 1.8 : 0) + (k.flat > 0 ? 0.8 : 0);
+    // a snowball comes rolling from behind: up, so that one sees it, and the road over the top of it
+    let over = 0;
+    if (!giant)
+      for (const b of race.balls) {
+        const d = k.dist - b.dist;
+        const by = smoothstep(d, -b.r - 5, -b.r) * (1 - smoothstep(d, 21, 25)) * (1 - smoothstep(Math.abs(b.lat - k.lat) - b.r, 1.5, 4));
+        over = Math.max(over, by);
+        high = Math.max(high, by * (b.r * 2 + 1.9));
+      }
+    far += over * 1.4;
+    this.over = this.fresh ? over : lerp(this.over, over, damp(3, dt));
     this.far = this.fresh ? far : lerp(this.far, far, damp(k.boost > 0 ? 5 : 2.4, dt));
     this.high = this.fresh ? high : lerp(this.high, high, damp(3, dt));
     this.swing += ((k.drift ? k.drift * 1.5 : 0) - this.swing) * damp(2.6, dt);
@@ -104,33 +117,36 @@ export class Chase {
     const [sn, cs] = [Math.sin(this.yaw), Math.cos(this.yaw)];
     // (to the right = −cos, sin)
     this.pos.set(k.pos.x - sn * this.far - cs * this.swing, this.y + this.high, k.pos.z - cs * this.far + sn * this.swing);
-    this.look.set(k.pos.x + sn * 7.5, this.y + (giant ? 3.6 : 1.45) + (k.air > 0 && k.leap ? 0.5 : 0), k.pos.z + cs * 7.5);
-    const lid = T.height(T.wrap(s - this.far), 0) + 3.4;
-    if (this.pos.y > lid) this.pos.y = lerp(this.pos.y, lid, this.duck);
-    if (k.fly) {
-      this.look.lerp(v.set(k.pos.x, k.pos.y + 1, k.pos.z), 0.7);
-      return;
+    const ahead = 7.5 - this.over * 3.7;
+    this.look.set(k.pos.x + sn * ahead, this.y + (giant ? 3.6 : 1.45) + (k.air > 0 && k.leap ? 0.5 : 0), k.pos.z + cs * ahead);
+    let ground = T.height(T.wrap(s - this.far), 0);
+    if (this.pos.y > ground + 3.4) this.pos.y = lerp(this.pos.y, ground + 3.4, this.duck);
+    if (k.fly) this.look.lerp(v.set(k.pos.x, k.pos.y + 1, k.pos.z), 0.7);
+    else {
+      // inside the barriers, and over the road
+      T.locate(this.pos.x, this.pos.z, T.wrap(s - this.far), on, 16);
+      const lim = T.wall - 0.7;
+      const lat = clamp(on.lat, -lim, race.bottle.open ? T.sight(s, lim) : lim);
+      if (lat !== on.lat) {
+        const y = this.pos.y;
+        T.point(on.s, lat, 0, this.pos);
+        this.pos.y = y;
+      }
+      ground = T.height(on.s, lat);
+      this.pos.y = Math.max(this.pos.y, ground + 1.7);
     }
-    // inside the barriers, and over the road
-    T.locate(this.pos.x, this.pos.z, T.wrap(s - this.far), on, 16);
-    const lim = T.wall - 0.7;
-    if (Math.abs(on.lat) > lim) {
-      const y = this.pos.y;
-      T.point(on.s, clamp(on.lat, -lim, lim), 0, this.pos);
-      this.pos.y = y;
-    }
-    this.pos.y = Math.max(this.pos.y, T.height(on.s, clamp(on.lat, -lim, lim)) + 1.7);
+    // round the bottle that leans across the road on the last lap, or under it
+    if (race.bottle.open) T.outOfGlass(this.pos, 0.9, ground + 1.7, 9);
   }
 
   /** Shot out of the bottle: seen from behind and below, with the land far down. */
-  private fromBelow(dt: number, cart: Cart): void {
+  private fromBelow(dt: number, cart: Cart, T: Track): void {
     const k = cart.kart;
     const f = k.fly!;
     const p = clamp(f.t / f.secs, 0, 1);
     if (f.hold > 0) {
       // it waits outside the bottle and sees it swell
-      const { mouth } = { mouth: f.from };
-      v.subVectors(mouth, k.pos).setY(0).normalize();
+      v.subVectors(f.from, k.pos).setY(0).normalize();
       this.pos.lerp(this.look.copy(k.pos).addScaledVector(v, -13).setY(k.pos.y + 6.5), this.fresh ? 1 : damp(5, dt));
       this.look.copy(k.pos).addScaledVector(v, 6).setY(k.pos.y + 4);
       this.y = k.pos.y;
@@ -141,6 +157,7 @@ export class Chase {
     const far = lerp(10.4, 8.2, smoothstep(p, 0.65, 1));
     v.set(k.pos.x - Math.sin(this.yaw) * far, k.pos.y + lerp(2.6, 3.4, smoothstep(p, 0.5, 1)), k.pos.z - Math.cos(this.yaw) * far);
     this.pos.lerp(v, damp(p > 0.7 ? 8 : 6, dt));
+    T.outOfGlass(this.pos, 0.9, T.height(T.at(T.def.cannon.at), 0) + 1.7, 9);
     this.look.lerp(v.set(k.pos.x + Math.sin(this.yaw) * 4 * p, k.pos.y + 0.8 - p * 1.4, k.pos.z + Math.cos(this.yaw) * 4 * p), damp(12, dt));
     this.y = k.pos.y;
     this.far = 8;

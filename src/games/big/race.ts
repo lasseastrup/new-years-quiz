@@ -204,6 +204,7 @@ export class RaceGame extends BigGame {
     this.findView();
     fuse(site, flat);
     this.thrift = new Thrift(renderer, land, site);
+    this.thrift.balls = this.goods.rolling;
     if (world === 'slik' && land.resident) this.leaper = { root: land.resident.root, body: land.resident.root.children[0] };
 
     // the evening's photographer: a blow has to unfold first, and he mustn't stand in the snow up to his neck

@@ -234,6 +234,7 @@ const frustum = new THREE.Frustum();
 const pv = new THREE.Matrix4();
 const ball = new THREE.Sphere();
 const at = new THREE.Vector3();
+const from = new THREE.Vector3();
 
 /**
  * A camera draws the fur of somebody 100 metres away with twenty-four layers,
@@ -257,6 +258,9 @@ export class Thrift {
   shared = 0;
   /** For each camera: how much of each vehicle one sees. Whoever gets between a camera and the one it follows fades away. */
   private readonly seen: number[][] = [];
+  /** The snowballs, and how much of them each camera sees: one comes from behind, right over the camera, and then it's as wide as the picture. */
+  balls: readonly { at: THREE.Vector3; r: number }[] = [];
+  private readonly white: number[] = [];
   private dt = 0;
   private readonly sieve: Sieve;
 
@@ -370,6 +374,19 @@ export class Thrift {
       // (the copy in one piece can fade; the one with the driver in it can't)
       c.detail(n === own || (d < near && k > 0.99));
     });
+    let clear = 1;
+    if (own >= 0) {
+      const to = at.copy(carts[own].root.position).sub(cam.position);
+      to.y += 0.9;
+      for (const b of this.balls) {
+        const d = from.subVectors(b.at, cam.position).length();
+        clear = Math.min(clear, smoothstep(d - b.r, 0.4, 3));
+        // between the camera and its vehicle? (the angle from the vehicle to the ball's edge, less than 0 = hidden)
+        if (d < to.length() + 1) clear = Math.min(clear, 0.13 + 0.87 * smoothstep(to.angleTo(from) - Math.asin(Math.min(1, b.r / d)), -0.05, 0.12));
+      }
+      this.white[own] = clear = (this.white[own] ??= 1) + clamp(clear - this.white[own], -this.dt * 6, this.dt * 4);
+    }
+    toySeen(4, focus, clear);
     this.shade(this.middles[i] ?? focus, this.middles[i] ? 0.1 : 14);
     this.sieve.before(small ? 4 : slot, cam, this.middles[i] ?? focus, high, (small ? 45 : level.far - (busy ? 24 : 0)) * zoom);
   }

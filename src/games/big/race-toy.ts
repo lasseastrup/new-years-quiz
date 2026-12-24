@@ -35,8 +35,8 @@ export type ToyKind = keyof typeof KINDS;
 const RIM = new THREE.Color('#fff0dc');
 /** A little light from the camera's side: so that orange stays orange and blue blue, also in a forest at night. */
 const FILL = new THREE.Color(0, 0, 0);
-/** Where the four vehicles are, and (w) how much of each one sees in the picture that's being drawn now. */
-const SEEN = { value: Array.from({ length: 4 }, () => new THREE.Vector4(1e6, 0, 0, 1)) };
+/** Where the four vehicles are, and (w) how much of each one sees in the picture that's being drawn now. The fifth is the snowball. */
+const SEEN = { value: Array.from({ length: 5 }, () => new THREE.Vector4(1e6, 0, 0, 1)) };
 
 /** How much each vehicle shines in all colours (it holds a star), and the time that makes them run. */
 const GILD = { value: [0, 0, 0, 0] };
@@ -56,7 +56,7 @@ export function toyMaterial(): THREE.MeshPhysicalMaterial {
     s.uniforms.uGild = GILD;
     s.uniforms.uClock = CLOCK;
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 toy; attribute float grain; attribute float whose; varying vec4 vToy; varying float vGrain; varying vec3 vObj; varying vec3 vObjN; uniform vec4 uSeen[4]; uniform float uGild[4]; varying float vSeen; varying float vGild;')
+      .replace('#include <common>', '#include <common>\nattribute vec4 toy; attribute float grain; attribute float whose; varying vec4 vToy; varying float vGrain; varying vec3 vObj; varying vec3 vObjN; uniform vec4 uSeen[5]; uniform float uGild[4]; varying float vSeen; varying float vGild;')
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
@@ -70,6 +70,7 @@ export function toyMaterial(): THREE.MeshPhysicalMaterial {
           #endif
           mid = modelMatrix * mid; vSeen = 1.0; vGild = 0.0; float best = 9.0;
           for (int i = 0; i < 4; i++) { vec3 q = mid.xyz - uSeen[i].xyz; q.y *= 0.35; float d = dot(q, q); if (whose > 9.5 ? abs(whose - 10.0 - float(i)) < 0.5 : d < best) { best = d; vSeen = uSeen[i].w; vGild = uGild[i]; } }
+          if (whose > 13.5) vSeen = uSeen[4].w + 2.0;
         }`,
       );
     s.fragmentShader = s.fragmentShader
@@ -77,8 +78,13 @@ export function toyMaterial(): THREE.MeshPhysicalMaterial {
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
-        // (whoever comes right in front of a camera must not hide the one it follows)
-        if (vSeen < 0.995 && vSeen < 0.004 + fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;
+        // (whoever comes right in front of a camera must not hide the one it follows: grains of it are left out, others in
+        // every frame, so that the eye sees something thin. The snowball keeps its edge, like a ball of glass)
+        {
+          float seen = vSeen;
+          if (seen > 1.5) { seen -= 2.0; float edge = 1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))); seen += (1.0 - seen) * 0.85 * edge * edge * smoothstep(0.0, 0.25, seen); }
+          if (seen < 0.995 && seen < 0.004 + fract(52.9829189 * fract(dot(gl_FragCoord.xy + 5.588238 * mod(floor(uClock * 60.0), 64.0), vec2(0.06711056, 0.00583715))))) discard;
+        }
         {
           vec3 p = vObj; float w = max(fwidth(p.x), max(fwidth(p.y), fwidth(p.z)));
           if (vGrain > 0.5 && vGrain < 1.5) {
@@ -133,7 +139,7 @@ export function toyFill(color: THREE.ColorRepresentation, k: number): void {
   FILL.set(color).multiplyScalar(k);
 }
 
-/** How much of vehicle `i` one sees (0–1) in the picture that's about to be drawn. */
+/** How much of vehicle `i` (4 = the snowball) one sees (0–1) in the picture that's about to be drawn. */
 export function toySeen(i: number, at: THREE.Vector3, k: number): void {
   SEEN.value[i].set(at.x, at.y, at.z, k);
 }

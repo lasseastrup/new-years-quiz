@@ -149,6 +149,11 @@ export interface OnRoad {
 
 const wrap = (v: number, n: number) => ((v % n) + n) % n;
 
+/** How thick the bottle of the last lap is, so many metres in from its opening. (Its glass is blown in race-gates.ts.) */
+const BELLY: readonly [at: number, r: number][] = [[0, 2.95], [6.6, 3.05], [7.8, 2.9], [9.1, 2.4], [10.4, 1.7], [11.6, 1.32], [16, 1.36]];
+const g0 = new THREE.Vector3();
+const g1 = new THREE.Vector3();
+
 export class Track {
   /** One sample for every metre (about). */
   readonly n: number;
@@ -169,6 +174,10 @@ export class Track {
   readonly wall: number;
   readonly def: TrackDef;
   private readonly cells = new Map<number, number[]>();
+  /** The bottle: the middle of its opening, the way it points, what's to its left and above it, and how far to the right one sees past it. */
+  private flask?: { eye: THREE.Vector3; yaw: number; aim: THREE.Vector3; out: THREE.Vector3; up: THREE.Vector3; free: number };
+  /** Where the road goes under its own bridge. */
+  readonly under?: { at: number; long: number };
   /** The same without what is on posts: only that has land beside it. */
   private readonly near = { i: 0, d: 1e9 };
 
@@ -222,6 +231,7 @@ export class Track {
       if (list) list.push(i);
       else this.cells.set(k, [i]);
     }
+    this.under = this.roofed();
   }
 
   /** Average over ± `r` samples, twice: no corners left. */
@@ -422,6 +432,76 @@ export class Track {
     return { home, yaw, pitch, aim, mouth: home.clone().setY(home.y + 2.35).addScaledVector(aim, 16.5) };
   }
 
+  /**
+   * Is `p` in the glass of the bottle, or closer to it than `room`? Then it slides
+   * round it to where there's air: beside it, or under it if that isn't lower than
+   * `floor`. `before`: so many metres in front of the opening it begins to give way.
+   * `left`: only that way round (on the right there's the barrier).
+   */
+  outOfGlass(p: THREE.Vector3, room: number, floor: number, before = 0, left = false): boolean {
+    const { eye, aim, out, up } = this.glass();
+    const q = g0.subVectors(p, eye);
+    const t = q.dot(aim);
+    if (t < -before || t > 16) return false;
+    let i = 1;
+    while (i < BELLY.length - 1 && t > BELLY[i][0]) i++;
+    const [[t0, r0], [t1, r1]] = [BELLY[i - 1], BELLY[i]];
+    const need = (lerp(r0, r1, clamp((t - t0) / (t1 - t0), 0, 1)) + room) * (t < 0 ? smoothstep(t, -before, 0) : 1);
+    let [s, h] = [q.dot(out), q.dot(up)];
+    if (left) s = Math.max(s, 0.01);
+    const r = Math.hypot(s, h);
+    if (r >= need) return false;
+    const side = s < 0 ? -1 : 1;
+    const low = (floor - eye.y - aim.y * t) / up.y;
+    [s, h] = r > 0.01 ? [(s * need) / r, (h * need) / r] : [need, 0];
+    if (h < low) {
+      h = low;
+      s = side * Math.sqrt(Math.max(0, need * need - low * low));
+    }
+    p.copy(eye).addScaledVector(aim, t).addScaledVector(out, s).addScaledVector(up, h);
+    return true;
+  }
+
+  private glass(): NonNullable<Track['flask']> {
+    if (this.flask) return this.flask;
+    const { home, yaw, pitch, aim } = this.cannon();
+    const [s, c] = [Math.sin(yaw), Math.cos(yaw)];
+    // (where it leans across the road, it hangs over those who drive past)
+    const across = Math.sin(yaw - this.yawAt(this.at(this.def.cannon.at))) > 0;
+    return (this.flask = { eye: home.setY(home.y + 2.35), yaw, aim, out: new THREE.Vector3(c, 0, -s), up: new THREE.Vector3(-s * Math.sin(pitch), Math.cos(pitch), -c * Math.sin(pitch)), free: across ? -0.8 : 1.2 });
+  }
+
+  /** How far to the right a picture may be when its vehicle is at `s`, so that the bottle doesn't get in between. At most `lim`. */
+  sight(s: number, lim: number): number {
+    const d = this.gap(s, this.at(this.def.cannon.at));
+    return lerp(lim, this.glass().free, smoothstep(d, -5, 6) * (1 - smoothstep(d, 16, 23)));
+  }
+
+  /** Where on the road somebody who's `room` wide on each side gets past the bottle here, to the left of it. */
+  pastGlass(s: number, lat: number, room: number, before: number): number {
+    const p = this.point(s, lat, 0.9, g1);
+    const [x, z] = [p.x, p.z];
+    if (!this.outOfGlass(p, room, p.y, before, true)) return lat;
+    const yaw = this.yawAt(s);
+    // (it lies at an angle: sideways along the road takes a little longer)
+    const across = Math.cos(this.glass().yaw - yaw);
+    return lat + ((z - p.z) * -Math.sin(yaw) + (x - p.x) * Math.cos(yaw)) / (across * across);
+  }
+
+  /** The stretch where another part of the road passes overhead. */
+  private roofed(): { at: number; long: number } | undefined {
+    const { n, x, y, z } = this;
+    let [a, b] = [n, -1];
+    for (let i = 0; i < n; i++)
+      for (let j = 0; j < n; j += 2) {
+        const [up, apart] = [y[j] - y[i], Math.abs(j - i)];
+        if (up < 3 || up > 14 || Math.min(apart, n - apart) < 40 || (x[i] - x[j]) ** 2 + (z[i] - z[j]) ** 2 > this.wall ** 2) continue;
+        [a, b] = [Math.min(a, i), Math.max(b, i)];
+        break;
+      }
+    return b < 0 || b - a > n / 4 ? undefined : { at: ((a + b) / 2) * this.step, long: ((b - a) / 2) * this.step };
+  }
+
   /** Is there something low overhead here, or soon – a gate, or the thing one drives through? */
   low(s: number): boolean {
     const { arches, tunnel } = this.def;
@@ -429,7 +509,7 @@ export class Track {
       const ahead = this.gap(at, s);
       return ahead > -long - 3 && ahead < 28;
     };
-    return over(1.2, 1) || arches.some((a) => over(this.at(a), 1)) || over(this.at(tunnel.at), tunnel.long);
+    return over(1.2, 1) || arches.some((a) => over(this.at(a), 1)) || over(this.at(tunnel.at), tunnel.long) || (!!this.under && over(this.under.at, this.under.long));
   }
 
   /** Turned towards the road, from (x, z). */

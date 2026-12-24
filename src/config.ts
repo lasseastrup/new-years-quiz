@@ -59,7 +59,7 @@ export const CONFIG = {
     /** Holdet der er bagud med mindst så mange point, får sin første opgradering gratis i butikken (0 = aldrig). */
     freeUpgradeWhenBehindBy: 1000,
     /** Racerløbet: holdets topfart (1 = normal). */
-    raceSpeed: { kids: 1.03, adults: 1.0 },
+    raceSpeed: { kids: 1.02, adults: 1.0 },
     /** Racerløbet: ekstra fart til den, der er bagud (0.16 = op til 16 % hurtigere, og det dobbelte, når man er meget langt bagud). Større = tættere løb. */
     raceCatchUp: { kids: 0.16, adults: 0.13 },
     /** Racerløbet: styrehjælp, der holder bilen på banen, ud over den lille smule, alle får (0 = ikke mere, 1 = kører næsten selv). */

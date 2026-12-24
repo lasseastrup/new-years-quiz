@@ -331,8 +331,9 @@ export class Race {
     let top = this.topSpeed(k);
     if (k.boost > 0) top *= k.kick;
     if (k.star > 0) top *= 1.18;
-    if (big) top *= 1.17;
-    if (k.offRoad && k.boost <= 0 && k.star <= 0 && !big) top *= 0.66;
+    // (it's fast as long as there's somebody to hunt)
+    if (big) top *= lerp(1.05, 1.17, this.hunting(k));
+    if (k.offRoad && k.boost <= 0 && k.star <= 0 && !big) top *= lerp(0.66, HELP.verge, k.aid / HELP.most);
     if (k.waiting) top *= 0.5;
     if (k.spin > 0) top *= 0.28;
     if (k.flat > 0) top *= 0.2;
@@ -487,12 +488,19 @@ export class Race {
     const c = T.def.cannon;
     if (!this.bottle.open || k.fly) return;
     const d = T.gap(s, T.at(c.at));
-    if (d > -1.2 && d < 1.4 && Math.abs(k.lat - c.lat) < BOTTLE_HALF && k.y - k.floor < 2.6 && !this.isGiant(k) && this.bottle.load <= 0) this.shootOff(k);
-    else if (d > 0 && d < 11 && Math.abs(k.lat - c.lat) < BOTTLE_HALF + 0.9) {
+    // (the giant is too big for it, and is led round it in good time)
+    const giant = this.isGiant(k);
+    // (between it and the barrier there's no way through: whoever tries gets the ride)
+    if (d > -1.2 && d < 1.4 && k.lat > c.lat - BOTTLE_HALF && k.y - k.floor < 2.6 && !giant) this.shootOff(k);
+    else if (d > (giant ? -12 : 0) && d < 15) {
       // beside it: along the glass
-      const side = k.lat < c.lat ? -1 : 1;
-      k.lat = Math.min(T.wall - 1.15, c.lat + side * (BOTTLE_HALF + 0.9));
-      k.side += side * 2;
+      const by = T.pastGlass(s, k.lat, giant ? 1.9 : 1.05, giant ? 12 : 0) - k.lat;
+      if (by > -0.01) return;
+      k.lat += Math.max(by, -0.4);
+      k.side = Math.min(k.side, -2.5);
+      if (k.wallT > 0 || d < 0) return;
+      k.wallT = 0.4;
+      this.o.tell({ t: 'wall', k, v: 3, side: 1 });
     }
   }
 
@@ -873,6 +881,12 @@ export class Race {
     if (g.t > GIANT_SECS || lead.dist > this.goal - 26) this.popGiant(team);
   }
 
+  /** Has the giant still got somebody to hunt? 1 = yes, 0 = everybody is well behind it. */
+  private hunting(k: Kart): number {
+    const first = Math.max(...this.foes(k).map((f) => (f.racing ? f.dist : 0)));
+    return clamp((first - k.dist + 6) / 12, 0, 1);
+  }
+
   private popGiant(team: TeamId): void {
     const g = this.giants[team];
     if (!g) return;
@@ -886,7 +900,7 @@ export class Race {
       k.air = 1e-3;
       k.leap = false;
       k.side = (i ? -s : s) * 3;
-      this.push(k, 'pop', 1.5, 1.45);
+      this.push(k, 'pop', lerp(1, 1.5, this.hunting(k)), 1.45);
     });
     this.o.tell({ t: 'giant', team, phase: 'pop' });
   }
@@ -916,9 +930,12 @@ export class Race {
     const base = k.dist - T.gap(k.dist, s);
     const d1 = base + T.wrap(T.at(c.to) - s);
     this.endDrift(k, false);
-    this.bottle.load = 0.7;
+    // somebody in there already? Then it goes off twice, and they come down side by side
+    const hold = this.bottle.load > 0 ? this.bottle.load + 0.4 : 0.6;
+    this.bottle.load = hold + 0.1;
+    const other = this.karts.find((x) => x.fly?.why === 'kanon');
     const { mouth, aim } = T.cannon();
-    const lat1 = (this.random() - 0.5) * 5;
+    const lat1 = other ? -Math.sign(other.fly!.lat1) * (1.4 + this.random()) : (this.random() - 0.5) * 5;
     const goal = T.at(c.to);
     const to = T.point(goal, lat1, 0);
     const far = mouth.distanceTo(to);
@@ -926,7 +943,7 @@ export class Race {
     // out the way the bottle points, and down along the road
     const out = mouth.clone().addScaledVector(aim, far * 0.38).setY(mouth.y + far * 0.38 * aim.y + c.high * 0.55);
     const down = to.clone().add(tmp.set(-Math.sin(yaw) * far * 0.33, c.high * 0.95, -Math.cos(yaw) * far * 0.33));
-    k.fly = { why: 'kanon', t: 0, secs: c.secs, hold: 0.6, from: mouth, to, high: 0, via: [out, down], d0: base + 9.5, d1, lat1 };
+    k.fly = { why: 'kanon', t: 0, secs: c.secs, hold, from: mouth, to, high: 0, via: [out, down], d0: base + 9.5, d1, lat1 };
     k.dist = base + 4;
     k.lat = c.lat;
     k.v = 0;
@@ -1027,8 +1044,12 @@ export class Race {
       // one surprise at a time: not while the new lap is being announced, nor right before
       const calm = this.time - this.worldAt > 5.5 && (first.lap === this.laps - 1 || this.track.len - this.track.wrap(first.dist) > 80);
       const once = this.giantCount === 0 && ((p > 0.34 && gap > 9) || p > 0.52);
-      const twice = this.giantCount === 1 && p > 0.7 && p < 0.9 && gap > 16 && rested;
-      if (calm && (once || twice)) this.callGiant(team);
+      // the second one is for a team that's behind with both of them: it's meant to bring them back, not to carry them home
+      const front = Math.max(...this.team(team).map((k) => k.dist));
+      const twice = this.giantCount === 1 && p > 0.62 && p < 0.87 && gap > 11 && rested && front < this.rear(this.ahead).dist + 4;
+      // it's too big for the bottle: whoever is about to reach that would only miss the short cut
+      const bottle = (this.laps - 1) * this.track.len + this.track.at(this.track.def.cannon.at) - front;
+      if (calm && (once || twice) && (bottle < -8 || bottle > 240)) this.callGiant(team);
     }
   }
 

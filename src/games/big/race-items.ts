@@ -284,7 +284,10 @@ export function snowballGeometry(): THREE.BufferGeometry {
     q.add('velvet', turned([[0.26, 0], [0.24, 0.02], [0.14, 0.02], [0.14, 0.26], [0, 0.27]], 16), '#1c1a24');
     q.add('velvet', ring(0.145, 0.025, 16, 5), '#e0203c', [0, 0.06, 0], [Math.PI / 2, 0, 0]);
   }, 1.1);
-  return t.done();
+  const done = t.done();
+  // (it can fade by itself, see race-toy.ts)
+  done.setAttribute('whose', new THREE.BufferAttribute(new Float32Array(done.attributes.position.count).fill(14), 1));
+  return done;
 }
 
 /** A small snowball or cork that is shot from the air: team-neutral, with streamers behind it. */

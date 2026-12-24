@@ -35,7 +35,7 @@ export const LOEB = {
   post: 'Hænderne var fulde, så gaven fløj over til makkeren. Der kan posten lære noget.',
 
   // Kæmpekarten
-  kaempe1: 'KÆMPEKART! De to bageste er smeltet sammen. Nu styrer de sammen. Held og lykke med det.',
+  kaempe1: 'KÆMPEKART! De to, der er bagud, er blevet til én. Nu styrer de sammen. Held og lykke med det.',
   kaempe2: 'To vogne er blevet til én stor. Alle foran bør overveje at være et andet sted.',
   flad1: 'Fladt som en pandekage! Bare rolig, den popper op igen. Det gør mine pandekager aldrig.',
   flad2: 'Kørt over af et møbel oven på et møbel. Sådan føles det også at flytte.',

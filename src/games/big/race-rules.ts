@@ -23,9 +23,11 @@ export const HELP = {
   /** … a little more while it slides, … */
   drift: 0.3,
   /** … and more for whoever keeps hitting the barrier: this much per bump, at most this much, and so fast forgotten (per second). */
-  bump: 0.14,
-  most: 0.55,
+  bump: 0.25,
+  most: 0.65,
   forget: 0.006,
+  /** … and the verge doesn't brake them any more: so much of their speed is left there (0.66 for the others). */
+  verge: 1,
   /** Speed for whoever hasn't had a turbo from a drift for a long time. */
   tame: 0.08,
   /** The catch-up goes on growing when somebody is really far behind: up to this many times as much on top. */
