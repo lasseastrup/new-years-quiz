@@ -49,6 +49,6 @@ export const FARVE_TEKST = {
   swap: 'FARVEBYT!',
   hidden: 'Hvem fører? 🙈',
   /** Messingskiltet på rammen: tilfældig titel og vurdering. */
-  titler: ['Kaos i to farver', 'Uden titel (med fodspor)', 'Mor, se hvad vi lavede', 'Solnedgang set af en våd hund', 'Havregrød i modvind', 'Portræt af en mand, der løb', 'Nytårsaften, kl. sent', 'Rodeværelset, sommer', 'Tante Oda på knallert', 'Efter opvasken', 'Det var ikke mig'],
-  priser: ['Vurderet til 35 kr.', 'Vurderet til 12 kr. og en bolle', 'Uvurderligt (altså 0 kr.)', 'Bytte: en brugt cykel', 'Vurderet til 4 mio. Nej, 40 kr.', 'Kan ikke gives væk'],
+  titler: ['Kaos i to farver', 'Uden titel (med fodspor)', 'Mor, se, hvad vi lavede', 'Solnedgang set af en våd hund', 'Havregrød i modvind', 'Portræt af en mand, der løb', 'Nytårsaften, kl. sent', 'Rodeværelset, sommer', 'Tante Oda på knallert', 'Efter opvasken', 'Det var ikke mig'],
+  priser: ['Vurderet til 35 kr.', 'Vurderet til 12 kr. og en bolle', 'Uvurderligt (altså 0 kr.)', 'Byttes for en brugt cykel', 'Vurderet til 4 mio. Nej, 40 kr.', 'Kan ikke gives væk'],
 };

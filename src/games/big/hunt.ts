@@ -57,7 +57,7 @@ const GOLD_AT = 23;
 const LAST_RUN = 12;
 const TIE_MAX = 80;
 
-const SUB = { stue: 'I Stuen, mellem julepapiret', slik: 'I Slikland', skov: 'I Skoven, hvor Børge bor', hav: 'Ved Havet', maane: 'På Månen, under Zorp' } as const;
+const SUB = { stue: 'I Stuen, midt i julepapiret', slik: 'I Slikland', skov: 'I Skoven, hvor Børge bor', hav: 'Ved Havet', maane: 'På Månen, under Zorp' } as const;
 
 export class HuntGame extends BigGame {
   protected readonly kind = 'hunt';

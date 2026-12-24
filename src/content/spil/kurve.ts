@@ -36,7 +36,7 @@ export const KURVE = {
   oldAll: 'Hjælp mig med at slette det! Tryk på A, alt hvad I kan!',
   oldBite: 'Av! Det bider!',
   oldGone: 'Sådan. Slettet for altid. Det kommer aldrig, aldrig tilbage.',
-  oldGrowl: 'Har I også hørt den lyd?',
+  oldGrowl: 'Hørte I også den lyd?',
 
   // ── gemmelegen (hold øje med feltet) ──
   cup1: 'Hold nu godt øje. Jeg gemmer et par point under ét af felterne. Og så blander jeg.',
@@ -114,7 +114,7 @@ export const UDFORDRINGER = [
   'Syng første vers af en julesang – som robotter.',
   'Giv alle på det andet hold en high five.',
   'Tal som pirater, til næste felt er spillet.',
-  'Sig “rødgrød med fløde” ti gange – så hurtigt I kan.',
+  'Sig ”rødgrød med fløde” ti gange – så hurtigt I kan.',
   'Lav en levende orm hele vejen rundt om bordet.',
   'Hold en nytårstale på tyve sekunder.',
   'Sig noget rigtig pænt til én på det andet hold.',
@@ -149,7 +149,7 @@ export const KURVE_TEKST = {
   oldQuestion: 'Hvad hedder hovedstaden i Australien?',
   oldAnswers: ['Sydney', 'Canberra', 'Melbourne', 'Ved ikke'],
   oldAngry: ['GRRR!', 'AV!', 'STOP SÅ!', 'LAD VÆRE!'],
-  oldDelete: 'Vil du slette “Spørgsmål 1 af 40”?',
+  oldDelete: 'Vil du slette ”Spørgsmål 1 af 40”?',
   oldYes: 'JA!',
   oldMost: 'Flest tryk',
   oldBin: 'PAPIRKURV',
@@ -163,7 +163,7 @@ export const KURVE_TEKST = {
   wheelTitle: 'LYKKEHJULET',
   wheelHold: 'Hold nede …',
   wheelDare: 'UDFORDRING',
-  wheelDone: 'Værten trykker “næste”, når det er gjort',
+  wheelDone: 'Værten trykker ”næste”, når det er gjort',
   wheelFields: { pants: 'UNDERBUKSER', steal: 'STJÆL 200', joker: 'JOKER', dare: 'UDFORDRING', dance: 'DANS!', all: 'ALLE +200' },
 
   // Kurts mor
@@ -175,7 +175,7 @@ export const KURVE_TEKST = {
 
   // falsk midnat
   midHappy: 'GODT NYTÅR!',
-  midNot: 'Kl. er kun',
+  midNot: 'Klokken er kun',
   // noget stort går forbi: overskriften og det, der står på papiret, det taber
   shadowSlide: ['Dagsorden', 'Spise jeres farver', 'Eventuelt'],
 };

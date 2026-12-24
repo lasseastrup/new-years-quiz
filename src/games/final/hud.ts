@@ -1,9 +1,9 @@
 import { CONFIG, type TeamId } from '../../config.ts';
 import { FINALE_TEKST as T } from '../../content/spil/finale.ts';
-import { BTN_COLORS, type Input } from '../../engine/input.ts';
 import type { Show } from '../../engine/show.ts';
 import { allMembers, type Member } from '../../engine/state.ts';
 import { el, esc } from '../../engine/util.ts';
+import { buttonOf, cardPhoto, Handover, type Turn } from '../../ui/handover.ts';
 import type { Player } from '../arcade/arcade.ts';
 import type { Gear } from './sim.ts';
 
@@ -13,46 +13,31 @@ import type { Gear } from './sim.ts';
 //  faces at the top are the arcade's own bar; this keeps it up to date.)
 // ─────────────────────────────────────────────────────────────────────────────
 
-const dot = (btn: 'A' | 'B', label: string) => `<em class="btn-dot" style="--c:${BTN_COLORS[btn]}">${esc(label)}</em>`;
-
-/** Whoever has the left half of a shared controller has no B: they press the stick itself. */
-const stickIsB = (input: Input, p: Player, btn: 'A' | 'B') => btn === 'B' && p.slot === 0 && input.shared(p.team);
-/** What the button is called on the piece of controller this player is holding. */
-export const buttonOf = (input: Input, p: Player, btn: 'A' | 'B'): string => dot(btn, stickIsB(input, p, btn) ? T.stick : input.label(p.team, btn, p.slot));
-
-/** A controller with the half you hold in your team's colour. */
-const pad = (half: 'left' | 'right' | 'all') => `
-  <svg class="fb-pad ${half}" viewBox="0 0 220 140" aria-hidden="true">
-    <g><path class="l" d="M110 26 H62 C34 26 22 50 14 84 C6 116 16 130 32 130 C50 130 58 100 78 100 H110 Z"/>
-    <path class="r" d="M110 26 H158 C186 26 198 50 206 84 C214 116 204 130 188 130 C170 130 162 100 142 100 H110 Z"/></g>
-    <circle class="k" cx="64" cy="60" r="15"/><circle class="k" cx="156" cy="60" r="15"/>
-    <circle class="s" cx="64" cy="56" r="10"/><circle class="s" cx="156" cy="56" r="10"/>
-  </svg>`;
-
 /** The pictures of everybody that will be needed. */
 const FACES = {
   /** in the bar at the top */
   bar: { size: 180, turn: 0.35 },
-  /** on a card */
-  card: { size: 420, turn: 0.3, mood: 'happy' },
-  yes: { size: 420, turn: 0, pose: 'cheer', mood: 'happy' },
   /** on the big screen */
   star: { size: 512, turn: 0, pose: 'cheer', mood: 'star' },
 } as const;
-type Face = keyof typeof FACES;
+type Face = keyof typeof FACES | 'card' | 'yes';
+const ALL: Face[] = ['bar', 'card', 'yes', 'star'];
 
 /** They're taken before the match: a photographer in the middle of a goal would make everything stop for a moment. */
 export class Album {
   private readonly pics = new Map<string, HTMLCanvasElement>();
   constructor(private readonly show: Show) {
-    for (const m of allMembers()) for (const f of Object.keys(FACES) as Face[]) this.find(m, f);
+    for (const m of allMembers()) for (const f of ALL) this.find(m, f);
   }
   private find(m: Member, face: Face): HTMLCanvasElement {
     const key = `${m.team}${m.index}${face}`;
     let c = this.pics.get(key);
     if (!c) {
-      const o = FACES[face];
-      c = this.show.photos.photo(m, { crop: 'bust', ...o, turn: m.team === 'kids' ? o.turn : -o.turn });
+      if (face === 'card' || face === 'yes') c = cardPhoto(this.show, m, face);
+      else {
+        const o = FACES[face];
+        c = this.show.photos.photo(m, { crop: 'bust', ...o, turn: m.team === 'kids' ? o.turn : -o.turn });
+      }
       this.pics.set(key, c);
     }
     return c;
@@ -68,20 +53,13 @@ export class Album {
   }
 }
 
-export interface Swap {
-  p: Player;
-  /** The same one drives again (a small team). */
-  stays: boolean;
-}
-
 export class FinaleHud {
   private readonly clockBox: HTMLElement;
   private readonly tab = el('div', 'fb-tab');
   private readonly big = el('div', 'fb-count');
   private readonly tv = el('div', 'fb-tv');
   private readonly wipeBox = el('div', 'fb-wipe', `<i></i><b>${esc(T.tv)}</b>`);
-  private change: HTMLElement | null = null;
-  private cards: { p: Player; box: HTMLElement; ok: boolean }[] = [];
+  private change: Handover | null = null;
   private shown = '';
   private counted = -1;
   private readonly tags = new Map<HTMLElement, { load: number; gear: string }>();
@@ -202,49 +180,21 @@ export class FinaleHud {
 
   // ── somebody else's turn ──
 
-  swap(list: Swap[]): void {
-    const input = this.show.input;
-    const box = el('div', 'fb-change', `<div class="c0">${esc(T.changeTitle)}</div><div class="c1"></div>`);
-    const row = box.querySelector('.c1')!;
-    this.cards = list.map(({ p, stays }, i) => {
-      const keys = input.kind(p.team, p.slot) === 'keyboard';
-      const shared = input.shared(p.team);
-      const half = shared ? (p.slot === 0 ? 'left' : 'right') : 'all';
-      const which = keys ? T.keys : shared ? T.half[half as 'left' | 'right'] : T.whole;
-      const card = el(
-        'div',
-        `fb-card ${p.team}`,
-        `<div class="pic"></div><div class="give">${esc(stays ? T.stay : T.give)}</div><div class="name">${esc(p.name)}</div>
-         <div class="hold">${keys ? '<i class="fb-keys">⌨️</i>' : pad(half)}<span>${esc(which)}</span></div>
-         <div class="press">${esc(stickIsB(input, p, 'B') ? T.checkStick : T.check)} ${buttonOf(input, p, 'B')}</div><div class="ok">${esc(T.found)}</div>`,
-      );
-      card.style.setProperty('--team', p.color);
-      card.style.setProperty('--i', String(i));
-      card.querySelector('.pic')!.appendChild(this.album.get(p.member, 'card'));
-      row.appendChild(card);
-      return { p, box: card, ok: false };
-    });
-    this.root.appendChild(box);
-    this.change = box;
+  swap(turns: Turn[]): void {
+    this.change = new Handover(this.show, this.root, turns, { press: T.check, stick: T.checkStick }, (m, face) => this.album.get(m, face));
     this.layer.classList.add('pit');
   }
   /** Somebody has found their controller. */
   found(p: Player): boolean {
-    const c = this.cards.find((x) => x.p.index === p.index);
-    if (!c || c.ok) return false;
-    c.ok = true;
-    c.box.classList.add('found');
-    c.box.querySelector('.pic')!.replaceChildren(this.album.get(c.p.member, 'yes'));
-    return true;
+    return this.change?.found(p) ?? false;
   }
   get allFound(): boolean {
-    return this.cards.every((c) => c.ok);
+    return this.change?.allFound ?? true;
   }
   swapped(): void {
-    this.out(this.change, 600);
+    this.change?.close();
     this.layer.classList.remove('pit');
     this.change = null;
-    this.cards = [];
   }
 
   // ── the end ──
@@ -272,6 +222,6 @@ export class FinaleHud {
   /** Everybody gets one. */
   dispose(): void {
     this.wipeBox.remove();
-    this.change?.remove();
+    this.change?.close();
   }
 }

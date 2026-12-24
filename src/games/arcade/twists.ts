@@ -176,7 +176,7 @@ export const TWISTS: readonly Twist[] = [
   {
     id: 'slow',
     icon: '🐌',
-    name: 'SLOW-MOTION',
+    name: 'SLOWMOTION',
     line: ARKADE.tw_slow,
     secs: 11,
     ok: (g) => !g.onBeat,

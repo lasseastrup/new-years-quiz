@@ -82,8 +82,9 @@ const FRAG = /* glsl */ `
     Px p = grid(uv, 216.0 * uFine);
     vec3 c = src(p.uv, p.lod);
     float t = team(c);
-    float l = lum(c);
-    l = smoothstep(0.06, 0.85, l) * 0.82 + max(t, 0.0) * 0.6 + min(t, 0.0) * 0.12;
+    float raw = lum(c);
+    // (the last bit: only what's really white gets rid of its last dots)
+    float l = smoothstep(0.06, 0.85, raw) * 0.82 + smoothstep(0.9, 0.99, raw) * 0.2 + max(t, 0.0) * 0.6 + min(t, 0.0) * 0.12;
     float e = edge(p.uv, 1.0 / p.n, p.lod);
     float on = step(bayer(p.id), l);
     on = mix(on, 1.0 - step(0.5, l), smoothstep(0.55, 0.8, e));

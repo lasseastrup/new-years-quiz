@@ -2,16 +2,17 @@ import '../../styles/finale.css';
 import * as THREE from 'three';
 import { CONFIG } from '../../config.ts';
 import { getPurchases } from '../../content/shop.ts';
+import { SKIFT_TEKST } from '../../content/spil/arkade.ts';
 import { FINALE as F, FINALE_LEGS, FINALE_TEKST as T } from '../../content/spil/finale.ts';
 import type { Btn } from '../../engine/input.ts';
 import { allMembers, TEAM_IDS } from '../../engine/state.ts';
 import { clamp, ease, formatPoints, pick } from '../../engine/util.ts';
 import type { HostPhoto } from '../../magi/photos.ts';
 import { type PhotoUse, type SceneHostInfo, STOPS } from '../../remote/protocol.ts';
+import { buttonOf, nextTurns } from '../../ui/handover.ts';
 import type { CardOpts } from '../../ui/versus-card.ts';
 import type { ArcadeSpec, Player } from '../arcade/arcade.ts';
 import { upTo, wholePicture } from './fancam.ts';
-import { buttonOf } from './hud.ts';
 import { BLOOM, type Cue, type Goal, type LegKind, Match, SKIP, STOP, wrap } from './match.ts';
 import { skyFace, skyWord } from './oldyear.ts';
 import { DECK } from './rink.ts';
@@ -607,7 +608,7 @@ export class FinaleGame extends Match {
     this.driving = this.ticking = false;
     this.wantGloom = 0;
     this.layer.classList.add('cut');
-    this.stadium.screen.words(T.changeTitle, '', '#ffffff', '#7a2fd0');
+    this.stadium.screen.words(SKIFT_TEKST.title, '', '#ffffff', '#7a2fd0');
     // to the benches …
     for (const c of this.sim.cars) {
       const [x, z] = pit(c.team, c.slot);
@@ -621,7 +622,7 @@ export class FinaleGame extends Match {
       o.fov = PIT.fov;
     }, 9, 1.2);
     await this.pause(1.15);
-    hud.swap(this.swaps.map((s) => ({ p: { ...s.p, member: s.to.member, name: s.to.member.name }, stays: s.stays })));
+    hud.swap(this.swaps.map((s) => ({ p: s.p, to: s.to.member, stays: s.stays })));
     this.sound('swoosh-up');
     // … out …
     const leaving = this.swaps.filter((s) => !s.stays);
@@ -644,20 +645,7 @@ export class FinaleGame extends Match {
 
   /** Who drives next: those who have driven the least. Whoever goes on keeps their controller. */
   protected nextCrew(): void {
-    const { state } = this.show;
-    this.swaps = [];
-    for (const team of TEAM_IDS) {
-      const mine = this.players.filter((p) => p.team === team).sort((a, b) => a.slot - b.slot);
-      const next = state.lineUp(team, 2);
-      const same = (a: { index: number }, b: { index: number }) => a.index === b.index;
-      const seats = mine.map((p) => next.find((m) => same(m, p.member)) ?? null);
-      const rest = next.filter((m) => !seats.some((s) => s && same(s, m)));
-      mine.forEach((p, k) => {
-        const m = seats[k] ?? rest.shift() ?? next[k % next.length];
-        const stays = same(m, p.member);
-        this.swaps.push({ p, from: this.squad.of(p.member), to: this.squad.of(m), stays });
-      });
-    }
+    this.swaps = nextTurns(this.show.state, this.players).map(({ p, to, stays }) => ({ p, from: this.squad.of(p.member), to: this.squad.of(to), stays }));
   }
 
   /** Whatever happened on the way there: from now on it's like this. */

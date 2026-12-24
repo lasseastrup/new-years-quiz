@@ -9,7 +9,8 @@ import { clampField, HALF, type Runner } from './field.ts';
 //  they've hammered themselves awake).
 // ─────────────────────────────────────────────────────────────────────────────
 
-const TOP = 10.5;
+/** How fast they run. */
+export const TOP = 10.5;
 const JUMP = 13.6;
 const FALL = 34;
 const SLEEP = 9;
@@ -63,13 +64,33 @@ export class Crew {
         down: 0,
         spin: 0,
         land: 0,
+        goal: null,
       };
-      p.fig.root.scale.setScalar(BIG);
-      p.fig.root.rotation.y = Math.PI;
-      p.fig.ring.visible = true;
-      p.fig.ring.material.color.set(css);
+      this.dress(r);
       return r;
     });
+  }
+  /** As big as they are here, with a ring in their colour of paint. */
+  private dress(r: Runner): void {
+    const { fig } = r.p;
+    fig.root.scale.setScalar(BIG);
+    fig.root.rotation.set(0, Math.PI, 0);
+    fig.ring.visible = true;
+    fig.ring.material.color.set(r.css);
+  }
+  /** Somebody else has got this place (`r.p` knows who): they come from over there, wide awake. */
+  seat(r: Runner, from: THREE.Vector3): void {
+    r.pos.copy(from);
+    r.vel.set(0, 0, 0);
+    r.asleep = r.safe = r.reload = r.supers = r.drowsy = r.down = r.spin = r.land = 0;
+    this.swing.set(r, 0);
+    const turn = r.p.fig.root.rotation.y;
+    this.dress(r);
+    r.p.fig.root.rotation.y = turn;
+  }
+  /** An arm goes up: a clap in somebody's hand. */
+  five(r: Runner): void {
+    this.swing.set(r, 0.001);
   }
 
   of(p: Player): Runner {
@@ -156,7 +177,15 @@ export class Crew {
       const top = sleepy ? 2.8 : TOP * (1 - 0.45 * r.drowsy);
       const go = run && r.down <= 0;
       let [mx, mz] = go ? [p.move.x, p.move.y] : [0, 0];
-      const l = Math.hypot(mx, mz);
+      let l = Math.hypot(mx, mz);
+      if (r.goal) {
+        const [dx, dz] = [r.goal[0] - r.pos.x, r.goal[1] - r.pos.z];
+        if (l > 0.35 || Math.hypot(dx, dz) < 0.4) r.goal = null;
+        else {
+          [mx, mz] = [dx * 0.6, dz * 0.6];
+          l = Math.hypot(mx, mz);
+        }
+      }
       if (l > 1) {
         mx /= l;
         mz /= l;

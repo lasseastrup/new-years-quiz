@@ -576,7 +576,7 @@ export class Board3D extends BoardScene {
         <div class="inst-body">
           <div class="inst-title">KAOS-PAKKEN 🤯</div>
           <div class="inst-sub">${KAOS.length} vanvittige opgraderinger · ikke testet · ingen garanti</div>
-          <div class="inst-progress"><div class="inst-fill"></div><div class="inst-pct">0%</div></div>
+          <div class="inst-progress"><div class="inst-fill"></div><div class="inst-pct">0 %</div></div>
           <div class="inst-log"></div>
         </div>
       </div>`,
@@ -588,7 +588,7 @@ export class Board3D extends BoardScene {
     const log = box.querySelector<HTMLElement>('.inst-log')!;
     const setPct = (p: number) => {
       fill.style.width = `${p}%`;
-      pct.textContent = `${Math.round(p)}%`;
+      pct.textContent = `${Math.round(p)} %`;
     };
     const line = (html: string, cls = '') => log.appendChild(el('div', cls, html));
     a.play('boot', { vol: 0.6 });

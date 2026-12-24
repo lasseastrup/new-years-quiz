@@ -2,7 +2,9 @@ import { KEDE_TEKST as T } from '../../content/spil/kede.ts';
 import type { SfxName } from '../../engine/audio.ts';
 import type { Btn } from '../../engine/input.ts';
 import type { Show } from '../../engine/show.ts';
+import type { Member } from '../../engine/state.ts';
 import { ease } from '../../engine/util.ts';
+import type { Figure } from '../../figures/figure.ts';
 import { cutOut } from '../../figures/portrait.ts';
 import type { Runner } from './field.ts';
 
@@ -195,44 +197,42 @@ const SHOWN = 224;
 const FEET = 0.945;
 const F = { jump: 8, fall: 9, cheer: 10, stand: 12, help: 13 };
 
-/** Everybody as a sticker with a white edge, in fourteen poses. Takes a moment: do it while loading. */
-export function stickers(show: Show, crew: Runner[]): HTMLCanvasElement[] {
-  return crew.map((r) => {
-    const run = Array.from({ length: 8 }, (_, i) => (f: import('../../figures/figure.ts').Figure) => {
-      f.animate((i / 8) * TAU, 1.15, false);
-      return 1.12;
-    });
-    const strip = show.photos.film({ team: r.p.team, index: r.p.member.index }, FRAME, [
-      ...run,
-      (f) => {
-        f.pose({ a0: [-2.7, 0.35], a1: [-2.2, 0.35], l0: [-0.9, 0.1], l1: [0.35, 0.1] });
-        return 0.95;
-      },
-      (f) => {
-        f.pose({ a0: [-2.5, 0.9], a1: [-2.5, 0.9], l0: [-0.35, 0.25], l1: [0.45, 0.25] });
-        return 0.8;
-      },
-      (f) => {
-        f.pose({ a0: [-2.75, 0.5], a1: [-2.75, 0.5], l0: [0, 0.18], l1: [0, 0.18], rz: 0.1 });
-        f.mood('happy', 60);
-        return 0.15;
-      },
-      (f) => {
-        f.pose({ a0: [-2.2, 0.8], a1: [-2.9, 0.3], l0: [-0.5, 0.2], l1: [0, 0.1], rz: -0.1 });
-        return -0.15;
-      },
-      (f) => {
-        f.pose({ a0: [0.1, 0.25], a1: [-0.1, 0.25] });
-        return 0.55;
-      },
-      (f) => {
-        f.pose({ a0: [-2.9, 0.7], a1: [-2.6, 1], l0: [-0.7, 0.3], l1: [0.6, 0.3], rz: 0.12 });
-        f.mood('scream', 60);
-        return 0.1;
-      },
-    ]);
-    return cutOut(strip);
+/** Somebody as a sticker with a white edge, in fourteen poses. Takes a moment: do it while loading. */
+export function sticker(show: Show, who: Member): HTMLCanvasElement {
+  const run = Array.from({ length: 8 }, (_, i) => (f: Figure) => {
+    f.animate((i / 8) * TAU, 1.15, false);
+    return 1.12;
   });
+  const strip = show.photos.film(who, FRAME, [
+    ...run,
+    (f) => {
+      f.pose({ a0: [-2.7, 0.35], a1: [-2.2, 0.35], l0: [-0.9, 0.1], l1: [0.35, 0.1] });
+      return 0.95;
+    },
+    (f) => {
+      f.pose({ a0: [-2.5, 0.9], a1: [-2.5, 0.9], l0: [-0.35, 0.25], l1: [0.45, 0.25] });
+      return 0.8;
+    },
+    (f) => {
+      f.pose({ a0: [-2.75, 0.5], a1: [-2.75, 0.5], l0: [0, 0.18], l1: [0, 0.18], rz: 0.1 });
+      f.mood('happy', 60);
+      return 0.15;
+    },
+    (f) => {
+      f.pose({ a0: [-2.2, 0.8], a1: [-2.9, 0.3], l0: [-0.5, 0.2], l1: [0, 0.1], rz: -0.1 });
+      return -0.15;
+    },
+    (f) => {
+      f.pose({ a0: [0.1, 0.25], a1: [-0.1, 0.25] });
+      return 0.55;
+    },
+    (f) => {
+      f.pose({ a0: [-2.9, 0.7], a1: [-2.6, 1], l0: [-0.7, 0.3], l1: [0.6, 0.3], rz: 0.12 });
+      f.mood('scream', 60);
+      return 0.1;
+    },
+  ]);
+  return cutOut(strip);
 }
 
 // ── letters that have come alive ──

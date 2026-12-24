@@ -39,7 +39,7 @@ export const HOLD = {
   pumpet: 'Så! Nu er der luft i jer. Og nej … I kan ikke få den ud igen.',
 
   // ── Holdfotoet ──
-  foto: 'Og nu: holdfoto! Find en sjov pose med A. Når kameraet tæller ned, skal I stå helt stille!',
+  foto: 'Og nu: holdfoto! Find en sjov stilling med A. Når kameraet tæller ned, skal I stå helt stille!',
   fotoKlar: 'Flot! I blinkede næsten ikke. Og hov … jeg kom vist til at gå ind foran. Det billede gemmer jeg til senere!',
   flad: 'Jeg er forresten selv stadig helt flad. Men det taler vi om en anden dag. Eller … senere i aften.',
 };
@@ -100,7 +100,7 @@ export const HOLD_TEKST = {
   pumpeSmaa: 'Tryk løs på A!',
   pumpet: ['PUMPET!', 'FULD AF LUFT!'],
   foto: 'HOLDFOTO!',
-  fotoSmaa: 'Find en sjov pose med A',
+  fotoSmaa: 'Find en sjov stilling med A',
   stille: 'STÅ STILLE!',
   fotoTitel: 'Nytårsaften',
 };

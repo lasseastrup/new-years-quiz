@@ -2,13 +2,14 @@ import '../../styles/boss.css';
 import * as THREE from 'three';
 import { CONFIG, type TeamId } from '../../config.ts';
 import { KEDE, KEDE_TEKST as T } from '../../content/spil/kede.ts';
-import { enableShadows } from '../../engine/gfx/light.ts';
 import type { Why } from '../../engine/album.ts';
 import type { Btn } from '../../engine/input.ts';
 import type { Show } from '../../engine/show.ts';
-import { TEAM_IDS } from '../../engine/state.ts';
+import { allMembers, type Member, memberKey, TEAM_IDS } from '../../engine/state.ts';
 import { ease, el, esc, formatPoints } from '../../engine/util.ts';
+import { plate, star } from '../../figures/shapes.ts';
 import { Stall } from '../../scenes/stall.ts';
+import { cardPhoto, Handover, nextTurns, type Turn } from '../../ui/handover.ts';
 import type { CardOpts } from '../../ui/versus-card.ts';
 import { ArcadeGame, type ArcadeSpec, type Player } from '../arcade/arcade.ts';
 import type { Shoot, Subject } from '../arcade/paparazzi.ts';
@@ -17,15 +18,18 @@ import { Bars, Beam, Bullets, Letters, Pie, Stomp, type Noise } from './attacks.
 import { Balls, type Thrown } from './balls.ts';
 import { Bots } from './bots.ts';
 import { Buckets } from './buckets.ts';
+import { biscuit, mug } from './coffee.ts';
 import { BIG, Crew, PAINTS } from './crew.ts';
+import { Family, type Mate } from './family.ts';
 import type { Attack, Runner } from './field.ts';
-import { BossHud } from './hud.ts';
+import { BossHud, chipPhoto } from './hud.ts';
 import { Kedezilla } from './kedezilla.ts';
 import { Blots, Marks } from './marks.ts';
-import { FlatShow, stickers, type FlatSlide } from './flat.ts';
+import { FlatShow, sticker, type FlatSlide } from './flat.ts';
 import { COLOURS, HAT_Y, SMALL, dance, hatOn } from './friend.ts';
 import { Giant, HOME, HOME_TURN, PARTS, RING, RING_TURN, type Part } from './giant.ts';
-import { ICONS, Rings } from './rings.ts';
+import { ICONS, ringPhoto, Rings } from './rings.ts';
+import { VIVID } from './scales.ts';
 import { FakeShop } from './trick.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -37,6 +41,9 @@ import { FakeShop } from './trick.ts';
 //    part 1    paint it! (boss.ts, attacks.ts, crew.ts)
 //    part 2    sucked into the slide show (flat.ts)
 //    part 3    Kurt grows as big as the monster (giant.ts)
+//
+//  Between the parts somebody else gets the controllers (it has a coffee break,
+//  or sees stars), so everybody in the family gets a turn (family.ts).
 //
 //  Nobody can lose: a hit puts you to sleep until a friend wakes you up. The
 //  whole thing takes about seven minutes, however well they do.
@@ -53,6 +60,7 @@ const TAU = Math.PI * 2;
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const v = new THREE.Vector3();
+const CAMERA = new THREE.Vector3(0, 5, 60);
 
 // ── the slides from the evening's very beginning ──
 const FLAT: FlatSlide[] = [
@@ -65,6 +73,8 @@ const FLAT: FlatSlide[] = [
 //    (kids 1, parents 1, kids 2, parents 2)
 const FIRST: Part[] = ['fist', 'shield', 'rocket', 'laser'];
 const THEN: Part[] = ['laser', 'rocket', 'shield', 'fist'];
+/** Where everybody runs to when it's their turn. */
+const MARKS: [number, number][] = [[-9, 12.5], [9, 12.5], [-3.4, 15], [3.4, 15]];
 /** The last slides are for the last beam. */
 const LEFT_OVER = 140;
 
@@ -135,7 +145,19 @@ export class BossGame extends ArcadeGame {
   /** Its yawn pulls everybody towards it (units a second). */
   private wind = 0;
   private fliers: Flight[] = [];
-  private films: HTMLCanvasElement[] = [];
+  /** Everybody as a sticker, for part 2. */
+  private films = new Map<string, HTMLCanvasElement>();
+  /** Everybody, also those whose turn it isn't. */
+  private family!: Family;
+  /** Somebody else is getting the controllers: a card for each of them. */
+  private handover: Handover | null = null;
+  private changing = false;
+  /** On their way past each other: they clap hands. */
+  private passing: { r: Runner; m: Mate }[] = [];
+  private mug!: THREE.Group;
+  private biscuit!: THREE.Group;
+  /** They go round its head. */
+  private stars = new THREE.Group();
   private flat: FlatShow | null = null;
   /** Slides left, where this part ends, and how long it's meant to last. */
   private count = SLIDES;
@@ -265,12 +287,17 @@ export class BossGame extends ArcadeGame {
     this.balls = new Balls(64, (b, at, dir) => this.landed(b, at, dir), (b) => {
       if (Math.random() < 0.35) this.glow.emit(b.pos, { count: 1, jitter: 0.2, spread: 0.6, colors: [b.by.css], size: [0.25, 0.5], life: [0.2, 0.4], gravity: 6 });
     });
-    for (const r of this.crew.list) {
-      r.p.fig.root.visible = false;
-      this.den.add(r.p.fig.root);
-      enableShadows(r.p.fig.root);
+    this.family = new Family(this.show.state, this.players);
+    for (const m of this.family.all) this.den.add(m.fig.root);
+    // (a photographer in the middle of the fight would make everything stop for a moment)
+    for (const m of allMembers()) {
+      this.films.set(memberKey(m.team, m.index), sticker(this.show, m));
+      cardPhoto(this.show, m, 'card');
+      cardPhoto(this.show, m, 'yes');
+      chipPhoto(this.show, m);
+      ringPhoto(this.show, m);
     }
-    this.films = stickers(this.show, this.crew.list);
+    this.props();
     this.giant = new Giant(this.show.kurt3d, this.kede, this.stall.light, {
       sound: (n, o) => this.sound(n, o),
       shake: (k) => this.shake(k),
@@ -323,6 +350,24 @@ export class BossGame extends ArcadeGame {
 
     // the camera begins close, at the counter
     this.setHome(V(0.6, 4.4, 15.5), V(0, 4.1, 0), 38);
+  }
+
+  /** What it has in its break, and what it sees when it's been hit on the head. */
+  private props(): void {
+    this.mug = mug(T.mug);
+    this.biscuit = biscuit(T.biscuit);
+    const gold = new THREE.MeshStandardMaterial({ color: '#ffcf2e', emissive: '#ff9d00', emissiveIntensity: 0.55, roughness: 0.4 });
+    gold.onBeforeCompile = (s) => {
+      s.fragmentShader = s.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>\n gl_FragColor.a = ${VIVID}.0; // (stars keep their colours)`);
+    };
+    const shape = plate((s) => star(s, 1.75, 0.5), 0.5, 0.14).center();
+    for (let i = 0; i < 6; i++) this.stars.add(new THREE.Mesh(shape, gold));
+    this.den.add(this.mug, this.biscuit, this.stars);
+    this.putAway();
+  }
+  private putAway(): void {
+    this.mug.visible = this.biscuit.visible = this.stars.visible = false;
+    this.kede.face.slide = null;
   }
 
   /** Snow flies up. */
@@ -548,8 +593,12 @@ export class BossGame extends ArcadeGame {
     for (const r of this.crew.list) {
       r.pos.set(r.p.team === 'kids' ? -25 - r.p.slot * 3 : 25 + r.p.slot * 3, 0, 15 + r.p.slot * 2);
       r.p.fig.root.visible = true;
+      r.p.fig.root.position.copy(r.pos);
       r.p.fig.root.rotation.y = r.p.team === 'kids' ? Math.PI / 2 : -Math.PI / 2;
     }
+    // (and those whose turn it is later)
+    this.family.gather([[-9.4, 9], [-13.4, 7.4]], [[9.4, 9], [13.4, 7.4]]);
+    this.family.enter(27);
     this.onStage = true;
     this.isleOn = true;
     a.play('sparkle', { vol: 0.8 });
@@ -563,6 +612,7 @@ export class BossGame extends ArcadeGame {
     this.kede.gaze = V(0, 2, 12);
     await this.wait(0.7);
     this.runIn = false;
+    this.family.aside();
     shop.remove();
     // Kurt finds himself a place at the side
     void this.tl.tween(1.6, (x) => {
@@ -587,7 +637,9 @@ export class BossGame extends ArcadeGame {
     void this.run(async () => {
       try {
         await this.part(() => this.paintPart());
+        await this.change(1);
         await this.part(() => this.flatPart());
+        await this.change(2);
         await this.part(() => this.giantPart());
       } catch (e) {
         if (e !== STOP) throw e;
@@ -637,6 +689,240 @@ export class BossGame extends ArcadeGame {
     await this.pause(30, () => this.count <= this.goal);
   }
 
+  // ═════════════════════════════ somebody else's turn ═════════════════════════════
+
+  /** Between two parts: those who have waited get the controllers. */
+  private async change(n: 1 | 2): Promise<void> {
+    const turns = nextTurns(this.show.state, this.players);
+    this.clearUp();
+    this.changing = true;
+    try {
+      await this.part(async () => {
+        if (n === 2) await this.cameOut();
+        // (in a very small family it's always the same ones)
+        if (turns.every((t) => t.stays)) return;
+        await (n === 1 ? this.coffee() : this.dazed());
+        await this.swap(turns, n === 1 ? KEDE.change1 : KEDE.change2, n === 1 ? 10 : 8);
+        if (n === 1) await this.breakOver();
+      });
+    } finally {
+      this.changing = false;
+    }
+    // (whatever happened on the way there: from now on it's like this)
+    for (const t of turns) this.take(t.p, t.to);
+    this.putAway();
+    if (n === 1) this.show.audio.setMusic('boss', 0.3);
+    this.show.state.flush();
+  }
+
+  /** Whatever the last part left behind: everybody's on their feet in the snow, wide awake. */
+  private clearUp(): void {
+    const k = this.kede;
+    this.fliers = [];
+    this.wind = this.family.wind = 0;
+    this.crew.peace = true;
+    this.crew.wakeAll();
+    this.buckets.clear();
+    for (const r of this.crew.list) {
+      const f = r.p.fig.root;
+      r.vel.set(0, 0, 0);
+      r.pos.set(r.pos.x, 0, clamp(r.pos.z, 8, 19));
+      r.down = r.spin = 0;
+      f.visible = true;
+      f.rotation.set(0, Math.PI, 0);
+      f.scale.setScalar(BIG);
+    }
+    Object.assign(k.to, { lean: 0, side: 0, twist: 0, crouch: 0, jaw: 0, nod: 0, turn: 0, tilt: 0, flutter: 0, charge: 0 });
+    k.speed = 3.5;
+    k.gaze = null;
+    k.face.wipe();
+  }
+
+  private async cameOut(): Promise<void> {
+    this.kede.face.set('hurt');
+    this.release(1.4);
+    // (they can run about while he's pleased with them)
+    this.now = 'paint';
+    this.show.kurt3d.setMood('happy', 5);
+    await this.tell(KEDE.out);
+  }
+
+  /** The best part of a boring meeting. */
+  private async coffee(): Promise<void> {
+    const k = this.kede;
+    const a = this.show.audio;
+    this.now = 'paint';
+    a.setMusic('lounge', 0.5);
+    a.setIntensity(0.35, 0);
+    this.sound('bell', { vol: 0.7 });
+    k.face.set('bored');
+    k.face.slide = [T.break[0], T.break[1]];
+    this.mug.visible = this.biscuit.visible = true;
+    k.hands[0].set(-8.5, 34, 10);
+    k.hands[1].set(8.5, 34, 10);
+    this.look(V(9, 31, 16), V(0, 42.5, DEN + 6), 46, 0);
+    this.look(V(5, 32, 11), V(0, 42.5, DEN + 6), 45, 0.35);
+    this.mutter(KEDE.m_pause, 6);
+    await this.pause(2.1);
+    // a sip …
+    k.hands[1].set(3.4, 38.5, 13);
+    k.to.nod = -0.22;
+    k.to.jaw = 0.45;
+    await this.pause(0.55);
+    this.sound('svup', { vol: 0.8, pitch: 0.45 });
+    await this.pause(0.75);
+    k.hands[1].set(8.5, 34, 10);
+    k.to.nod = k.to.jaw = 0;
+    // … and a bite
+    await this.pause(0.35);
+    k.hands[0].set(-3.4, 38.5, 13);
+    k.to.jaw = 0.5;
+    await this.pause(0.5);
+    this.sound('crunch', { vol: 1.1, pitch: 0.7 });
+    this.crumbs();
+    k.to.jaw = 0;
+    await this.pause(0.35);
+    k.hands[0].set(-8.5, 34, 10);
+    await this.pause(4, () => !this.show.kurt.speaking);
+    await this.pause(0.3);
+  }
+  private crumbs(): void {
+    this.biscuit.getWorldPosition(v);
+    this.bits.emit(v.clone(), { count: 34, jitter: 0.8, spread: 6, vel: V(0, 4, 3), colors: ['#c9a06a', '#a87c45', '#e3c797'], size: [0.25, 0.6], life: [0.8, 1.6], gravity: 22, drag: 0.6 });
+  }
+
+  /** It's been hit on the head from inside. */
+  private async dazed(): Promise<void> {
+    const k = this.kede;
+    k.face.set('beaten');
+    this.stars.visible = true;
+    this.sound('sparkle', { vol: 0.6, pitch: 0.8 });
+    this.sound('gong', { vol: 0.35, pitch: 1.3 });
+    this.look(V(-7, 30, 16), V(0, 43, DEN + 6), 48, 0);
+    this.look(V(-3, 31, 12), V(0, 43, DEN + 6), 47, 0.35);
+    await this.pause(1.9);
+  }
+
+  /** Out with the ones, in with the others. */
+  private async swap(turns: Turn[], line: string, secs: number): Promise<void> {
+    const { crew, family, layer } = this;
+    this.now = 'none';
+    // from above: there's no room for more than the field over the cards
+    this.look(V(-1.8, 13, 41), V(0, -3.5, 13), 50, 0);
+    this.look(V(1.8, 13, 41), V(0, -3.5, 13), 50, 0.12);
+    layer.classList.add('pit');
+    const cards = (this.handover = new Handover(this.show, this.root, turns, { press: T.check, stick: T.checkStick }, (m, face) => cardPhoto(this.show, m, face)));
+    this.sound('swoosh-up');
+    this.comment(line, true);
+    try {
+      for (const t of turns) {
+        if (t.stays) continue;
+        this.passing.push({ r: crew.of(t.p), m: family.of(t.p.member) });
+        this.take(t.p, t.to);
+      }
+      this.places = MARKS;
+      for (const r of crew.list) if (r.p.bot) void this.aside(async () => {
+        await this.pause(1.9 + Math.random() * 1.8);
+        crew.press(r, 'B');
+        this.found(r);
+      });
+      await this.pause(1.7);
+      this.places = null;
+      crew.list.forEach((r, i) => (r.goal = MARKS[i]));
+      this.now = 'paint';
+      // everybody shows that they've got the right half of the right controller
+      await this.pause(secs, () => cards.allFound);
+      await this.pause(3, () => !this.show.kurt.speaking);
+      await this.pause(0.5);
+    } finally {
+      cards.close();
+      this.handover = null;
+      this.passing = [];
+      this.places = null;
+      for (const r of crew.list) r.goal = null;
+      layer.classList.remove('pit');
+    }
+  }
+  /** Somebody else gets this place: from now on it's their figure, their name and their face. */
+  private take(p: Player, to: Member): void {
+    if (p.member.index === to.index) return;
+    const r = this.crew.of(p);
+    const [out, next] = [this.family.of(p.member), this.family.of(to)];
+    this.family.swap(out, next, r.pos);
+    p.member = next.member;
+    p.name = next.member.name;
+    p.fig = next.fig;
+    p.tag.textContent = p.name;
+    this.crew.seat(r, next.pos);
+    this.board.seat(r);
+    this.rings.seat(r);
+  }
+  /** "It's me!" */
+  private found(r: Runner): void {
+    if (!this.handover?.found(r.p)) return;
+    this.sound('correct', { vol: 0.4, pitch: 0.9 + r.p.index * 0.08 });
+    this.show.input.rumble(r.p.team, 0.5, 0.7, 160, r.p.slot);
+    r.p.fig.mood('star', 1.2);
+    this.glow.emit(v.copy(r.pos).setY(r.pos.y + 3), { count: 26, jitter: 0.8, spread: 9, colors: [r.css, '#ffffff'], size: [0.4, 0.9], life: [0.3, 0.7], gravity: 8, drag: 2 });
+  }
+
+  /** One gulp, and over the shoulder with the rest. */
+  private async breakOver(): Promise<void> {
+    const k = this.kede;
+    k.face.slide = [T.breakOver[0], T.breakOver[1]];
+    this.look(V(4, 32, 12), V(0, 42.5, DEN + 6), 46, 0);
+    this.look(V(1, 32, 11), V(0, 42.5, DEN + 6), 45, 0.3);
+    this.mutter(KEDE.m_over, 3);
+    await this.pause(0.5);
+    const things = [[this.mug, 1], [this.biscuit, -1]] as const;
+    const from = things.map(([o]) => o.position.clone());
+    k.hands[0].set(-9, 41, 1);
+    k.hands[1].set(9, 41, 1);
+    this.tossed = true;
+    this.sound('whoosh', { vol: 0.6, pitch: 0.8 });
+    try {
+      await this.glide(0.85, (x) => {
+        things.forEach(([o, s], i) => {
+          o.position.set(from[i].x + s * x * 13, from[i].y + Math.sin(x * 2.4) * 17 - x * x * 12, from[i].z - x * 32);
+          o.rotation.set(-x * 9, x * 3 * s, x * 4 * s);
+        });
+      }, ease.linear);
+    } finally {
+      this.tossed = false;
+      this.mug.visible = this.biscuit.visible = false;
+    }
+    this.sound('shatter', { vol: 0.7, delay: 0.35 });
+    this.sound('meow', { vol: 0.35, delay: 0.75 });
+    k.hands[0].set(-8, 22, 9);
+    k.hands[1].set(8, 22, 9);
+    await this.pause(1.35);
+    this.release(1.2);
+  }
+  /** The mug and the biscuit are flying by themselves. */
+  private tossed = false;
+
+  /** What it holds follows its hands; what it sees goes round its head. */
+  private carry(): void {
+    const k = this.kede;
+    if (this.mug.visible && !this.tossed) {
+      const sip = clamp((k.handPos(1, v).y - 33.5) / 3, 0, 1);
+      this.mug.position.set(v.x - 0.6, v.y - 0.6, v.z + 2.6);
+      this.mug.rotation.set(-0.95 * sip, -0.12, 0);
+      if (Math.random() < 0.3) this.smoke.emit(this.mug.position.clone().setY(this.mug.position.y + 5.2), { count: 1, jitter: 1.2, spread: 0.6, vel: V(0, 3, 0), colors: ['#ffffff', '#e8edf7'], size: [0.8, 1.7], life: [0.9, 1.7], gravity: -1.5, drag: 0.6, grow: 1.5 });
+      k.handPos(0, v);
+      this.biscuit.position.set(v.x + 0.5, v.y + 3, v.z + 3.2);
+      this.biscuit.rotation.set(0.05, 0.2, 0.2);
+    }
+    if (this.stars.visible) {
+      k.eye(v);
+      this.stars.children.forEach((s, i) => {
+        const a = this.time * 2.6 + (i / this.stars.children.length) * TAU;
+        s.position.set(v.x + Math.cos(a) * 10.5, v.y + 7.6 + Math.sin(a * 2) * 0.7, v.z - 7 + Math.sin(a) * 9);
+        s.rotation.set(0.15, this.time * 3 + i, 0);
+      });
+    }
+  }
+
   // ═════════════════════════════ part 2: inside the slide show ═════════════════════════════
 
   private async flatPart(): Promise<void> {
@@ -658,6 +944,7 @@ export class BossGame extends ArcadeGame {
     this.calm();
     this.crew.peace = true;
     this.crew.wakeAll();
+    this.now = 'paint';
     k.gaze = null;
     a.setIntensity(0.1, 0.6);
     k.face.wipe();
@@ -679,8 +966,10 @@ export class BossGame extends ArcadeGame {
     k.to.lean = 0.24;
     k.to.nod = 0.15;
     this.look(V(0, 13, 44), V(0, 16.5, DEN), 56, 1.4);
+    for (const m of this.family.waiting) m.fig.mood('scream', 7);
     for (let i = 0; i < 26; i++) {
       this.wind = i * 0.75;
+      this.family.wind = this.wind;
       this.shake(0.1 + i * 0.012);
       if (i % 6 === 0) {
         this.sound('svup', { pitch: 0.5 + i * 0.02, vol: 0.6 });
@@ -709,7 +998,8 @@ export class BossGame extends ArcadeGame {
   private async insideOut(): Promise<void> {
     const a = this.show.audio;
     const state = this.show.state;
-    const f = new FlatShow(this.root, this.crew.list, this.films, {
+    this.family.wind = 0;
+    const f = new FlatShow(this.root, this.crew.list, this.crew.list.map((r) => this.films.get(memberKey(r.p.team, r.p.member.index))!), {
       onFree: (r) => {
         if (r) state.count(r.p.member, 'boss');
         this.count = Math.max(this.goal, this.count - 5);
@@ -946,28 +1236,7 @@ export class BossGame extends ArcadeGame {
     const g = this.giant;
     const a = this.show.audio;
     const k3 = this.show.kurt3d;
-    // whatever part 2 left behind
-    this.fliers = [];
-    this.wind = 0;
-    this.crew.peace = true;
-    this.crew.wakeAll();
-    for (const r of this.crew.list) {
-      const f = r.p.fig.root;
-      r.vel.set(0, 0, 0);
-      r.pos.set(r.pos.x, 0, clamp(r.pos.z, 8, 19));
-      r.down = r.spin = 0;
-      f.visible = true;
-      f.rotation.set(0, Math.PI, 0);
-      f.scale.setScalar(BIG);
-    }
-    Object.assign(k.to, { lean: 0, side: 0, twist: 0, crouch: 0, jaw: 0, nod: 0, turn: 0, tilt: 0, flutter: 0, charge: 0 });
-    k.face.wipe();
-    k.face.set('hurt');
-    this.release(1.4);
-    // (they can run about while he's pleased with them)
-    this.now = 'paint';
-    k3.setMood('happy', 5);
-    await this.tell(KEDE.out);
+    this.clearUp();
 
     // ── next slide, please ──
     this.now = 'giant';
@@ -976,6 +1245,8 @@ export class BossGame extends ArcadeGame {
     k.gaze = V(0, 2, 14);
     k.face.set('angry');
     this.places = [[-4.6, 16.5], [4.6, 16.5], [-1.6, 15], [1.6, 15]];
+    // (the others come as well: nobody treads on this family)
+    this.family.gather([[-7.8, 18], [-10.8, 18.8]], [[7.8, 18], [10.8, 18.8]]);
     this.look(V(-6, 2.3, 32), V(1, 17, -20), 62, 0);
     this.look(V(-4, 1.9, 30), V(0, 21, -16), 62, 0.4);
     this.mutter(KEDE.m_next, 3.5);
@@ -1009,7 +1280,7 @@ export class BossGame extends ArcadeGame {
     // (seen from under the monster: him, the family behind him, and the foot over all of them)
     this.look(V(-6.8, 1.3, -10), V(-0.6, 4.4, 7), 52, 0);
     this.look(V(-5.2, 1.1, -6.6), V(-0.3, 4.1, 7), 48, 0.3);
-    void this.glide(0.5, (x) => g.base.lerpVectors(from, v.set(1.9, 0.5, 4), x), ease.outBack);
+    void this.aside(() => this.glide(0.5, (x) => g.base.lerpVectors(from, v.set(1.9, 0.5, 4), x), ease.outBack));
     await this.pause(0.85);
     this.sound('thud', { vol: 1.2, pitch: 0.7 });
     this.sound('squeak', { vol: 0.5, pitch: 0.5 });
@@ -1047,8 +1318,8 @@ export class BossGame extends ArcadeGame {
       this.rumbleAll(0.4 + size * 0.5, 420);
       this.puff(g.base, 30 + size * 60, 8 + size * 14, 2 + size * 4);
       this.glow.emit(g.middle(v).clone(), { count: 60, jitter: 1 + size * 6, spread: 8 + size * 26, colors: [...PAINTS, '#ffffff'], size: [0.4, 1 + size * 2], life: [0.4, 0.9], gravity: 0, drag: 2 });
-      void this.glide(0.5, (x) => (g.size = lerp(s0, size, x)), ease.outBack);
-      void this.glide(0.7, (x) => (k.root.position.z = z0 - back * x), ease.outCubic);
+      void this.aside(() => this.glide(0.5, (x) => (g.size = lerp(s0, size, x)), ease.outBack));
+      void this.aside(() => this.glide(0.7, (x) => (k.root.position.z = z0 - back * x), ease.outCubic));
       k.shove(0.8);
       await this.pause(0.6);
       await this.pause(3, () => !this.show.kurt.speaking);
@@ -1097,12 +1368,18 @@ export class BossGame extends ArcadeGame {
     this.board.roles(new Map(this.crew.list.map((r, i) => [r, ICONS[parts[i]]])));
   }
 
+  /** Who steers this part. (A small family has to be in two places at once.) */
+  private helm(part: Part): Runner {
+    return this.giant.crewOf[part] ?? this.crew.list[PARTS.indexOf(part) % this.crew.list.length];
+  }
+
   private async climb(): Promise<void> {
     const a = this.show.audio;
     this.arena();
     this.kede.face.set('scared');
     for (const r of this.crew.list) r.p.fig.mood('star', 4);
     this.places = [[-9, 9], [5, 11], [-4, 12], [1, 13]];
+    this.family.gather([[-15.5, 14], [-19.5, 12.5]], [[14.5, 14.5], [18.5, 13]]);
     this.message(T.big, 'good', 2.3);
     this.layer.classList.add('low');
     this.sound('gong', { vol: 1.2, pitch: 0.8 });
@@ -1142,7 +1419,7 @@ export class BossGame extends ArcadeGame {
     const per = 60 / this.show.audio.tempo;
     const due = this.time + this.beatIn(lead);
     this.blowKind = blow;
-    for (const [part, beat] of list) this.rings.plan(part, this.giant.crewOf[part]!, due + beat * per);
+    for (const [part, beat] of list) this.rings.plan(part, this.helm(part), due + beat * per);
     await this.pause(30, () => !this.rings.left);
     await this.pause(4, () => !this.giant.busy);
     await this.pause(0.2);
@@ -1191,7 +1468,7 @@ export class BossGame extends ArcadeGame {
     this.sound('drumroll', { vol: 0.8 });
     this.four = [];
     const due = this.time + this.beatIn(2.3);
-    for (const p of PARTS) this.rings.plan(p, this.giant.crewOf[p]!, due);
+    for (const p of PARTS) this.rings.plan(p, this.helm(p), due);
     await this.pause(12, () => this.four!.length === 4);
     const sum = this.four.reduce((x, y) => x + y, 0);
     this.four = null;
@@ -1474,7 +1751,7 @@ export class BossGame extends ArcadeGame {
 
   private async doBeam(secs: number): Promise<void> {
     const k = this.kede;
-    this.announce(T.beam, 'KAST PÅ SKÆRMEN!');
+    this.announce(T.beam, 'KAST PÅ DENS SKÆRM!');
     this.mutter(KEDE.m_beam);
     k.face.set('look');
     k.to.nod = 0.35;
@@ -1650,6 +1927,8 @@ export class BossGame extends ArcadeGame {
     if (this.now === 'paint') this.brains.think(this.crew.of(p), dt, { attacks: this.attacks, crew: this.crew, pie: this.pie, bucket: this.buckets.ready });
   }
   protected press(p: Player, btn: Btn): void {
+    // (it says B, so that everybody knows where it is; but whoever presses A holds the right one too)
+    if (this.handover && (btn === 'A' || btn === 'B')) this.found(this.crew.of(p));
     if (this.now === 'flat') this.flat?.press(this.crew.of(p), btn);
     if (this.now === 'paint') this.crew.press(this.crew.of(p), btn);
     if (this.now !== 'giant' || btn === 'START' || btn === 'SELECT' || btn === 'HOME') return;
@@ -1684,7 +1963,7 @@ export class BossGame extends ArcadeGame {
       r.pos.x -= Math.sign(r.pos.x) * Math.min(Math.abs(r.pos.x), this.wind * 0.18 * dt);
       if (Math.random() < 0.25) this.smoke.emit(v.set(rand(-22, 22), rand(0, 8), rand(6, 26)), { count: 1, spread: 1, vel: V(0, 5 + this.wind * 0.6, -this.wind * 2.6), colors: ['#ffffff', '#dfe6f4'], size: [0.5, 1.5], life: [0.6, 1.1], gravity: -6, drag: 0, grow: 0.6 });
     }
-    this.bucketT -= dt;
+    if (!this.changing) this.bucketT -= dt;
     if (this.bucketT <= 0 && !this.pie.on) {
       this.bucketT = 13;
       if (this.buckets.drop()) this.sound('whistle', { vol: 0.25, pitch: 1.4 });
@@ -1703,16 +1982,28 @@ export class BossGame extends ArcadeGame {
     if (this.now !== 'giant' && this.now !== 'end') this.stall.update(dt);
     if (!this.risen) return;
     this.giant.update(dt);
+    this.family.update(dt, this.dancing ? CAMERA : v.set(this.kede.root.position.x, 20, this.kede.root.position.z));
+    for (const { r, m } of this.passing) {
+      if (r.pos.distanceToSquared(m.pos) > 14) continue;
+      this.passing = this.passing.filter((x) => x.r !== r);
+      this.crew.five(r);
+      m.five = 0.3;
+      this.sound('slap', { vol: 0.7, pitch: 1.2 + r.p.index * 0.08 });
+      this.glow.emit(v.addVectors(r.pos, m.pos).multiplyScalar(0.5).setY(4.4), { count: 18, jitter: 0.3, spread: 8, colors: [r.css, '#fff3b0'], size: [0.4, 1], life: [0.2, 0.5], gravity: 0, drag: 3 });
+    }
     if (this.dancing) dance(this.kede, this.show.audio.beats() ?? this.time * 2);
     if (this.show.kurt.guest) this.kede.face.talk = this.show.kurt.mouth;
     else this.kede.face.talk = damp(this.kede.face.talk, 0, 12, dt);
     this.kede.update(dt);
+    this.carry();
     this.balls.update(dt);
     this.blots.update(dt);
     this.board.update(dt, this.count);
     const head = this.view.project(this.kede.eye(v));
-    this.board.mouthAt(head.x + 150 * (45 / this.view.cam.fov), head.y);
-    if (this.places) this.places.forEach(([x, z], i) => !this.giant.rides(this.crew.list[i]) && this.crew.goTo(this.crew.list[i], x, z, dt));
+    // (beside the screen, also from close by)
+    v.x += 7.4 * this.kede.root.scale.x;
+    this.board.mouthAt(Math.max(head.x + 150 * (45 / this.view.cam.fov), this.view.project(v).x), head.y);
+    if (this.places) for (const [i, r] of this.crew.list.entries()) if (!this.giant.rides(r)) this.crew.goTo(r, this.places[i][0], this.places[i][1], dt);
     if (this.phase !== 'play' && this.onStage && this.now === 'none') {
       for (const r of this.crew.list) {
         const at = [-9, 9, -3.6, 3.6][r.p.index];
@@ -1730,6 +2021,8 @@ export class BossGame extends ArcadeGame {
       pool.scale.setScalar(this.isle[i] / 4.7);
       this.tagAt(r.p, v.copy(r.pos).setY(r.pos.y + 3 * r.p.fig.root.scale.x));
     });
+    // (those who wait are in colour as well: as many as there's room for)
+    this.family.all.slice(0, keep.length - 7).forEach((m, i) => keep[7 + i].set(m.pos.x, m.pos.y + 2.3, m.pos.z, this.isleOn && !m.plays && m.fig.root.visible ? 3.6 : 0));
     // Kurt's own colours come back as he grows
     this.kurtIsle = damp(this.kurtIsle, this.giant.size > 0.01 ? 2.75 * this.show.kurt3d.root.scale.x : this.now === 'giant' && this.giant.stance !== 'calm' ? 2.5 : 0, 9, dt);
     this.giant.middle(v);
@@ -1759,6 +2052,8 @@ export class BossGame extends ArcadeGame {
       for (const r of this.crew.list) r.p.fig.root.visible = true;
       this.arena();
       this.steer(THEN, 0.05);
+      this.family.gather([[-15.5, 14], [-19.5, 12.5]], [[14.5, 14.5], [18.5, 13]]);
+      this.family.settle();
     }
     this.now = 'end';
     this.places = null;
@@ -1871,7 +2166,7 @@ export class BossGame extends ArcadeGame {
     // Kurt lets the air out
     this.sound('squeak', { vol: 0.9, pitch: 0.7 });
     this.sound('whoosh', { vol: 0.7, pitch: 0.6 });
-    const spots: [number, number][] = [[-9.6, 2.6], [6.6, 1.2], [-11.6, 5], [9.8, 3]];
+    const spots: [number, number][] = [[-9.6, 2.6], [6.6, 1.2], [-10.6, 5], [9.8, 3]];
     g.size = 0.45;
     g.base.set(-6.2, 0.5, -2);
     g.turn = 0.55;
@@ -1880,6 +2175,10 @@ export class BossGame extends ArcadeGame {
       r.pos.set(spots[i][0], 0, spots[i][1]);
       g.drop(r, V(spots[i][0], 0, spots[i][1]), 0.7);
     });
+    this.family.gather([[-14.9, 1.4], [-8.2, -0.2]], [[13.9, 0.4], [8.4, -1.8]]);
+    this.family.settle();
+    // (it's as light as day again)
+    this.family.light = 1;
     void this.tl.tween(1.3, (x) => (g.size = 0.45 * (1 - x)), ease.outBounce);
     this.look(V(1.5, 4.6, 32), V(-0.4, 5.2, 0), 40, 0);
     this.look(V(0, 5, 27), V(-0.6, 5.1, 0), 39, 0.7);
@@ -1934,6 +2233,7 @@ export class BossGame extends ArcadeGame {
     k3.twirl();
     // (everybody turns around, to be seen)
     this.crew.facing = 0;
+    this.family.same = 'disco';
     this.look(V(0, 4.8, 29), V(-0.5, 3.4, 0), 41, 0.9);
     for (const [i, r] of this.crew.list.entries()) {
       r.p.fig.beatFree = true;
@@ -1958,14 +2258,22 @@ export class BossGame extends ArcadeGame {
 
   next(): boolean {
     if (this.phase !== 'play') return super.next();
+    if (this.changing) {
+      // (nothing is lost by jumping over this)
+      this.skipLine();
+      this.skipping = true;
+      this.breakOff(SKIP);
+      return true;
+    }
     if (this.skipArmed > 0) {
+      this.show.hud.untoast('skip');
       this.skipArmed = 0;
       this.skipping = true;
       this.breakOff(SKIP);
       return true;
     }
     this.skipArmed = 2;
-    this.show.hud.toast('Tryk igen for at springe til næste del af kampen', 2000);
+    this.show.hud.toast('Tryk igen for at springe til næste del af kampen', 2000, 'skip');
     return true;
   }
 
@@ -1973,6 +2281,9 @@ export class BossGame extends ArcadeGame {
     this.flat?.dispose();
     this.falling?.dispose();
     if (this.view) this.view.after = null;
+    this.handover?.close();
+    // (the four who play are the game's own business)
+    this.family?.dispose(new Set(this.players.map((p) => p.fig)));
     this.giant?.dispose();
     this.kede?.dispose();
     this.show.stage.hudLayer.classList.remove('drained');

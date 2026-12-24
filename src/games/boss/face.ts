@@ -38,6 +38,8 @@ export class KedeFace {
   talk = 0;
   /** Where it looks (-1 … 1). */
   readonly gaze = new THREE.Vector2();
+  /** A slide instead of a face: a title, and what's under it (null = its face again). */
+  slide: [title: string, text: string] | null = null;
   /** Splashes of paint on the glass. */
   private splats: { x: number; y: number; r: number; color: string; seed: number }[] = [];
   private g: CanvasRenderingContext2D;
@@ -81,7 +83,7 @@ export class KedeFace {
     if (this.blink < -0.13) this.blink = 1.8 + Math.random() * 3.5;
     const shut = this.blink < 0 ? 1 : 0;
     const talk = Math.round(this.talk * 3);
-    const key = [this.mood, talk, shut, Math.round(this.gaze.x * 10), Math.round(this.gaze.y * 10), this.warm > 0 ? this.warm : 0, this.mood === 'beam' ? Math.floor(this.t * 20) : 0].join('|');
+    const key = [this.slide?.join('/') ?? this.mood, talk, shut, Math.round(this.gaze.x * 10), Math.round(this.gaze.y * 10), this.warm > 0 ? this.warm : 0, this.mood === 'beam' ? Math.floor(this.t * 20) : 0].join('|');
     if (key === this.key && !this.dirty) return;
     this.key = key;
     this.dirty = false;
@@ -93,7 +95,17 @@ export class KedeFace {
     g.globalAlpha = 1;
     g.fillStyle = this.mood === 'off' ? '#0c0c0c' : this.mood === 'beam' ? '#f4f4f4' : '#212121';
     g.fillRect(0, 0, W, H);
-    if (this.mood !== 'off' && this.mood !== 'beam') {
+    if (this.slide && this.mood !== 'off') {
+      const [title, text] = this.slide;
+      g.fillStyle = '#f2f2f2';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.font = `700 92px ${ARIAL}`;
+      g.fillText(title, W / 2, 104, W - 50);
+      g.fillRect(56, 164, W - 112, 5);
+      g.font = `400 ${text.length > 6 ? 84 : 150}px ${ARIAL}`;
+      g.fillText(text, W / 2, 266, W - 50);
+    } else if (this.mood !== 'off' && this.mood !== 'beam') {
       const [l, m, r] = FACES[this.mood];
       const quiet = this.mood === 'bored' || this.mood === 'look' || this.mood === 'huh' || this.mood === 'angry' || this.mood === 'happy' || this.mood === 'sorry' || this.mood === 'tired';
       const blinks = shut && l !== '–' && l !== '>' && l !== 'x' && l !== '^';

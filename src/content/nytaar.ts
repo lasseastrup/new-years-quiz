@@ -31,7 +31,7 @@ export const RULLE = {
   // ═══════════ ÅRETS FOTO ═══════════
   photo1: 'Og nu: årets foto! I har stemt, og jeg har talt. Trommehvirvel, tak!',
   photoNone: 'Og nu: årets foto! Ingen stemte. Så jeg valgte selv. Med lukkede øjne!',
-  photo2: 'Den skal hænge på køleskabet. Resten af livet!',
+  photo2: 'Det skal hænge på køleskabet. Resten af livet!',
   bye: 'Nå. Det var det hele. Snip, snap, snude, så er den aften ude!',
 
   // ═══════════ EFTER RULLETEKSTERNE (kun hvis familien har mødt Kedezilla) ═══════════
@@ -182,7 +182,7 @@ export const TAL: [Stat, string][] = [
 /** De står der altid. */
 export const TAL_ALTID: [string, string][] = [
   ['1', 'robot, der græd en lille smule'],
-  ['0', 'kontroller smadret (håber vi)'],
+  ['0', 'controllere smadret (håber vi)'],
 ];
 
 /** Står kun på skærmen. */
@@ -213,7 +213,7 @@ export const NYTAAR_TEKST = {
   kind: 'Skift',
   aim: 'Sigt',
   powder: 'Krudt',
-  filled: 'er fyldt!',
+  filled: 'Tønden er fyldt!',
   charge: 'FULD KRAFT!',
   together: 'SAMMEN!',
   chairs: 'OP PÅ\nSTOLENE!',

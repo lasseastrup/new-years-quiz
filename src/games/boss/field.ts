@@ -35,6 +35,8 @@ export interface Runner {
   down: number;
   spin: number;
   land: number;
+  /** They run here by themselves, until somebody takes the stick. */
+  goal: [x: number, z: number] | null;
 }
 
 export type Struck = (r: Runner, from: THREE.Vector3, power?: number) => void;

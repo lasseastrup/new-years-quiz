@@ -120,7 +120,7 @@ function more(s: RemoteState): string {
     ? '<button class="warn wide" data-cmd="endRound" data-confirm="Afslut hele runden nu? Felterne, der er tilbage, springes over.">Afslut runden på spillepladen</button>'
     : '';
   const parts = s.parts
-    .map((p, i) => `<button class="part-item ${i === s.part.index ? 'cur' : ''}" data-cmd="goto" data-index="${i}" data-confirm="${esc(`Gå til “${p}”?`)}"><span>${i + 1}. ${esc(p)}</span><i>${s.plan?.starts[i] ?? ''}</i></button>`)
+    .map((p, i) => `<button class="part-item ${i === s.part.index ? 'cur' : ''}" data-cmd="goto" data-index="${i}" data-confirm="${esc(`Gå til ”${p}”?`)}"><span>${i + 1}. ${esc(p)}</span><i>${s.plan?.starts[i] ?? ''}</i></button>`)
     .join('');
   return `<details data-sec="points" ${open('points')}><summary>Point, jokere og controller</summary>${points}<button class="wide" data-cmd="pads">🎮 Controllerne er byttet om</button></details>
     <details data-sec="parts" ${open('parts')}><summary>Tidsplan, og gå til en del af showet</summary>${end}<div class="parts">${parts}</div></details>`;

@@ -1,6 +1,7 @@
 import { KEDE_TEKST as T } from '../../content/spil/kede.ts';
 import { BTN_COLORS } from '../../engine/input.ts';
 import type { Show } from '../../engine/show.ts';
+import type { Member } from '../../engine/state.ts';
 import { el, esc } from '../../engine/util.ts';
 import type { Runner } from './field.ts';
 import type { Part } from './giant.ts';
@@ -54,6 +55,9 @@ export interface RingEvents {
   judged(part: Part, r: Runner, quality: number): void;
 }
 
+/** The face in the ring. (They're remembered: take them while loading.) */
+export const ringPhoto = (show: Show, m: Member): HTMLCanvasElement => show.photos.photo(m, { crop: 'bust', size: 220, turn: 0.3, mood: 'effort' });
+
 const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
 
 export class Rings {
@@ -68,7 +72,11 @@ export class Rings {
     crew: Runner[],
     private ev: RingEvents,
   ) {
-    for (const r of crew) this.faces.set(r, show.photos.photo(r.p.member, { crop: 'bust', size: 220, turn: 0.3, mood: 'effort' }));
+    for (const r of crew) this.seat(r);
+  }
+  /** Somebody else has got this place. */
+  seat(r: Runner): void {
+    this.faces.set(r, ringPhoto(this.show, r.p.member));
   }
 
   private button(r: Runner): string {

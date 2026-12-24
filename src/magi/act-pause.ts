@@ -321,7 +321,7 @@ export class Pause extends SetAct {
       }
       if (far && !late) chalkText(g, far, w / 2, h - 118, 62, w * 0.86, 'rgba(247,245,234,.8)');
     });
-    this.note = late ? `⚠️ ${clock(mid)} til midnat!` : over ? 'Tiden er gået. Tryk på "Luk", når alle er klar.' : big ? `Fortsætter om ${big}. Børnene kan styre robotstøvsugerne med controllerne.` : 'Børnene kan styre robotstøvsugerne med controllerne.';
+    this.note = late ? `⚠️ ${clock(mid)} til midnat!` : over ? 'Tiden er gået. Tryk på ”Luk”, når alle er klar.' : big ? `Fortsætter om ${big}. Børnene kan styre robotstøvsugerne med controllerne.` : 'Børnene kan styre robotstøvsugerne med controllerne.';
     this.chip.innerHTML = `⏸ ${esc(big && !late ? `${T.pause} · ${big}` : late ? `${big} ${T.toMidnight}` : T.pause)}`;
   }
   /** Who has the most confetti in the bag, and how often they've won. */

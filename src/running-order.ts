@@ -42,7 +42,7 @@ export const RUNNING_ORDER: SceneDef[] = [
           'Downloader farver fra regnbuen …',
           'Fjerner grå baggrund (den får lov at gå på pension) …',
           'Installerer en rund og glad skrifttype …',
-          'Fylder konfetti-kanonerne …',
+          'Fylder konfettikanonerne …',
           'Leder efter kedelighed … fandt 2.023 stk. Sletter …',
           'Skruer op for sjov … 11 ud af 10',
         ],
@@ -95,7 +95,7 @@ export const RUNNING_ORDER: SceneDef[] = [
 
   // ── KURVEBOLD: det ligner butikken … men det er det ikke ──
   // Alle spiller sammen mod aftenens monster (tekster: content/spil/kede.ts).
-  { id: 'boss', title: 'Butikken åbner (eller gør den?)', secs: 480, create: (s) => new BossGame(s) },
+  { id: 'boss', title: 'Butikken åbner (eller gør den?)', secs: 505, create: (s) => new BossGame(s) },
 
   // ── AKT 5: FINALERUNDEN – alle på holdene spiller ──
   // Først bruger holdene deres point i Kurts butik (opgraderinger til finalen),

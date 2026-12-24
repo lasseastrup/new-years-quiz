@@ -103,6 +103,10 @@
 .kb-count b { font-size: 58px; line-height: 1; font-variant-numeric: tabular-nums; -webkit-text-stroke: 12px #1b0f3d; paint-order: stroke; }
 .kb-count span { font-size: 34px; -webkit-text-stroke: 9px #1b0f3d; paint-order: stroke; }
 
+/* somebody else's turn: the cards need the room (see handover.css) */
+.ar.kede.pit .kb { transform: translateY(-210px); }
+.ar.kede.pit .ar-caption, .ar.kede.pit .kb-sub { opacity: 0; }
+
 /* part 2: the slide show is one flat picture over everything */
 .kf { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
 .ar.flat .ar-tag, .ar.flat .kb-slide { display: none; }

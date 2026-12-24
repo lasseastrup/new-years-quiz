@@ -105,7 +105,7 @@ export const GAESTER: Gaest[] = [
     fart: 0.78,
     siger: [
       KEDE.m_hello, KEDE.m_name, KEDE.m_bullets, KEDE.m_letters, KEDE.m_bars, KEDE.m_pie, KEDE.m_stomp, KEDE.m_beam,
-      KEDE.m_yawn, KEDE.m_next, KEDE.m_what, KEDE.m_fun, KEDE.m_join,
+      KEDE.m_pause, KEDE.m_over, KEDE.m_yawn, KEDE.m_next, KEDE.m_what, KEDE.m_fun, KEDE.m_join,
     ],
   },
   {
@@ -153,7 +153,7 @@ export const REGI: [regi: string, replikker: string[]][] = [
     KANON.giant, KANON.kurt1, KAST.roll, VERDEN.maane_op, VERDEN.stue_op, SKAT.zorp1, SKAT.troll1, FARVE.wave1, FARVE.pin1,
     KEDE.jump, KEDE.light, KEDE.pie, KEDE.suck,
   ]],
-  ['[shouting, cheering them on]', [KEDE.final, KEDE.more, KEDE.smash, KURVE.oldAll, FINALE.lastPush, MAGI.late[0], LINES.midnightLast]],
+  ['[shouting, cheering them on]', [KEDE.change1, KEDE.change2, KEDE.final, KEDE.more, KEDE.smash, KURVE.oldAll, FINALE.lastPush, MAGI.late[0], LINES.midnightLast]],
   ['[calling through a megaphone]', MAGI.call],
 
   // ── når Kurt spiller en rolle ──

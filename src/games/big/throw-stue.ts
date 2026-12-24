@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CONFIG } from '../../config.ts';
 import { KAST, KAST_TEKST } from '../../content/spil/kast.ts';
 import type { Motor } from '../../engine/audio.ts';
 import { surface } from '../../engine/gfx/surface.ts';
@@ -93,8 +94,8 @@ export class PillowGame extends ThrowGame {
       this.cushions.push({ o, jolt: 0, solid });
     }
     const letters: [number, number, string, string][] = [
-      [-5.6, 2.9, 'NY', '#d8433b'],
-      [5.6, 2.9, 'ÅR', '#2f74c0'],
+      [-5.6, 2.9, String(CONFIG.year + 1).slice(0, 2), '#d8433b'],
+      [5.6, 2.9, String(CONFIG.year + 1).slice(2), '#2f74c0'],
     ];
     for (const [x, z, text, color] of letters) {
       const tower: Tower = { solid: { x, z, r: 0.25, hx: 0.675, hz: 0.675, h: 0, off: true }, blocks: [], size: 1.55, x, z, letters: [...text].reverse(), color };

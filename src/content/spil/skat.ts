@@ -78,7 +78,7 @@ export const SKAT_TEKST = {
   tackle: 'TACKL!',
   pass: 'KAST TIL MAKKER',
   runHome: 'LØB HJEM!',
-  help: 'TAG FAT HOS MAKKEREN!',
+  help: 'HJÆLP MED AT BÆRE!',
   catch: 'FANG DEN!',
   loose: 'SNUP DEN!',
   grab: 'GRIB!',

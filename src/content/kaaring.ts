@@ -28,10 +28,10 @@ export const KAARING = {
   // ═══════════ HEMMELIGHEDEN ═══════════
   secret1: 'Men først en hemmelighed. Der har været en fotograf med. Hele aftenen.',
   secret2: 'I opdagede ham ikke. I havde for travlt med at falde.',
-  photo1: 'Den her er kunst.',
+  photo1: 'Det her er kunst.',
   photo2: 'Her ser vi en sportsstjerne i sit rette element.',
   photo3: 'Smukt lys. Grimt styrt.',
-  photo4: 'Den her skal op at hænge på mit køleskab. Når jeg får et køleskab.',
+  photo4: 'Det her skal op at hænge på mit køleskab. Når jeg får et køleskab.',
   photo5: 'Ingen dyr kom til skade. Bortset fra vores værdighed.',
   photoThumb: 'Og her er min tommelfinger. Den er med på rigtig mange.',
   photoEnd: 'Nå. Det var beviserne. Nu til priserne!',
@@ -68,7 +68,7 @@ export const KAARING = {
 
   // ═══════════ BILLEDET ═══════════
   picture1: 'Og så et familiebillede. Kan I huske, hvor pæne I var, da vi begyndte?',
-  pose: 'Tryk på knapperne, og find den vildeste pose! I har otte sekunder!',
+  pose: 'Tryk på knapperne, og find den vildeste stilling! I har otte sekunder!',
   picture2: 'Alle sammen! Sig RØDKÅL!',
   picture3: 'Før … og efter. Jeg kan bedst lide efter!',
   noPicture: 'Hold da op, hvor ser I ud! Det bliver årets billede!',
@@ -150,7 +150,7 @@ export const KAARING_TEKST = {
   drumHow: 'Tryk, tryk, tryk!',
   roses: 'Tryk, og kast roser!',
   jump: 'Tryk, og hop!',
-  pose: 'Tryk, og find den vildeste pose!',
+  pose: 'Tryk, og find den vildeste stilling!',
 
   // ── Pointene ──
   scoreTitle: 'DEN STORE PRIS',
@@ -187,8 +187,8 @@ export const KAARING_TEKST = {
   keepPoster: 'gemmer plakaten',
   keepPhotos: 'gemmer alle billederne',
   keeping: 'Øjeblik …',
-  keptPoster: '🖼️ Plakaten ligger i "Overførsler". Klar til køleskabet!',
-  keptPhotos: '📸 Alle billederne ligger i "Overførsler"',
+  keptPoster: '🖼️ Plakaten ligger i ”Overførsler”. Klar til køleskabet!',
+  keptPhotos: '📸 Alle billederne ligger i ”Overførsler”',
   file: `nytaarsquiz-${CONFIG.year}`,
   albumTitle: 'Kurts hemmelige album',
 

@@ -21,7 +21,7 @@ export interface ShopItem {
 
 /** De otte faste varer. (Dem ser man også i Kedezillas åbning, da butikken blev suget op.) */
 export const SHOP: ShopItem[] = [
-  { id: 'turbo', icon: '🚀', name: 'Turbo', desc: 'Raketter på begge biler. I kører hurtigere – og siger mere.', price: 1000 },
+  { id: 'turbo', icon: '🚀', name: 'Turbo', desc: 'Raketter på begge biler. I kører hurtigere – og larmer mere.', price: 1000 },
   { id: 'big', icon: '🐘', name: 'Kæmpebiler', desc: 'Jeres biler bliver kæmpestore og tunge. Prøv bare at skubbe til dem!', price: 1000 },
   { id: 'cannon', icon: '💥', name: 'Snekanon', desc: 'Skyd en kæmpe snebold! Den sender både bolden og de andre af sted.', price: 750 },
   { id: 'freeze', icon: '❄️', name: 'Frysestråle', desc: 'Frys de andre til is et øjeblik. De bliver ikke sure. Kun kolde.', price: 750 },

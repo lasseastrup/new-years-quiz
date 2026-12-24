@@ -31,7 +31,7 @@ export const KEDE = {
   jump: 'Hop! Tryk B, når bølgen kommer!',
   pie: 'Stil jer i det grønne stykke! Skynd jer!',
   pie2: 'To procent sjov! Nu skal I stå tæt!',
-  light: 'Løb fra lyset! Og kast på skærmen!',
+  light: 'Løb fra lyset! Og kast maling på dens skærm!',
   blind: 'Den kan ikke se noget! Godt kastet!',
   bucket: 'En spand maling! Det næste kast bliver kæmpestort!',
   shake: 'Den ryster malingen af sig! Den har åbenbart flere slides!',
@@ -43,12 +43,18 @@ export const KEDE = {
   m_stomp: 'Næste slide.',
   m_beam: 'Nu slukker vi lyset. Og sidder helt stille.',
 
+  // ── Mellem kampens dele skifter I: så får nogle andre controllerne ──
+  m_pause: 'Så holder vi pause. Der er kaffe. Og en tør kiks.',
+  change1: 'Den holder pause! Skynd jer: Skift! Giv controllerne videre!',
+  m_over: 'Pausen er slut.',
+  change2: 'Den ser stjerner! Skynd jer: Skift en gang til!',
+
   // ── Anden del: inde i diasshowet ──
   m_yawn: 'Nu bliver jeg … træt.',
   suck: 'Den gaber! Hold fast i noget! Der er ikke noget at holde fast i!',
   inside1: 'Hvor er I henne? Åh nej. I er inde i diasshowet. Det fra totusind og treogtyve!',
   inside2: 'Hop på bogstaverne! De kan ikke tåle, at nogen har det sjovt!',
-  mouse: 'Pas på musen! Den maler bogstaverne grå igen. Hop den i hovedet!',
+  mouse: 'Pas på musen! Den maler bogstaverne grå igen. Hop oven i hovedet på den!',
   grab: 'Den tog en voksen! Nå. Det må den godt.',
   copy: 'Ha! Den kom til at kopiere dig! Nu er der to af dig!',
   m_next: 'Næste slide, tak.',
@@ -96,7 +102,7 @@ export const KEDE_TEKST = {
   howA: 'Kast maling',
   howB: 'Hop',
   howRed: 'Rødt gør ondt',
-  howWake: 'Væk en ven: rør ved dem',
+  howWake: 'Væk dine venner: rør ved dem',
   /** Når nedtællingen er slut. */
   go: 'MAL DEN!',
 
@@ -128,6 +134,16 @@ export const KEDE_TEKST = {
   pie1: ['SJOVT 30 %', 'KEDELIGT', 'GAB', 'MØDE', 'KEDELIGT'],
   pie2: ['SJOVT 15 %', 'MEGET KEDELIGT', 'GAB', 'SKEMA', 'BILAG'],
   pie3: ['SJOVT 2 %', 'KEDELIGT', 'KEDELIGT', 'KEDELIGT', 'KEDELIGT'],
+
+  // Skiftet: monsteret holder pause (på dets skærm, på dets krus og på dets kiks)
+  break: ['Pause', '10 sekunder'],
+  breakOver: ['Pause', 'Slut'],
+  mug: ['VERDENS', 'BEDSTE', 'MØDE'],
+  biscuit: 'KEDE',
+  /** Alle viser, at de har fundet den rigtige controller, ved at hoppe med B … */
+  check: 'Hop med',
+  /** … eller med styrepinden, hvis man har venstre halvdel af en delt controller. */
+  checkStick: 'Hop: tryk på',
 
   // Inde i diasshowet
   slide1: ['HEJ OG', 'VELKOMMEN'],

@@ -52,7 +52,7 @@ export const LINES = {
   b1update2: 'Så jo flere felter I spiller, jo vildere bliver pladen. Lad os se, hvor vild den kan blive!',
   b1rest: 'Hov, der er stadig lidt af opdateringen tilbage. Jeg smider lige resten ind. Hurtigt!',
   b1done: 'Opdatering to er færdig! Se lige den spilleplade. Den er vist ikke grå mere!',
-  b1intro2: 'Der er fem spil med fire felter i hver. Det billigste felt er én mod én. Resten er to mod to, og jo flere point, jo vildere bliver det!',
+  b1intro2: 'Der er fem spil med fire felter i hvert. Det billigste felt er én mod én. Resten er to mod to, og jo flere point, jo vildere bliver det!',
   b1intro3: 'I skiftes til at vælge et felt. Begge hold spiller, og det hold, der vinder, får feltets point.',
   b1intro4: 'Og et eller andet sted på pladen gemmer der sig et DOBBELT OP-felt!',
   b1outro: 'Og det var runde et! Pladen er tom, og min processor koger. Men vent lige … jeg har en opdatering mere.',

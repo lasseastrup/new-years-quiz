@@ -183,7 +183,7 @@ function stopIfFatal(p, sent = {}, voice = VOICE_ID) {
   const { status, text: t } = p;
   const why = `${status}: ${p.message.replace(/\.\s*$/, '')}`;
   if (/quota|insufficient|not enough credits|credits? (left|remaining)/.test(t)) {
-    throw new StopError(`ElevenLabs-kontoen har ikke credits nok til flere repliker (${why}).`, HELP.quota);
+    throw new StopError(`ElevenLabs-kontoen har ikke credits nok til flere replikker (${why}).`, HELP.quota);
   }
   if (/unusual.?activity/.test(t)) {
     throw new StopError(`ElevenLabs har slået gratis-brug fra for den her forbindelse (${why}).`, HELP.unusual);

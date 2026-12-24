@@ -63,7 +63,7 @@ export const KAST_TEKST = {
   gull: 'MÅGEN KOMMER! 🐦',
   roll: 'LAVINE! ☃️',
   bang: ['POF!', 'BONK!', 'DUNK!', 'DASK!', 'KLASK!'],
-  splash: ['PLASK!', 'SPLASJ!', 'PJASK!'],
+  splash: ['PLASK!', 'SPLASH!', 'PJASK!'],
   catch: 'GREBET!',
   trip: 'UPS!',
   free: 'FRI!',

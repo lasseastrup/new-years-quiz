@@ -95,6 +95,11 @@ export class Hud {
     window.setTimeout(() => t.remove(), ms + 500);
   }
 
+  /** Take one away again: what it said isn't true any more. */
+  untoast(key: string): void {
+    this.toastBox.querySelector(`[data-key="${key}"]`)?.remove();
+  }
+
   /** Something only the host has to know: it's shown on the phone, and not on the TV. */
   whisper(text: string, ms = 1800): void {
     this.lastToast = { id: (this.lastToast?.id ?? 0) + 1, text, until: performance.now() + ms };

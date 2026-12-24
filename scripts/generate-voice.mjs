@@ -19,9 +19,9 @@
 //    npm run voice                   lav de manglende stemmefiler
 //    npm run voice -- --sample 6     lav kun 6 prøver spredt over showet, til at høre stemmen
 //    npm run voice -- --force        lav dem forfra (fx med en ny stemme)
-//    npm run voice -- --only "ord"   kun de repliker, hvor det står (i replikken, regien eller gæstens navn)
+//    npm run voice -- --only "ord"   kun de replikker, hvor det står (i replikken, regien eller gæstens navn)
 //    npm run voice -- --only "ord" --force   … og lav dem om, fx fordi en af dem lød mærkeligt
-//    npm run voice -- --prune        slet stemmefiler til repliker, der ikke findes længere
+//    npm run voice -- --prune        slet stemmefiler til replikker, der ikke findes længere
 //    npm run voice -- --elevenlabs --voices   vis stemmerne på din ElevenLabs-konto
 //
 //  OpenAI, valgfrit: VOICE (standard "ash"), VOICE_MODEL.
@@ -143,18 +143,18 @@ const todo = wanted.filter(([id]) => force || !ready(id));
 const length = (list) => list.reduce((n, [id]) => n + script.get(id).sagt.length, 0);
 const chars = length(todo);
 const allChars = length(all);
-if (only) console.log(`Kun de ${wanted.length} repliker, hvor der står "${only}".`);
-else if (sample) console.log(`Prøver: ${wanted.length} repliker spredt over showet.`);
+if (only) console.log(`Kun de ${wanted.length} replikker, hvor der står "${only}".`);
+else if (sample) console.log(`Prøver: ${wanted.length} replikker spredt over showet.`);
 if (ELEVEN) {
   console.log(
-    `Kurt har ${lines.size} repliker. ${todo.length} skal laves til ${FOLDER} ` +
+    `Kurt har ${lines.size} replikker. ${todo.length} skal laves til ${FOLDER} ` +
       `(${eleven.num(chars)} tegn ≈ ${eleven.num(chars * eleven.CREDITS_PER_CHAR)} credits med ${eleven.MODEL}).`,
   );
   if (sample) console.log(`Hele showet er ${eleven.num(allChars)} tegn ≈ ${eleven.num(allChars * eleven.CREDITS_PER_CHAR)} credits.`);
 } else {
   const minutes = chars / 14 / 60;
   console.log(
-    `Kurt har ${lines.size} repliker. ${todo.length} mangler en stemmefil ` +
+    `Kurt har ${lines.size} replikker. ${todo.length} mangler en stemmefil ` +
       `(${chars} tegn ≈ ${minutes.toFixed(1)} min. tale ≈ $${Math.max(0.01, minutes * 0.015).toFixed(2)} med ${MODEL}).`,
   );
 }
@@ -165,7 +165,7 @@ if (has('--prune')) {
     for (const name of gone) await unlink(new URL(name, OUT));
     if (gone.length) await writeManifest();
   }
-  if (gone.length) console.log(`${DRY ? 'Ville slette' : 'Slettede'} ${gone.length} stemmefiler, hvis repliker ikke findes længere.`);
+  if (gone.length) console.log(`${DRY ? 'Ville slette' : 'Slettede'} ${gone.length} stemmefiler, hvis replikker ikke findes længere.`);
 }
 
 if (DRY) {
@@ -246,7 +246,7 @@ const have = await writeManifest();
 for (const who of lost) {
   console.log(`  ⚠ ElevenLabs har ikke stemmen til "${who}" længere. Vælg en anden i src/content/stemmer.ts (indtil da klarer Kurt den selv).`);
 }
-console.log(`manifest.json: ${have} af ${lines.size} repliker har en ${ELEVEN ? 'ElevenLabs-' : 'AI-'}stemme.`);
+console.log(`manifest.json: ${have} af ${lines.size} replikker har en ${ELEVEN ? 'ElevenLabs-' : 'AI-'}stemme.`);
 reportStop(stop, failures, ([id, text]) => `${id} "${text.slice(0, 50)}"`);
 if (ELEVEN && done) {
   console.log(

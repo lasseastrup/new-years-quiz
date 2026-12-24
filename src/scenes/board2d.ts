@@ -149,7 +149,7 @@ export class Board2D extends BoardScene {
   }
 
   private buildMeter(): HTMLElement {
-    const m = el('div', 'jb-meter', `<span class="jm-label">Kurt-Opdatering 2 af 4</span><span class="jm-slots"></span><span class="jm-pct">0%</span>`);
+    const m = el('div', 'jb-meter', `<span class="jm-label">Kurt-Opdatering 2 af 4</span><span class="jm-slots"></span><span class="jm-pct">0 %</span>`);
     const box = m.querySelector('.jm-slots')!;
     this.slots = UPS.map(() => {
       const s = el('i');
@@ -193,7 +193,7 @@ export class Board2D extends BoardScene {
         <div class="inst-body">
           <div class="inst-title">SPILLEPLADE-PAKKEN 🎲</div>
           <div class="inst-sub">${UPS.length} opgraderinger til en meget grå spilleplade</div>
-          <div class="inst-progress"><div class="inst-fill"></div><div class="inst-pct">0%</div></div>
+          <div class="inst-progress"><div class="inst-fill"></div><div class="inst-pct">0 %</div></div>
           <div class="inst-log"></div>
         </div>
       </div>`,
@@ -205,7 +205,7 @@ export class Board2D extends BoardScene {
     const log = box.querySelector<HTMLElement>('.inst-log')!;
     const setPct = (p: number) => {
       fill.style.width = `${p}%`;
-      pct.textContent = `${Math.round(p)}%`;
+      pct.textContent = `${Math.round(p)} %`;
     };
     const line = (html: string, cls = '') => log.appendChild(el('div', cls, html));
     const a = this.show.audio;
@@ -266,7 +266,7 @@ export class Board2D extends BoardScene {
       s.classList.toggle('on', i < this.ups);
       s.textContent = i < this.ups ? UPS[i].icon : '';
     });
-    this.pctEl.textContent = `${Math.round((this.ups / UPS.length) * 100)}%`;
+    this.pctEl.textContent = `${Math.round((this.ups / UPS.length) * 100)} %`;
     const a = this.show.audio;
     a.setMusic(this.has('synth') ? 'synthwave' : this.has('bass') ? 'groove' : this.has('music') ? 'lounge' : null, instant ? 0.3 : 1.2);
     // and every upgrade adds a little more to the music

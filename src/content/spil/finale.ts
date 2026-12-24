@@ -78,7 +78,7 @@ export const FINALE = {
 
   // De andre gamle år falder ned fra himlen
   years: 'Hov! De andre gamle år vil også med! De tæller alle sammen!',
-  year1: `${stort(aar(Y - 1))} er tilbage! Den havde glemt sin hue!`,
+  year1: `${stort(aar(Y - 1))} er tilbage! Det havde glemt sin hue!`,
   year2: skud ? `${stort(aar(Y - 2))}! Det var et skudår! Derfor hopper det!` : `${stort(aar(Y - 2))} er her også! Hvem har givet den adressen?`,
   year3: `Åh nej. ${stort(aar(Y - 3))}. Publikum gaber allerede.`,
   yearOut1: 'Og ud røg det år også!',
@@ -249,21 +249,13 @@ export const FINALE_TEKST = {
   },
 
   // ── Skiftet ──
-  changeTitle: 'SKIFT!',
-  give: 'Giv controlleren til',
-  stay: 'kører en tur mere',
-  half: { left: 'venstre halvdel', right: 'højre halvdel' },
-  whole: 'controlleren',
-  keys: 'tastaturet',
-  /** Vises, når alle skal trykke på deres knap for at vise, at de har fundet den rigtige controller. */
+  /** Vises, når alle skal trykke på deres knap for at vise, at de har fundet den rigtige controller. (Resten af kortet står i arkade.ts: SKIFT_TEKST.) */
   check: 'Dyt med',
   /** Den, der har venstre halvdel af en delt controller, dytter ved at trykke styrepinden ned. */
   checkStick: 'Dyt: tryk på',
-  stick: 'pinden',
-  found: 'KLAR!',
 
   // ── Fjernsyn ──
-  tv: 'KURT TV',
+  tv: 'KURT-TV',
   replay: 'GENTAGELSE',
   skip: 'spring over',
   scorer: 'Mål:',

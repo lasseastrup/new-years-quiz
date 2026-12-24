@@ -65,7 +65,7 @@ export class Trailer extends Scene {
           <div class="inst-body">
             <div class="inst-title">${esc(T.title)}</div>
             <div class="inst-sub">${esc(T.sub)}</div>
-            <div class="inst-progress"><div class="inst-fill"></div><div class="inst-pct">0%</div></div>
+            <div class="inst-progress"><div class="inst-fill"></div><div class="inst-pct">0 %</div></div>
             <div class="inst-log"></div>
           </div>
         </div>`,
@@ -132,7 +132,7 @@ export class Trailer extends Scene {
 
   private setPct(p: number): void {
     this.fill.style.width = `${p}%`;
-    this.pct.textContent = `${Math.floor(p)}%`;
+    this.pct.textContent = `${Math.floor(p)} %`;
   }
   private row(text: string, ok = false): HTMLElement {
     const r = el('div', '', `${esc(text)} ${ok ? '<span class="ok">✔</span>' : ''}`);

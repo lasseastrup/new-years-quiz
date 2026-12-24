@@ -65,3 +65,17 @@ export const ARKADE = {
   tw_retro: 'Ups! Jeg faldt over ledningen. Nu er vi tilbage i 1980.',
   tw_quake: 'Jordskælv! Hold fast i sofaen!',
 };
+
+/** På skærmen, når nogle andre skal have controllerne midt i et spil (hos Kedezilla og i finalen): ét kort til hver. */
+export const SKIFT_TEKST = {
+  title: 'SKIFT!',
+  give: 'Giv controlleren til',
+  /** … når den samme spiller videre (på et lille hold). */
+  stay: 'En tur mere til',
+  half: { left: 'venstre halvdel', right: 'højre halvdel' },
+  whole: 'controlleren',
+  keys: 'tastaturet',
+  /** Den, der har venstre halvdel af en delt controller, har ingen B-knap: så trykker man styrepinden ned. */
+  stick: 'pinden',
+  found: 'KLAR!',
+};

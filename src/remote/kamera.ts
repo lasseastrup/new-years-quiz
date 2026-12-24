@@ -36,7 +36,7 @@ export function kamera(): Tab {
       <h2>🎬 Replay</h2>
       <p class="help">Film noget sjovt med telefonens <b>kamera-app</b>, og vælg klippet her: så ser I det igen på fjernsynet – i slowmotion.</p>
       <div class="row">${file('accept="video/*" data-clip', '🎞️ Vælg et klip', 'yes')}${file('accept="video/*" capture="environment" data-clip', '🎥 Film herfra')}</div>
-      <p class="help">„Film herfra“ er hurtigere, men en iPhone laver så kun et lille og sløret klip.</p>
+      <p class="help">”Film herfra” er hurtigere, men en iPhone laver så kun et lille og sløret klip.</p>
       <div class="bar" hidden><i></i><span></span></div>
     </div>
     <div class="card contest"></div>`);
@@ -152,7 +152,7 @@ export function kamera(): Tab {
     const c = s.wand.contest;
     const head = '<h2>🏛️ Statueleg</h2>';
     if (!c) {
-      return `${head}<p class="help">Begge hold laver den samme statue med deres kroppe. Du tager et billede af hver, og Kurt udstiller dem på sit museum.</p>
+      return `${head}<p class="help">Begge hold laver den samme statue med deres kroppe. Du tager et billede af hvert hold, og Kurt udstiller dem på sit museum.</p>
         <select name="theme"><option value="">🤖 Kurt vælger selv</option>${STATUER.map((t) => `<option>${esc(t)}</option>`).join('')}<option value="*">✍️ Skriv selv …</option></select>
         <input name="own" maxlength="32" placeholder="Fx: En traktor" hidden>
         <button class="wide" data-contest>Start statuelegen</button>`;

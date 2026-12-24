@@ -127,7 +127,7 @@ export class Show {
       <div class="host-start-title">${esc(CONFIG.botName)} · Nytårsquiz ${CONFIG.year}</div>
       <div class="host-start-keys">
         ${saved
-          ? `<b>Mellemrum</b> = fortsæt ved “${esc(this.scenes[saved]?.title ?? '')}”
+          ? `<b>Mellemrum</b> = fortsæt ved ”${esc(this.scenes[saved]?.title ?? '')}”
              <br><span class="host-start-new"><b>N</b> = start helt forfra (nulstil point)</span>`
           : `<b>Mellemrum</b> = start (fuld skærm)`}
         <br><b>H</b> = hjælp til værten
@@ -290,7 +290,7 @@ export class Show {
     const now = performance.now();
     if (now - this.backAt > 2600) {
       this.backAt = now;
-      this.hud.toast(`◀ Én gang til = tilbage til “${esc(this.scenes[this.index - 1].title)}”`, 2600, 'tilbage');
+      this.hud.toast(`◀ Én gang til = tilbage til ”${esc(this.scenes[this.index - 1].title)}”`, 2600, 'tilbage');
       return;
     }
     this.backAt = -Infinity;

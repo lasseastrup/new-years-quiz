@@ -306,7 +306,8 @@ to your partner. Tackle the others with A. Some chests have legs (worth 2), some
 and at the end a giant gold chest falls from the sky (worth 2, and it takes two). 6 treasures win at once,
 otherwise the most after 2½ minutes. Someone carrying a chest may always finish.
 
-**🏎️ Racerløbet.** You drive a bathtub, a clog, an armchair and a hot dog, 3 laps, four screens in one.
+**🏎️ Racerløbet.** You drive a bathtub, a clog, an armchair and a hot dog, 3 laps (4 in Slikland, where the
+track is short), four screens in one.
 **The first team with both vehicles home wins**, so wait for each other. Hold B in the bends to drift, and
 let go for a turbo. A uses what was in the present: a champagne cork that chases, cracker traps, rockets,
 a shooting star, whipped cream on the others' screen, tinsel, a table bomb. Drive close to your partner to
@@ -435,8 +436,13 @@ Most used settings in `src/config.ts`:
 
 | Game | Kids | Parents |
 | --- | --- | --- |
+| Pong-krigen | Bats 12 % longer | |
+| Ormefesten | A little faster, and they turn more sharply | |
+| Kanonslag | A little faster, harder to hit, and safe for longer after a hit | |
+| Hurlumhej | Easier versions of many of the tiny games | |
+| Diskodysten | Fewer and easier arrows, and more room for error | |
 | Skattejagt | Run 5 % faster, and their detector points the way | A detector that only says warm or cold |
-| Racerløbet | Steering help, and more extra speed when behind | A little extra speed when behind |
+| Racerløbet | Steering help, 2 % faster, and more extra speed when behind | A little extra speed when behind |
 | Kastekampen | Throw more often, and are harder to hit | |
 | Farvekampen | Run 10 % faster and paint a wider stripe | |
 | Lynduellen | More time to save each other | 0.15 seconds are added to their reactions |
@@ -445,6 +451,10 @@ Most used settings in `src/config.ts`:
 
 On top of that, whoever is behind gets a discreet hand in most games, an extra joker, and the first thing
 free in the shop.
+
+The numbers for round 2 and the finale are under `fairness` in `src/config.ts`. They're set for children who
+are a bit slower than the grown-ups. If yours are just as good, start with Kastekampen (`throwReload` and
+`throwHitbox`): at equal skill the kids land about three hits for every two they take.
 
 ### Picture quality
 

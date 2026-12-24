@@ -1,0 +1,34 @@
+/* ── SOMEBODY ELSE'S TURN (ui/handover.ts) ── one card for each place, in the middle of a game */
+.ho { position: absolute; inset: 0; font-family: var(--fun); color: #fff; pointer-events: none; }
+.ho-title { position: absolute; left: 0; right: 0; top: 18px; text-align: center; font-size: 140px; line-height: 1; font-weight: 700; color: #ffe14d; -webkit-text-stroke: 26px #1b0f3d; paint-order: stroke; animation: ar-winin .5s cubic-bezier(.2, 1.5, .4, 1) both; }
+.ho-row { position: absolute; left: 40px; right: 40px; bottom: 34px; display: flex; justify-content: center; gap: 24px; }
+.ho-card {
+  position: relative; width: 436px; height: 560px; border-radius: 44px; border: 7px solid #fff; background: linear-gradient(color-mix(in srgb, var(--team) 80%, #fff), color-mix(in srgb, var(--team) 60%, #1b0b3c)); box-shadow: 0 14px 0 rgba(0, 0, 0, .3); text-align: center; animation: ho-up .6s cubic-bezier(.2, 1.3, .4, 1) calc(var(--i) * .08s) both;
+}
+.ho-card.adults:nth-child(3) { margin-left: 26px; }
+.ho-card .pic { position: absolute; left: 0; right: 0; top: -58px; }
+.ho-card .pic canvas { width: 292px; height: 292px; filter: drop-shadow(0 8px 5px rgba(0, 0, 0, .35)); }
+.ho-card .give { position: absolute; left: 0; right: 0; top: 232px; font-size: 34px; line-height: 1; font-weight: 600; white-space: nowrap; }
+.ho-card .name { position: absolute; left: 0; right: 0; top: 262px; font-size: 80px; line-height: 1.1; font-weight: 700; -webkit-text-stroke: 14px #1b0f3d; paint-order: stroke; white-space: nowrap; }
+.ho-card .hold { position: absolute; left: 0; right: 0; top: 366px; height: 96px; display: flex; justify-content: center; align-items: center; gap: 14px; font-size: 34px; font-weight: 600; line-height: 1; text-align: left; }
+.ho-card .hold span { max-width: 210px; }
+.ho-pad { width: 146px; height: 93px; overflow: visible; }
+.ho-pad :is(.l, .r) { fill: rgba(27, 15, 61, .45); stroke: #fff; stroke-width: 6; }
+.ho-pad:is(.left, .all) .l, .ho-pad:is(.right, .all) .r { fill: #fff; }
+.ho-pad.left .l, .ho-pad.right .r { animation: ho-half .7s ease-in-out infinite alternate; }
+@keyframes ho-up { from { transform: translateY(700px); } }
+@keyframes ho-half { to { fill: #ffe14d; } }
+.ho-pad .k { fill: #1b0f3d; }
+.ho-pad .s { fill: #7d72a8; }
+.ho-keys { font: normal 76px/1 var(--emoji); }
+.ho-card .press { position: absolute; left: 24px; right: 24px; bottom: 20px; height: 66px; display: flex; align-items: center; justify-content: center; gap: 12px; border-radius: 33px; background: rgba(27, 15, 61, .6); font-size: 36px; font-weight: 600; }
+.ho-card .press .btn-dot { width: auto; min-width: 1.5em; height: 1.5em; line-height: 1.5em; padding: 0 .3em; border-radius: .8em; font-size: 34px; font-style: normal; white-space: nowrap; -webkit-text-stroke: 0; }
+.ho-card .press .btn-dot { animation: ho-nudge .5s ease-in-out infinite alternate; }
+@keyframes ho-nudge { to { transform: scale(1.18); } }
+.ho-card .ok { position: absolute; left: 24px; right: 24px; bottom: 20px; height: 66px; border-radius: 33px; background: #2fd15a; font-size: 46px; line-height: 62px; font-weight: 700; transform: scale(0); }
+.ho-card.found .ok { transform: none; transition: transform .35s cubic-bezier(.2, 1.9, .4, 1); }
+.ho-card.found .press { opacity: 0; }
+.ho-card.found .pic { animation: ho-jump .45s ease-out; }
+@keyframes ho-jump { 40% { transform: translateY(-46px) rotate(-4deg); } }
+.ho.out .ho-card { transform: translateY(900px); transition: transform .5s cubic-bezier(.6, -.2, .8, .4) calc(var(--i) * .04s); animation: none; }
+.ho.out .ho-title { opacity: 0; transition: opacity .25s; }

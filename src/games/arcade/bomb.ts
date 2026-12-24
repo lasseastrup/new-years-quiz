@@ -125,6 +125,9 @@ export class BombGame extends ArcadeGame {
   private kurtT = 11;
   private bulbs: { im: THREE.InstancedMesh; cols: THREE.Color[] } | null = null;
   private snow: THREE.Points | null = null;
+  /** A look with only two or four tones: every kind of thing gets one of its own. */
+  private stark = false;
+  private cakes: THREE.MeshStandardMaterial[] = [];
   private iconTex = new Map<ItemKind, THREE.Texture>();
   private lastHit = { t: -9, team: '' };
   private bombParts: { geo: THREE.BufferGeometry[]; mat: THREE.Material[] } = { geo: [], mat: [] };
@@ -333,6 +336,7 @@ export class BombGame extends ArcadeGame {
       g.fillRect(24, 0, 8, h);
       g.fillRect(0, 24, w, 8);
     });
+    this.cakes = [cakeMat, iceMat];
     const parts: [THREE.BufferGeometry, THREE.Material][] = [
       [merge(...cake), cakeMat],
       [merge(...icing), iceMat],
@@ -474,6 +478,33 @@ export class BombGame extends ArcadeGame {
   protected onDress(style: StyleName): void {
     const old = !!DRESS[style].plain;
     if (this.snow) this.snow.visible = !old;
+    // With so few tones there's no telling a child from a present: the presents
+    // become plain blocks with a cross (light ones on the black floor, dark ones
+    // on the light floor), the cakes a calm middle tone, and everybody who moves
+    // light, with a dark edge all around.
+    this.stark = style === 'onebit' || style === 'gameboy';
+    const night = style === 'onebit';
+    this.tone(this.gifts.box.material as THREE.MeshStandardMaterial, night ? '#ffffff' : '#101010');
+    this.tone(this.gifts.band.material as THREE.MeshStandardMaterial, night ? '#000000' : '#c8c8c8');
+    this.tone(this.cakes[0], night ? '#4a4a4a' : '#5c5c5c');
+    this.tone(this.cakes[1], night ? '#8a8a8a' : '#a0a0a0');
+    for (const { fig } of this.players) {
+      fig.dim(this.stark ? 7 : 1);
+      fig.outline(this.stark ? '#000000' : null, night ? 0.075 : 0.05);
+    }
+  }
+  /** One flat tone, whatever the light does (or its own colours again). */
+  private tone(m: THREE.MeshStandardMaterial, css: string): void {
+    m.userData.was ??= { color: m.color.clone(), emissive: m.emissive.clone(), k: m.emissiveIntensity };
+    const was = m.userData.was as { color: THREE.Color; emissive: THREE.Color; k: number };
+    m.color.copy(was.color);
+    m.emissive.copy(was.emissive);
+    m.emissiveIntensity = was.k;
+    if (!this.stark) return;
+    m.color.setScalar(0.02);
+    m.emissive.set(css);
+    // (white has to be so bright that nothing is left of the dots)
+    m.emissiveIntensity = css === '#ffffff' ? 6 : 1;
   }
 
   // ═════════════════════════════ playing ═════════════════════════════
@@ -545,7 +576,9 @@ export class BombGame extends ArcadeGame {
     const group = new THREE.Group();
     const body = new THREE.Group();
     group.add(body);
-    const main = new THREE.MeshStandardMaterial({ color: mega ? '#8a2be2' : '#d81e3a', roughness: 0.4, emissive: '#ff5a1f', emissiveIntensity: 0 });
+    const main = this.stark
+      ? new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0 })
+      : new THREE.MeshStandardMaterial({ color: mega ? '#8a2be2' : '#d81e3a', roughness: 0.4, emissive: '#ff5a1f', emissiveIntensity: 0 });
     const add = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, parent: THREE.Object3D = body) => {
       const m = new THREE.Mesh(geo, mat);
       m.position.set(x, y, z);
@@ -555,8 +588,9 @@ export class BombGame extends ArcadeGame {
       return m;
     };
     add(tube, main, 0, 0, 0);
-    add(band, gold, 0, 0.14, 0);
-    const team = add(band, new THREE.MeshStandardMaterial({ color, roughness: 0.4, emissive: color, emissiveIntensity: 0.35 }), 0, 0.95, 0);
+    if (this.stark) add(tube, EDGE, 0, -0.1, 0).scale.set(1.24, 1.18, 1.24);
+    add(band, this.stark ? black : gold, 0, 0.14, 0);
+    const team = add(band, this.stark ? black : new THREE.MeshStandardMaterial({ color, roughness: 0.4, emissive: color, emissiveIntensity: 0.35 }), 0, 0.95, 0);
     team.scale.set(1.03, 1.9, 1.03);
     const eyes = [-1, 1].map((s) => {
       const e = new THREE.Group();
@@ -1225,7 +1259,13 @@ export class BombGame extends ArcadeGame {
       else b.body.rotation.x *= 0.8;
       for (const e of b.eyes) e.scale.setScalar(1 + k * 0.55);
       b.spark.scale.setScalar(0.8 + Math.random() * 0.9);
-      ((b.body.children[0] as THREE.Mesh).material as THREE.MeshStandardMaterial).emissiveIntensity = Math.max(0, pulse) * k * k * 1.6;
+      const main = (b.body.children[0] as THREE.Mesh).material as THREE.MeshStandardMaterial;
+      if (this.stark) {
+        // (it can't turn red here: it blinks)
+        const dark = pulse > 0.2 && k > 0.3;
+        main.color.setScalar(dark ? 0.01 : 1);
+        main.emissiveIntensity = dark ? 0 : 6;
+      } else main.emissiveIntensity = Math.max(0, pulse) * k * k * 1.6;
       if (Math.random() < dt * 34) {
         b.spark.getWorldPosition(SPARK);
         this.glow.emit(SPARK, { count: 1, spread: 1.6, vel: UP, gravity: 5, colors: ['#ffd98a', '#ff9a3d'], size: [0.08, 0.18], life: [0.2, 0.5] });
@@ -1387,6 +1427,9 @@ const SPARK = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1.4, 0);
 
 /** A soap bubble around somebody nothing can hurt. */
+/** A dark edge around a bomb: its own shape, a little bigger, seen from the inside. */
+const EDGE = new THREE.MeshBasicMaterial({ color: '#000000', side: THREE.BackSide });
+
 function bubbleMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true,

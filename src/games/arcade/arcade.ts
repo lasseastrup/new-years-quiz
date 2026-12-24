@@ -1260,6 +1260,7 @@ export abstract class ArcadeGame extends Scene {
         return true;
       case 'play':
         if (this.stopArmed > 0) {
+          this.show.hud.untoast('skip');
           this.phase = 'outro';
           this.stopTwist();
           if (!this.event) finishGame(this.show, this.cell, []);
@@ -1267,7 +1268,7 @@ export abstract class ArcadeGame extends Scene {
           return true;
         }
         this.stopArmed = 2;
-        this.show.hud.toast('Tryk igen for at afbryde spillet', 2000);
+        this.show.hud.toast('Tryk igen for at afbryde spillet', 2000, 'skip');
         return true;
       case 'won':
         if (this.skipLine()) return true;

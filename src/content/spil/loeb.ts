@@ -4,7 +4,7 @@ export const LOEB = {
   // Reglerne (første gang), og det korte, når de har prøvet det før
   regel1: 'Det første hold med BEGGE vogne i mål vinder. Så vent på hinanden. I kalder det vist kærlighed.',
   regel2: 'Kør tæt på din makker, så springer der en lyskæde over. Når alle pærer lyser, slynger den jer frem.',
-  regel3: 'Hold B nede i svingene, og slip for turbo. Med A bruger I det, der var i gaven. Bremsen har jeg spist.',
+  regel3: 'Hold B nede i svingene. Når I slipper, får I turbo! Med A bruger I det, der var i gaven. Bremsen har jeg spist.',
   igen: 'Begge vogne i mål, ellers tæller det ikke. Jeg har pudset målstregen. Med en kartoffel.',
 
   // De tre baner
@@ -37,7 +37,7 @@ export const LOEB = {
   // Kæmpekarten
   kaempe1: 'KÆMPEKART! De to, der er bagud, er blevet til én. Nu styrer de sammen. Held og lykke med det.',
   kaempe2: 'To vogne er blevet til én stor. Alle foran bør overveje at være et andet sted.',
-  flad1: 'Fladt som en pandekage! Bare rolig, den popper op igen. Det gør mine pandekager aldrig.',
+  flad1: 'Flad som en pandekage! Bare rolig, den popper op igen. Det gør mine pandekager aldrig.',
   flad2: 'Kørt over af et møbel oven på et møbel. Sådan føles det også at flytte.',
 
   // Anden omgang: den, der bor her, blander sig
@@ -55,7 +55,7 @@ export const LOEB = {
   halv: 'Første vogn er i mål, men det tæller først, når makkeren også er hjemme. Skynd jer roligt.',
   taet: 'Det var så tæt, at jeg måtte måle med en lineal. Og først måtte jeg finde en lineal.',
   hjemme: 'Begge vogne i mål! Det kalder jeg et hold. Og en meget rodet parkeringsplads.',
-  tiden: 'Tiden er gået! Så vinder holdet, hvis bageste vogn er længst fremme. Jeg fandt på reglen i bad.',
+  tiden: 'Tiden er gået! Nu tæller den bageste vogn på hvert hold. Den, der er længst fremme, vinder. Jeg fandt på reglen i bad.',
 
   // Undervejs
   foering1: 'Føringen har skiftet igen! Jeg når ikke at blive skuffet, før jeg bliver glad.',

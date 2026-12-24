@@ -103,7 +103,7 @@ export const SVAR: { group: string; icon: string; lines: [label: string, say: st
       ['Nej!', 'Nej!'],
       ['Glem det', 'Nej. Glem det. Slet det. Tøm papirkurven.'],
       ['Ikke på vilkår', 'Nej tak. Jeg er en robot, men jeg har grænser.'],
-      ['Spørg igen i 2099', 'Nej. Men spørg mig igen i år enogtyve hundrede.'],
+      ['Spørg igen i 2100', 'Nej. Men spørg mig igen i år enogtyve hundrede.'],
     ],
   },
   {
@@ -156,7 +156,7 @@ export const SVAR: { group: string; icon: string; lines: [label: string, say: st
       ['Skål!', 'Skål! Jeg nøjes med en slurk strøm.'],
       ['Toiletpause', 'Tissepause! Den, der kommer sidst tilbage, skal synge.'],
       ['Klap', 'Må jeg bede om et kæmpe bifald!'],
-      ['Tillykke, gå i gang', 'Så er det nu! Er I klar? Jeg er klar. Nu er jeg nervøs.'],
+      ['Så er det nu', 'Så er det nu! Er I klar? Jeg er klar. Nu er jeg nervøs.'],
     ],
   },
   {
@@ -198,7 +198,7 @@ export const MAGI = {
   /** Begge billeder på én gang: det var for meget for den. */
   contestBroke: ['Åh nej! Så meget kunst på én gang kan den ikke holde til. Så må vi spørge en rigtig dommer!'],
   contestBoth: ['Jeg kan ikke vælge. Begge dele er kunst!'],
-  contestWin: ['Mesterværk! Den kommer til at hænge på mit museum for altid.'],
+  contestWin: ['Mesterværk! Det kommer til at hænge på mit museum for altid.'],
   pause: ['Pause! Jeg lægger mig lige lidt. Væk mig, når I er tilbage.'],
   pauseEnd: ['Gaab. Er I tilbage allerede? Så fortsætter vi!'],
   /** Han taler i søvne, når nogen skubber til hans lænestol. */
@@ -238,7 +238,7 @@ export const VITSER: [string, string][] = [
   ['Hvorfor er spøgelser så dårlige til at lyve?', 'Man kan se lige igennem dem!'],
   ['Hvorfor tager Kurt en lineal med i seng?', 'Han vil se, hvor længe han sover!'],
   ['Hvor længe holder en kransekage?', 'I cirka fire minutter!'],
-  ['Hvorfor står man på en stol klokken tolv?', 'Fordi så kan man nå slikskålen!'],
+  ['Hvorfor står man på en stol klokken tolv?', 'Så kan man nå slikskålen!'],
   ['Hvad siger en snegl, når klokken bliver tolv nytårsaften?', 'Godt … gammelt … år!'],
   ['Hvad går og går, men kommer aldrig til døren?', 'Et ur!'],
   ['Hvad bliver større, jo mere man tager af det?', 'Et hul!'],
@@ -283,7 +283,7 @@ export const OVERSKRIFTER = {
   ],
   /** Små nyheder ved siden af. */
   små: [
-    'Printer nægter at printe. ”Det er jul,” siger den.',
+    'Printer nægter at printe. ”Det er jul”, siger den.',
     'Vejret: Mørkt indtil i morgen. Derefter lyst.',
     'Kurts mor: ”Han har altid været firkantet.”',
     'Raket fandt vej til månen. Der var lukket.',
@@ -299,7 +299,7 @@ export const OVERSKRIFTER = {
     'Politiet leder nu efter resten af kagen.',
     'Eksperter er enige: Det var sjovt.',
     'Naboen siger, at han intet har hørt, men gerne ville have været inviteret.',
-    'Sagen fortsætter lige så snart chipsene er spist.',
+    'Sagen fortsætter, lige så snart chipsene er spist.',
     'Kurt har ingen kommentarer, men blinkede to gange.',
     'Ifølge en ny undersøgelse er ni ud af ti raketter glade for deres arbejde.',
     'Den tiende er stadig i luften.',
@@ -329,13 +329,13 @@ export const EFTERLYST = {
   /** Hvis værten ikke har valgt, hvem det er. */
   nobody: 'Ukendt helt',
   /** Det, sheriffen stempler på plakaten til sidst. */
-  stamps: ['Farligt god til kram', 'Farligt sjov', 'Meget sød', 'Fanget i latter'],
+  stamps: ['Farligt god til kram', 'Farligt sjov', 'Meget sød', 'Grebet i at grine'],
   signed: 'Sherif Kurt',
 };
 
 /** Kurt-Kortene: titler, superkræfter og tal. De tilfældige tal er altid pæne. */
 export const KORT = {
-  titles: ['Kagekæmper', 'Turbohjerne', 'Chipsninja', 'Mester i Fnis', 'Sofaens Løve', 'Dansemaskine', 'Nattens Helt', 'Raketforsker', 'Hyggeminister', 'Snebolds-kaptajn'],
+  titles: ['Kagekæmper', 'Turbohjerne', 'Chipsninja', 'Mester i Fnis', 'Sofaens Løve', 'Dansemaskine', 'Nattens Helt', 'Raketforsker', 'Hyggeminister', 'Sneboldkaptajn'],
   powers: [
     'Kan spise chips helt lydløst.',
     'Kan få enhver til at grine på 3 sekunder.',
@@ -354,7 +354,7 @@ export const KORT = {
 export const LOD = [
   'Hvem skal hente mere slik?',
   'Hvem skal lave en sejrsdans?',
-  'Hvem skal give Kurt et kompliment?',
+  'Hvem skal give Kurt en kompliment?',
   'Hvem vasker op i morgen?',
   'Hvem skal synge næste linje?',
   'Hvem får det sidste stykke kage?',
@@ -369,7 +369,7 @@ export const STATUE_TID = 30;
 /** Point til mesterværket (0 = kun æren). Kun før butikken: derefter er pointene hemmelige. */
 export const STATUE_POINT = 200;
 /** Det måler Kurts kunstscanner. */
-export const SKALA = ['BALANCE', 'MOD', 'FJOLLETHED', 'MAVE INDE', 'KUNST'];
+export const SKALA = ['BALANCE', 'MOD', 'FJOLLETHED', 'DRAMA', 'KUNST'];
 
 export const MAGI_TEKST = {
   /** Står kun på telefonen: lige op til midnat kan showet ikke vente. */
@@ -386,7 +386,7 @@ export const MAGI_TEKST = {
   paperPhoto: '{NAVN} fotograferet i stuen kl. {TID}. Foto: Værtens telefon.',
   paperPhotoNobody: 'Stuen kl. {TID}. Foto: Værtens telefon.',
   paperLast: 'SIDSTE NYT',
-  paperBack: ['BRUGT DIASSHOW SÆLGES', 'Meget kedeligt. Kun hentet.'],
+  paperBack: ['BRUGT DIASSHOW SÆLGES', 'Meget kedeligt. Skal afhentes.'],
   wanted: 'EFTERLYST',
   reward: 'DUSØR',
   alive: 'LEVENDE OG HELST GLAD',
