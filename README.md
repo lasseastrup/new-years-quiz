@@ -1,15 +1,29 @@
 # Nytårsquiz 2026 · Kunstige Kurt
 
-An interactive New Year's Eve quiz for **3 parents vs 4 kids (7–11)**, in Danish, hosted by
+An interactive New Year's Eve show for **3 parents vs 4 kids (7–11)**, in Danish, hosted by
 *Kunstige Kurt*, an AI robot. It starts out as a boring grey 2023-style slideshow. Kurt then
-takes over and installs "updates": colour, then motion and music, then a third dimension,
-then games. By the end it is a full 3D world with fireworks, a gold trophy and a
-countdown to midnight.
+takes over and installs "updates": colour, music, a third dimension, and games. It ends with
+everybody on chairs, fireworks, and the real countdown to midnight.
 
-Everything is made in code: the music, the sound effects, the 3D models and the fireworks.
-No images or sound files are needed. AI voice and pictures are an optional extra (see below).
+**Every category is a game**: 5 arcade games in round 1 and 6 big 3D games in round 2, nearly all
+of them two against two. On top of that there's a monster nobody has been told about, a finale in
+a stadium, an award show and a midnight show.
+
+> **Playing along yourself?** Stop reading at [Curveballs](#curveballs-spoilers). It gives away all
+> the surprises.
+
+Everything is made in code: the music, the sound effects, the 3D models and the fireworks. The
+only ready-made files are the voices and seven open fonts.
+
+**Contents:** [Run it](#run-it) · [Before the night](#before-the-night) ·
+[Will we make it to midnight?](#will-we-make-it-to-midnight) · [The show](#the-show) ·
+[Controllers](#controllers) · [Host keys](#host-keys) · [Your phone](#your-phone) ·
+[The games](#the-games) · [Curveballs](#curveballs-spoilers) · [Making it yours](#making-it-yours) ·
+[Voices](#voices) · [Address options](#address-options) · [Tech](#tech)
 
 ## Run it
+
+You need [Node.js](https://nodejs.org) 22 or newer.
 
 ```bash
 npm install
@@ -23,181 +37,98 @@ Open the address it prints (for example http://localhost:5173) in **Chrome**, on
 that is connected to the TV. Press **Space** on the start screen. That goes full screen and
 turns the sound on (browsers only allow sound after a key press).
 
-Progress and points are saved in the browser. Reloading continues where you were. On the start
-screen, **N** starts from scratch.
+Points and progress are saved in the browser, so if something goes wrong, just reload the page
+and press Space: you're back where you were. **N** on the start screen starts from scratch.
 
-Want to host from your phone instead of the keyboard? See [Phone remote](#phone-remote) below.
+## Before the night
 
-### Or try it online (GitHub Pages)
+- **Do a test run on the real TV**, with the real computer and the real controllers. Add
+  `?reset` to the address to start clean. In the games you can press Next twice quickly to get on.
+- **Four controllers** is best, two per team. Two work fine as well: then two players share one
+  (see [Controllers](#controllers)). Charge them.
+- **Start around 20.30.** The show lasts about 2 hours and 45 minutes plus your breaks, and
+  everything but the countdown should be over by 23.45. The start screen tells you when you'll be done.
+- **The countdown uses the computer's clock.** Make sure it's right, to the second.
+- **Seven chairs.** Everybody jumps into the new year from one.
+- **Your phone**: scan the code on the start screen, and try it on the Wi-Fi you'll use that night.
+  It's the best way to host, and it can do tricks.
+- Turn off the computer's sleep mode, screen saver and notifications.
+- Keep a keyboard nearby as a backup.
 
-Every push is built and published to **https://lasseastrup.github.io/new-years-quiz/** by
-`.github/workflows/pages.yml`. This needs a one-time setup: in the repository, go to
-**Settings → Pages → Build and deployment** and set **Source** to **GitHub Actions**. After that,
-re-run the workflow from the **Actions** tab (or push again).
+The first time the show runs on a computer, it measures the graphics card while the boring grey
+slides are on, and picks its own [picture quality](#picture-quality).
 
-The repository is public, so the site is too. Anything you put in `config.ts`, like the
-players' names, will be visible to anyone with the link.
+## Will we make it to midnight?
 
-## The show (`src/running-order.ts`)
+The show keeps an eye on the time for you, and only tells you, not the players:
 
-| Act | What happens |
+- **On the phone** there's a card with the time you'll be done, and what to do about it. If you're
+  late, one button (**✂️ Gør runderne kortere, så det passer**) makes the rounds exactly as short
+  as they need to be. You can also take away or add one field at a time.
+- **On the TV**, press **G** for the same times, and **−** and **+** on a board to make the round a
+  field shorter or longer. The start screen shows when you'll be done if you start now.
+
+Kurt announces the last three fields and the last one himself, and the surprises are moved closer
+together, so nobody notices that anything was cut. The plan learns your own pace during the evening.
+
+**The alarm.** If you're in the middle of something else on 31 December when midnight comes close,
+the show says so: a quiet word on your phone 10 minutes before, a sign on the TV 3 minutes before,
+and a jump to the countdown at the last moment (**N** = go now, **Esc** = stay). After midnight you
+can go straight back to where you were. And if you arrive too late, Kurt "turns the clock back", so
+you always get the whole countdown.
+
+The time to be done is `schedule.doneBy` in `src/config.ts`. How long each part usually takes is in
+`src/running-order.ts`.
+
+## The show
+
+| Part | What happens |
 | --- | --- |
-| 0 | *Det kedelige diasshow*: grey 2023 slides. Kurt glitches in and takes over. Update 1: colour. |
-| 1 | Meet the teams and pair the controllers. Kurt's fair-play rules. |
-| 2 | **Round 1: Spillepladen**, a Jeopardy board in 2D (5 categories × 100–400 points: *Sandt eller AI-sludder?*, *Emoji-gåden*, *Dyr*, *Verden rundt*, *Film og spil*). It starts as a grey 2023 slide and upgrades itself with every field played. Update 3: the third dimension. |
-| 3 | The slide shatters into a 3D world and Kurt gets a body. Update 4: games. |
-| 4 | **Round 2: Kube-pladen**, a 6×3 board of 3D cubes (600, 800 and 1000 points: 18 games). Every field is a 3D game where the two teams play against each other, and the winner gets the field's points. The six columns are *Skattejagt*, *Racerløbet*, *Kastekampen*, *Farvekampen*, *Lynduellen* and *Keglekampen*, and each field in a column happens in its own world. After every game the KAOS-PAKKEN puts a new prop around the board, and when the round is over, everyone counts down and the giant rocket behind the board takes off. |
-| 5 | **Finalerunden**, where everyone plays. First **Kurts opgraderings-butik**: both teams spend their points on upgrades at the same time. Then **Bumperbold**: two bumper cars on mirror ice push a giant "2026" ball into the other team's goal. Four rounds of 40 seconds (one for each member of the bigger team), and the controller is passed after every round, so everyone plays. |
-| 6 | **Kåringen** (the scores rain down as blocks and a trophy lands on the winner). **Rulletekster** (credits). **Nedtælling til midnat** (a real-time countdown with a clock tower, bells and "2027" in fireworks). |
+| The grey slides | *Det kedelige diasshow*. Play it straight! Read them out as boringly as you can. |
+| Kurt takes over | The slides crash, and Kurt introduces himself. Update 1: colours. |
+| Mød holdene | A theatre made of paper. Controllers are paired, and everyone makes their own figure, which plays along all evening. Team photo. |
+| Fair play | Kurt's rules, as a court case. |
+| **Round 1: Spillepladen** | A board that starts as a grey 2023 slide and upgrades itself with every field. 5 arcade games × 100–400 points, and the graphics go from PowerPoint through eight generations of games. |
+| Update 3 | Kurt gets a third dimension. Your buttons are needed. |
+| Update 4 | The game pack gets stuck at 99 %, so Kurt shows a film trailer while you wait. |
+| **Round 2: Kube-pladen** | 6 big 3D games × 600, 800 and 1000 points, each in its own world. After every game a new thing moves in around the board. |
+| **Finalerunden** | Kurt's shop, where the teams spend their points, and then *Bumperbold* in a stadium. |
+| **Kurt-Prisen** | An award show. Everyone gets a prize, and only here do you find out who won the evening. |
+| Rulletekster | A walk round the lake with torches, and the photo of the year. |
+| **Midnight** | Everybody on chairs by the clock tower, following the real clock. |
 
-### Kube-pladen (round 2)
+To reorder, remove or add parts, edit `src/running-order.ts`.
 
-| | 600 | 800 | 1000 |
-| --- | --- | --- | --- |
-| Skattejagt | Stuen | Skoven | Månen |
-| Racerløbet | Slikland | Havet | Skoven |
-| Kastekampen | Stuen | Havet | Skoven |
-| Farvekampen | Havet | Slikland | Månen |
-| Lynduellen | Stuen | Havet | Månen |
-| Keglekampen | Slikland | Skoven | Månen |
+**Points.** The winner of a field gets its points. Each team has a **joker**: press **X** (or Y) on a
+field before you pick it, and it's worth double if that team wins. You get the joker back if there's
+no result. A team that is far behind when a round begins gets one more. And somewhere on each board
+there's a hidden field that counts double.
 
-Every game works in all five worlds (Stuen, Slikland, Skoven, Havet and Månen). To swap one,
-change its `game(…)` in `BOARD2` in `src/content/questions.ts`.
-
-**KAOS-PAKKEN.** After each game the camera flies off to meet a new prop, and Kurt says what it is:
-⛄ a giant snowman, 🎄 a New Year's tree, 🐧 penguins doing the conga, 🎁 a mountain of presents,
-🎈 a hot-air balloon, 🌕 a giant moon, 🎡 a Ferris wheel, 🚂 a train round the tree, 🍾 a bottle of
-children's bubbly (mind the cork), 💎 crystal cubes, 🐋 space whales, 🎠 a carousel, 🕛 a clock tower
-that shows the real time, 🛸 a UFO, 🐉 a dragon chasing the moon, 🪐 planets, 🤖 a giant hologram
-of Kurt and 🚀 the giant rocket. They are props, not light shows, so the board stays easy to read
-as it fills up. Their names and Kurt's jokes are in `src/content/upgrades.ts`.
-
-### Finalerunden in detail
-
-**The shop.** Each team has 3 slots. Buying takes the points off the score straight away, and B gives
-them back. Y (or START) means "done". The shop closes when both teams are done.
-
-| Upgrade | Price | Does |
-| --- | --- | --- |
-| 🚀 Turbo | 1.000 | 25 % faster car, quicker dash |
-| 🐘 Kæmpe-bil | 1.000 | A huge, heavy car |
-| 💥 Kanonskud | 750 | A dash into the ball shoots it twice as hard |
-| ❄️ Frysestråle | 750 | X freezes the other car for 3 seconds (once per round) |
-| ⛄ Snemand | 500 | A snowman guards your goal |
-| 🤖 Mini-Kurt på mål | 1.500 | A small robot keeper |
-| 🥅 Kæmpe-mål | 1.500 | The other team's goal gets much wider |
-| 🎩 Guldhat | 100 | Does nothing. Looks great. |
-
-**Bumperbold.** Steer with the left stick. A, B, RB or RT is a dash. There is no parking in front of
-your own goal: a car that stays in its own half-circle for more than a second blinks red and then
-gets towed out, spinning. Each goal is worth 500 points, and the team with the most goals gets 2.000 bonus points. If it is level after four rounds, a
-30-second *gyldent mål* round follows, where the first goal wins. If nobody scores, the bonus is split.
-Lengths, points and the mirror ice are set under `finale` in `config.ts` (turn `mirrorIce` off on a slow computer).
-
-### Racerløbet and Skattejagt in detail
-
-Both are played on one TV with the screen split in two: the kids on the left, the parents on the
-right. Each of the five fields in a column happens in a different world.
-
-**Racerløbet** (a go-kart race, 3 laps). The kart drives by itself: steer with the left stick, hold B
-to brake, and hold B in a turn to drift and charge a mini-turbo. Boost pads and ramps are on the
-track. Driving through a present gives an item; A (or X, RB, RT) uses it:
-
-| Item | Does |
-| --- | --- |
-| 🚀 Turbo / Tredobbelt turbo | A burst of speed (three of them) |
-| 🎉 Konfettibombe | Drops a confetti mine behind you |
-| 🍾 Champagneprop | Flies after the kart in front and spins it out |
-| ⭐ Stjerneskud | A few seconds of top speed, and nothing can stop you |
-
-The team that is behind gets better presents. The first team over the line after the last lap wins.
-After 4 minutes the team in front wins.
-
-**Skattejagt** (a treasure hunt, first person). Walk with the left stick: up goes forward, left and
-right turn (the right stick turns too). A or B jumps (very high on the Moon). Seven treasure chests
-are hidden behind the scenery. Walk into one to open it. The first team to find four wins. After
-2½ minutes, the team with the most chests wins. Each team has a hot/cold meter at the bottom of its
-screen. The kids also get a compass that points to the nearest chest; the parents' compass is
-"broken". If nobody finds anything for 25 seconds, Kurt points out a chest with a beam of light,
-the one nearest the team that is behind.
-
-### Kastekampen, Farvekampen, Lynduellen and Keglekampen in detail
-
-These four are played on one shared screen, without the split: the kids on the left, the parents
-on the right.
-
-**Kastekampen** (a throwing fight). Each team has its own half of the court. Run with the left
-stick, and press any button (A, B, X, Y or a shoulder button) to throw. The throw aims by itself.
-Hide behind the cover. The first team to hit the other player 7 times wins. After a minute, the team
-with the most hits wins. If it is level, the next hit wins, and if nobody hits in 20 seconds, the
-teams share the points.
-
-| World | Twist |
-| --- | --- |
-| Stuen | Pillow fight: big, slow pillows, easier to hit with |
-| Slikland | Marshmallows: a hit makes you sticky and slow for a moment |
-| Skoven | Snowballs, and the snow walls fall apart after three hits |
-| Havet | Water balloons splash, so a near miss also counts |
-| Månen | The stones fly in high, slow arcs. A red ring shows where each one lands |
-
-**Farvekampen** (paint the floor). Everything you walk on turns your team's colour, and you can
-paint over the other team's colour. Pick up 💣 paint bombs (a big splash) and ⚡ turbo. After
-45 seconds, the team with the most of the floor wins.
-
-| World | Twist |
-| --- | --- |
-| Stuen | None: just paint |
-| Slikland | Gumdrops stand in the way |
-| Skoven | Mud slows you down, and flowers grow where you paint |
-| Havet | Every 10 seconds a wave washes the back of the court clean (with a warning first) |
-| Månen | Any button jumps, and the landing splashes paint all around |
-
-**Lynduellen** (a reaction duel). Both players press a button to say they're ready. Then "KLAR …",
-and a wait. When the signal comes, the fastest press wins the round. Pressing too early gives the
-round to the other team. The first team to win 3 rounds wins, and the controllers are passed on
-after every round.
-
-| World | The signal |
-| --- | --- |
-| Stuen | The lamp turns on |
-| Slikland | Sweets come out one at a time. Press only for the lollipop |
-| Skoven | The owl opens its eyes. Press the button with the same colour as the eyes |
-| Havet | The float goes under. Small nibbles don't count |
-| Månen | The rocket counts down from 8, and the screen goes dark at 4. Press exactly at zero: closest wins |
-
-**Keglekampen** (bowling). Two lanes side by side, and both teams bowl at the same time, at all ten
-pins every roll. Walk along the line with the left stick, and press a button when the swinging
-arrow points the right way (after 15 seconds the ball goes by itself). While the ball rolls, the
-stick puts a little spin on it. The controller is passed on after every roll. After four rolls
-each, the team with the most pins down wins. If it is level, the teams share the points.
-
-| World | Twist |
-| --- | --- |
-| Stuen | Two wooden lanes across the living-room floor |
-| Slikland | Candy pins and a giant gumball |
-| Skoven | An ice lane, snowman pins and a snowball |
-| Havet | A lane of planks from an old pirate ship, and a beach ball |
-| Månen | Low gravity: the pins fly high and take their time coming down |
-
-Laps, time limits, the number of chests, how many hits or rounds win and the number of rolls are under `games` in `config.ts`.
-
-*Kransekage-kampen* and *Champagne-proppen* are no longer on the board, but they still work. To bring
-one back, give a round-2 field `game('stack')` or `game('mash')` in `src/content/questions.ts`.
-
-To reorder or remove parts, edit `src/running-order.ts`.
+From the finale on, the total score is secret until the award show.
 
 ## Controllers
 
-Connect two gamepads before the show (Xbox, PlayStation or Switch Pro; USB or Bluetooth).
-In *Mød holdene*, the kids' team presses A first, then the parents' team. Kurt says when.
-The controller is passed around the team. The screen shows whose turn it is.
+Xbox, PlayStation or Switch Pro, by USB or Bluetooth: up to **two per team**. They are paired in
+*Mød holdene*, and Kurt says how. The screen always shows whose turn it is and the right button names.
+Kurt picks who plays, and keeps count, so everyone gets the same number of turns.
+
+**Two players on one controller:** hold it together, one hand each.
+
+| | Steer | A | B |
+| --- | --- | --- | --- |
+| Left player | Left stick or d-pad | LB or LT | Press the left stick |
+| Right player | Right stick | A, RB or RT | B, or press the right stick |
+
+Every game can be played with one stick, A and B.
 
 Without controllers, the keyboard stands in:
 
-| Team | A B X Y | Move | Joker (LB) |
+| Player | A B X Y | Steer | Joker |
 | --- | --- | --- | --- |
-| Børnene | 1 2 3 4 | W A S D | Q |
-| Forældrene | 7 8 9 0 | I J K L | U |
+| Kids 1 | 1 2 3 4 | W A S D | Q |
+| Kids 2 | 5 6 (A B) | Z X C V | |
+| Parents 1 | 7 8 9 0 | I J K L | U |
+| Parents 2 | Num 0, Num , (A B) | Num 8 4 5 6 | |
 
 ## Host keys
 
@@ -207,207 +138,381 @@ Press **H** during the show to see these on screen.
 | --- | --- |
 | Space / → / Enter / PageDown | Next |
 | ← / Backspace / PageUp | Back |
-| R / F | Right / wrong (buzzer round) |
-| Arrows | Move around the board (rounds 1 and 2), then Space to pick |
 | T | Skip Kurt's current line |
-| E twice | End a board round early (the fields left are skipped) |
-| Next twice quickly | Stop a game early (in Bumperbold: end the current round) |
-| B | Bumperbold: drop a new ball (if it gets stuck) |
-| P | Score panel (fix points, give jokers, change who holds the controller) |
-| G | Jump to any part of the show |
-| S | In the midnight countdown: rehearse with midnight 15 seconds away |
+| Next twice quickly | Stop a game early, or skip the rest of a film or a surprise |
+| Arrows | Move around the board, then Space to pick |
+| − and + | On a board: one field less or more in the round |
+| E twice | On a board: end the round now |
+| P | Score panel (fix points, give jokers, pass the controller on) |
+| G | Time plan, and jump to any part of the show |
+| B | Bumperbold: a new ball, if it's stuck |
+| D | Save the poster of the evening. Once more: all the evening's pictures (from the award show on) |
+| S | In the countdown: rehearse midnight, 15 seconds away |
+| − and + | In the countdown: move midnight a second, to match the TV or the radio |
+| N / Esc | When the alarm shows: go to the countdown, or stay |
 | M | Sound on/off |
 | Shift+F | Full screen |
 
-## Phone remote
+In every part with a story, **Next once** jumps over what's being said and shown right now, and
+**twice quickly** skips the rest. Nothing important is ever lost by skipping: points, prizes and
+upgrades arrive anyway.
 
-You can host the show from your phone instead of the keyboard. It works when the show runs from
-the computer with `npm run dev`. Nothing goes over the internet; the phone talks to the computer
-over your home Wi-Fi.
+## Your phone
+
+The best way to host is from your phone, on the sofa. It's also a magic wand. It works when the
+show runs from the computer with `npm run dev`. The phone talks to the computer over your own
+Wi-Fi, and nothing goes over the internet.
 
 1. Put the computer and the phone on the **same Wi-Fi**.
-2. Start the show with `npm run dev`. The start screen on the TV shows a QR code. The terminal
-   prints the same QR code.
-3. Scan it with the phone's camera. The remote opens in the phone's browser and remembers the
-   secret code in the QR code, so it reconnects by itself later. If scanning doesn't work, type
-   the address shown under the QR code (like `http://192.168.1.20:5173/remote`), then the code.
-4. Press **Space on the computer's keyboard** to start. Browsers only allow sound and full screen
-   after a real key press on the computer itself. From then on, the phone can do the rest.
+2. Start the show. The start screen on the TV shows a QR code (so does **H**, and the terminal).
+3. Scan it with the phone's camera. The remote opens in the browser and remembers its secret code.
+4. Press **Space on the computer's keyboard** to start: browsers only allow sound and full screen
+   after a real key press on the computer. From then on, the phone can do the rest.
 
-On the phone:
+### 🎬 Styr
 
-- A big **Næste** button, plus **Tilbage** and **Spring replik over**.
-- Which part of the show it is, both scores, and whose turn it is.
-- During a question, **the right answer**. It is only on your phone, never on the TV.
-- In the emoji round, **Rigtigt / Forkert** when a team buzzes in. On Android the phone also
-  vibrates when someone buzzes.
-- While a game, a Bumperbold round or the shop is running, Næste is paused, so two quick taps
-  can't end it by accident. A separate stop button asks first. Bumperbold also has **Ny bold**.
-- Below that: points ±100, jokers, passing the controller, ending the board round, and jumping to
-  any part of the show. Anything you can't undo asks first.
-- Sound on/off. In the midnight countdown, a rehearsal with midnight 15 seconds away.
+A big **Næste** button, back, skip a line, pause, and the [time plan](#will-we-make-it-to-midnight).
+Below that: points, jokers, passing the controller, and jumping to any part. While a game is running,
+Næste is locked, so two quick taps can't end it by accident; a stop button asks first. Now and then
+Kurt whispers something that only shows on the phone.
 
-The keyboard keeps working alongside the phone. **H** shows the QR code again.
+**⏸️ Pause** is a break with a show of its own: Kurt tucks himself in on the sofa and mumbles in his
+sleep while robot vacuum cleaners tidy up. The phone has buttons for vacuum cleaners, jokes and calling
+everybody back.
 
-Good to know:
+### 📸 Kamera
 
-- **Windows** asks once whether Node.js may use the network. Allow it on **private networks**.
-  On a Mac, allow incoming connections for node if it asks. Without that, the phone can't connect.
+Take a picture (or choose one), say who's in it if you like, and pick what happens to it:
+
+| | |
+| --- | --- |
+| 📰 Nyhedsflash | The front page of *Kurt-Posten*, still warm from the press |
+| 🤠 Efterlyst | A wanted poster in the wild west |
+| 🃏 Samlekort | An ultra-rare trading card |
+| 🤖 Kurts ansigt | Kurt gets the face on his screen, until you give him his own back |
+| 🎆 Fyrværkeri | The picture in fireworks, now and again at midnight |
+| 🏟️ Storskærmen | The big screen in the stadium (during the finale and the award show) |
+| 📖 Kun albummet | Nothing now, but it turns up later in the evening |
+
+**🎬 Replay:** film something funny and see it again on the TV in slow motion, with Kurt as the
+referee. On an iPhone, choose *Settings → Camera → Formats → Most Compatible* first, or the
+computer may not be able to play the film.
+
+**🏛️ Statueleg:** both teams make a statue together, you photograph them, and the statues are shown
+in Kurt's museum. You are the judge (200 points, until the shop opens).
+
+### 😈 Kaos
+
+Everything happens on the TV while you do it on the phone: **draw** with your finger, **throw**
+snowballs, water balloons, cream pies, eggs, socks and rubber ducks, put **stickers** on people, and use the **laser
+dot** (the cat can't leave it alone). There's a **sound board** with 18 sounds, and effects for the whole
+picture: turn it upside down, freeze the screen so they have to scratch the ice off, put out the light,
+slow motion, an old television, and more.
+
+### 🤖 Kurt
+
+- **Kurt svarer.** Let the children ask Kurt something out loud, and pick his answer in secret. They
+  will think he can hear them.
+- **Få Kurt til at sige noget.** Type it, and he says it. See [Voices](#voices) for which voice he uses.
+- **Lodtrækning.** A claw machine picks somebody, "100 % ærligt". Only you know that you chose who.
+
+### Good to know
+
+- **Windows** asks once whether Node.js may use the network. Allow it on **private networks**. On a
+  Mac, allow incoming connections for node if it asks. Without that, the phone can't connect.
 - Guest Wi-Fi networks often keep devices apart. Use your main network.
-- Only a phone with the code from the TV or the terminal can control the show. The code stays the
-  same between restarts. To change it, delete `node_modules/.cache/phone-remote-key`.
-- `npm run preview` (after `npm run build`) has the remote too. The GitHub Pages version doesn't:
-  there's no server to talk to, so it shows no QR code.
-- If the phone's screen locks, the remote reconnects when you unlock it. A longer auto-lock time
-  for the evening helps.
+- Only a phone with the code can control the show. The code stays the same between restarts. To
+  change it, delete `node_modules/.cache/phone-remote-key`.
+- Pictures and films stay on your own network. They are kept in the computer's memory and in the
+  evening's album in the browser.
+- When something from the phone is on the TV, Næste ends it nicely, and twice quickly removes it at once.
+- Turn off the phone's auto-lock for the evening.
+- `npm run preview` has the remote too. The GitHub Pages version doesn't (there's no server to talk to).
+
+## The games
+
+### Round 1: five arcade games
+
+The cheapest field is one against one, the others two against two, and the more points, the wilder.
+
+| Game | What you do | 200 | 300 | 400 |
+| --- | --- | --- | --- | --- |
+| 🏓 **Pong-krigen** | Shoot the ball into the others' goal. A at the right moment = smash. 75 s | Kurt takes a stroll in the middle | A storm of balls. Gold = 3 goals | The court wraps round, and there are power-ups |
+| 🐍 **Ormefesten** | Eat sweets inside a giant layer cake and grow. A = sprint, but it costs tail. 80 s | Chilli and scissors | Kurt wants to taste, with a fork | A hungry metal worm |
+| 🧨 **Kanonslag** | A = drop a firecracker, and run! Blow up the presents and the others. 90 s | Boots, shields and … hiccups | Giant firecrackers: hide behind a kransekage | Kurt flies past and drops extra |
+| 🤪 **Hurlumhej** | 16 tiny games of five seconds. Read the word and do it! | A bonus if both manage it | Faster, some count double, and "don't press" | Kurt's New Year speech: only do what *Kurt says* |
+| 🕺 **Diskodysten** | Press along with the arrows. Many in a row = more points. 78 s | A bonus for perfect sync | Sabotage: gold arrows confuse the others | Don't touch the notes with Kurt's face |
+
+While you play, the graphics move through the history of games: PowerPoint, black and white, green
+handheld, 8-bit, an old television, neon, "everything is brown", and finally ULTRA. And at some point
+in most games there's a *KURVEBOLD*: the picture turns upside down, the screen saver starts, you control
+your partner instead of yourself …
+
+### Round 2: six big games, two against two
+
+| | 600 | 800 | 1000 |
+| --- | --- | --- | --- |
+| 🔍 Skattejagt | Stuen | Skoven | Månen |
+| 🏎️ Racerløbet | Slikland | Havet | Skoven |
+| 🎯 Kastekampen | Stuen | Havet | Skoven |
+| 🎨 Farvekampen | Havet | Slikland | Månen |
+| ⚡ Lynduellen | Stuen | Havet | Månen |
+| 🎳 Keglekampen | Slikland | Skoven | Månen |
+
+Somebody lives in each world, and they all interfere: **Misser** the cat (Stuen), **Viggo** the jelly
+bear (Slikland), **Børge** the snow troll (Skoven), **Birthe** the octopus (Havet) and **Zorp** in his
+flying saucer (Månen).
+
+**🔍 Skattejagt.** Two treasures are buried at a time. The detector goes from cold to BRÆNDER (the kids'
+also points the way), and after 14 seconds a pillar of light helps. Hammer A to dig (partners share the
+work), and carry the chest home to your tent: two carry almost as fast as you can run. B throws the chest
+to your partner. Tackle the others with A. Some chests have legs (worth 2), some are a jack-in-the-box,
+and at the end a giant gold chest falls from the sky (worth 2, and it takes two). 6 treasures win at once,
+otherwise the most after 2½ minutes. Someone carrying a chest may always finish.
+
+**🏎️ Racerløbet.** You drive a bathtub, a clog, an armchair and a hot dog, 3 laps, four screens in one.
+**The first team with both vehicles home wins**, so wait for each other. Hold B in the bends to drift, and
+let go for a turbo. A uses what was in the present: a champagne cork that chases, cracker traps, rockets,
+a shooting star, whipped cream on the others' screen, tinsel, a table bomb. Drive close to your partner to
+light the *lyskæde*: when all the bulbs are on, it slings the one at the back forward. The team that's far
+behind may melt together into one giant kart. On the last lap there's a champagne bottle to be fired out
+of, and whoever is home first helps from a balloon.
+
+**🎯 Kastekampen.** A pillow fight, water balloons or snowballs. A throws (hold for a harder throw), and
+you aim by yourselves. B rolls away, and if you roll just as you're hit, you **catch** it. In the forest a
+hit makes you a snowman until your partner frees you. In the last 15 seconds everything is gigantic. 75 s.
+
+**🎨 Farvekampen.** What you run on turns your colour, and the team with the most wins. A throws paint (hold
+for a big splash). You're fast on your own colour and slow on theirs. Waves wash the beach clean, a rolling
+pin flattens Slikland, and on the Moon B is a huge jump that splashes. The percentages are hidden at the
+end. 75 s.
+
+**⚡ Lynduellen.** One from each team steps forward. When the sign says NU, press first. Everything else is a
+trick (NUDEL, NUMSE …), and pressing too early counts against you. In between there are other tests: arrows,
+counting hens, exactly five seconds in the dark. The partners tease with A, and can save their friend by
+diving in front when the ring turns green. First to 4.
+
+**🎳 Keglekampen.** One gives the ball a push, and the partner balances on top of it and steers. Yes, on top
+of it. Strikes and spares give extra, and the pins get up to more and more. 90 s.
+
+If a game is level, the next point decides it, or the teams share.
+
+### The finale
+
+**Kurts butik.** Both teams shop at the same time: A buys, B undoes, and the bell at the bottom means
+"done". There's room for three things. The points are gone when you spend them, but the finale gives more.
+A team that is 1.000 points behind gets the first one free.
+
+| | Price | Does |
+| --- | --- | --- |
+| 🚀 Turbo | 1.000 | Rockets on both cars |
+| 🐘 Kæmpebiler | 1.000 | Huge, heavy cars |
+| 💥 Snekanon | 750 | B shoots a giant snowball |
+| ❄️ Frysestråle | 750 | B freezes the others |
+| 🧲 Boldmagnet | 750 | B: the ball sticks to your car for a moment |
+| ⛄ Snemand | 500 | Guards your goal, standing still |
+| 🚜 Sneplov | 500 | The ball stays in front of the car |
+| 🐧 Pingvin på mål | 1.000 | Saves almost everything, then has to bow |
+| 🥅 Kæmpemål | 1.500 | The *others'* goal gets much bigger |
+| 🎩 Guldhatte | 100 | Do nothing. Look great. |
+
+**Bumperbold.** Four bumper cars, two against two, push the old year into the others' goal. The stick
+drives. A bumps, and holding A charges a super-bump (hold it too long and it goes off by itself). B is
+your special thing from the shop, or the horn. Hit the ball right after your partner and it catches fire.
+There are as many rounds as the bigger team has members (55 s each), and the drivers change every time, so
+everyone plays. The last round counts double. If it's level, there's a golden goal. Every goal is 500
+points, and winning is 2.000 more.
+
+## Curveballs (spoilers)
+
+<details>
+<summary><b>Only for the host. Click to see what the others don't know yet.</b></summary>
+
+Kurt never announces any of this, and neither should you.
+
+**On the first board:** a commercial break for a spray that makes grown-ups quiet · the power goes, and
+everybody hunts a mouse with torches · a question from 2023 comes back and won't be deleted · the fields
+turn into playing cards, and Kurt hides points under one.
+
+**On the second board:** a grey slide flies in and sucks the colour out of a field · a wheel of fortune
+falls from the sky · Kurt's mother calls, with the family album · midnight comes much too early (only when
+the real one is far away) · something very big walks past behind Kurt's back.
+
+They come a field earlier or later than planned, so nobody can work out when. **Next** twice skips one.
+If the wheel stops on *UDFORDRING*, the team has to do something in the living room, and Next says that
+it's done. `surprises: false` in `src/config.ts` turns them all off. Texts and challenges:
+`src/content/spil/kurve.ts`.
+
+**The 3D reveal.** The paper people are pumped up, and Kurt, who is still flat, needs everybody's help
+with the pump. If nobody pumps, it works by itself.
+
+**The shop isn't a shop.** When everyone thinks they're about to spend their points, **Kedezilla**
+arrives: a giant made of old PowerPoint slides, who wants the evening back to 2023. Kids and parents play
+*together*, four at a time, and everybody gets a turn. It takes about 8 minutes, and Next twice jumps to
+the next part. Both teams get 1.000 points, and Lille Kedezilla can be bought for the finale.
+
+**In the finale** the ball is the old year itself, and in the end it's fired out over the city.
+
+**The secret pictures.** All evening, the show takes pictures of the best moments: who got the cake in the
+face, who won by a hair. Nobody is told until the award show, where they are handed out with the prizes.
+Everybody gets a different one. The pictures only exist in this browser, and are deleted when you start
+from scratch.
+
+**After the credits**, somebody else comes to fetch Kedezilla.
+
+**At midnight** the teams work together: while you wait, everyone sends up rockets with the controllers and
+fills seven barrels of gunpowder for the big show, which goes off exactly at zero. The pictures you've taken
+with your phone rise in sky lanterns.
+
+</details>
 
 ## Making it yours
 
-| File | What is in it |
+All the texts are in Danish and easy to edit.
+
+| What | Where |
 | --- | --- |
-| `src/config.ts` | Team names, **members' names** (shown when the controller is passed), colours, fairness numbers, game points, how much things glow (`look.bloom`), sound settings (the fireworks have their own `fireworksVolume`) |
-| `src/content/lines.ts` | Everything Kurt says, plus the end credits |
-| `src/content/questions.ts` | All questions and both boards |
-| `src/content/shop.ts` | The upgrades in Kurt's shop (names, prices, texts) |
-| `src/content/upgrades.ts` | What the boards add as you play: round 1's upgrades and round 2's KAOS-PAKKEN props (names and Kurt's jokes) |
-| `src/running-order.ts` | The order of the show |
+| Names, colours, everything that makes it fair, points, times, sound volumes | `src/config.ts` |
+| Which games are on the boards, and what they're worth | `src/content/boards.ts` |
+| The order of the show, and how long each part takes | `src/running-order.ts` |
+| Kurt's lines in general | `src/content/lines.ts` |
+| Kurt's lines in each game, the surprises and the monster | `src/content/spil/` |
+| Meeting the teams, and the trial | `src/content/holdene.ts` |
+| The 3D reveal · the film trailer · the upgrades | `dybde.ts` · `trailer.ts` · `upgrades.ts` in `src/content/` |
+| The shop · the award show and its prizes · the credits and midnight | `shop.ts` · `kaaring.ts` · `nytaar.ts` in `src/content/` |
+| What the phone can do: Kurt's answers, jokes, headlines, draws | `src/content/magi.ts` |
+| Who speaks how | `src/content/stemmer.ts` |
 
-### Fair play: 3 parents vs 4 kids
+A line that Kurt says has a recording. When you change one, he says it with the browser's voice until you
+[record it again](#voices).
 
-These are all set in `config.ts`:
+Most used settings in `src/config.ts`:
 
-- The parents' buzzer opens 1.5 seconds later ("gammel-hjerne-forsinkelse").
-- The kids get 10 extra seconds to answer.
-- In round 1 the kids get kids' questions, and Kurt reads their answer options aloud.
-- A team that falls 200 points behind gets a joker, which removes two wrong answers.
-- In Kastekampen, the kids are harder to hit and throw a little faster.
-- In Farvekampen, the kids run 10 % faster and paint a wider stripe.
-- In Lynduellen, the parents get 0.15 seconds added to their reaction time (on the Moon, half of
-  that on their distance from zero).
-- In Keglekampen, the kids' lane has bumpers, so their ball can't end up in the gutter, and their
-  aim arrow swings 20 % slower.
-- In Racerløbet, the kids' kart is 6 % faster, catches up more when behind, and gets a little
-  steering help.
-- In Skattejagt, the kids walk 10 % faster and have the only working compass.
-- In Bumperbold, the kids' car is 15 % faster and their goal is 15 % narrower.
-- A team that is 1.000 points behind when the shop opens gets its first upgrade free.
+- `teams`: names, colours and members. Any number from 1 to 6 per team works.
+- `fairness`: the small help that makes 7-year-olds and grown-ups an even match, game by game.
+- `games`: how long each game takes, and what it takes to win.
+- `finale`: length and number of rounds, points for goals, the shop.
+- `schedule.doneBy`: when everything but the countdown should be over.
+- `surprises`, and `look.quality` (see below).
 
-Kurt explains a game's fair-play rule the first time that game is played, not every time.
+### Fair play
 
-## AI voice and pictures (optional)
+| Game | Kids | Parents |
+| --- | --- | --- |
+| Skattejagt | Run 5 % faster, and their detector points the way | A detector that only says warm or cold |
+| Racerløbet | Steering help, and more extra speed when behind | A little extra speed when behind |
+| Kastekampen | Throw more often, and are harder to hit | |
+| Farvekampen | Run 10 % faster and paint a wider stripe | |
+| Lynduellen | More time to save each other | 0.15 seconds are added to their reactions |
+| Keglekampen | Bumpers along the lane, and a slower arrow | No bumpers |
+| Bumperbold | Faster cars, a smaller goal, and shots that bend towards the goal | A little bend |
 
-Without these, Kurt uses the browser's Danish voice (or just subtitles), and round 1 shows emoji.
-The built-in voices in Chrome sound robotic. Microsoft Edge has natural-sounding Danish voices
-(Christel and Jeppe, which need internet), and the show picks one of those by itself.
-With an OpenAI API key (and a few dollars of credit), two scripts make the real thing. Both need
-Node 22.6 or newer.
+On top of that, whoever is behind gets a discreet hand in most games, an extra joker, and the first thing
+free in the shop.
 
-```bash
-OPENAI_API_KEY=sk-... npm run voice
-```
+### Picture quality
 
-```bash
-OPENAI_API_KEY=sk-... npm run images
-```
+The show measures the graphics card during the first grey slides and picks one of four levels: *lav, mellem,
+høj, ultra*. If a game stutters anyway, that game is turned down a notch by itself. **H** shows the level.
+To lock it, set `look.quality` in `src/config.ts`, or add `?quality=mellem` to the address.
 
-- `npm run voice` makes one mp3 per line Kurt can say (about 400 lines, roughly $0.42).
-  The files go in `public/voice/`. The show plays Kurt's ElevenLabs voice (below) first, and
-  these files for any line that voice doesn't have yet.
-- `npm run images` makes a picture for every claim in round 1 (13 images, roughly $0.55),
-  in `public/img/`. The prompt for each picture is shown on screen, just like in 2023.
-- Add `-- --dry-run` to see what would be made and the cost, without spending anything.
-  Both scripts skip files that already exist, so run them again after editing the texts.
-- Instead of typing a key every time, put it in a file called `.env` next to `package.json`, one
-  per line: `OPENAI_API_KEY=sk-...` and `ELEVENLABS_API_KEY=...`. Git ignores that file, so the
-  keys never end up on GitHub. A key given on the command line wins over the file.
-- Every line Kurt says is in `src/content/lines.ts` (plus the questions and upgrade jokes).
-  Write the way Kurt talks, not the way a manual reads, and read a line aloud before you save it.
+## Voices
 
-### Kurt's voice with ElevenLabs
+Every line has a recording in the repository, so the show needs no internet and no keys on the night.
+Kurt's voice is *Noam* from [ElevenLabs](https://elevenlabs.io), and six guests have voices of their own.
+`src/content/stemmer.ts` says who speaks, and how: whispering, shouting, sneezing. To hear every line, and
+see who says it, open http://localhost:5173/voices.html while the show runs.
 
-[ElevenLabs](https://elevenlabs.io) has very natural voices, Danish ones too. The same script
-makes them with `--elevenlabs`, through ElevenLabs' own SDK (`@elevenlabs/elevenlabs-js`, which
-`npm install` adds). They go in their own folder, `public/voice-elevenlabs/`, so the OpenAI voice
-stays and you can compare the two.
+**After changing a text**, record the new lines:
 
-Kurt's voice in the show is made this way, with Noam ("Noam - Engaging and Clear", a Danish
-voice from the Voice Library, voice ID `V34B5u5UbLdNJVEkcgXp`), and every line is already made.
-After you edit or add lines, make the new ones with the same voice (the rest are skipped):
-
-```bash
-ELEVENLABS_VOICE=V34B5u5UbLdNJVEkcgXp npm run voice -- --elevenlabs
-```
-
-Add `--prune` to delete the files of lines that no longer exist. The steps below are for setting
-it up from scratch, or trying another voice.
-
-The show evens out the loudness of every line as it plays it (`levelVoice` in
-`src/engine/util.ts`), so soft and loud lines, and both voices, come out at about the same level
-without crackling. `voices.html` plays the files as they are.
-
-1. Make an account and an API key (Developers → API Keys). Give the key access to Text to Speech,
-   and let it read Voices and User so the script can check the voice and your credits first.
-2. Pick a voice: in the Voice Library, filter on Danish, listen, and add the one you like to
-   My Voices. Copy its voice ID. On the free plan, Voice Library voices don't work through the API.
-   Use one of ElevenLabs' own voices instead (`npm run voice -- --elevenlabs --voices` lists them).
-3. Make six sample lines, spread over the show (about 450 credits):
+1. Create an API key at https://elevenlabs.io/app/settings/api-keys (it needs access to *Text to Speech*).
+2. Put it in a file called `.env` next to `package.json`. Git ignores that file, and the key never reaches
+   the browser.
 
    ```bash
-   ELEVENLABS_API_KEY=... ELEVENLABS_VOICE=<voice id> npm run voice -- --elevenlabs --sample 6
+   ELEVENLABS_API_KEY=sk_...
    ```
 
-   In Windows PowerShell:
+3. Run it, and commit the changes in `public/voice-elevenlabs/`:
 
-   ```powershell
-   $env:ELEVENLABS_API_KEY="..."; $env:ELEVENLABS_VOICE="<voice id>"; npm run voice -- --elevenlabs --sample 6
+   ```bash
+   npm run voice -- --elevenlabs --prune
    ```
 
-4. Listen: with `npm run dev` running, <http://localhost:5173/voices.html> plays every line with
-   both voices side by side. <http://localhost:5173/?voices=elevenlabs> plays the show with it,
-   and <http://localhost:5173/?voices=openai> with the OpenAI voice.
-5. Make the rest with the same command without `--sample`, then commit `public/voice-elevenlabs/`.
-   The whole show is about 24,000 characters. That's 24,000 credits with the default model,
-   `eleven_v4`; `ELEVENLABS_MODEL=eleven_v4_turbo` costs half. The free plan's 10,000 credits a
-   month cover samples, not the whole show. The script shows your credits before it starts, and
-   if they run out, it carries on where it stopped next time.
-6. The show uses these files because `voiceFiles` under `audio` in `src/config.ts` is
-   `'elevenlabs'` (set it to `'openai'` to go back). A line that has no ElevenLabs file yet uses
-   the OpenAI one, then the browser's voice.
+It only records lines that are new, or that have got another voice or direction. If your credits run out in
+the middle, it stops nicely and continues next time.
 
-- To try another voice, add `--force`. The old files are deleted once the new voice works, so
-  Kurt never changes voice halfway through the show.
-- `ELEVENLABS_STABILITY`, `ELEVENLABS_SIMILARITY`, `ELEVENLABS_STYLE` and `ELEVENLABS_SPEED`
-  change the voice's own settings, if you want him calmer, livelier or slower.
-- In a cloud session, start the command with `NODE_USE_ENV_PROXY=1`. If the key is saved as the
-  environment's network secret, the proxy adds it, so give `ELEVENLABS_API_KEY` any placeholder.
-  ElevenLabs may block free accounts from cloud servers ("unusual activity"). Then run it on your
-  own computer.
-
-## Handy URL options
-
-| URL | Does |
+| Option | Does |
 | --- | --- |
-| `?scene=finale` | Jump straight to a part (ids are in `running-order.ts`) |
-| `?reset` | Clear saved points and progress |
-| `?midnight=60` | Rehearse the countdown with midnight 60 seconds away |
-| `?fast` | Keep animations in real time on slow computers |
-| `?bots` | The round-2 games play themselves (for testing) |
-| `?voices=openai` | Kurt uses the OpenAI voice files instead of ElevenLabs' (`?voices=elevenlabs`: back again) |
-| `?laps=1` | A one-lap Racerløbet (for testing) |
+| `--dry-run` | Shows what would be recorded, and what it costs. Free |
+| `--only "word"` | Only lines with that word in the text, the direction or the guest's name |
+| `--force` | Records them again, even if they exist. Handy together with `--only` for another take |
+| `--prune` | Deletes recordings of lines that are gone |
+| `--sample 6` | Only six lines, spread over the show: a taste of a new voice |
+| `--voices` | Lists the voices on your account |
 
-## Before the night
+One character costs about 0.45 credits, so all of the roughly 1,100 lines come to about 27,000 credits, and a
+single line to 25 or so. To give Kurt another voice, put `ELEVENLABS_VOICE=<voice id>` in `.env` and add
+`--force`: the old files go as soon as the new voice works, so he never changes voice halfway through the show.
 
-- Do a full test run on the actual TV with `?reset`. Check the sound, and that both controllers pair.
-- The countdown uses the computer's clock, so make sure it is correct.
-- Charge the controllers. Have the keyboard nearby as a backup.
-- Using the phone remote? Test it on the same Wi-Fi you'll use on the night, and charge the phone.
+The guests' voices are ElevenLabs' standard voices, and ElevenLabs has announced that those
+[expire on 31 December 2026](https://help.elevenlabs.io/hc/en-us/articles/26942950589969-What-are-Default-voices).
+The recordings keep working, but new ones may need another voice id in `stemmer.ts`. If a guest's voice is gone,
+Kurt says the line himself.
+
+`public/voice/` has an older set from OpenAI, made with `npm run voice` and `OPENAI_API_KEY`. It's used for
+lines that are missing in the other folder. `voiceFiles` in `src/config.ts` or `?voices=openai` picks it
+for everything. If a line has no recording at all, the browser's Danish voice says it (Edge has the best
+ones), and if there isn't one, there's the text on screen.
+
+**What you type on the phone.** The computer's Danish voice says it, and nothing is sent anywhere. If there's
+an ElevenLabs key in `.env`, the phone also has a switch, *Kurts egen stemme*. While it's on, the text you type is
+sent to ElevenLabs, so that Kurt can say it with his real voice.
+
+## Address options
+
+Handy for testing. Combine them with `&`, for example `http://localhost:5173/?scene=board2&bots`.
+
+| Option | Does |
+| --- | --- |
+| `?reset` | Clears saved scores and progress |
+| `?scene=boss` | Starts at a part (the ids are in `src/running-order.ts`) |
+| `?bots` | The computer plays for everybody |
+| `?surprise=hjul` | That surprise comes straight away on the board (`reklame strøm gammel gemme` · `dias hjul mor midnat skygge`) |
+| `?twist=mirror` · `?gen=2` | A certain KURVEBOLD, or generation of graphics (0–7), in the arcade games |
+| `?world=slik` | Another world for the big games (`stue slik skov hav maane`) |
+| `?scene=midnight&midnight=60` | Rehearses the countdown, with midnight 60 seconds away |
+| `?quality=lav` | Locks the picture quality |
+| `?voices=openai` | The other set of voices |
+| `?laps=1` | Racerløbet with one lap |
+| `?fast` | Keeps the speed up on a computer that can't draw fast enough (for testing) |
+
+## Put it online (GitHub Pages)
+
+https://lasseastrup.github.io/new-years-quiz/
+
+Every push to `main` builds the quiz and publishes it there (see `.github/workflows/pages.yml`). One-time
+setup: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+
+- For the best picture and sound, and for the phone, run it from the computer at the TV on the night. The online
+  version is a good backup, and it needs the internet to load.
+- Anyone with the link can open the page, even if the repository is private. It shows the names of everyone on
+  the teams.
 
 ## Tech
 
-Vite, TypeScript and three.js (WebGL, bloom post-processing). Synthesized Web Audio for music and
-sound effects. No backend: the phone remote is a small relay inside the local Vite server
-(`scripts/phone-remote.mjs`, event stream + POST). `npm run build` makes a static site in `dist/`.
+Vite, TypeScript and [three.js](https://threejs.org), with no backend. `npm run build` checks the types and
+builds, and `npm run preview` serves the result. The phone remote is a small Vite plugin
+(`scripts/phone-remote.mjs`) that only runs on your computer.
 
-The music is six procedural tracks that layer up with the show: every board upgrade, every race lap,
-every treasure chest and every Bumperbold round adds percussion, a counter-melody, fills and finally a
-riser, and the countdown builds towards midnight.
+- `src/engine/` – the show itself: scenes, input for four players, the score, the time plan, the phone
+- `src/engine/gfx/` – the renderer: HDR with MSAA, ambient occlusion, bloom, light shafts, depth of field, grading,
+  mirrors, and the measuring of the graphics card
+- `src/engine/audio.ts` – every sound and 19 pieces of music, synthesised while they play
+- `src/figures/` – the family's figures
+- `src/games/arcade/`, `src/games/big/`, `src/games/worlds/` – round 1, round 2, and the five worlds
+- `src/games/boss/`, `src/games/final/` – the parts nobody expects, and the finale
+- `src/scenes/` – everything between the games
+- `src/magi/`, `src/remote/` – what the phone conjures up on the TV, and the phone's own pages
+
+The fonts and their licences are in `src/assets/fonts/`.
