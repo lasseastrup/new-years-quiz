@@ -14,8 +14,8 @@ import { limb, sprig } from './skov-trees.ts';
 //  BØRGE – the snow troll. He is as big as a house, sits in the snow like a
 //  child in a sandpit and would so like to join in. He only knows one game:
 //  snowballs. His own are as big as the players. He scoops up the snow with
-//  both hands, pats it round, lifts it over his head … and is either very proud
-//  or very sorry afterwards.
+//  both hands, pats it round, shrinks under it, peeps out … and is either very
+//  proud or very sorry afterwards.
 //
 //  His own space: origin on the ground under him, he looks towards +z with his
 //  legs stretched out in front of him. About 11 units high, 14 wide.
@@ -276,8 +276,8 @@ const CALM: Mood = { lean: 0, jaw: 0.1, ears: 1.15, brow: 0, slant: 0.1, eyes: 0
 const T = { down: 0.2, scoop: 0.42, press: 0.64, up: 0.92, wait: 1.16, go: 1.26, hit: 2.0, end: 3.0 };
 /** Where he holds the snowball: in his lap, over his head. */
 const LAP: V3 = [0, 2.75, 5.5];
-/** On his forehead rather than above it: any higher and the scoreboard would hide it. */
-const OVER: V3 = [0, 6.45, 6.2];
+/** On his forehead rather than above it: any higher and the scoreboard and the warning under it would hide it. */
+const OVER: V3 = [0, 5.45, 7.1];
 const R = 1.62;
 
 export class Troll implements Resident {
@@ -524,9 +524,9 @@ export class Troll implements Resident {
       : { p: [side * 3.9, 3.85 + y, 2.9], f: [-side * 0.85, -0.3, 0.75], n: [-side * 0.1, -1, -0.3] };
   }
 
-  /** The hands on either side of a snowball. */
+  /** The hands on either side of a snowball; a little behind it when it's up, so that everybody sees how big it is. */
   private hold(side: number, c: V3, r: number, up = 0): Grip {
-    return { p: [c[0] + side * (r + 0.32), c[1] - 0.25 - up * 0.45, c[2] - 0.1], f: [-side * 0.18, 0.12 + up * 0.75, 1 - up * 0.5], n: [-side, up * 0.55, 0.1] };
+    return { p: [c[0] + side * (r + 0.32 + up * 0.3), c[1] - 0.25 - up * 0.45, c[2] - 0.1 - up * 0.85], f: [-side * 0.18, 0.12 + up * 0.75, 1 - up * 0.5], n: [-side, up * 0.55, 0.1] };
   }
 
   private moveStrike(dt: number, m: Mood, grips: Grip[]): number {
@@ -574,9 +574,9 @@ export class Troll implements Resident {
       c[1] = lerp(LAP[1], OVER[1], k) + w * Math.sin((t - T.up) * 9) * 0.2;
       c[2] = lerp(LAP[2], OVER[2], k) + Math.sin(k * Math.PI) * 1.6;
       for (const [i, x] of [-1, 1].entries()) grips[i] = this.hold(x, c, r * (1 - k * 0.12), k);
-      // he shrinks under it and peeps out from below …
+      // he shrinks under it until his chin is in the snow, and peeps out from below …
       m.lean = lerp(0.05, 0.1, k);
-      m.duck = 1.9 * k;
+      m.duck = 2.7 * k;
       m.brow = 0.7 * k;
       m.eyes = 1;
       m.jaw = 0.25 + 0.35 * w;

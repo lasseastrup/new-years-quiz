@@ -200,8 +200,9 @@ function signMat(mats: Mats): THREE.MeshStandardMaterial {
           c.bezierCurveTo(w * 0.3, yy + 9, w * 0.6, yy - 9, w, yy + 4);
           c.stroke();
         }
-        let size = 66;
-        do c.font = `${(size -= 2)}px ${FONT_FUN}`;
+        let size = 70;
+        // (700 and 500 are the weights that are ready when a game starts, see main.ts)
+        do c.font = `700 ${(size -= 2)}px ${FONT_FUN}`;
         while (c.measureText(text).width > w * 0.8);
         c.fillStyle = 'rgba(30,12,4,0.55)';
         c.fillText(text, w / 2 + 3, y + rowH / 2 + 6);
