@@ -242,7 +242,7 @@ export class Takeover extends Scene {
     this.term.appendChild(row);
     for (let k = 1; k <= text.length; k++) {
       row.textContent = text.slice(0, k);
-      if (k % 2 === 0) this.show.audio.play('type', { vol: 0.4 });
+      if (k % 2 === 0) this.show.audio.play('type', { vol: 1 });
       await this.wait(perChar);
     }
   }

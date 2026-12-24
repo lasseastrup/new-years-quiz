@@ -98,7 +98,7 @@ export function speechLevel(channels: readonly Float32Array[], sampleRate: numbe
   return 10 * Math.log10(speech.reduce((a, b) => a + b, 0) / speech.length);
 }
 
-/** The speech level Kurt's voice files are evened out to: where the OpenAI ones sit, which the mix was made with. */
+/** The speech level Kurt's voice files are evened out to: where the OpenAI ones sit. (How loud he is next to everything else: "the balance" in audio.ts.) */
 export const VOICE_LEVEL = -14.5;
 
 /**

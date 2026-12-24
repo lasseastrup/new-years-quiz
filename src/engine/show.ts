@@ -71,6 +71,9 @@ export class Show {
     this.remote = new Remote(this);
     this.stage.onFireworkSound = (name, vol, delay) =>
       this.audio.play(name, { vol: vol * CONFIG.audio.fireworksVolume, delay, pitch: rand(0.85, 1.15) });
+    // (the TV has been switched off, or the loudspeaker has run out of battery: see AudioEngine.lookAfter)
+    this.audio.onSound = (there) =>
+      this.hud.toast(there ? '🔊 Der er lyd igen!' : '🔇 Jeg kan ikke høre mig selv! Er der tændt for højttaleren?', there ? 2600 : 7000, 'lyd');
     this.stage.onWorld = (w) => {
       w.spectacle.beatSource = () => this.audio.pulse();
       w.spectacle.kurtSource = () => this.kurt3d.root;

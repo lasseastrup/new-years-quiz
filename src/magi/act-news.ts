@@ -234,7 +234,7 @@ export class News extends GlassAct {
     this.dim(0.62);
     this.show.audio.setMusic('nyt', 0.1, true);
     // a typewriter somewhere in the house
-    const stop = s.each((dt) => Math.random() < dt * 13 && this.sound('type', { vol: 0.5, pitch: 0.8 + Math.random() * 0.4 }));
+    const stop = s.each((dt) => Math.random() < dt * 13 && this.sound('type', { vol: 1.2, pitch: 0.8 + Math.random() * 0.4 }));
     await this.say(pick(MAGI.news), { hold: 0.1 });
     stop();
     // round and round, nearer and nearer

@@ -245,7 +245,7 @@ slow motion, an old television, and more.
 | A game is stuck, or nobody wants to play it | Next twice quickly. Nobody gets the points, and a joker is given back |
 | Kurt shuts his eyes and says *Øjeblik!* | The graphics card has restarted. The game waits, and goes on after a few seconds. If it doesn't, Kurt asks you to press Space |
 | The picture stutters | Plug the computer into the wall, and close other programs. If that's not enough, turn down the [picture quality](#picture-quality) |
-| No sound | Press M. Then check the volume on the TV, and that the computer sends its sound there |
+| No sound | Press M. Then check the volume on the TV, and that the computer sends its sound there. If the TV has been off, or the speaker ran out of battery, the show starts its sound again by itself, in the right place in the music |
 | The points are wrong | Press P. ← and → take away and add 100 |
 | The phone has lost the show | Is it on the same Wi-Fi? Press H and scan the code again |
 | You're late | Press **✂️** on the phone, or − on a board (see [Will we make it to midnight?](#will-we-make-it-to-midnight)) |

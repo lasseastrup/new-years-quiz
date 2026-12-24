@@ -31,6 +31,37 @@ export interface Motor {
 
 const NOTE = (n: number) => 440 * Math.pow(2, (n - 69) / 12); // MIDI → Hz
 
+// ───────────────────────────── the balance ─────────────────────────────
+//  Set by measuring, not by ear (loudness as in ITU-R BS.1770). Kurt lies around
+//  -17 LUFS, so there's room above him for what is meant to be bigger than a
+//  voice: a cannon, a full stadium, the bells at midnight. The music lies about
+//  7 below him, and 16 below while he speaks.
+
+/** How loud the voice is … */
+const VOICE_OUT = 0.6;
+/** … and everything around it: effects and music. */
+const AROUND = 1.42;
+
+/**
+ * The effects were each made on their own, and some came out thirty times softer
+ * than others: nobody would have heard the clock tick. This evens them out, so that
+ * `vol: 1` means "as loud as such a thing should be".
+ */
+const EVEN: Partial<Record<SfxName, number>> = {
+  // the smallest: ticks, clicks and little feet
+  tick: 8, click: 3.4, type: 1.2, flap: 3, pin: 3.7, clack: 3.2, crane: 2.7, squish: 3, gnaw: 2.6, crunch: 2.8, squeak: 2.1, pump: 2.6,
+  beep: 2.9, lock: 2.2, projector: 1.5, plop: 1.7, pop: 1.4, bump: 1.4, thud: 1.45, kick: 1.5, drum: 2, slap: 1.9, splat: 2, zap: 1.7,
+  // things that move
+  whoosh: 2, launch: 1.8, rattle: 1.3, scratch: 1.45, paper: 1.4, shutter: 1.7, boing: 1.4,
+  // something good happens
+  coin: 1.5, sparkle: 1.4, join: 2.1, tada: 1.9, cheer: 1.3, stamp: 1.45, gavel: 2.6, glitch: 1.3, buzz: 1.4,
+  // people, and what they do
+  crowd: 2, applause: 2.7, laugh: 3, ooh: 1.9, boo: 1.2, crickets: 1.65, snore: 1.3, raspberry: 1.7, horn: 1.5, hooter: 1.45,
+  oink: 1.3, croak: 1.25, quack: 1.2, cuckoo: 1.2,
+  // the biggest
+  boom: 1.25, giant: 1.25, whistle: 0.75,
+};
+
 export class AudioEngine {
   ctx: AudioContext | null = null;
   private master!: GainNode;
@@ -45,7 +76,10 @@ export class AudioEngine {
   muted = false;
   /** Effects and music meet here on their way to the master (the voice goes straight there). */
   private deck!: GainNode;
-  private oldSpeaker: { clean: GainNode; dirty: GainNode; high: BiquadFilterNode; low: BiquadFilterNode; steps: WaveShaperNode; age: number } | null = null;
+  /** … and leave through these: how big they are next to the voice, and room for its words (see duck). */
+  private around!: GainNode;
+  private room!: BiquadFilterNode;
+  private oldSpeaker: { clean: GainNode; dirty: GainNode; high: BiquadFilterNode; low: BiquadFilterNode; steps: WaveShaperNode; post: GainNode; age: number } | null = null;
 
   // music sequencer
   private track: TrackName | null = null;
@@ -91,22 +125,51 @@ export class AudioEngine {
   private speakingToken = 0;
   private onPhone: { clean: GainNode; phone: GainNode } | null = null;
 
+  /** When each effect was last heard, and as number how many in that moment (see play). */
+  private readonly latest = new Map<SfxName, { t: number; n: number }>();
+
+  // looking after it (see lookAfter)
+  private caretaker: number | null = null;
+  private clockWas = -1;
+  /** For how many seconds the sound engine has stood still. */
+  private goneFor = 0;
+  /** The sound has been away for a while, or is back again. */
+  onSound: ((there: boolean) => void) | null = null;
+
   /** Must be called from a user gesture (key press / click). */
   unlock(): void {
     if (this.ctx) {
-      if (this.ctx.state === 'suspended') void this.ctx.resume();
+      if (this.ctx.state !== 'running') void this.ctx.resume().catch(() => {});
       return;
     }
     const ctx = new AudioContext();
     this.ctx = ctx;
+    this.caretaker ??= window.setInterval(() => this.lookAfter(), 1000);
     this.master = ctx.createGain();
     this.master.gain.value = 1;
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -14;
     comp.ratio.value = 4;
-    this.master.connect(comp).connect(ctx.destination);
+    // … and a fence at the very end: a cannon, a cheering crowd and Kurt all at once must not crackle
+    const fence = ctx.createDynamicsCompressor();
+    fence.threshold.value = -3;
+    fence.knee.value = 0;
+    fence.ratio.value = 20;
+    fence.attack.value = 0.001;
+    fence.release.value = 0.12;
+    const edge = ctx.createGain();
+    edge.gain.value = 0.92;
+    this.master.connect(comp).connect(fence).connect(edge).connect(ctx.destination);
 
     this.deck = ctx.createGain();
+    this.around = ctx.createGain();
+    this.around.gain.value = AROUND;
+    this.room = ctx.createBiquadFilter();
+    this.room.type = 'peaking';
+    this.room.frequency.value = 1700;
+    this.room.Q.value = 0.5;
+    this.room.gain.value = 0;
+    this.around.connect(this.room).connect(this.master);
     this.buildOldSpeaker(ctx);
     this.sfxBus = ctx.createGain();
     this.sfxBus.gain.value = CONFIG.audio.sfxVolume;
@@ -139,7 +202,7 @@ export class AudioEngine {
     this.reverb.buffer = ir;
     this.reverbSend = ctx.createGain();
     this.reverbSend.gain.value = 0.25;
-    this.reverbSend.connect(this.reverb).connect(this.master);
+    this.reverbSend.connect(this.reverb).connect(this.around);
 
     this.buildMusic(ctx);
     void this.loadVoiceSets();
@@ -149,6 +212,42 @@ export class AudioEngine {
       this.track = null;
       this.setMusic(pending, 0);
     }
+  }
+
+  /**
+   * Somebody switches the TV off and on, pulls out a cable, or the loudspeaker runs out
+   * of battery: the browser may then stop the whole sound engine, and leaves it at that.
+   * Once a second this has a look: first the engine is asked to go on, and if that
+   * doesn't help, there'll be a new one.
+   */
+  private lookAfter(): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const gone = ctx.state !== 'running' || ctx.currentTime === this.clockWas;
+    this.clockWas = ctx.currentTime;
+    if (!gone) {
+      if (this.goneFor > 8) this.onSound?.(true);
+      this.goneFor = 0;
+      return;
+    }
+    this.goneFor++;
+    if (this.goneFor === 9) this.onSound?.(false);
+    if (this.goneFor % 5 === 0) this.startOver();
+    else void ctx.resume().catch(() => {});
+  }
+
+  /** A new sound engine: the music goes on from where the old one stopped. */
+  private startOver(): void {
+    const old = this.ctx!;
+    const age = this.oldSpeaker?.age ?? 0;
+    const held = this.kept !== null;
+    if (!held) this.hold(true);
+    this.ctx = this.oldSpeaker = this.onPhone = this.voiceSource = null;
+    void old.close().catch(() => {});
+    this.unlock();
+    this.setAge(age, 0);
+    if (this.muted) this.master.gain.value = 0;
+    if (!held) this.hold(false);
   }
 
   /** The way of a voice: straight out, or through a telephone (see setPhone). */
@@ -171,8 +270,11 @@ export class AudioEngine {
     const curve = new Float32Array(512);
     for (let i = 0; i < 512; i++) curve[i] = Math.tanh(((i / 511) * 2 - 1) * 3) * 0.6;
     bite.curve = curve;
-    this.voiceBus.connect(clean).connect(this.master);
-    this.voiceBus.connect(high).connect(low).connect(nose).connect(bite).connect(phone).connect(this.master);
+    const out = ctx.createGain();
+    out.gain.value = VOICE_OUT;
+    out.connect(this.master);
+    this.voiceBus.connect(clean).connect(out);
+    this.voiceBus.connect(high).connect(low).connect(nose).connect(bite).connect(phone).connect(out);
     this.onPhone = { clean, phone };
   }
 
@@ -193,14 +295,21 @@ export class AudioEngine {
     high.type = 'highpass';
     const low = ctx.createBiquadFilter();
     low.type = 'lowpass';
+    // an old machine only knew "loud": without this, soft music would fall between
+    // two of its few steps, and there'd be nothing left of it
+    const squash = ctx.createDynamicsCompressor();
+    squash.threshold.value = -38;
+    squash.knee.value = 6;
+    squash.ratio.value = 7;
+    squash.attack.value = 0.002;
+    squash.release.value = 0.09;
     const pre = ctx.createGain();
-    pre.gain.value = 2.2;
+    pre.gain.value = 3.4;
     const steps = ctx.createWaveShaper();
     const post = ctx.createGain();
-    post.gain.value = 0.5;
-    this.deck.connect(clean).connect(this.master);
-    this.deck.connect(high).connect(low).connect(pre).connect(steps).connect(post).connect(dirty).connect(this.master);
-    this.oldSpeaker = { clean, dirty, high, low, steps, age: 0 };
+    this.deck.connect(clean).connect(this.around);
+    this.deck.connect(high).connect(low).connect(squash).connect(pre).connect(steps).connect(post).connect(dirty).connect(this.around);
+    this.oldSpeaker = { clean, dirty, high, low, steps, post, age: 0 };
   }
 
   /**
@@ -220,9 +329,16 @@ export class AudioEngine {
       o.steps.curve = curve;
       o.high.frequency.setTargetAtTime(40 + 420 * age * age, t, 0.05);
       o.low.frequency.setTargetAtTime(11000 * Math.pow(0.22, age), t, 0.05);
+      // (the fewer steps, the squarer the wave, and the louder)
+      o.post.gain.setTargetAtTime(levels < 4 ? 0.09 : 0.12, t, 0.05);
     }
     o.clean.gain.setTargetAtTime(age > 0 ? 0 : 1, t, seconds / 3);
-    o.dirty.gain.setTargetAtTime(age > 0 ? 1 : 0, t, seconds / 3);
+    o.dirty.gain.setTargetAtTime(age > 0 ? this.oldLevel : 0, t, seconds / 3);
+  }
+
+  /** (it makes everything equally loud, so it has to be turned down afterwards while Kurt speaks) */
+  private get oldLevel(): number {
+    return this.musicGain < 1 ? 0.45 : 1;
   }
 
   setMuted(m: boolean): void {
@@ -402,7 +518,13 @@ export class AudioEngine {
   play(name: SfxName, opts: { vol?: number; pitch?: number; delay?: number } = {}): void {
     if (!this.ctx) return;
     const t = this.ctx.currentTime + 0.005 + (opts.delay ?? 0);
-    const v = opts.vol ?? 1;
+    // four rockets in the very same moment aren't four times as loud as one, and a sound
+    // that's asked for in every single picture (two things scraping together) is no machine gun
+    const last = this.latest.get(name);
+    const n = last && Math.abs(t - last.t) < 0.022 ? last.n + 1 : 1;
+    this.latest.set(name, { t, n });
+    if (n > 6) return;
+    const v = ((opts.vol ?? 1) * (EVEN[name] ?? 1)) / n;
     const p = opts.pitch ?? 1;
     const out = this.sfxBus;
     switch (name) {
@@ -1350,12 +1472,20 @@ export class AudioEngine {
     this.bpm = bpm;
   }
 
-  /** Duck music under speech. */
+  /**
+   * Make way for speech: the music goes down a lot, the effects a little, and
+   * everything steps aside in the middle, where the words are. That way a race
+   * keeps its rumble and its sparkle while Kurt comments on it.
+   */
   duck(on: boolean): void {
     if (!this.ctx) return;
     this.musicGain = on ? 0.35 : 1;
+    const t = this.ctx.currentTime;
+    this.sfxBus.gain.setTargetAtTime(CONFIG.audio.sfxVolume * (on ? 0.6 : 1), t, on ? 0.08 : 0.25);
+    this.room.gain.setTargetAtTime(on ? -9 : 0, t, on ? 0.06 : 0.25);
     const target = (CONFIG.audio.music ? CONFIG.audio.musicVolume : 0) * this.musicGain;
-    if (this.track) this.musicBus.gain.setTargetAtTime(target, this.ctx.currentTime, 0.25);
+    if (this.track) this.musicBus.gain.setTargetAtTime(target, t, 0.25);
+    if (this.oldSpeaker?.age) this.oldSpeaker.dirty.gain.setTargetAtTime(this.oldLevel, t, on ? 0.08 : 0.25);
   }
 
   private schedule(): void {
@@ -1625,6 +1755,8 @@ export class AudioEngine {
     await new Promise<void>((resolve) => {
       src.onended = () => resolve();
       src.start();
+      // (if the loudspeaker disappears in the middle of it, nobody ever says that it's over)
+      window.setTimeout(resolve, (buf.duration / rate) * 1000 + 1500);
     });
     if (this.voiceSource === src) this.voiceSource = null;
     this.duck(false);
@@ -1889,7 +2021,7 @@ interface TrackSpec {
   /** Reverb and echo return levels. */
   verb: number;
   echo: number;
-  /** Output level trim, so every track sits where the old, simpler version did. */
+  /** Output level trim, set by measuring: see "the balance" at the top. */
   gain: number;
   play: (a: AudioEngine, b: Beat) => void;
 }
@@ -2779,7 +2911,7 @@ const TRACKS: Record<TrackName, TrackSpec> = {
     bpm: 126,
     verb: 0.8,
     echo: 0.05,
-    gain: 1,
+    gain: 1.1,
     play(a, b) {
       const { i, t, sd, bar } = b;
       const chord = NEWS.A[bar];
@@ -2801,7 +2933,7 @@ const TRACKS: Record<TrackName, TrackSpec> = {
     swing8: true,
     verb: 1.4,
     echo: 0.26,
-    gain: 1.1,
+    gain: 1.28,
     play(a, b) {
       const { i, t, sd, lv, bar } = b;
       const chord = WEST.A[bar];
@@ -2817,7 +2949,7 @@ const TRACKS: Record<TrackName, TrackSpec> = {
     bpm: 84,
     verb: 1.5,
     echo: 0.03,
-    gain: 0.9,
+    gain: 2,
     play(a, b) {
       const { i, t, sd, lv, bar } = b;
       const R = COURT;
@@ -2866,7 +2998,7 @@ const TRACKS: Record<TrackName, TrackSpec> = {
     bpm: 80,
     verb: 1.8,
     echo: 0.04,
-    gain: 1,
+    gain: 1.55,
     play(a, b) {
       const { i, t, sd, bar } = b;
       const chord = FINE.A[bar];
@@ -2884,7 +3016,7 @@ const TRACKS: Record<TrackName, TrackSpec> = {
     swing: 0.55,
     verb: 0.7,
     echo: 0.1,
-    gain: 1,
+    gain: 1.25,
     play(a, b) {
       const { i, t, sd, lv, bar } = b;
       const chord = FAIR.A[bar];
@@ -2953,7 +3085,7 @@ const TRACKS: Record<TrackName, TrackSpec> = {
     swing8: true,
     verb: 1.25,
     echo: 0.08,
-    gain: 0.92,
+    gain: 1.25,
     play(a, b) {
       const { i, t, sd, lv, bar } = b;
       const G = GALA;
@@ -3049,7 +3181,7 @@ const TRACKS: Record<TrackName, TrackSpec> = {
     bpm: 96,
     verb: 1.5,
     echo: 0.3,
-    gain: 1.3,
+    gain: 1.45,
     play(a, b) {
       const { i, t, sd, lv, bar } = b;
       const D = DUEL;
@@ -3114,7 +3246,7 @@ const TRACKS: Record<TrackName, TrackSpec> = {
     swing8: true,
     verb: 1.2,
     echo: 0.15,
-    gain: 0.52,
+    gain: 1.25,
     play(a, b) {
       const { i, t, sd, lv, bar } = b;
       const L = LOUNGE;
@@ -3248,7 +3380,7 @@ const TRACKS: Record<TrackName, TrackSpec> = {
     bpm: 120,
     verb: 1.3,
     echo: 0.3,
-    gain: 0.49,
+    gain: 1.4,
     play(a, b) {
       const { i, t, sd, lv, bar } = b;
       const T = TENSION;

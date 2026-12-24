@@ -59,6 +59,8 @@ interface Worm {
   ghost: number;
   saks: boolean;
   dizzy: number;
+  /** For so long after a bounce it can only slide along the edge. */
+  rimT: number;
   aim: number;
   /** Where the face points. */
   look: number;
@@ -308,7 +310,7 @@ export class WormGame extends ArcadeGame {
     mark.visible = false;
     mark.renderOrder = 8;
     this.field.add(bubble, mark);
-    return { p, team: p?.team ?? null, x: 0, z: 0, a: 0, path: [], since: 0, len: START, shown: START, alive: true, gone: 0, safe: 0, boost: false, burn: 0, lumps: [], balls, head, colors, chili: 0, magnet: 0, ghost: 0, saks: false, dizzy: 0, aim: 0, look: 0, thinkT: 0, bubble, mark };
+    return { p, team: p?.team ?? null, x: 0, z: 0, a: 0, path: [], since: 0, len: START, shown: START, alive: true, gone: 0, safe: 0, boost: false, burn: 0, lumps: [], balls, head, colors, chili: 0, magnet: 0, ghost: 0, saks: false, dizzy: 0, rimT: 0, aim: 0, look: 0, thinkT: 0, bubble, mark };
   }
 
   private spawn(w: Worm, first = false): void {
@@ -421,6 +423,7 @@ export class WormGame extends ArcadeGame {
     w.magnet -= dt;
     w.ghost -= dt;
     w.dizzy -= dt;
+    w.rimT -= dt;
     let boost = false;
     if (w.p) {
       const { x, y } = w.p.move;
@@ -440,13 +443,11 @@ export class WormGame extends ArcadeGame {
     const r = this.fat(w) + 0.15;
     if (Math.abs(w.x) > W - r) {
       w.x = Math.sign(w.x) * (W - r);
-      w.a = w.aim = -w.a;
-      this.boing(w);
+      this.rim(w, -Math.sign(w.x), 0);
     }
     if (Math.abs(w.z) > H - r) {
       w.z = Math.sign(w.z) * (H - r);
-      w.a = w.aim = Math.PI - w.a;
-      this.boing(w);
+      this.rim(w, 0, -Math.sign(w.z));
     }
     this.soft?.press(x0, z0, w.x, w.z, this.fat(w) * 1.08, 0.97);
     // remember the way
@@ -482,6 +483,27 @@ export class WormGame extends ArcadeGame {
       this.saidLong = true;
       this.comment(ORME.long);
     }
+  }
+
+  /**
+   * Straight into the edge, and it throws you back; anybody who only leans on it
+   * slides along it. (nx, nz) is the way from the edge into the field.
+   */
+  private rim(w: Worm, nx: number, nz: number): void {
+    const [hx, hz] = [Math.sin(w.a), Math.cos(w.a)];
+    const into = -(hx * nx + hz * nz);
+    const side = hx * nz - hz * nx >= 0 ? 1 : -1;
+    const [tx, tz] = [nz * side, -nx * side];
+    // (the stick says the other way, and the shortest way round is through the edge: help it round)
+    const round = Math.sin(w.aim) * tx + Math.cos(w.aim) * tz < -0.2;
+    if (w.rimT > 0 || (into < 0.4 && !round)) {
+      w.a = Math.atan2(tx, tz);
+      return;
+    }
+    w.rimT = 0.5;
+    w.a = round ? Math.atan2(nx * 0.5 - tx, nz * 0.5 - tz) : Math.atan2(hx + 2 * into * nx, hz + 2 * into * nz);
+    w.aim = w.a;
+    this.boing(w);
   }
 
   private boing(w: Worm): void {

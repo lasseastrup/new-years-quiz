@@ -154,6 +154,10 @@ export const CONFIG = {
 
   audio: {
     music: true,
+    /**
+     * Hvor kraftig musikken er, og hvor kraftige lydeffekterne er. De er målt ind efter
+     * hinanden og efter Kurts stemme. Er det hele for højt eller lavt, så skru på fjernsynet.
+     */
     musicVolume: 0.32,
     sfxVolume: 0.7,
     /** Fyrværkeriet i baggrunden i forhold til de andre lydeffekter (1 = fuld styrke). */

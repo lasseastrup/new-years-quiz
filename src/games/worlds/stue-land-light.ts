@@ -245,7 +245,7 @@ function motes(): THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial> {
           vec3 h = q + uDir * ((${WALL.n.toFixed(1)} - q.z) / uDir.z);
           float moon = (pane(h.x, ${w.x[0].toFixed(1)}) + pane(h.x, ${w.x[1].toFixed(1)}) + pane(h.x, ${w.x[2].toFixed(1)})) * smoothstep(${w.y0.toFixed(1)}, ${(w.y0 + 3).toFixed(1)}, h.y) * (1.0 - smoothstep(${(w.y1 - 3).toFixed(1)}, ${w.y1.toFixed(1)}, h.y));
           float lamp = exp(-dot(q.xz - vec2(-70.0, 40.0), q.xz - vec2(-70.0, 40.0)) / 1500.0);
-          float tw = 0.45 + 0.55 * sin(uTime * (0.8 + seed * 1.7) + seed * 90.0);
+          float tw = max(0.0, 0.45 + 0.55 * sin(uTime * (0.8 + seed * 1.7) + seed * 90.0));
           vC = (vec3(0.62, 0.75, 1.0) * moon * 0.85 + vec3(1.0, 0.62, 0.28) * (0.06 + lamp * 0.8)) * tw;
           vec4 mv = viewMatrix * vec4(q, 1.0);
           gl_PointSize = clamp((0.05 + seed * 0.07) * projectionMatrix[1][1] * 520.0 / -mv.z, 1.0, 12.0);
