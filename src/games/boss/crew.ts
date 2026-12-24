@@ -102,7 +102,7 @@ export class Crew {
     r.down = 0;
     r.p.fig.play(null);
     r.p.fig.mood('star', 1.2);
-    if (by) by.supers = Math.min(2, by.supers + 1);
+    if (by) by.supers = Math.max(by.supers, Math.min(2, by.supers + 1));
     this.ev.onAwake(r, by);
   }
   wakeAll(): void {

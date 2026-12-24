@@ -98,7 +98,7 @@ export class Drain {
    * Islands that have kept theirs: a middle and a radius (0 = not in use).
    * A material can also keep its colours by writing 4 as its alpha.
    */
-  readonly keep: THREE.Vector4[] = Array.from({ length: 16 }, () => new THREE.Vector4());
+  readonly keep: THREE.Vector4[] = Array.from({ length: 16 }, () => new THREE.Vector4(0, 0, 0, 0));
 
   reset(): void {
     this.radius = this.back = 0;

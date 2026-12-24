@@ -161,7 +161,8 @@ export class Particles {
    */
   vivid(solid = false): void {
     const m = this.points.material;
-    m.fragmentShader = m.fragmentShader.replace(/gl_FragColor = (vec4\([\s\S]*\));\s*}\s*$/, 'vec4 c = $1;\n if (c.a < 0.02) discard;\n gl_FragColor = vec4(c.rgb * c.a, c.a * 5.0);\n}');
+    const out = solid ? 'if (ink.a < 0.4) discard;\n gl_FragColor = vec4(ink.rgb, 5.0);' : 'if (ink.a < 0.02) discard;\n gl_FragColor = vec4(ink.rgb * ink.a, ink.a * 5.0);';
+    m.fragmentShader = m.fragmentShader.replace(/gl_FragColor = (vec4\([\s\S]*\));\s*}\s*$/, `vec4 ink = $1;\n ${out}\n}`);
     m.blending = THREE.CustomBlending;
     m.blendSrc = THREE.OneFactor;
     m.blendDst = solid ? THREE.ZeroFactor : THREE.OneFactor;

@@ -41,6 +41,8 @@ export interface CardOpts {
   howTo: HowTo[];
   /** 0 = plain as a slide … 1 = all colours (round 1 begins in grey). */
   colour?: number;
+  /** Both teams play on the same side: this is written between them instead of "VS". */
+  together?: string;
 }
 
 const FACE = new Set(['A', 'B', 'X', 'Y']);
@@ -58,6 +60,7 @@ export class VersusCard {
     const plain = (o.colour ?? 1) < 0.5;
     this.root = el('div', `vc ${plain ? 'plain' : ''} n${Math.max(...TEAM_IDS.map((t) => o.players.filter((p) => p.member.team === t).length))}`);
     this.root.style.setProperty('--sat', String(o.colour ?? 1));
+    if (o.together) this.root.classList.add('together');
     if (o.look) {
       this.root.classList.add(o.look.plain ? 'from-plain' : 'from');
       this.root.style.setProperty('--cat', o.look.color);
@@ -85,7 +88,7 @@ export class VersusCard {
       .map((h) => `<div class="vc-how">${this.iconOf(h.icon)}<span>${esc(h.text)}</span></div>`)
       .join('');
     this.root.append(
-      el('div', 'vc-mid', `<div class="vc-bolt"></div><div class="vc-vs">VS</div>`),
+      el('div', 'vc-mid', `<div class="vc-bolt"></div><div class="vc-vs">${o.together ? esc(o.together) : 'VS'}</div>`),
       el('div', 'vc-top', `<div class="vc-title"><i>${o.icon}</i>${esc(o.title)}</div><div class="vc-sub">${esc(o.sub)}<b>${esc(o.points)}</b></div>`),
       el('div', 'vc-hows', how),
     );

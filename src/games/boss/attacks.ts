@@ -560,11 +560,11 @@ export class Pie implements Attack {
           // the last second everything else blinks red
           float blink = uWarn * (0.5 + 0.5 * sin(uTime * 26.0));
           vec3 bad = mix(grey, vec3(1.0, 0.02, 0.05), blink * 0.55 * step(0.42, fract((vP.x + vP.y) * 0.3 + uTime * 0.4)));
-          bad = mix(bad, vec3(1.5), uSlam);
+          bad = mix(bad, vec3(0.62), uSlam);
           float glow = 0.5 + 0.5 * sin(r * 0.9 - uTime * 7.0);
-          vec3 good = mix(vec3(0.0, 0.62, 0.22), vec3(0.28, 1.0, 0.36), glow * 0.55);
+          vec3 good = mix(vec3(0.0, 0.3, 0.1), vec3(0.04, 0.56, 0.16), glow);
           vec3 c = ok ? good : bad;
-          if (line < 0.16 || r > ${(PIE_R - 0.55).toFixed(2)}) c = vec3(0.92);
+          if (line < 0.16 || r > ${(PIE_R - 0.55).toFixed(2)}) c = vec3(0.72);
           bool vivid = ok || (blink > 0.3 && uSlam < 0.1);
           gl_FragColor = vec4(c, vivid ? ${VIVID}.0 : 1.0);
         }`,
@@ -699,7 +699,7 @@ export class Stomp implements Attack {
           float h = pow(sin(q.y * 3.14159), 0.8) * smoothstep(0.0, 0.35, 1.0 - q.y * 0.4);
           float bumps = 0.86 + 0.14 * sin(a * uR * 2.3) + 0.1 * sin(a * uR * 5.1 + 2.0);
           float r = uR - 3.4 + q.y * 3.6 + h * 0.5;
-          return vec3(uAt.x + sin(a) * r, h * 1.55 * uK * bumps - 0.02, uAt.z + cos(a) * r);
+          return vec3(uAt.x + sin(a) * r, h * 1.9 * uK * bumps - 0.02, uAt.z + cos(a) * r);
         }`;
       s.vertexShader = s.vertexShader
         .replace('#include <common>', `#include <common>\n ${shape}`)
@@ -713,7 +713,7 @@ export class Stomp implements Attack {
         .replace('#include <common>', '#include <common>\n varying float vTop;')
         .replace('#include <dithering_fragment>', /* glsl */ `#include <dithering_fragment>
           // a red crest: jump!
-          if (vTop > 0.5 && vTop < 0.66) gl_FragColor = vec4(1.0, 0.02, 0.05, ${VIVID}.0);`);
+          if (vTop > 0.42 && vTop < 0.68) gl_FragColor = vec4(1.0, 0.02, 0.05, ${VIVID}.0);`);
     };
     const mesh = new THREE.Mesh(g, mat);
     mesh.frustumCulled = false;

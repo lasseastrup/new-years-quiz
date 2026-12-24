@@ -123,6 +123,8 @@ export abstract class ArcadeGame extends Scene {
   protected readonly night: boolean = false;
   /** It begins with a scene of its own (see `opening`): then the world is built at once, in full view. */
   protected readonly opens: boolean = false;
+  /** What the countdown ends with: 3 – 2 – 1 … */
+  protected readonly goWord: string = 'SPIL!';
   protected spec!: ArcadeSpec;
 
   // ── for the twists ──
@@ -380,7 +382,7 @@ export abstract class ArcadeGame extends Scene {
       for (const p of this.players) this.show.input.rumble(p.team, 0.15, 0.25, 70, p.slot);
       await this.wait(0.62);
     }
-    box.innerHTML = '<span class="go">SPIL!</span>';
+    box.innerHTML = `<span class="go">${esc(this.goWord)}</span>`;
     this.show.audio.play('tada', { vol: 0.7 });
     window.setTimeout(() => box.remove(), 900);
     this.phase = 'play';

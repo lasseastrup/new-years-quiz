@@ -120,3 +120,7 @@
 .vc.out .vc-hows { transform: translateY(130%); transition: transform .5s ease-in; animation: none; }
 @keyframes vc-outl { to { transform: translateX(-110%); } }
 @keyframes vc-outr { to { transform: translateX(110%); } }
+
+/* everybody on the same side (KEDEZILLA) */
+.vc.together .vc-vs { font-size: 128px; -webkit-text-stroke-width: 24px; white-space: nowrap; }
+.vc.together .vc-bolt { opacity: .55; }

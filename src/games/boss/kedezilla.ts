@@ -151,7 +151,7 @@ export interface Stance {
 
 export class Kedezilla {
   readonly root = new THREE.Group();
-  readonly scales = new Scales(1500);
+  readonly scales = new Scales(1800);
   readonly face = new KedeFace();
   readonly head = new THREE.Group();
   readonly to: Stance = { lean: 0, side: 0, twist: 0, crouch: 0, jaw: 0, nod: 0, turn: 0, tilt: 0, flutter: 0, charge: 0, core: 0 };

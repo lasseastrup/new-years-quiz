@@ -21,6 +21,8 @@ export interface Thrown {
   size: number;
   by: Runner;
   big: boolean;
+  /** Thrown at its screen (else at its skin). */
+  screen: boolean;
   on: boolean;
 }
 
@@ -56,11 +58,11 @@ export class Balls {
     }
   }
 
-  throw(from: THREE.Vector3, aim: (out: THREE.Vector3) => void, by: Runner, big: boolean): void {
+  throw(from: THREE.Vector3, aim: (out: THREE.Vector3) => void, by: Runner, big: boolean, screen = false): void {
     let i = this.list.findIndex((b) => !b.on);
     if (i < 0) {
       if (this.list.length >= this.max) return;
-      i = this.list.push({ from: new THREE.Vector3(), aim, pos: new THREE.Vector3(), old: new THREE.Vector3(), t: 0, secs: 1, arc: 0, size: 1, by, big, on: false }) - 1;
+      i = this.list.push({ from: new THREE.Vector3(), aim, pos: new THREE.Vector3(), old: new THREE.Vector3(), t: 0, secs: 1, arc: 0, size: 1, by, big, screen, on: false }) - 1;
     }
     const b = this.list[i];
     b.from.copy(from);
@@ -74,6 +76,7 @@ export class Balls {
     b.arc = far * (0.1 + Math.random() * 0.1);
     b.by = by;
     b.big = big;
+    b.screen = screen;
     b.size = big ? 1.5 : 0.52;
     b.on = true;
     this.mesh.setColorAt(i, by.color);

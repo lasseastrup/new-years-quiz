@@ -9,6 +9,7 @@ import { Board2D } from './scenes/board2d.ts';
 import { Enter3D, Board3D } from './scenes/act3.ts';
 import { CreditsScene, FinaleScene, MidnightScene } from './scenes/act5.ts';
 import { BumperScene, ShopScene } from './scenes/showdown.ts';
+import { BossGame } from './games/boss/boss.ts';
 import { LINES } from './content/lines.ts';
 
 export const RUNNING_ORDER: SceneDef[] = [
@@ -101,6 +102,10 @@ export const RUNNING_ORDER: SceneDef[] = [
   // Spillene (Skattejagt, Racerløbet, Kransekage-kampen, Champagne-proppen)
   // startes fra felterne på pladen og vender tilbage hertil bagefter.
   { id: 'board2', title: 'Runde 2: Kube-pladen med spil', create: (s) => new Board3D(s) },
+
+  // ── KURVEBOLD: det ligner butikken … men det er det ikke ──
+  // Alle spiller sammen mod aftenens monster (tekster: content/spil/kede.ts).
+  { id: 'boss', title: 'Butikken åbner (eller gør den?)', create: (s) => new BossGame(s) },
 
   // ── AKT 5: FINALERUNDEN – alle på holdene spiller ──
   // Først bruger holdene deres point i Kurts butik (opgraderinger til finalen),

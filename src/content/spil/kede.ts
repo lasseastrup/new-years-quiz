@@ -98,7 +98,6 @@ export const KEDE_TEKST = {
   go: 'MAL DEN!',
 
   // Den falske butik og papirkurven
-  shop: '🛒 KURTS OPGRADERINGS-BUTIK 🛒',
   trashBar: 'Papirkurv',
   trashFull: 'Papirkurven er fuld.',
   trashItems: '2.023 kedelige slides kan ikke være her mere.',

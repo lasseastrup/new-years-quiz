@@ -123,8 +123,10 @@ export class Scales {
             // held at the top edge, free at the bottom
             float free = ${(TALL / 2).toFixed(4)} - position.y;
             float w = sin(uTime * (2.2 + aCard.y * 2.6) + aCard.y * 41.0 + position.x * 2.4);
-            transformed.z += free * free * (0.1 + 0.55 * uFlutter + w * (0.12 + 0.6 * uFlutter)) * (1.0 - aCard.z);
-            transformed.z -= position.x * position.x * 0.22 * (1.0 - aCard.z);
+            // (aCard.z: 0 = loose paper, 1 = one of the stiff plates that light up, 2 = lies on the ground)
+            float soft = 1.0 - min(1.0, aCard.z);
+            transformed.z += free * free * (0.1 + 0.55 * uFlutter + w * (0.12 + 0.6 * uFlutter)) * soft;
+            transformed.z -= position.x * position.x * 0.22 * soft;
           }`);
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', /* glsl */ `#include <common>
@@ -157,7 +159,7 @@ export class Scales {
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.2, gInk);')
         .replace('#include <emissivemap_fragment>', /* glsl */ `#include <emissivemap_fragment>
           totalEmissiveRadiance += (vSheet.z > 0.5 ? gSlide : vec3(0.0)) * uLit * (1.0 - gInk) + vInk * gInk * 0.3;
-          totalEmissiveRadiance += vCard.z * uCharge * vec3(2.6, 2.7, 3.0) * (0.35 + 0.65 * gSlide);`)
+          totalEmissiveRadiance += step(0.5, vCard.z) * step(vCard.z, 1.5) * uCharge * vec3(2.6, 2.7, 3.0) * (0.35 + 0.65 * gSlide);`)
         .replace('#include <dithering_fragment>', `#include <dithering_fragment>\n gl_FragColor.a = mix(1.0, ${VIVID}.0, gInk);`);
     };
     this.mesh = new THREE.InstancedMesh(geo, mat, max);
@@ -305,11 +307,11 @@ export class Scales {
     return out.copy(s.at).applyMatrix4(s.bone.matrixWorld);
   }
 
-  /** Tear slides loose around a point (Infinity = all of them), away from it. */
-  tear(at: THREE.Vector3, radius: number, force: number, share = 1): number {
+  /** Tear slides loose around a point (Infinity = all of them), away from it. `painted` = only the ones with paint on. */
+  tear(at: THREE.Vector3, radius: number, force: number, share = 1, painted = false): number {
     let n = 0;
     for (const s of this.list) {
-      if (s.loose || Math.random() > share) continue;
+      if (s.loose || (painted && !s.painted) || Math.random() > share) continue;
       v.copy(s.at).applyMatrix4(s.bone.matrixWorld);
       if (v.distanceTo(at) > radius) continue;
       m4.multiplyMatrices(s.bone.matrixWorld, s.local);
@@ -325,13 +327,49 @@ export class Scales {
     return n;
   }
 
-  /** Let the slides that have fallen off grow back, one by one. */
-  heal(seconds = 1): void {
-    for (const s of this.list) {
-      if (!s.loose) continue;
+  /**
+   * Let the slides that have fallen off grow back, one by one, and grey. A
+   * `share` under 1 leaves holes in it. The old ones stay on the ground.
+   */
+  heal(seconds = 1, share = 1): void {
+    this.list.forEach((s, i) => {
+      if (!s.loose) return;
+      if (s.loose.life < 14) this.leave(i, s);
+      s.painted = false;
+      this.paint.setXYZW(i, 0, 0, 0, 0);
+      if (Math.random() > share) {
+        s.loose.life = 99;
+        return;
+      }
       s.loose = null;
-      s.grow = -Math.random() * seconds;
-    }
+      s.grow = -Math.random() * seconds * 3;
+    });
+    this.paint.needsUpdate = true;
+  }
+
+  /** Room for `n` slides that just lie on the ground (call it when the body is finished). */
+  makeLitter(n: number): void {
+    this.litter = { from: this.list.length, n: Math.min(n, this.mesh.instanceMatrix.count - this.list.length), next: 0 };
+    this.mesh.count = this.list.length + this.litter.n;
+    this.sweep();
+  }
+  private litter = { from: 0, n: 0, next: 0 };
+  /** A slide that has fallen off stays where it landed, when a new one grows out in its place. */
+  private leave(i: number, s: Scale): void {
+    if (!this.litter.n || !s.loose) return;
+    const to = this.litter.from + this.litter.next;
+    this.litter.next = (this.litter.next + 1) % this.litter.n;
+    this.card.setXYZ(to, this.card.getX(i), this.card.getY(i), 2);
+    this.paint.setXYZW(to, this.paint.getX(i), this.paint.getY(i), this.paint.getZ(i), this.paint.getW(i));
+    this.ink.setXYZ(to, this.ink.getX(i), this.ink.getY(i), this.ink.getZ(i));
+    const at = v.copy(s.loose.pos).setY(this.floor + 0.05 + (to % 9) * 0.014);
+    this.mesh.setMatrixAt(to, m4.compose(at, q.setFromEuler(E.set(-Math.PI / 2, 0, Math.random() * 6.28)), v2.setScalar(s.size)));
+    this.card.needsUpdate = this.ink.needsUpdate = true;
+  }
+  /** Clear the ground. */
+  sweep(): void {
+    for (let i = 0; i < this.litter.n; i++) this.mesh.setMatrixAt(this.litter.from + i, HIDDEN);
+    this.mesh.instanceMatrix.needsUpdate = true;
   }
 
   update(dt: number): void {
@@ -341,7 +379,7 @@ export class Scales {
       const l = s.loose;
       if (l) {
         l.life += dt;
-        if (l.life > 9) {
+        if (l.life > 14) {
           mesh.setMatrixAt(i, HIDDEN);
           return;
         }
@@ -359,7 +397,7 @@ export class Scales {
             l.rot.setFromEuler(new THREE.Euler(-Math.PI / 2, 0, Math.random() * 6));
           }
         }
-        mesh.setMatrixAt(i, m4.compose(l.pos, l.rot, v2.setScalar(s.size * Math.min(1, (9 - l.life) * 1.5))));
+        mesh.setMatrixAt(i, m4.compose(l.pos, l.rot, v2.setScalar(s.size * Math.min(1, (14 - l.life) * 1.5))));
         return;
       }
       m4.multiplyMatrices(s.bone.matrixWorld, s.local);

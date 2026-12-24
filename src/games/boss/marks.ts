@@ -35,9 +35,10 @@ const FRAG = /* glsl */ `
     // a frame in dashes that run, and hatching that fills it from the middle
     float round = vBox.w > 0.5 ? atan(vP.y, vP.x) * (vBox.x + vBox.y) * 0.5 : (abs(vP.x) / vBox.x > abs(vP.y) / vBox.y ? vP.y : vP.x);
     bool frame = d < 0.0 && d > -0.26 && fract(round * 0.55 - uTime * 0.9) < 0.72;
-    bool fill = d < -(1.0 - vBox.z) * full && d < -0.26 && fract((vP.x + vP.y) * 0.75 + uTime * 0.5) < 0.42;
+    bool fill = d < -(1.0 - vBox.z) * full && d < -0.26;
     if (!frame && !fill) discard;
-    gl_FragColor = vec4(vCol * (1.0 + 0.5 * vBox.z), ${VIVID}.0);
+    float stripe = frame ? 1.0 : step(fract((vP.x + vP.y) * 0.42 + uTime * 0.5), 0.5);
+    gl_FragColor = vec4(vCol * mix(0.16, 1.0 + 0.5 * vBox.z, stripe), ${VIVID}.0);
   }`;
 
 /** Red marks, drawn anew every frame: begin(), some rect()s and circle()s, end(). */
