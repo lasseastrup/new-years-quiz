@@ -131,8 +131,8 @@ export class HuntGame extends BigGame {
     this.noTwists.push('dvd', 'spin', 'swap', 'back', 'mirror', 'dark', 'tiles');
   }
 
-  protected cameras(): 1 | 2 | 4 {
-    return 4;
+  protected cameras(perTeam: 1 | 2): 1 | 2 | 4 {
+    return perTeam === 2 ? 4 : 2;
   }
   protected eventTimes(): number[] {
     return [];

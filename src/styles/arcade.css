@@ -195,3 +195,5 @@
 .ar[data-style='gameboy'] .mi-bar { background: #9bbc0f; color: #0f380f; border-color: #0f380f; }
 .ar[data-style='gameboy'] .mi-w { color: #d6ea5c; -webkit-text-stroke-color: #0f380f; }
 .ar.micro .ar-gen { bottom: auto; top: 136px; }
+/* (the question is at the top of the board: what Kurt says goes beside it) */
+.ar.micro.on:not(.won) .ar-caption { left: auto; right: 26px; top: 146px; translate: none; max-width: 490px; text-align: left; line-height: 1.22; }

@@ -1737,9 +1737,9 @@ export class AudioEngine {
 
   /** One mp3 of speech. Resolves when it has been said (or cut off). */
   private async playVoice(data: ArrayBuffer, rate: number, token: number): Promise<void> {
-    const ctx = this.ctx!;
-    const buf = await ctx.decodeAudioData(data);
+    const buf = await this.ctx!.decodeAudioData(data);
     if (token !== this.speakingToken) return;
+    const ctx = this.ctx!; // (there may be a new one by now, see startOver)
     // every line at about the same loudness, whichever AI voice made it (see levelVoice)
     levelVoice(
       Array.from({ length: buf.numberOfChannels }, (_, i) => buf.getChannelData(i)),

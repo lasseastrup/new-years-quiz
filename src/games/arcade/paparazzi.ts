@@ -33,6 +33,8 @@ export interface Shoot {
   size: number;
   /** Something special: worth this many times as much as usual. */
   worth: number;
+  /** What's left out of the picture, because he has to stand in the middle of it. */
+  hide: THREE.Object3D[];
 }
 
 /** Somebody who can be photographed. */
@@ -83,7 +85,7 @@ const SIDES = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2];
 export class Paparazzi {
   private readonly visit: number;
   private readonly cam = new THREE.PerspectiveCamera(34, 4 / 3, 0.1, 3000);
-  private readonly shoot: Shoot = { look: new THREE.Vector3(), az: 0, up: 0.2, dist: 8, fov: 34, blur: 0.85, turn: 0, size: 1, worth: 1 };
+  private readonly shoot: Shoot = { look: new THREE.Vector3(), az: 0, up: 0.2, dist: 8, fov: 34, blur: 0.85, turn: 0, size: 1, worth: 1, hide: [] };
   private readonly mine: Snap[] = [];
   private story: { events: { p: Subject; why: Stat }[]; worth: number; t: number } | null = null;
   private rest = 1;
@@ -150,7 +152,7 @@ export class Paparazzi {
   take(who: Subject[], why: Why, worth = 1.5): void {
     const main = who[0];
     const s = this.shoot;
-    Object.assign(s, { fov: 34, blur: 0.85, turn: 0, worth: 1 });
+    Object.assign(s, { fov: 34, blur: 0.85, turn: 0, worth: 1, hide: [] });
     if (!main || !this.aim(main, s)) return;
     // (somebody flat as a pancake is best seen from above)
     if (why === 'flat') s.up += 0.4;
@@ -182,7 +184,7 @@ export class Paparazzi {
       focus: s.dist,
       blur: s.blur,
       shown: who.filter((p) => !away.includes(p)).map((p) => p.fig.body),
-      gone: away.map((p) => p.fig.root),
+      gone: [...away.map((p) => p.fig.root), ...s.hide],
       pose: s.turn > 0 ? () => this.turnTo(main.fig.root, s.az, s.turn) : undefined,
       face: { head: main.fig.head, r: 0.55 * main.fig.root.getWorldScale(w).y },
       done: (picture, clear) => {

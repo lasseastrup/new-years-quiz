@@ -764,6 +764,17 @@ function bangTex(): THREE.Texture {
 
 const THINGS = ['🐱', '🎩', '🍩', '🚀', '⭐', '🦄', '🍓', '👑', '🐧', '🎈'];
 
+/** With a glow behind it: a black hat has to be seen on a dark board, too. */
+function thing(g: CanvasRenderingContext2D, e: string, x: number, y: number, px: number): void {
+  g.font = `${px}px ${EMOJI}`;
+  g.shadowColor = 'rgba(214, 226, 255, .95)';
+  for (const blur of [0.34, 0.12]) {
+    g.shadowBlur = px * blur;
+    g.fillText(e, x, y);
+  }
+  g.shadowColor = 'transparent';
+}
+
 function tael(c: Ctx): Run {
   const [what, ...others] = shuffle([...THINGS]);
   const right = Math.floor(rand(3, 6 + c.hard + (c.speed > 1.3 ? 1 : 0)));
@@ -793,7 +804,7 @@ function tael(c: Ctx): Run {
   }
   const back = c.skin('kort', () => new THREE.MeshStandardMaterial({ map: canvasTex(256, 256, (g, w) => { g.fillStyle = '#5a2be0'; g.fillRect(0, 0, w, w); write(g, '?', w / 2, w / 2 + 8, 190, '#ffe14d', '#2a0f7a'); }), roughness: 0.5 }));
   const S = c.stands.map((s) => {
-    const card = c.put(s, mesh(box(1.9, 1.9, 0.12, 0.06), back), 0, 6.35, 0.75);
+    const card = c.put(s, mesh(box(1.9, 1.9, 0.12, 0.06), back), 0, 2.7, 1.5);
     card.visible = false;
     return { card, shown: false };
   });
@@ -805,8 +816,7 @@ function tael(c: Ctx): Run {
       g.fillStyle = bg;
       g.fillRect(0, 0, w, h);
       write(g, 'Hvor mange', w / 2 - 90, 56, 60, '#ffffff', '');
-      g.font = `66px ${EMOJI}`;
-      g.fillText(what, w / 2 + 138, 58);
+      thing(g, what, w / 2 + 138, 58, 66);
       write(g, '?', w / 2 + 206, 56, 62, '#ffffff', '');
       let n = 0;
       for (const o of all) {
@@ -820,20 +830,20 @@ function tael(c: Ctx): Run {
         g.translate(o.x, o.y);
         if (reveal && o.e !== what) g.globalAlpha = 0.2;
         g.rotate(o.r + Math.sin(c.t * 5 + o.x * 0.01) * 0.12);
-        g.font = `92px ${EMOJI}`;
-        g.fillText(o.e, 0, 4);
+        thing(g, o.e, 0, 4, 92);
         g.restore();
         if (reveal && o.e === what) write(g, String(++n), o.x + 34, o.y + 32, 46, '#ffe14d');
       }
       options.forEach((v, i) => {
-        const x = w / 2 + (i - 1) * 350;
+        // (close together: there's somebody's tall hat in front of either end)
+        const x = w / 2 + (i - 1) * 272;
         const good = reveal && v === right;
         g.fillStyle = good ? '#17c964' : 'rgba(255,255,255,.14)';
         g.beginPath();
-        g.roundRect(x - 160, h - 150, 320, 128, 34);
+        g.roundRect(x - 128, h - 150, 256, 128, 34);
         g.fill();
-        arrow(g, x - 84, h - 86, 48, [0, 2, 3][i], good ? '#0c8a43' : ARROW_COLORS[[0, 2, 3][i]]);
-        write(g, String(v), x + 56, h - 82, 104, '#ffffff', '');
+        arrow(g, x - 62, h - 86, 48, [0, 2, 3][i], good ? '#0c8a43' : ARROW_COLORS[[0, 2, 3][i]]);
+        write(g, String(v), x + 54, h - 82, 104, '#ffffff', '');
       });
     });
   draw(0, false);
@@ -871,12 +881,20 @@ function tael(c: Ctx): Run {
           c.rumble(s, 0.3, 70);
         }
         if (q.card.visible) {
+          // in front of the tummy (above their heads it would cover the answers for the others), and up in the air when everybody has to show theirs
           const k = ease.outBack(clamp((c.t - s.v) / 0.28));
-          q.card.position.y = 3.6 + 2.75 * k;
+          const up = q.shown ? ease.outBack(clamp((c.t - s.t) / 0.3)) : 0;
+          q.card.position.set(0, 2.2 + 0.5 * k + 3.65 * up, 1.5 - 0.75 * clamp(up));
+          q.card.scale.setScalar(0.4 + 0.6 * k);
           q.card.rotation.y = q.shown ? P * 2 * (1 - ease.outCubic(clamp((c.t - s.t) / 0.4))) : 0;
           q.card.rotation.z = Math.sin(c.t * 4 + s.i) * 0.05;
           f.play(null);
-          f.pose({ a0: [-0.35, 2.75], a1: [-0.35, 2.75], hx: s.ok === -1 ? 0.35 : -0.12, y: s.ok === 1 ? Math.abs(Math.sin(c.t * 9)) * 0.2 : 0 }, damp(18, dt));
+          f.pose(
+            q.shown
+              ? { a0: [-0.35, 2.75], a1: [-0.35, 2.75], hx: s.ok === -1 ? 0.35 : -0.12, y: s.ok === 1 ? Math.abs(Math.sin(c.t * 9)) * 0.2 : 0 }
+              : { a0: [-1.25, 0.12], a1: [-1.25, 0.12], hx: -0.05, hz: Math.sin(c.t * 4 + s.i) * 0.06 },
+            damp(18, dt),
+          );
         } else if (s.ok === 0) {
           // pointing along
           f.play(null);

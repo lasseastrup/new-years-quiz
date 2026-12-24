@@ -87,6 +87,8 @@ export class ArcadeView implements StageView {
   /** Taken with the next picture, in the look that's on the screen. */
   photo: Photo | null = null;
   private exposing = false;
+  /** This game's world is made for the best graphics only: that's how it's photographed, whatever a twist does to it. */
+  modern = false;
   /** Small pictures on top (see addInset). Their camera numbers come after the ordinary ones. */
   readonly insets: Inset[] = [];
   private target: THREE.WebGLRenderTarget | null = null;
@@ -228,8 +230,8 @@ export class ArcadeView implements StageView {
     const was = { dof: { ...dof }, style: { turn: style.turn, zoom: style.zoom, mirror: style.mirror, tiles: style.tiles, dark: style.dark, a: style.a, b: style.b, wipe: style.wipe }, window: { ...style.window } };
     Object.assign(dof, { amount: p.blur, focus: p.focus, range: p.focus * 0.45 });
     Object.assign(style, { turn: 0, zoom: 1, mirror: false, tiles: 1, dark: 0, wipe: 0 });
-    // (what the graphics looked like in 1985 is half the fun; a heat camera is just hard to see anything in)
-    if (!GENS.some((x) => x.style === style.a)) style.a = 'ultra';
+    // (what the graphics looked like in 1985 is half the fun; a heat camera is just hard to see anything in, and so is a black night in two colours)
+    if (this.modern || !GENS.some((x) => x.style === style.a)) style.a = 'ultra';
     style.b = style.a;
     const hidden = p.shown.filter((o) => !o.visible);
     const seen = p.gone.filter((o) => o.visible);

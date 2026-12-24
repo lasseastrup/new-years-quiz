@@ -721,7 +721,7 @@ export class Contest extends SetAct {
     const { s, lens, show, kurt, place, museum, statues } = this;
     const { wand, audio } = show;
     this.go('end');
-    const won: TeamId[] = w === 'both' ? TEAM_IDS.filter((t) => this.pics[t]) : [w];
+    const won = this.won(w);
     const exs = won.map((t) => this.exhibit(t));
     const both = won.length > 1;
     const side = both ? 0 : exs[0].side;
@@ -771,7 +771,6 @@ export class Contest extends SetAct {
     const points = this.counts ? esc(T.winnerPoints.replace('{POINT}', formatPoints(STATUE_POINT))) : '';
     const word = this.html('mu-win', `<b>${esc(T.winner)}</b>${names || points ? `<span>${[names, points].filter(Boolean).join(' · ')}</span>` : ''}`);
     word.style.setProperty('--c', both ? '#c8142e' : CONFIG.teams[won[0]].color);
-    if (this.counts) for (const t of won) this.prize.add(t);
     s.aside(async () => {
       await this.say(wand.line(both ? MAGI.contestBoth : MAGI.contestWin));
       word.classList.add('full');
@@ -828,13 +827,15 @@ export class Contest extends SetAct {
     const { show } = this;
     return STATUE_POINT > 0 && show.index < show.scenes.findIndex((x) => x.id === 'shop');
   }
-  private readonly prize = new Set<TeamId>();
+  private won(w: Winner): TeamId[] {
+    return w === 'both' ? TEAM_IDS.filter((t) => this.pics[t]) : [w];
+  }
 
   protected override tidy(): void {
     super.tidy();
-    // (now one can see the numbers move)
-    for (const t of this.prize) this.show.state.addScore(t, STATUE_POINT);
-    this.prize.clear();
+    // now one can see the numbers move (and it's theirs, also if the host didn't want to see the rest)
+    if (this.winner && this.counts) for (const t of this.won(this.winner)) this.show.state.addScore(t, STATUE_POINT);
+    this.winner = null;
   }
 
   // ── little things ──

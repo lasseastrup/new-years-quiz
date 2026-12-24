@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import { CONFIG, type TeamId } from '../../config.ts';
 import { KEGLE, KEGLE_TEKST } from '../../content/spil/kegle.ts';
+import type { Why } from '../../engine/album.ts';
 import { enableShadows } from '../../engine/gfx/light.ts';
 import { TEAM_IDS } from '../../engine/state.ts';
 import { clamp, ease, el, esc, pick } from '../../engine/util.ts';
 import { BTN_COLORS } from '../../engine/input.ts';
 import type { ArcadeSpec, Player } from '../arcade/arcade.ts';
+import type { Shoot, Subject } from '../arcade/paparazzi.ts';
 import { Trail } from '../arcade/trail.ts';
 import { Rng } from '../kit.ts';
 import { Build } from '../worlds/kit.ts';
@@ -753,6 +755,24 @@ export class BowlGame extends BigGame {
     if (l.shot > 1.9 || (l.shot > 0.85 && l.field.quiet)) this.count(l);
   }
 
+  /**
+   * The photographer stands behind the pins and looks up the run: from there he sees
+   * the one who comes flying through them, and everything the players have come down.
+   */
+  protected photograph(_p: Subject, why: Why, s: Shoot): boolean {
+    const flying = why === 'falls';
+    s.az = Math.PI + (Math.random() - 0.5) * (flying ? 0.7 : 1.1);
+    s.up = flying ? -0.06 + Math.random() * 0.16 : 0.04 + Math.random() * 0.1;
+    s.dist *= flying ? 1.15 : 1;
+    s.fov = 42;
+    s.blur = 0.55;
+    s.turn = flying ? 0 : 1;
+    if (flying) s.worth = 1.5;
+    // (whoever lives here sits right behind the pins to see it all, and so does he)
+    if (this.land.resident) s.hide.push(this.land.resident.root);
+    return true;
+  }
+
   /** What to press, with the button as it looks on this player's controller. */
   private tip(p: Player, text: string): string {
     const key = `<em class="btn-dot" style="--c:${BTN_COLORS.A}">${esc(this.show.input.label(p.team, 'A', p.slot))}</em>`;
@@ -770,6 +790,7 @@ export class BowlGame extends BigGame {
       this.view.own[l.cam].flash = 0.16;
       this.sound('pin', { vol: 1 });
       this.sound('boom', { vol: 0.35, pitch: 1.3 });
+      this.paparazzi.seen(l.who[1].member, 'falls');
       for (const p of l.who) this.show.input.rumble(l.team, 0.9, 0.9, 260, p.slot);
       if (l.bomb) {
         l.bomb = false;
@@ -813,7 +834,8 @@ export class BowlGame extends BigGame {
       this.sound('cheer', { vol: 0.5 });
       this.comment(pick([KEGLE.strike1, KEGLE.strike2, KEGLE.strike3]), true);
       this.show.stage.fx.confetti(l.cam === 0 ? 480 : 1440, 420, 130, 1.1);
-      for (const p of l.who) {
+      // (whoever comes first is the one in the picture: the one down here among the pins)
+      for (const p of [ride, l.who[0]]) {
         p.fig.mood('happy', 2);
         state.count(p.member, 'strikes');
       }

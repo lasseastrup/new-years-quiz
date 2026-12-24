@@ -266,6 +266,7 @@ export abstract class ArcadeGame extends Scene {
     // (Kurt lives in the winter night: he must be there already when the game moves in)
     if (this.night) void this.show.kurt3d;
     this.view = new ArcadeView(st.renderer, this.cameras(n), this.night ? st.world : null);
+    this.view.modern = !this.ages;
     st.view = this.view;
     if (this.night) this.adoptCamera(st.world.camera);
     this.glow = new Particles(2200, 'glow', 1, 90);
