@@ -5,28 +5,35 @@
 //  pr. replik plus en manifest.json, som showet læser. Filer, der allerede
 //  findes, springes over – så kør bare scriptet igen, når du har rettet i teksterne.
 //
+//  Hvem der siger hvad (gæsterne har deres egne stemmer), og om det skal hviskes
+//  eller råbes, står i src/content/stemmer.ts. Retter du dér, laver scriptet kun
+//  de replikker om, der er ændret.
+//
 //  To slags AI-stemme, hver i sin egen mappe:
 //    OpenAI      →  public/voice/              kræver OPENAI_API_KEY
 //    ElevenLabs  →  public/voice-elevenlabs/   tilføj --elevenlabs; kræver ELEVENLABS_API_KEY
-//                                              og ELEVENLABS_VOICE (stemmens Voice ID)
-//  Showet bruger OpenAI-filerne, medmindre CONFIG.audio.voiceFiles eller
-//  adressen (?voices=elevenlabs) siger ElevenLabs. Hør dem side om side på /voices.html.
+//  Showet bruger dem fra ElevenLabs (CONFIG.audio.voiceFiles eller ?voices=… i adressen)
+//  og tager dem fra OpenAI, der mangler. Hør dem side om side på /voices.html.
 //
 //    npm run voice -- --dry-run      vis hvad der mangler, og hvad det cirka koster (gratis)
 //    npm run voice                   lav de manglende stemmefiler
 //    npm run voice -- --sample 6     lav kun 6 prøver spredt over showet, til at høre stemmen
 //    npm run voice -- --force        lav dem forfra (fx med en ny stemme)
+//    npm run voice -- --only "ord"   kun de repliker, hvor det står (i replikken, regien eller gæstens navn)
+//    npm run voice -- --only "ord" --force   … og lav dem om, fx fordi en af dem lød mærkeligt
 //    npm run voice -- --prune        slet stemmefiler til repliker, der ikke findes længere
 //    npm run voice -- --elevenlabs --voices   vis stemmerne på din ElevenLabs-konto
 //
 //  OpenAI, valgfrit: VOICE (standard "ash"), VOICE_MODEL.
-//  ElevenLabs, valgfrit: ELEVENLABS_MODEL (standard "eleven_v4"), ELEVENLABS_STABILITY,
-//  ELEVENLABS_SIMILARITY, ELEVENLABS_STYLE, ELEVENLABS_SPEED (ellers stemmens egne
-//  indstillinger), ELEVENLABS_CONCURRENCY (standard 2 ad gangen).
+//  ElevenLabs, valgfrit: ELEVENLABS_VOICE (en anden stemmes Voice ID; ellers den, Kurt har),
+//  ELEVENLABS_MODEL (standard "eleven_v4"), ELEVENLABS_STABILITY, ELEVENLABS_SIMILARITY,
+//  ELEVENLABS_STYLE, ELEVENLABS_SPEED (ellers stemmens egne indstillinger),
+//  ELEVENLABS_CONCURRENCY (standard 2 ad gangen).
 // ─────────────────────────────────────────────────────────────────────────────
 import './env.mjs'; // API-nøgler fra .env – skal stå først
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, readdir, unlink, writeFile } from 'node:fs/promises';
+import { gaestFor, manuskript, naevnte, regiFor } from '../src/content/stemmer.ts';
 import { spokenLines } from '../src/content/voice-script.ts';
 import { hash, voiceText } from '../src/engine/util.ts';
 import * as eleven from './elevenlabs.mjs';
@@ -39,6 +46,8 @@ const DRY = has('--dry-run');
 let force = has('--force');
 const sampleArg = argv.find((a) => a.startsWith('--sample'));
 const sample = sampleArg ? Number(sampleArg.split('=')[1] ?? argv[argv.indexOf(sampleArg) + 1]) || 6 : 0;
+const onlyArg = argv.find((a) => a.startsWith('--only'));
+const only = onlyArg ? (onlyArg.split('=')[1] ?? argv[argv.indexOf(onlyArg) + 1] ?? '').toLowerCase() : '';
 
 const FOLDER = ELEVEN ? 'public/voice-elevenlabs/' : 'public/voice/';
 const OUT = new URL(`../${FOLDER}`, import.meta.url);
@@ -57,9 +66,22 @@ const short = (text) => (text.length > 70 ? `${text.slice(0, 67)}…` : text);
 
 // every distinct line, keyed the same way the show looks them up
 const lines = new Map();
+/** How each of them is said: what the voice is sent, and whose voice it is (see src/content/stemmer.ts). */
+const script = new Map();
 for (const text of spokenLines()) {
   const plain = voiceText(text);
-  if (plain) lines.set(hash(plain), plain);
+  if (!plain) continue;
+  const id = hash(plain);
+  const guest = gaestFor(text);
+  lines.set(id, plain);
+  script.set(id, {
+    sagt: ELEVEN ? voiceText(manuskript(text)) : plain,
+    regi: regiFor(text),
+    ...(ELEVEN && guest ? { af: guest.hvem, stemme: guest.stemme, fart: guest.fart } : {}),
+  });
+}
+for (const text of new Set(naevnte())) {
+  if (!lines.has(hash(voiceText(text)))) console.log(`  ⚠ stemmer.ts nævner en replik, der ikke findes mere: "${short(text)}"`);
 }
 
 /** `n` ordinary-length lines spread evenly over the show: a fair taste of the voice. */
@@ -100,12 +122,29 @@ if (ELEVEN && eleven.VOICE_ID && mp3s.length) {
   }
 }
 
+/** What the folder says about its files: id → text, or more about it when it isn't just Kurt saying it (see entry). */
+const made = new Map(Object.entries(readJson(new URL('manifest.json', OUT)) ?? {}));
+/** What manifest.json says about a line recorded the way it should be now. */
+function entry(id) {
+  const text = lines.get(id);
+  const { sagt, af, stemme, fart } = script.get(id);
+  return sagt === text && !af ? text : { text, sagt, ...(af ? { af, stemme, fart } : {}) };
+}
+/** Two of those were said in the same way, by the same voice. */
+const alike = (a, b) => (a.sagt ?? a) === (b.sagt ?? b) && a.stemme === b.stemme;
+/** There's a file for the line, and it's said the way it should be. */
+const ready = (id) => existsSync(file(id)) && (!ELEVEN || alike(made.get(id) ?? lines.get(id), entry(id)));
+
 const all = [...lines];
-const wanted = sample ? spread(all, sample) : all;
-const todo = wanted.filter(([id]) => force || !existsSync(file(id)));
-const chars = todo.reduce((n, [, t]) => n + t.length, 0);
-const allChars = all.reduce((n, [, t]) => n + t.length, 0);
-if (sample) console.log(`Prøver: ${wanted.length} repliker spredt over showet.`);
+/** The line has the word in it, or in its directions, or in the name of the guest. */
+const mentions = ([id, text]) => [id, text, script.get(id).sagt, script.get(id).af ?? ''].some((s) => s.toLowerCase().includes(only));
+const wanted = only ? all.filter(mentions) : sample ? spread(all, sample) : all;
+const todo = wanted.filter(([id]) => force || !ready(id));
+const length = (list) => list.reduce((n, [id]) => n + script.get(id).sagt.length, 0);
+const chars = length(todo);
+const allChars = length(all);
+if (only) console.log(`Kun de ${wanted.length} repliker, hvor der står "${only}".`);
+else if (sample) console.log(`Prøver: ${wanted.length} repliker spredt over showet.`);
 if (ELEVEN) {
   console.log(
     `Kurt har ${lines.size} repliker. ${todo.length} skal laves til ${FOLDER} ` +
@@ -121,16 +160,16 @@ if (ELEVEN) {
 }
 
 if (has('--prune')) {
-  for (const name of mp3s) {
-    if (!lines.has(name.slice(0, 8))) {
-      await unlink(new URL(name, OUT));
-      console.log(`  slettede ${name} (replikken findes ikke længere)`);
-    }
+  const gone = mp3s.filter((name) => !lines.has(name.slice(0, 8)));
+  if (!DRY) {
+    for (const name of gone) await unlink(new URL(name, OUT));
+    if (gone.length) await writeManifest();
   }
+  if (gone.length) console.log(`${DRY ? 'Ville slette' : 'Slettede'} ${gone.length} stemmefiler, hvis repliker ikke findes længere.`);
 }
 
 if (DRY) {
-  for (const [id, text] of todo) console.log(`  ${id}  ${text}`);
+  for (const [id] of todo) console.log(`  ${id}  ${script.get(id).af ? `${script.get(id).af}: ` : ''}${script.get(id).sagt}`);
   if (ELEVEN && process.env.ELEVENLABS_API_KEY && eleven.VOICE_ID) {
     await stopOnError(() => eleven.checkAccount(chars * eleven.CREDITS_PER_CHAR));
   }
@@ -139,6 +178,8 @@ if (DRY) {
 
 let done = 0;
 const total = todo.length;
+/** Guests whose voice ElevenLabs doesn't have (any more). */
+const lost = new Set();
 if (ELEVEN) {
   if (!eleven.haveElevenKey()) process.exit(1);
   if (!eleven.VOICE_ID) {
@@ -153,10 +194,13 @@ if (ELEVEN) {
     if (oldVoice) {
       // the first line with the new voice comes before the old files go, so a typo in the
       // voice or the model costs nothing
-      const [id, text] = todo.shift();
-      const first = await stopOnError(() => eleven.speech(text));
+      const at = Math.max(0, todo.findIndex(([id]) => !script.get(id).stemme));
+      const [[id, text]] = todo.splice(at, 1);
+      const first = await stopOnError(() => eleven.speech(script.get(id).sagt));
       for (const name of mp3s) if (existsSync(new URL(name, OUT))) await unlink(new URL(name, OUT));
+      made.clear();
       await writeFile(file(id), first);
+      made.set(id, entry(id));
       done++;
       console.log(`  ✓ ${String(done).padStart(3)}/${total}  ${short(text)}`);
     }
@@ -167,20 +211,41 @@ if (ELEVEN) {
   process.exit(1);
 }
 
-const speak = ELEVEN
-  ? (text) => eleven.speech(text)
-  : (text) =>
-      openai(
-        'audio/speech',
-        { model: MODEL, voice: VOICE, input: text, instructions: INSTRUCTIONS, response_format: 'mp3' },
-        { binary: true },
-      );
+/** One line in Kurt's OpenAI voice. (The guests are him too: the show plays them slower or faster.) */
+async function openaiSpeech(text, regi) {
+  const instructions = regi ? `${INSTRUCTIONS} Regi til netop den her replik: ${regi}` : INSTRUCTIONS;
+  return openai('audio/speech', { model: MODEL, voice: VOICE, input: text, instructions, response_format: 'mp3' }, { binary: true });
+}
+
+/** Records a line, and remembers how it was said. */
+async function record(id, text) {
+  const { sagt, regi, af, stemme } = script.get(id);
+  if (!ELEVEN) return writeFile(file(id), await openaiSpeech(text, regi));
+  try {
+    await writeFile(file(id), await eleven.speech(sagt, stemme));
+    made.set(id, entry(id));
+  } catch (e) {
+    if (!(e instanceof eleven.NoSuchVoice)) throw e;
+    lost.add(af);
+    if (existsSync(file(id))) return; // the one we have will do
+    await writeFile(file(id), await eleven.speech(sagt));
+    made.set(id, { text, sagt });
+  }
+}
+
+let saving = Promise.resolve();
 const { stop, failures } = await runPool(todo, ELEVEN ? eleven.CONCURRENCY : 4, async ([id, text]) => {
-  await writeFile(file(id), await speak(text));
+  await record(id, text);
   done++;
-  console.log(`  ✓ ${String(done).padStart(3)}/${total}  ${short(text)}`);
+  console.log(`  ✓ ${String(done).padStart(3)}/${total}  ${script.get(id).af ? `${script.get(id).af}: ` : ''}${short(text)}`);
+  // (now and then, in case somebody stops the script in the middle)
+  if (done % 20 === 0) saving = saving.then(writeManifest);
 });
+await saving;
 const have = await writeManifest();
+for (const who of lost) {
+  console.log(`  ⚠ ElevenLabs har ikke stemmen til "${who}" længere. Vælg en anden i src/content/stemmer.ts (indtil da klarer Kurt den selv).`);
+}
 console.log(`manifest.json: ${have} af ${lines.size} repliker har en ${ELEVEN ? 'ElevenLabs-' : 'AI-'}stemme.`);
 reportStop(stop, failures, ([id, text]) => `${id} "${text.slice(0, 50)}"`);
 if (ELEVEN && done) {
@@ -194,11 +259,17 @@ if (ELEVEN && done) {
   );
 }
 
-/** manifest.json: id → text for every line that has a file, in show order. */
+/** manifest.json: id → text (or entry) for every line that has a file, in show order. */
 async function writeManifest() {
   // written by hand, because an object would put the ids that look like numbers first
   const have = [...lines].filter(([id]) => existsSync(file(id)));
-  const body = have.map(([id, text]) => ` ${JSON.stringify(id)}: ${JSON.stringify(text)}`).join(',\n');
+  const about = (id, text) => {
+    if (!ELEVEN) return text;
+    // (somebody may only have changed how fast a guest is played)
+    const was = made.get(id) ?? text;
+    return alike(was, entry(id)) ? entry(id) : was;
+  };
+  const body = have.map(([id, text]) => ` ${JSON.stringify(id)}: ${JSON.stringify(about(id, text))}`).join(',\n');
   await writeFile(new URL('manifest.json', OUT), have.length ? `{\n${body}\n}\n` : '{}\n');
   return have.length;
 }

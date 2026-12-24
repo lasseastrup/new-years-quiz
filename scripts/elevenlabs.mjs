@@ -2,15 +2,26 @@
 // (@elevenlabs/elevenlabs-js): one line of speech at a time with retries, plus the
 // account checks the script makes before it spends anything.
 // API: https://elevenlabs.io/docs/api-reference/text-to-speech/convert
+import { readFileSync } from 'node:fs';
 import { StopError } from './openai.mjs';
 
 const BASE = (process.env.ELEVENLABS_BASE_URL ?? '').trim().replace(/\/+$/, ''); // only for tests
 const KEY = process.env.ELEVENLABS_API_KEY ?? '';
-export const VOICE_ID = (process.env.ELEVENLABS_VOICE ?? '').trim();
+/** Kurt's voice: the one asked for, or else the one he already has. */
+export const VOICE_ID = (process.env.ELEVENLABS_VOICE ?? '').trim() || voiceNow();
 export const MODEL = (process.env.ELEVENLABS_MODEL ?? '').trim() || 'eleven_v4';
-/** Credits per character: the Flash and Turbo models cost half. */
-export const CREDITS_PER_CHAR = /flash|turbo/.test(MODEL) ? 0.5 : 1;
+/** Credits per character: the Flash and Turbo models cost half, and v4 a little less (measured). */
+export const CREDITS_PER_CHAR = /flash|turbo/.test(MODEL) ? 0.5 : /v4/.test(MODEL) ? 0.45 : 1;
 export const CONCURRENCY = Math.max(1, Number(process.env.ELEVENLABS_CONCURRENCY) || 2);
+
+/** The voice of the lines that have been recorded, if any. */
+function voiceNow() {
+  try {
+    return JSON.parse(readFileSync(new URL('../public/voice-elevenlabs/voice.json', import.meta.url), 'utf8')).voice ?? '';
+  } catch {
+    return '';
+  }
+}
 
 /** Voice settings asked for in the environment (API names); the rest stay as the voice has them. */
 export const SETTINGS = (() => {
@@ -164,8 +175,11 @@ function problem(e) {
   return { status: e.statusCode, code, message, text: `${code} ${message}`.toLowerCase(), retryAfter };
 }
 
+/** A guest's voice isn't there (any more): only that guest's lines have to do without it. */
+export class NoSuchVoice extends Error {}
+
 /** Problems that would hit every line stop the whole run instead of failing 400 times. */
-function stopIfFatal(p, sent = {}) {
+function stopIfFatal(p, sent = {}, voice = VOICE_ID) {
   const { status, text: t } = p;
   const why = `${status}: ${p.message.replace(/\.\s*$/, '')}`;
   if (/quota|insufficient|not enough credits|credits? (left|remaining)/.test(t)) {
@@ -180,6 +194,7 @@ function stopIfFatal(p, sent = {}) {
   }
   if (status === 401 || status === 403) throw new StopError(`ElevenLabs afviste nøglen eller adgangen (${why}).`, HELP.key);
   if (status === 404 || /voice.?not.?found|voice_id/.test(t)) {
+    if (voice !== VOICE_ID) throw new NoSuchVoice(`ElevenLabs kender ikke stemmen "${voice}" (${why}).`);
     throw new StopError(`ElevenLabs kender ikke stemmen "${VOICE_ID}" (${why}).`, HELP.voice);
   }
   if ((status === 400 || status === 422) && sent.voiceSettings && /stability|similarity|style|speed|voice_settings/.test(t)) {
@@ -196,13 +211,14 @@ let languageNoted = false;
 /** The voice settings sent with every line (null: the voice's own). See prepareSettings. */
 let voiceSettings = null;
 
-/** One line of Kurt as an mp3 (44.1 kHz, 128 kbit/s). */
-export async function speech(text) {
+/** One line as an mp3 (44.1 kHz, 128 kbit/s), in Kurt's voice or a guest's. */
+export async function speech(text, voice = VOICE_ID) {
   for (let attempt = 0; ; attempt++) {
     const request = { text, modelId: MODEL, outputFormat: 'mp3_44100_128' };
     if (language) request.languageCode = language;
-    if (voiceSettings) request.voiceSettings = voiceSettings;
-    const r = await api(async (el) => Buffer.from(await new Response(await el.textToSpeech.convert(VOICE_ID, request)).arrayBuffer()));
+    // (the settings are meant for Kurt: a guest's voice keeps its own)
+    if (voiceSettings && voice === VOICE_ID) request.voiceSettings = voiceSettings;
+    const r = await api(async (el) => Buffer.from(await new Response(await el.textToSpeech.convert(voice, request)).arrayBuffer()));
     if (r.value) {
       if (r.value.length < 500) throw new Error(`svaret var kun ${r.value.length} bytes`);
       return r.value;
@@ -217,7 +233,7 @@ export async function speech(text) {
       attempt--;
       continue;
     }
-    stopIfFatal(p, request);
+    stopIfFatal(p, request, voice);
     if ((p.status === 429 || p.status >= 500) && attempt < 8) {
       await sleep(p.retryAfter > 0 ? p.retryAfter * 1000 : 1000 * 2 ** Math.min(attempt, 5) + Math.random() * 500);
       continue;

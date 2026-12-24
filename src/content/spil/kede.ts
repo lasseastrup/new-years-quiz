@@ -4,7 +4,7 @@
 //  er blevet til et monster. Børn og voksne skal slå det SAMMEN.
 //
 //  KEDE       = det, der bliver sagt højt. Linjer, der begynder med "m_", siges
-//               af monsteret (med Kurts stemme, langsomt og dybt).
+//               af monsteret, som har sin egen stemme (se content/stemmer.ts).
 //  KEDE_TEKST = det, der står på skærmen.
 //
 //  Retter du en linje i KEDE, skal stemmen laves igen: npm run voice

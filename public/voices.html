@@ -21,6 +21,8 @@
   .row:hover { background: #1a1826; }
   .text { white-space: pre-wrap; }
   .id { color: #6f6b88; font: 12px ui-monospace, monospace; margin-left: 6px; }
+  .who { display: inline-block; margin-right: 8px; padding: 0 8px; border-radius: 10px; background: #4b2f7a; color: #efe6ff; font-size: 13px; }
+  .how { color: #ffc86b; font-size: 13px; }
   audio { width: 100%; height: 36px; }
   .none { color: #5d5a73; font-size: 14px; }
   .note { margin: 28px 24px; max-width: 780px; color: #c9c6da; }
@@ -34,6 +36,7 @@
   <div class="sub" id="sub">Henter stemmefilerne …</div>
   <div class="bar">
     <input type="search" id="q" placeholder="Søg i replikkerne …" autocomplete="off">
+    <label><input type="checkbox" id="guests"> Kun gæster og regi</label>
     <label><input type="checkbox" id="all"> Vis alle repliker</label>
   </div>
 </header>
@@ -68,7 +71,9 @@
     json('voice-elevenlabs/voice.json').then((r) => r?.data ?? null),
   ]);
   const manifests = [openai?.data ?? {}, eleven?.data ?? {}];
-  const texts = { ...manifests[0], ...manifests[1] };
+  // a line is its text, or { text, sagt, af, fart } when a guest says it or it's said in a special way
+  const lines = { ...manifests[0], ...manifests[1] };
+  const texts = Object.fromEntries(Object.entries(lines).map(([id, l]) => [id, l.text ?? l]));
   const order = [...new Set([...(eleven?.order ?? []), ...(openai?.order ?? [])])];
   const elevenCount = Object.keys(manifests[1]).length;
 
@@ -88,6 +93,13 @@
     return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   }
 
+  /** The line, with who says it, and the directions the voice got. */
+  function words(id) {
+    const { sagt, af } = lines[id];
+    const who = af ? `<span class="who">${esc(af)}</span>` : '';
+    return who + esc(sagt ?? texts[id]).replace(/\[[^\]]*\]/g, (d) => `<span class="how">${d}</span>`);
+  }
+
   function player(set, id, has) {
     const cell = document.createElement('div');
     if (has) {
@@ -95,6 +107,12 @@
       audio.controls = true;
       audio.preload = 'none';
       audio.src = `${set.dir}/${id}.mp3`;
+      // the show plays the guests at their own speed: slower is deeper, too
+      const speed = set.dir === 'voice-elevenlabs' ? lines[id].fart : undefined;
+      if (speed) {
+        audio.preservesPitch = false;
+        audio.defaultPlaybackRate = audio.playbackRate = speed;
+      }
       audio.title = `${set.label}: ${set.dir}/${id}.mp3`;
       cell.append(audio);
     } else {
@@ -107,18 +125,20 @@
   function render() {
     const q = $('q').value.trim().toLowerCase();
     const showAll = $('all').checked;
+    const special = $('guests').checked;
     const rows = $('rows');
     rows.replaceChildren();
     let n = 0;
     for (const id of order) {
       const text = texts[id];
       if (!showAll && !(id in manifests[1])) continue;
-      if (q && !text.toLowerCase().includes(q) && !id.includes(q)) continue;
+      if (special && !lines[id].sagt) continue;
+      if (q && !`${text} ${lines[id].af ?? ''} ${lines[id].sagt ?? ''}`.toLowerCase().includes(q) && !id.includes(q)) continue;
       const row = document.createElement('div');
       row.className = 'row';
       const t = document.createElement('div');
       t.className = 'text';
-      t.textContent = text;
+      t.innerHTML = words(id);
       const tag = document.createElement('span');
       tag.className = 'id';
       tag.textContent = id;
@@ -141,6 +161,7 @@
   }, true);
   $('q').addEventListener('input', render);
   $('all').addEventListener('change', render);
+  $('guests').addEventListener('change', render);
   render();
 </script>
 </body>

@@ -168,7 +168,8 @@ export const CONFIG = {
     voice: 'auto' as 'auto' | 'files' | 'browser' | 'off',
     /**
      * Hvilke AI-stemmefiler Kurt bruger (se README):
-     *  'elevenlabs' = public/voice-elevenlabs/ (stemmen Noam; repliker, der mangler dér, tages fra public/voice/)
+     *  'elevenlabs' = public/voice-elevenlabs/ (stemmen Noam, og gæsterne har deres egne: se content/stemmer.ts.
+     *                 Replikker, der mangler dér, tages fra public/voice/)
      *  'openai'     = public/voice/
      * Kan også vælges i adressen: ?voices=openai eller ?voices=elevenlabs
      */

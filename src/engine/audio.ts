@@ -1564,7 +1564,7 @@ export class AudioEngine {
       voiceDirs().map(async (dir): Promise<VoiceSet | null> => {
         try {
           const res = await fetch(`${import.meta.env.BASE_URL}${dir}/manifest.json`, { cache: 'no-cache' });
-          return res.ok ? { dir, lines: (await res.json()) as Record<string, string> } : null;
+          return res.ok ? { dir, lines: (await res.json()) as VoiceSet['lines'] } : null;
         } catch {
           return null; // no files yet (or the dev server's index page instead of JSON)
         }
@@ -1635,6 +1635,9 @@ export class AudioEngine {
    * public/voice-elevenlabs/ first when that's chosen) if one exists for exactly
    * this text, otherwise the browser's Danish voice, otherwise stays silent.
    * Resolves when finished (or when a reader would be done).
+   *
+   * `rate` makes somebody else out of Kurt (slow and deep, say). A guest who has
+   * a voice of their own brings their own speed instead (see content/stemmer.ts).
    */
   async speak(text: string, rate = 1, clip?: ArrayBuffer): Promise<void> {
     this.stopVoice();
@@ -1659,7 +1662,9 @@ export class AudioEngine {
       try {
         const res = await fetch(`${import.meta.env.BASE_URL}${set.dir}/${id}.mp3`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return await this.playVoice(await res.arrayBuffer(), rate, token);
+        const said = set.lines[id];
+        const speed = typeof said === 'object' ? (said.fart ?? rate) : rate;
+        return await this.playVoice(await res.arrayBuffer(), speed, token);
       } catch (e) {
         console.warn('Kunne ikke afspille stemmefil', `${set.dir}/${id}.mp3`, e);
       }
@@ -1693,10 +1698,13 @@ export class AudioEngine {
   }
 }
 
-/** A folder of voice files in public/ and the lines it has (its manifest.json: id → text). */
+/**
+ * A folder of voice files in public/ and the lines it has (its manifest.json:
+ * id → text, or more about it: `fart` = a guest with their own voice says it, at that speed).
+ */
 interface VoiceSet {
   dir: string;
-  lines: Record<string, string>;
+  lines: Record<string, string | { text: string; fart?: number }>;
 }
 
 /**
