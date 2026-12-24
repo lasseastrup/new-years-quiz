@@ -8,6 +8,7 @@ import { fly, mouse, television, train } from './stue-land-life.ts';
 import { landLight, lightUp } from './stue-land-light.ts';
 import { MOUSE_WAY, ROOM_HEAPS } from './stue-land-plan.ts';
 import { CUSHION, cushion, guard, musicbox, station, teddy, tinrobot, toychest, trollbox } from './stue-land-play.ts';
+import { den } from './stue-land-den.ts';
 import { armchair, bookcase, clock, fireplace, floorLamp, piano, shell, tvBench } from './stue-land-room.ts';
 import { edge, smallThings } from './stue-land-small.ts';
 import { bookgate, castle, chess, dollhouse } from './stue-land-toys.ts';
@@ -61,11 +62,11 @@ function work(ctx: Ctx): Work {
 
 type Maker = (w: Work, h: Hero) => void;
 const KINDS: Record<string, Maker> = {
-  room(w) {
-    const { night, tick } = shell(w.room);
+  room(w, h) {
+    const { night, tick } = shell(w.room, h.shut);
     w.ticks.push(tick);
     // (the light needs to know the rockets, and the floor needs to know where everything stands)
-    w.ticks.push(lightUp(w.room, night));
+    w.ticks.push(lightUp(w.room, night, h.power));
   },
   catnap(w, h) {
     cushion(w.room, h);
@@ -120,6 +121,8 @@ const KINDS: Record<string, Maker> = {
   },
   roomedge: (w) => edge(w.room),
   roombits: (w) => void w.ticks.push(smallThings(w.room)),
+  // Kurt's corner by the fire, for the pause
+  roomden: (w) => den(w.room),
   roommouse: (w) => void w.ticks.push(mouse(w.room, MOUSE_WAY)),
 };
 

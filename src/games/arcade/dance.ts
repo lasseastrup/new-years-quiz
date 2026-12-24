@@ -1082,7 +1082,7 @@ const ROAD_FRAG = /* glsl */ `
       c = mix(uFlatCol, vec3(uInk), clamp(sep * 0.5 + rail + (1.0 - smoothstep(0.0, 0.09, q)) * inside * mix(0.25, 0.7, bar), 0.0, 1.0));
       c = mix(c, vec3(1.0 - uInk), uFlash[i] * inside * exp(-max(d, 0.0) * 0.35) * 0.5);
     }
-    float far = smoothstep(${LEN.toFixed(1)}, ${(LEN - 4.5).toFixed(1)}, d);
+    float far = 1.0 - smoothstep(${(LEN - 4.5).toFixed(1)}, ${LEN.toFixed(1)}, d);
     float near = smoothstep(-1.7, -0.9, d);
     gl_FragColor = vec4(c, far * near * mix(0.86, 1.0, rail));
   }`;

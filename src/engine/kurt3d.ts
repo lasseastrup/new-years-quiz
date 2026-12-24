@@ -3,8 +3,8 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { FONT_FUN } from './textures.ts';
 import { clamp } from './util.ts';
 
-/** 'brave' = eyebrows; 'hang' = he has stopped answering (a spinning circle). */
-export type KurtMood = 'normal' | 'happy' | 'wow' | 'sad' | 'brave' | 'hang';
+/** 'brave' = eyebrows; 'hang' = he has stopped answering (a spinning circle); 'sleep', and 'peek' = he has opened one eye a little. */
+export type KurtMood = 'normal' | 'happy' | 'wow' | 'sad' | 'brave' | 'hang' | 'sleep' | 'peek';
 
 /** What a puppet Kurt does with his body. Left and right are his own. */
 export interface KurtPose {
@@ -48,6 +48,14 @@ export class Kurt3D {
   /** … or on his head. */
   readonly head = new THREE.Group();
   readonly body = new THREE.Group();
+  /** His party hat (hide it, and he can wear something else). */
+  readonly hat = new THREE.Group();
+  /** The small screen on his chest. */
+  readonly chest: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  /** 0 = he hovers and fidgets as always, 1 = he lies completely still. */
+  calm = 0;
+  /** How far he has breathed in (0–1). One only sees it when he's asleep. */
+  breath = 0;
   private hover = this.body;
   private armL = new THREE.Group();
   private armR = new THREE.Group();
@@ -96,10 +104,10 @@ export class Kurt3D {
       this.cheeks.push(cheek);
       this.hover.add(cheek);
     }
-    const chest = new THREE.Mesh(
+    const chest = (this.chest = new THREE.Mesh(
       new THREE.PlaneGeometry(0.8, 0.45),
       new THREE.MeshBasicMaterial({ map: chestTexture(), transparent: true, toneMapped: false }),
-    );
+    ));
     chest.position.set(0, 0.78, 0.505);
     this.hover.add(chest);
     const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.26, 0.3, 20), metal);
@@ -167,7 +175,7 @@ export class Kurt3D {
     this.head.add(stick, this.antennaBall);
 
     // party hat
-    const hat = new THREE.Group();
+    const { hat } = this;
     const cone = new THREE.Mesh(
       new THREE.ConeGeometry(0.46, 1.05, 40, 1, true),
       new THREE.MeshStandardMaterial({ map: hatTexture(), roughness: 0.5, side: THREE.DoubleSide }),
@@ -294,9 +302,12 @@ export class Kurt3D {
       this.hop = Math.max(0, this.hop - dt * 1.6);
       hopY = Math.sin((1 - this.hop) * Math.PI) * 0.9;
     }
-    this.hover.position.y = 0.55 + Math.sin(t * 2.1) * 0.12 + hopY;
-    this.hover.rotation.z = Math.sin(t * 1.3) * 0.04;
-    this.hover.rotation.x = Math.sin(t * 1.7) * 0.03;
+    const live = 1 - this.calm;
+    const asleep = this.mood === 'sleep' || this.mood === 'peek';
+    this.breath = 0.5 - 0.5 * Math.cos(t * 1.55);
+    this.hover.position.y = 0.55 + Math.sin(t * 2.1) * 0.12 * live + hopY;
+    this.hover.rotation.z = Math.sin(t * 1.3) * 0.04 * live;
+    this.hover.rotation.x = Math.sin(t * 1.7) * 0.03 * live;
     if (this.spinT > 0) {
       this.spinT = Math.max(0, this.spinT - dt * 0.9);
       const e = 1 - this.spinT;
@@ -304,10 +315,10 @@ export class Kurt3D {
     } else this.hover.rotation.y = 0;
 
     // talking head
-    this.head.rotation.x = -mouth * 0.12 + Math.sin(t * 0.8) * 0.03;
-    this.head.rotation.z = speaking ? Math.sin(t * 5.3) * 0.05 : Math.sin(t * 0.6) * 0.03;
+    this.head.rotation.x = -mouth * 0.12 + Math.sin(t * 0.8) * 0.03 * live - (asleep ? this.breath * 0.05 : 0);
+    this.head.rotation.z = speaking && !asleep ? Math.sin(t * 5.3) * 0.05 : Math.sin(t * 0.6) * 0.03 * live;
     this.head.rotation.y = this.eyeLook.x * 0.25;
-    this.antennaBall.material.emissiveIntensity = 2 + Math.sin(t * 6) * 0.8 + mouth * 3 + this.charge * 12;
+    this.antennaBall.material.emissiveIntensity = (asleep ? 0.3 + this.breath * 2.4 : 2 + Math.sin(t * 6) * 0.8) + mouth * 3 + this.charge * 12;
 
     // arms
     const p = this.pose;
@@ -411,7 +422,9 @@ export class Kurt3D {
     const ex = Math.round(this.eyeLook.x * 8);
     const ey = Math.round(this.eyeLook.y * 6);
     const spin = this.mood === 'hang' ? Math.floor(this.t * 9) % 9 : 0;
-    const key = `${m}|${blink}|${this.mood}|${ex}|${ey}|${spin}`;
+    const sleeps = this.mood === 'sleep' || this.mood === 'peek';
+    const air = sleeps ? Math.round(this.breath * 12) / 12 : 0;
+    const key = `${m}|${blink}|${this.mood}|${ex}|${ey}|${spin}|${air}`;
     if (key === this.faceKey) return;
     this.faceKey = key;
     const c = this.faceCtx;
@@ -446,7 +459,20 @@ export class Kurt3D {
       this.faceTex.needsUpdate = true;
       return;
     }
-    if (blink) {
+    if (sleeps) {
+      for (const x of [L, R]) {
+        c.beginPath();
+        if (x === R && this.mood === 'peek') {
+          // the lid is heavy
+          c.ellipse(x, EY + 6, 36, 36, 0, 0, Math.PI);
+          c.fill();
+          c.beginPath();
+          c.moveTo(x - 46, EY + 2);
+          c.lineTo(x + 46, EY - 4);
+        } else c.arc(x, EY - 20, 46, Math.PI * 0.14, Math.PI * 0.86);
+        c.stroke();
+      }
+    } else if (blink) {
       for (const x of [L, R]) {
         c.beginPath();
         c.moveTo(x - 38, EY);
@@ -510,6 +536,12 @@ export class Kurt3D {
       c.beginPath();
       c.ellipse(256, MY, 62 - m * 14, 8 + m * 50, 0, 0, Math.PI * 2);
       c.fill();
+    } else if (sleeps) {
+      // it opens a little when he breathes in
+      c.lineWidth = 16;
+      c.beginPath();
+      c.ellipse(256, MY - 6, 17 + air * 9, 6 + air * 20, 0, 0, Math.PI * 2);
+      c.stroke();
     } else if (this.mood === 'sad') {
       c.beginPath();
       c.arc(256, MY + 50, 64, Math.PI * 1.2, Math.PI * 1.8);

@@ -28,6 +28,8 @@ export abstract class Act {
   slider: number | undefined;
   /** It takes the TV's place: snowballs, drawings and snow land on it as they do on the show. (Otherwise it's in front of all that.) */
   readonly behind: boolean = true;
+  /** The show stops at once, while it's still getting ready (something has happened in the living room). */
+  readonly atOnce: boolean = false;
   /** Seconds since it began. */
   protected time = 0;
   protected readonly s = new Script();

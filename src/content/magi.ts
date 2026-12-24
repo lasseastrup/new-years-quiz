@@ -199,7 +199,52 @@ export const MAGI = {
   contestWin: ['Mesterværk! Den kommer til at hænge på mit museum for altid.'],
   pause: ['Pause! Jeg lægger mig lige lidt. Væk mig, når I er tilbage.'],
   pauseEnd: ['Gaab. Er I tilbage allerede? Så fortsætter vi!'],
+  /** Han taler i søvne, når nogen skubber til hans lænestol. */
+  mumble: ['Nul … et … nul … et … nul …', 'Nej, mor … bare fem minutter til …', 'Så mange point … og alle sammen er mine …', 'Hvem har … slukket for mig …'],
+  /** Der er støv i luften, når gulvet er næsten rent. */
+  sneeze: ['Aa … aaa … aaatju! Undskyld.'],
+  /** Værten kalder alle ind igen (eller tiden er gået). */
+  call: ['Alle mand på sofaen! Pausen er slut!', 'Kom ind, alle sammen! Vi går i gang!'],
+  /** Det er pause, og det er snart midnat. */
+  late: ['Vågn op! Det er snart midnat! Kom ind, alle sammen!'],
 };
+
+// ── Pausen ──
+//  Kurt sover i sin lænestol. I drømmeskyen over hans hoved er der vitser (spørgsmål
+//  og svar), og på gulvet kører fire robotstøvsugere, som I kan styre med controllerne.
+
+export const VITSER: [string, string][] = [
+  ['Hvad drikker en robot, når den er tørstig?', 'En stikdåse!'],
+  ['Hvad spiser en computer til aftensmad?', 'Chips!'],
+  ['Hvorfor holder robotter aldrig ferie?', 'De kan ikke finde ud af at koble fra!'],
+  ['Hvorfor gik computeren til lægen?', 'Den havde fået virus!'],
+  ['Hvad kalder man en snemand om sommeren?', 'En vandpyt!'],
+  ['Hvad siger den ene snemand til den anden?', 'Kan du også lugte gulerødder?'],
+  ['Hvad får man, hvis man blander en snemand og en vampyr?', 'Frostbid!'],
+  ['Hvad gør en sky, når det klør på ryggen?', 'Den finder en skyskraber!'],
+  ['Hvad sagde nul til otte?', 'Flot bælte!'],
+  ['Hvad hedder verdens fattigste konge?', 'Kong Kurs!'],
+  ['Hvilken bus kan sejle over Atlanterhavet?', 'Columbus!'],
+  ['Hvad er gult og står henne i hjørnet?', 'En uartig banan!'],
+  ['Hvordan får man en elefant ind i et køleskab?', 'Man åbner døren og skubber!'],
+  ['Hvordan kan man se, at der har været en elefant i køleskabet?', 'Der er fodspor i smørret!'],
+  ['Hvad ligger på havets bund og ryster?', 'Et nervevrag!'],
+  ['Hvad kalder man en ko på en trampolin?', 'En milkshake!'],
+  ['Hvad kalder man en bjørn uden tænder?', 'En gummebjørn!'],
+  ['Hvad sagde den store skorsten til den lille skorsten?', 'Du er alt for lille til at ryge!'],
+  ['Hvad siger den ene væg til den anden væg?', 'Vi mødes i hjørnet!'],
+  ['Hvorfor er spøgelser så dårlige til at lyve?', 'Man kan se lige igennem dem!'],
+  ['Hvorfor tager Kurt en lineal med i seng?', 'Han vil se, hvor længe han sover!'],
+  ['Hvor længe holder en kransekage?', 'I cirka fire minutter!'],
+  ['Hvorfor står man på en stol klokken tolv?', 'Fordi så kan man nå slikskålen!'],
+  ['Hvad siger en snegl, når klokken bliver tolv nytårsaften?', 'Godt … gammelt … år!'],
+  ['Hvad går og går, men kommer aldrig til døren?', 'Et ur!'],
+  ['Hvad bliver større, jo mere man tager af det?', 'Et hul!'],
+  ['Hvad bliver vådere og vådere, mens det tørrer?', 'Et håndklæde!'],
+  ['Hvor mange måneder har otteogtyve dage?', 'Alle tolv!'],
+];
+/** Støvsugernes navne: to til børnene og to til de voksne. */
+export const STØVSUGERE = { kids: ['Fnug', 'Krumme'], adults: ['Smuld', 'Nulle'] };
 
 /**
  * Overskrifter til Kurt-Posten. {NAVN} bliver til den (eller dem) på billedet.
@@ -379,6 +424,22 @@ export const MAGI_TEKST = {
   pause: 'PAUSE',
   pauseSub: 'Vi er tilbage lige om lidt',
   toMidnight: 'til midnat',
+  /** Med tid på: "Vi fortsætter om 14:32". */
+  pauseBack: 'Vi fortsætter om',
+  pauseOver: ['KOM IND!', 'Vi går i gang nu'],
+  /** Mindre end tolv minutter i midnat. */
+  pauseLate: 'KOM TILBAGE!',
+  pauseHelp: 'Grib en controller, og hjælp robotterne med at støvsuge!',
+  pauseTurbo: 'turbo',
+  pauseHop: 'hop',
+  pauseClean: 'RENT GULV!',
+  pauseCleanWon: '{HOLD} var hurtigst: {A} mod {B}',
+  pauseCleanTie: 'Lige mange! {A} til hver',
+  pauseSheep: 'Kurt tæller får',
+  pauseScore: 'Kurt drømmer om stillingen',
+  pauseCat: 'Tak for turen!',
+  /** Pausen, før Kurt er dukket op: et lysbillede som i 2023. */
+  pauseDull: ['Pause', 'Kaffe', 'Te', 'Vi fortsætter om lidt'],
   listen: 'Kurt lytter',
   listenSub: 'Spørg ham om noget!',
   /** Under et billede fra værtens telefon, når det hænger til kåringen. */

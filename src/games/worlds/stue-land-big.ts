@@ -88,7 +88,8 @@ const woven = (s: Spot, p: V3, turn: number, k: number): void => {
 
 export function xmasTree(room: Room, h: Hero): void {
   const { m, ctx } = room;
-  const s = room.zone('west', true).at([h.x, 0, h.z]);
+  // (`rot` turns the side that has been decorated towards the room, if it stands in another corner)
+  const s = room.zone('west', true).at([h.x, 0, h.z], [0, h.rot ?? 0, 0]);
   const H = 76;
   const wide = (t: number) => 27.5 * (1 - t) ** 0.94 + 1.8;
   const needles = ctx.mats.dress(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }), { rimK: 0.1, wrap: 0.03 });
@@ -109,7 +110,7 @@ export function xmasTree(room: Room, h: Hero): void {
       const a = (k / count) * TAU + i * 1.3 + (lot(n) - 0.5) * 0.3;
       // (nobody ever sees its back)
       if (Math.sin(a) < -0.5) continue;
-      put(h.x, 9 + t * (H - 12) + (lot(n + 700) - 0.5) * 1.6, h.z, 0.16 + (1 - t) * 0.16 - t * 0.55 + (lot(n + 1400) - 0.5) * 0.16, a, (lot(n + 2100) - 0.5) * 0.6, R * (0.88 + lot(n + 2800) * 0.24), 0.72 + lot(n + 3500) * 0.42);
+      put(h.x, 9 + t * (H - 12) + (lot(n + 700) - 0.5) * 1.6, h.z, 0.16 + (1 - t) * 0.16 - t * 0.55 + (lot(n + 1400) - 0.5) * 0.16, a + (h.rot ?? 0), (lot(n + 2100) - 0.5) * 0.6, R * (0.88 + lot(n + 2800) * 0.24), 0.72 + lot(n + 3500) * 0.42);
     }
   }
   // the rest of the tree has become a garland on the mantelpiece

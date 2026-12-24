@@ -247,7 +247,7 @@ async function scream(): Promise<HTMLCanvasElement> {
 }
 
 /** One could almost think it was over Skive. */
-async function night(kurt: CanvasImageSource): Promise<HTMLCanvasElement> {
+export async function night(kurt: CanvasImageSource): Promise<HTMLCanvasElement> {
   const [w, h] = [640, 480];
   const [c, g] = sheetOf(w, h);
   sky(g, w, h, [[0, '#122a6a'], [0.35, '#2a5aa8'], [0.62, '#6a9ec4'], [1, '#1a2c58']]);

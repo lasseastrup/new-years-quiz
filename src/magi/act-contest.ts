@@ -157,6 +157,7 @@ export class Contest extends SetAct {
   }
   private hang(team: TeamId, photo: HostPhoto): Exhibit {
     const ex = this.exhibit(team);
+    photo.seen = true;
     ex.hangUp(photo.pic);
     ex.label(this.name, T.statueBy.replace('{HOLD}', CONFIG.teams[team].name).replace('{ÅR}', String(CONFIG.year)));
     return ex;

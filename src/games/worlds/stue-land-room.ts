@@ -145,7 +145,7 @@ function wallpaper(): THREE.Material {
 }
 
 /** The hero 'room': the shell with windows, door and night. */
-export function shell(room: Room): { night: FarFireworks; tick: (dt: number, t: number) => void } {
+export function shell(room: Room, shut = false): { night: FarFireworks; tick: (dt: number, t: number) => void } {
   const { m } = room;
   const paper = wallpaper();
   const n = room.zone('north', true).at([0, 0, WALL.n]);
@@ -166,7 +166,7 @@ export function shell(room: Room): { night: FarFireworks; tick: (dt: number, t: 
 
   WINDOWS.x.forEach((x, i) => casement(n.at([x, 0, 0]), i));
   drapes(n);
-  door(s.at([7, 0, 0]));
+  door(s.at([7, 0, 0]), shut ? 0 : 0.72);
   const night = outside(room);
   pictures(room);
   mouseDoor(w.at([-46, 0, 0]));
@@ -513,7 +513,7 @@ function outside(room: Room): { night: FarFireworks; tick: (dt: number, t: numbe
 // ───────────────────────────── the door ─────────────────────────────
 
 /** Somebody has left the door to the hall ajar. `s` = the middle of the doorway. */
-function door(s: Spot): void {
+function door(s: Spot, ajar: number): void {
   const { m } = s.room;
   const W = '#d5ccba';
   for (const k of [-1, 1]) {
@@ -534,7 +534,7 @@ function door(s: Spot): void {
   }
   for (let i = 0; i < 9; i++) h.add(g, ball(1, 10, 8), ['#2a1a12', '#5a2018', '#1d2c3a', '#3a2a14'][i % 4], [-18 + i * 4.6, 1.6, 12 + lot(i) * 6], [0, lot(i + 3) * 2, 0], [1.5, 1.7, 3.6]);
   // the door leaf, hinged on the right (seen from inside)
-  const l = s.at([13, 0, 0.5], [0, 0.72, 0]);
+  const l = s.at([13, 0, 0.5], [0, ajar, 0]);
   l.add(m.plaster, block(25.4, 63, 1.7, 0.35), W, [-12.7, 32, 0]);
   for (const f of [-1, 1])
     for (const [x, y, w, hh] of [[-18.6, 14, 9, 21], [-6.8, 14, 9, 21], [-18.6, 45, 9, 31], [-6.8, 45, 9, 31]] as const) {
@@ -574,7 +574,7 @@ function mouseDoor(s: Spot): void {
 
 // ───────────────────────────── things on the walls ─────────────────────────────
 
-function frame(s: Spot, w: number, h: number, gold = '#b98a3a'): void {
+export function frame(s: Spot, w: number, h: number, gold = '#b98a3a'): void {
   const { m } = s.room;
   for (const k of [-1, 1]) {
     s.add(m.gold, block(w + 5, 2.6, 2, 0.8), gold, [0, (k * (h + 2.6)) / 2, 1]);
@@ -962,16 +962,17 @@ export function floorLamp(room: Room, h: Hero): void {
   s.add(m.gold, cyl(0.62, 0.62, 44, 12), '#c9973f', [0, 24, 0]);
   s.add(m.gold, ball(1.3, 12, 10), '#d9a441', [0, 24, 0]);
   // the shade: brightest where the bulb is
+  const power = h.power ?? 1;
   const lit = (_x: number, y: number, _z: number, out: THREE.Color) => {
     const k = Math.exp(-(((y - 47) / 6.4) ** 2));
-    out.setRGB(1.3 * (0.42 + k), 0.62 * (0.34 + k), 0.2 * (0.25 + k));
+    out.setRGB(1.3 * (0.42 + k), 0.62 * (0.34 + k), 0.2 * (0.25 + k)).multiplyScalar(power);
   };
   s.add(m.glow, turned([[12.4, 41], [11.6, 45], [9.6, 50], [7.2, 55.4]], 40), lit);
-  s.add(m.glow, turned([[7.1, 55.4], [9.4, 50], [11.4, 45], [12.2, 41]], 40), (_x, y, _z, out) => out.setRGB(2.1, 1.35, 0.62).multiplyScalar(0.7 + 0.3 * sm(y, 41, 48)));
+  s.add(m.glow, turned([[7.1, 55.4], [9.4, 50], [11.4, 45], [12.2, 41]], 40), (_x, y, _z, out) => out.setRGB(2.1, 1.35, 0.62).multiplyScalar((0.7 + 0.3 * sm(y, 41, 48)) * power));
   for (const [r, y] of [[12.5, 41], [7.3, 55.4]] as const) s.add(m.gold, ring(r, 0.35, 40, 6), '#a87a34', [0, y, 0], [HALF, 0, 0]);
   for (let i = 0; i < 40; i++) s.add(m.cloth, block(0.3, 2.4, 0.3, 0.1), '#c99a55', [Math.cos((i / 40) * Math.PI * 2) * 12.5, 39.8, Math.sin((i / 40) * Math.PI * 2) * 12.5]);
-  room.glows.add(s.out(0, 47, 0), 96, '#ffae54', 0.5);
-  room.glows.add(s.out(0, 41, 0), 34, '#ffd9a0', 0.4);
+  room.glows.add(s.out(0, 47, 0), 96, '#ffae54', 0.5 * power);
+  room.glows.add(s.out(0, 41, 0), 34, '#ffd9a0', 0.4 * power);
 }
 
 export function armchair(room: Room, h: Hero): void {

@@ -10,6 +10,7 @@ import { Card } from './act-card.ts';
 import { Contest } from './act-contest.ts';
 import { ClawMachine } from './act-claw.ts';
 import { News } from './act-news.ts';
+import { DullPause, Pause } from './act-pause.ts';
 import { Replay } from './act-replay.ts';
 import { Sky } from './act-sky.ts';
 import { Wanted } from './act-wanted.ts';
@@ -45,6 +46,8 @@ export class Wand {
   private readonly low = el('div', 'fit magi-low');
 
   private act: Act | null = null;
+  /** The one that's getting ready. */
+  private coming: Act | null = null;
   private contest: Contest | null = null;
   private queue: Act[] = [];
   /** Lets the show go on again. */
@@ -184,16 +187,45 @@ export class Wand {
   /** Let an act begin as soon as there's room for it. */
   add(act: Act): void {
     this.queue.push(act);
-    void act.prepare().catch((err) => console.error('Kunne ikke gøres klar', err));
+    if (!act.atOnce) void act.prepare().catch((err) => console.error('Kunne ikke gøres klar', err));
+  }
+
+  /** The host wants a break, or it's over. */
+  private pause(on: boolean): void {
+    const now = [this.act, this.coming, ...this.queue].find((a) => a?.id === 'pause');
+    if (!on) {
+      if (!now) return;
+      if (now === this.act) now.close();
+      else if (now === this.coming) now.end();
+      else this.queue = this.queue.filter((a) => a !== now);
+      return;
+    }
+    if (now) return;
+    // (whatever is on may say goodbye first)
+    this.act?.close();
+    // before the family has met Kurt it's a slide like all the others
+    const dull = this.show.state.part === 'slides2023';
+    this.queue.unshift(dull ? new DullPause(this.show, 'pause') : new Pause(this.show));
   }
 
   private async start(act: Act): Promise<void> {
     const { kurt } = this.show;
     this.starting = true;
+    this.coming = act;
     const scene = this.show.current;
     // the scene mustn't say anything more; what Kurt is saying right now he may finish
     const open = kurt.wait();
     const from = performance.now();
+    let sign: HTMLElement | null = null;
+    if (act.atOnce) {
+      this.hold(open);
+      sign = el('div', 'magi-stop', '<i></i><i></i>');
+      this.dom.append(sign);
+      this.show.audio.play('clack', { pitch: 0.8 });
+      // (let that be seen before the heavy work begins)
+      await frame();
+      await frame();
+    }
     if (this.pop.listening) void this.pop.listen(false);
     while ((kurt.speaking || this.pop.busy) && performance.now() - from < MANNERS * 1000) await frame();
     this.pop.cancel();
@@ -202,6 +234,8 @@ export class Wand {
     } catch (err) {
       console.error(err);
     }
+    this.coming = null;
+    if (sign) window.setTimeout(() => sign.remove(), 500);
     if (!this.starting || scene !== this.show.current) {
       // the show has moved on in the meantime
       open();
@@ -209,7 +243,13 @@ export class Wand {
       return;
     }
     this.starting = false;
-    this.hold(open);
+    if (act.done) {
+      // (or the host has thought better of it)
+      if (this.thaw) this.release();
+      else open();
+      return;
+    }
+    if (!act.atOnce) this.hold(open);
     this.act = act;
     const back = kurt.lend(this.dom);
     try {
@@ -350,6 +390,9 @@ export class Wand {
           this.show.hud.toast('📸 Billedet kunne ikke hentes');
         });
         break;
+      case 'pause':
+        this.pause(!!m.on);
+        break;
       case 'watch':
         this.watch.look(!!m.on);
         break;
@@ -375,6 +418,8 @@ export class Wand {
     const who = Array.isArray(m.who) ? m.who.filter((k) => keys.includes(k)) : [];
     const photo = await this.photos.get(String(m.media), [clamp(num(m.focus?.[0], 0.5)), clamp(num(m.focus?.[1], 0.42))], who);
     const text = String(m.text ?? '').trim().slice(0, 90);
+    // (from now on it's no secret any more, unless it's only for the album)
+    if (m.as !== 'album') photo.seen = true;
     switch (m.as) {
       case 'avis':
         this.add(new News(show, this.front, photo, text));
@@ -516,7 +561,7 @@ export class Wand {
     return {
       act: a ? { id: a.id, title: a.title, note: a.note || undefined, buttons: a.buttons, slider: a.slider } : null,
       waiting: this.queue.length + (this.starting ? 1 : 0),
-      paused: a?.id === 'pause',
+      paused: [a, this.coming, ...this.queue].some((q) => q?.id === 'pause'),
       effects: [...this.effects.left.keys()],
       listening: this.pop.listening,
       live: !!this.show.remote.info?.live,

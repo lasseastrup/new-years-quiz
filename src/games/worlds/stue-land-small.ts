@@ -324,7 +324,7 @@ function brickWalls(room: Room, walls: { x: number; z: number; rot: number; rows
 }
 
 /** Father's slipper. The other one is under the armchair, where he's looking for this one. */
-function slipper(s: Spot): void {
+export function slipper(s: Spot): void {
   const { m } = s.room;
   const F = '#5d6470';
   const foot = (u: number) => 1.42 + Math.sin(u * Math.PI) * 0.34 + (u > 0.5 ? 0.3 * Math.sin((u - 0.5) * 2 * Math.PI) : 0);
@@ -351,7 +351,7 @@ function slipper(s: Spot): void {
 }
 
 /** A bowl of sweets, and those that didn't stay in it. */
-function sweetBowl(s: Spot): void {
+export function sweetBowl(s: Spot): void {
   const { m } = s.room;
   s.add(m.gloss, turned([[0, 0], [1.9, 0], [2, 0.3], [2.9, 1.3], [3.5, 2.7], [3.62, 2.82], [3.42, 2.84], [2.7, 1.6], [0, 1.4]], 32), (x, y, z, out) => out.set(y > 2.5 ? '#c9973f' : Math.sin(Math.atan2(z, x) * 9) * Math.sin(y * 3.6) > 0.35 ? '#e6dcc6' : '#24587a'));
   const cols = ['#b3202a', '#2f7a4a', '#c98a1c', '#6a3f8a', '#2b6a9a', '#c85a8a'];
@@ -365,7 +365,7 @@ function sweetBowl(s: Spot): void {
 }
 
 /** A ball of wool; the thread leads back to somebody's knitting. */
-function wool(s: Spot, r: number, color: string): void {
+export function wool(s: Spot, r: number, color: string): void {
   const { m } = s.room;
   const c = new THREE.Color(color);
   // (where the bundles leave a gap one sees the layer below, in the shade)

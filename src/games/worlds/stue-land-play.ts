@@ -164,10 +164,13 @@ export function tinrobot(room: Room, h: Hero): Tick {
 
 /** How high its top is in the middle. */
 export const CUSHION = 1.3;
-/** Velvet with a gold cord. Everybody knows whose it is. */
 export function cushion(room: Room, h: Hero): void {
-  const { m } = room;
-  const s = room.zone('mid').at([h.x, 0, h.z], [0, h.rot ?? 0, 0]);
+  catCushion(room.zone('mid').at([h.x, 0, h.z], [0, h.rot ?? 0, 0]));
+  room.post({ x: h.x, z: h.z, r: 9, h: 6.5 });
+}
+/** Velvet with a gold cord. Everybody knows whose it is. */
+export function catCushion(s: Spot): void {
+  const { m } = s.room;
   const C = '#1f5f66';
   s.add(m.velvet, sheet(64, 14, (u, v) => {
     const a = -u * TAU;
@@ -192,7 +195,6 @@ export function cushion(room: Room, h: Hero): void {
     g.add(m.gold, ball(0.42, 10, 8), '#d9a441');
     for (let k = 0; k < 9; k++) g.add(m.cloth, taper([[0, 0, 0.2], [(k - 4) * 0.13, -0.45, 0.9], [(k - 4) * 0.24, -0.8, 1.7 + lot(k + i * 9) * 0.5]], [0.09, 0.07], 4, 5), k % 2 ? '#d9a441' : '#c08a2e');
   }
-  room.post({ x: h.x, z: h.z, r: 9, h: 6.5 });
 }
 
 // ───────────────────────────── nutcrackers ─────────────────────────────

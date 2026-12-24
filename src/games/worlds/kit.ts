@@ -55,6 +55,10 @@ export interface Hero {
   r?: number;
   /** Height to stand on (default: the ground). */
   y?: number;
+  /** How strongly it shines, if it does (1 = as usual). */
+  power?: number;
+  /** A door that's closed. */
+  shut?: boolean;
 }
 
 export interface PlaceOpts {

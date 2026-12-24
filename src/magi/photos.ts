@@ -22,6 +22,8 @@ export interface HostPhoto {
   snap: Snap | null;
   /** It has been in the sky: it comes back at midnight. */
   sky?: boolean;
+  /** The family has seen it. (The others are still a secret, and may only be shown at the prize-giving.) */
+  seen?: boolean;
 }
 
 export class HostPhotos {

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { NOISE3 } from '../../engine/gfx/fur.ts';
 import { quality } from '../../engine/gfx/quality.ts';
+import { LIGHT } from '../final/bulbs.ts';
 import type { FarFireworks } from './fire.ts';
 import type { Theme } from './kit.ts';
 import { STILL, lot, type Room } from './stue-land-kit.ts';
@@ -101,9 +102,11 @@ function still(l: THREE.SpotLight, near: number, far: number, size: number, radi
   s.needsUpdate = true;
 }
 
-export function lightUp(room: Room, night: FarFireworks): (dt: number, t: number) => void {
+/** `power` = how strong the moon is. */
+export function lightUp(room: Room, night: FarFireworks, power = 1): (dt: number, t: number) => void {
   const { ctx } = room;
   const moon = moonlight();
+  moon.intensity *= power;
   ctx.light(moon);
   ctx.root.add(moon.target);
   const fire = new THREE.SpotLight('#ff7a2c', 150, 0, 1.18, 0.9, 1.12);
@@ -129,6 +132,7 @@ export function lightUp(room: Room, night: FarFireworks): (dt: number, t: number
   const warm = held();
   const time = { value: 0 };
   beam.material.uniforms.uTime = time;
+  beam.material.uniforms.uK.value = power;
   dust.material.uniforms.uTime = time;
   return (dt, t) => {
     time.value = t;
@@ -182,13 +186,14 @@ function beams(): THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> {
       transparent: true,
       depthWrite: false,
       side: THREE.DoubleSide,
-      blending: THREE.AdditiveBlending,
-      uniforms: { uTime: { value: 0 }, uTint: { value: new THREE.Color('#86a6ff') } },
+      // (one looks through ten of these at once: they mustn't add up in the picture's alpha)
+      ...LIGHT,
+      uniforms: { uTime: { value: 0 }, uK: { value: 1 }, uTint: { value: new THREE.Color('#86a6ff') } },
       vertexShader: /* glsl */ `
         attribute vec2 edge; varying vec2 vE; varying vec3 vP; varying vec3 vN;
         void main() { vE = edge; vP = position; vN = normal; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`,
       fragmentShader: /* glsl */ `
-        varying vec2 vE; varying vec3 vP; varying vec3 vN; uniform float uTime; uniform vec3 uTint;
+        varying vec2 vE; varying vec3 vP; varying vec3 vN; uniform float uTime; uniform float uK; uniform vec3 uTint;
         ${NOISE3}
         void main() {
           vec3 to = cameraPosition - vP; float far = length(to);
@@ -200,7 +205,7 @@ function beams(): THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> {
           // (and from up under the ceiling one would look through all of them at once)
           k *= 1.0 - 0.65 * smoothstep(18.0, 50.0, cameraPosition.y);
           float dust = mNoise3(vP * 0.09 + vec3(uTime * 0.05, -uTime * 0.03, 0.0)) * 0.6 + mNoise3(vP * 0.27 - vec3(0.0, uTime * 0.07, uTime * 0.04)) * 0.4;
-          gl_FragColor = vec4(uTint * k * (0.2 + dust * 1.1) * 0.046, 1.0);
+          gl_FragColor = vec4(uTint * k * uK * (0.2 + dust * 1.1) * 0.046, 1.0);
         }`,
     }),
   );
@@ -227,18 +232,18 @@ function motes(): THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial> {
     new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      blending: THREE.AdditiveBlending,
+      ...LIGHT,
       uniforms: { uTime: { value: 0 }, uDir: { value: d } },
       vertexShader: /* glsl */ `
         attribute float seed; uniform float uTime; uniform vec3 uDir; varying vec3 vC;
-        float pane(float x, float c) { return smoothstep(${w.hw.toFixed(1)}, ${(w.hw - 3).toFixed(1)}, abs(x - c)); }
+        float pane(float x, float c) { return 1.0 - smoothstep(${(w.hw - 3).toFixed(1)}, ${w.hw.toFixed(1)}, abs(x - c)); }
         void main() {
           vec3 q = position;
           float a = uTime * (0.12 + seed * 0.2) + seed * 60.0;
           q += vec3(sin(a) * 3.0, sin(a * 0.7 + seed * 9.0) * 2.0, cos(a * 0.8) * 3.0);
           // follow the light back to the wall: does it come through a window?
           vec3 h = q + uDir * ((${WALL.n.toFixed(1)} - q.z) / uDir.z);
-          float moon = (pane(h.x, ${w.x[0].toFixed(1)}) + pane(h.x, ${w.x[1].toFixed(1)}) + pane(h.x, ${w.x[2].toFixed(1)})) * smoothstep(${w.y0.toFixed(1)}, ${(w.y0 + 3).toFixed(1)}, h.y) * smoothstep(${w.y1.toFixed(1)}, ${(w.y1 - 3).toFixed(1)}, h.y);
+          float moon = (pane(h.x, ${w.x[0].toFixed(1)}) + pane(h.x, ${w.x[1].toFixed(1)}) + pane(h.x, ${w.x[2].toFixed(1)})) * smoothstep(${w.y0.toFixed(1)}, ${(w.y0 + 3).toFixed(1)}, h.y) * (1.0 - smoothstep(${(w.y1 - 3).toFixed(1)}, ${w.y1.toFixed(1)}, h.y));
           float lamp = exp(-dot(q.xz - vec2(-70.0, 40.0), q.xz - vec2(-70.0, 40.0)) / 1500.0);
           float tw = 0.45 + 0.55 * sin(uTime * (0.8 + seed * 1.7) + seed * 90.0);
           vC = (vec3(0.62, 0.75, 1.0) * moon * 0.85 + vec3(1.0, 0.62, 0.28) * (0.06 + lamp * 0.8)) * tw;

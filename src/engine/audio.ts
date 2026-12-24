@@ -15,7 +15,7 @@ export type SfxName =
   | 'heart' | 'splat' | 'svup' | 'clack' | 'cluck' | 'quack' | 'oink' | 'croak' | 'phone' | 'whip'
   | 'horn' | 'hooter' | 'ooh' | 'clunk' | 'snore' | 'crowd' | 'drum' | 'cymbal' | 'braam' | 'riser'
   | 'plop' | 'psst' | 'poweroff' | 'poweron' | 'gnaw' | 'scratch' | 'rattle' | 'flap' | 'step' | 'raspberry'
-  | 'rimshot' | 'applause' | 'laugh' | 'boo' | 'trombone' | 'crickets' | 'moo';
+  | 'rimshot' | 'applause' | 'laugh' | 'boo' | 'trombone' | 'crickets' | 'moo' | 'cuckoo';
 
 export type TrackName = 'lounge' | 'groove' | 'synthwave' | 'chiptune' | 'tension' | 'finale' | 'disko' | 'duel' | 'boss' | 'gala' | 'nyt' | 'vest' | 'museum' | 'tivoli';
 
@@ -909,6 +909,16 @@ export class AudioEngine {
         this.osc('sawtooth', 62 * p, t + 0.1, 0.65, 0.12 * v, out, { filter: 380, q: 4, slideTo: 84 * p, attack: 0.2 });
         this.osc('sine', 760 * p, t + 1.0, 0.75, 0.05 * v, out, { slideTo: 430 * p, attack: 0.12 });
         this.noise(t + 1.0, 0.7, 0.05 * v, out, { type: 'bandpass', freq: 1900 * p, freqTo: 1100 * p, q: 3, attack: 0.15 });
+        break;
+      case 'cuckoo':
+        // two little wooden pipes with a bellows behind them
+        for (const [k, f] of [[0, 740], [1, 587]] as const) {
+          const at = t + k * 0.36;
+          this.osc('triangle', f * p, at, 0.3, 0.26 * v, out, { attack: 0.02, filter: 1900 * p });
+          this.osc('sine', f * 2.01 * p, at, 0.24, 0.05 * v, out, { attack: 0.02 });
+          this.noise(at, 0.16, 0.05 * v, out, { type: 'bandpass', freq: f * 2.4 * p, q: 3, attack: 0.015 });
+        }
+        this.noise(t + 0.72, 0.03, 0.08 * v, out, { type: 'bandpass', freq: 1400, q: 2 });
         break;
       case 'rimshot':
         // ba-dum … tss!

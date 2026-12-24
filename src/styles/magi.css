@@ -179,3 +179,126 @@ body > .magi-room { left: 0; top: 0; }
 .mu-win.small b { font-size: 92px; -webkit-text-stroke-width: 18px; filter: drop-shadow(0 7px 0 rgba(20, 4, 2, .5)); }
 .mu-win.small span { margin-top: 0; font-size: 50px; }
 @keyframes mu-win { from { transform: scale(.2) rotate(-8deg); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ── the break ── */
+/* (the moment it's pressed, while Kurt's living room is still being furnished) */
+.magi-stop {
+  position: absolute; left: 50%; top: 50%; width: 260px; height: 260px; margin: -130px 0 0 -130px; border-radius: 50%;
+  background: rgba(10, 8, 30, .62); display: flex; justify-content: center; align-items: center; gap: 34px;
+  animation: magi-stop .28s cubic-bezier(.2, 1.7, .4, 1) both;
+}
+.magi-stop i { width: 38px; height: 118px; border-radius: 12px; background: #fff; }
+@keyframes magi-stop { from { transform: scale(1.7); opacity: 0; } }
+
+.act-pause { font-family: var(--fun); color: #fff; }
+.act-pause.bye > * { opacity: 0 !important; transition: opacity .25s; }
+.pa-cloud {
+  position: absolute; left: 66px; top: 58px; width: 710px; height: 360px; opacity: 0; transform: scale(.15);
+  transform-origin: 112% 92%; transition: transform .55s cubic-bezier(.3, 1.4, .5, 1), opacity .3s;
+  filter: drop-shadow(0 18px 30px rgba(8, 6, 32, .5));
+}
+.pa-cloud.on { opacity: 1; transform: none; }
+.pa-cloud:not(.on) { transition: transform .45s cubic-bezier(.6, 0, .9, .4), opacity .4s .05s; }
+.pa-cloud > i {
+  position: absolute; border-radius: 50%; translate: -50% -50%;
+  background: radial-gradient(circle at 42% 30%, #fff 46%, #e4defa 78%, #cfc6f1 100%);
+  animation: pa-puff 4.6s ease-in-out infinite alternate;
+}
+@keyframes pa-puff { from { transform: scale(.97); } to { transform: scale(1.06) translateY(-5px); } }
+.pa-cloud > u { position: absolute; inset: 40px 50px; border-radius: 160px; background: #fff; filter: blur(12px); }
+.pa-cloud .in {
+  position: absolute; inset: 46px 62px; display: flex; flex-direction: column; justify-content: center; align-items: center;
+  gap: 16px; text-align: center; color: #2a2350; text-wrap: balance;
+}
+.pa-cloud small { font: 600 30px/1 var(--fun); color: #7c70b5; }
+.pa-cloud .joke b { font: 600 52px/1.12 var(--fun); transition: font-size .35s; }
+.pa-cloud .joke.told b { font-size: 38px; color: #6a5fa5; }
+.pa-cloud .joke strong { font: 700 66px/1.05 var(--fun); color: #ef4e2f; animation: pa-told .5s cubic-bezier(.2, 1.8, .4, 1) both; }
+@keyframes pa-told { from { transform: scale(.2) rotate(-7deg); opacity: 0; } }
+.pa-cloud .joke em { display: flex; gap: 16px; height: 30px; align-items: center; }
+.pa-cloud .joke s { width: 20px; height: 20px; border-radius: 50%; background: #b9aeea; animation: pa-dots 1.2s ease-in-out infinite; }
+.pa-cloud .joke s:nth-child(2) { animation-delay: .18s; }
+.pa-cloud .joke s:nth-child(3) { animation-delay: .36s; }
+@keyframes pa-dots { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-13px); background: #7c5cff; } }
+.pa-cloud .sheep { justify-content: flex-start; padding-top: 6px; gap: 4px; }
+.pa-cloud .sheep code { font: 400 46px/1.2 var(--pixel); color: #0f8f7a; letter-spacing: 4px; }
+.pa-cloud .field {
+  position: relative; width: 596px; height: 206px; flex: none; overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+.pa-cloud .fence { position: absolute; left: 232px; bottom: 0; width: 132px; }
+.pa-cloud .one { position: absolute; left: 0; bottom: 4px; width: 158px; transform: translateX(-200px); }
+.pa-cloud .one svg { display: block; width: 100%; }
+.pa-cloud .points { gap: 22px; }
+.pa-cloud .two { display: flex; gap: 60px; }
+.pa-cloud .two div { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.pa-cloud .two span { font: 600 34px/1 var(--fun); }
+.pa-cloud .two b { font: 700 92px/1 var(--fun); color: var(--c); -webkit-text-stroke: 10px #2a2350; paint-order: stroke; }
+.pa-bubble {
+  position: absolute; left: 0; top: 0; width: 34px; height: 34px; border-radius: 50%; opacity: 0; scale: 0;
+  background: radial-gradient(circle at 40% 30%, #fff 50%, #d5ccf4 100%); transition: scale .3s cubic-bezier(.3, 1.7, .5, 1), opacity .2s;
+  filter: drop-shadow(0 6px 10px rgba(8, 6, 32, .4));
+}
+.pa-bubble.on { opacity: 1; scale: 1; }
+.pa-bubble.b1 { width: 52px; height: 52px; }
+.pa-bubble.b2 { width: 78px; height: 78px; }
+
+.pa-help {
+  position: absolute; right: 56px; bottom: 44px; padding: 16px 30px 17px 24px; border-radius: 44px; background: rgba(12, 9, 34, .66);
+  font: 600 32px/1 var(--fun); opacity: 0; translate: 0 30px; transition: opacity .5s, translate .5s;
+}
+.pa-help.on { opacity: .96; translate: 0 0; }
+.pa-chip {
+  position: absolute; left: 56px; top: 46px; padding: 14px 28px 15px 22px; border-radius: 40px; background: rgba(12, 9, 34, .66);
+  font: 700 38px/1 var(--fun); font-variant-numeric: tabular-nums; opacity: 0; transition: opacity .4s;
+}
+.act-pause.walk .pa-chip { opacity: 1; }
+.pa-score {
+  position: absolute; left: 48px; right: 48px; top: 36px; display: flex; justify-content: space-between; opacity: 0; translate: 0 -150px;
+  transition: opacity .4s, translate .5s cubic-bezier(.3, 1.4, .5, 1);
+}
+.act-pause.play .pa-score { opacity: 1; translate: 0 0; }
+.pa-score div {
+  display: flex; align-items: center; gap: 14px; min-width: 210px; justify-content: center; padding: 10px 30px 12px; border-radius: 30px;
+  background: var(--c); border: 6px solid var(--ink); box-shadow: 0 8px 0 rgba(0, 0, 0, .35);
+}
+.pa-score div:last-child { flex-direction: row-reverse; }
+.pa-score b { font: 700 76px/1 var(--fun); -webkit-text-stroke: 9px var(--ink); paint-order: stroke; font-variant-numeric: tabular-nums; }
+.pa-score s { font: 34px/1 var(--emoji); text-decoration: none; letter-spacing: -8px; }
+.pa-score s:empty { display: none; }
+.magi-dom.pa-high > .kurt[data-look="none"] { left: 1072px; right: 330px; top: 84px; bottom: auto; width: auto; transform: none; justify-content: flex-start; }
+.magi-dom.pa-high > .kurt[data-look="none"] .kurt-bubble { margin: 0; position: relative; }
+.magi-dom.pa-high > .kurt[data-look="none"] .kurt-bubble::before {
+  content: ''; position: absolute; left: -22px; top: 38px; border: 14px solid transparent; border-right-color: rgba(255, 255, 255, .95); border-left: 0; border-right-width: 24px;
+}
+.pa-tag {
+  position: absolute; left: 0; top: 0; width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 0;
+  opacity: 0; transition: opacity .3s;
+}
+.pa-tag.on { opacity: 1; }
+.pa-tag b { font: 700 40px/1 var(--fun); color: var(--c); -webkit-text-stroke: 9px var(--ink); paint-order: stroke; white-space: nowrap; }
+.pa-tag span {
+  margin-top: 6px; padding: 7px 16px 8px; border-radius: 26px; background: rgba(12, 9, 34, .74); font: 600 25px/1.15 var(--fun); white-space: nowrap;
+}
+.pa-tag .btn-dot { font-size: 21px; width: auto; min-width: 1.6em; padding: 0 .35em; border-radius: .9em; }
+.pa-pop { position: absolute; width: 0; height: 0; display: grid; place-items: center; }
+.pa-pop b {
+  font: 700 58px/1 var(--fun); color: var(--c); -webkit-text-stroke: 11px var(--ink); paint-order: stroke; white-space: nowrap;
+  animation: pa-pop 1.1s cubic-bezier(.2, .9, .4, 1) both;
+}
+.pa-pop.big b { font-size: 66px; animation-duration: 2.2s; }
+@keyframes pa-pop { 0% { transform: scale(.3); } 16% { transform: translateY(-26px) scale(1.12); } 70% { transform: translateY(-62px); opacity: 1; } 100% { transform: translateY(-92px); opacity: 0; } }
+.pa-clean {
+  position: absolute; left: 0; right: 0; top: 610px; margin: 0 auto; width: fit-content; text-align: center; opacity: 0; transform: scale(.5) rotate(-4deg);
+  transition: transform .4s cubic-bezier(.2, 1.7, .4, 1), opacity .25s;
+}
+.pa-clean.on { opacity: 1; transform: rotate(-2deg); }
+.pa-clean b { display: block; font: 700 150px/1 var(--fun); -webkit-text-stroke: 20px var(--ink); paint-order: stroke; color: #fff; }
+.pa-clean span {
+  display: inline-block; margin-top: 8px; padding: 12px 34px 14px; border-radius: 40px; background: var(--c); border: 6px solid var(--ink); font: 700 44px/1 var(--fun);
+}
+/* … and the break as it looked in 2023 */
+.pa-dull { position: absolute; inset: 0; background: #212121; color: #fff; font: 400 72px/1.5 Arial, "Liberation Sans", Helvetica, sans-serif; }
+.pa-dull h1 { position: absolute; left: 0; right: 0; top: 60px; margin: 0; text-align: center; font: 400 130px/1 Arial, "Liberation Sans", Helvetica, sans-serif; }
+.pa-dull ul { position: absolute; left: 300px; top: 330px; margin: 0; }

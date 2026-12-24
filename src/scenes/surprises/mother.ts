@@ -618,7 +618,8 @@ function babyPhoto(kind: number, caption: string): THREE.CanvasTexture {
   });
 }
 
-function calculator(g: CanvasRenderingContext2D, x: number, y: number, s: number, mood: 'baby' | 'happy' | 'strain'): void {
+/** Kurt when he was little. */
+export function calculator(g: CanvasRenderingContext2D, x: number, y: number, s: number, mood: 'baby' | 'happy' | 'strain'): void {
   g.save();
   g.translate(x, y);
   g.scale(s, s);
