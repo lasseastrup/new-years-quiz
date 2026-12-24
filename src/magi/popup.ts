@@ -82,9 +82,9 @@ export class PopKurt implements Tenant {
     front.tenants.add(this);
   }
 
-  /** The scene's own Kurt is on the screen: then he's the one who speaks. */
+  /** The scene's own Kurt is on the screen (and hasn't been stopped): then he's the one who speaks. */
   private get present(): boolean {
-    return !this.listening && this.show.kurtHere;
+    return !this.listening && this.show.kurtHere && !this.show.wand.still;
   }
 
   /** He says this, whatever is going on. `clip`: the voice for it, when it's ready. */

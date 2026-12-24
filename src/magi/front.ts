@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Show } from '../engine/show.ts';
-import { clamp, ease, rand } from '../engine/util.ts';
+import { clamp, ease, el, rand } from '../engine/util.ts';
 import { Bag, cyl, pill } from '../figures/shapes.ts';
 import { box } from '../games/worlds/kit.ts';
 import { Glass, HIGH, WIDE } from './glass.ts';
@@ -22,6 +22,8 @@ export interface Tenant {
 
 export class Front {
   readonly glass: Glass;
+  /** Between the TV and what's in front of it: turns the show's lights down. */
+  readonly shade = el('div', 'magi-shade');
   readonly goo = new Goo();
   readonly throws: Throws;
   readonly confetti: Confetti;
@@ -41,7 +43,7 @@ export class Front {
   ) {
     const { audio } = show;
     this.glass = new Glass(show.stage);
-    parent.prepend(this.glass.canvas);
+    parent.prepend(this.shade, this.glass.canvas);
     this.glass.scene.add(this.goo.mesh);
     this.throws = new Throws(this.glass, this.goo, { play: (n, o) => audio.play(n, o), shake });
     this.confetti = new Confetti(this.glass);

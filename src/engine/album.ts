@@ -9,8 +9,8 @@ import type { Stat } from './state.ts';
 //  survive a reload, and thrown away when the show is started all over.
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** Why a picture was taken: something that counts, a victory, or the whole gang. */
-export type Why = Stat | 'won' | 'group';
+/** Why a picture was taken: something that counts, a victory, the whole gang – or because the host wanted to ('foto', from the phone). */
+export type Why = Stat | 'won' | 'group' | 'foto';
 
 export interface Snap {
   id: number;

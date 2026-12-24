@@ -213,5 +213,8 @@ export const KAARING_TEKST = {
     catches: ['{a} griber den!'],
     won: ['{a} vinder!', '{a} og {b} vinder!'],
     group: ['Hele holdet'],
+    foto: ['{a} live fra stuen', '{a} og {b} live fra stuen'],
   } as Partial<Record<Why, string[]>>,
+  /** Et billede fra værtens telefon, hvor der ikke er valgt nogen (eller rigtig mange). */
+  living: 'Live fra stuen',
 };

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Fireworks } from '../engine/fireworks.ts';
+import { Fireworks, type LaunchOpts } from '../engine/fireworks.ts';
 import { quality } from '../engine/gfx/quality.ts';
 import { clamp, ease, pick, rand } from '../engine/util.ts';
 import { Glass, HIGH, WIDE } from './glass.ts';
@@ -513,6 +513,20 @@ export class Rockets {
         this.works.launch({ from: at(x * 0.7, -6.6), to: at(x, rand(-0.6, 3.9)), shape: shapes[i % shapes.length], size: rand(0.62, 0.95), flight: rand(0.65, 0.9) });
       });
     }
+  }
+  /** A rocket of one's own choice: where it bursts and how tall its picture or word is are in the glass's units. */
+  fire(o: Omit<LaunchOpts, 'from' | 'to'> & { x: number; y: number }): void {
+    this.root.visible = true;
+    const { x, y, height = 8, flight = 0.8, ...rest } = o;
+    this.busyFor = Math.max(this.busyFor, flight + (o.hold ?? 0) + 4.5);
+    this.works.launch({
+      ...rest,
+      flight,
+      from: new THREE.Vector3((x * 0.8) / SMALL, -6.6 / SMALL, 0),
+      to: new THREE.Vector3(x / SMALL, y / SMALL, 0),
+      height: height / SMALL,
+      textScale: height / SMALL,
+    });
   }
   /** A single one that bursts here (0–1 from the top left). */
   one(u: number, v: number): void {

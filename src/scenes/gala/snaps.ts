@@ -20,6 +20,7 @@ export function personOf(key: string): { team: TeamId; index: number; name: stri
 
 /** What's written under a picture. */
 export function caption(s: Snap): string {
+  if (s.why === 'foto' && (!s.who.length || s.who.length > 2)) return T.living;
   const [one, two] = T.captions[s.why] ?? ['{a}'];
   const [a, b] = s.who.map((k) => personOf(k).name);
   return (b && two ? two : one).replace('{a}', a ?? '').replace('{b}', b ?? '');

@@ -77,7 +77,7 @@ export const BILLEDER: Record<PhotoUse, { icon: string; label: string; note: str
   efterlyst: { icon: '🤠', label: 'Efterlyst', note: 'Plakat i det vilde vesten' },
   kort: { icon: '🃏', label: 'Samlekort', note: 'Et ultra-sjældent Kurt-Kort' },
   kurt: { icon: '🤖', label: 'Kurts ansigt', note: 'Kurt får det på skærmen' },
-  himmel: { icon: '🎆', label: 'Fyrværkeri', note: 'Billedet på himlen' },
+  himmel: { icon: '🎆', label: 'Fyrværkeri', note: 'Nu – og igen ved midnat' },
   album: { icon: '📖', label: 'Kun albummet', note: 'Dukker op senere i aften' },
 };
 
@@ -241,6 +241,25 @@ export const OVERSKRIFTER = {
     'Børn: ”Vi er slet ikke trætte.” Eksperter tvivler.',
     'Agurk måler 41 cm. Den er stolt.',
   ],
+  /** Teksten i spalterne. Man skal helt tæt på fjernsynet for at læse den. */
+  brød: [
+    'Det oplyser en kilde tæt på sofaen.',
+    'Politiet leder nu efter resten af kagen.',
+    'Eksperter er enige: Det var sjovt.',
+    'Naboen siger, at han intet har hørt, men gerne ville have været inviteret.',
+    'Sagen fortsætter lige så snart chipsene er spist.',
+    'Kurt har ingen kommentarer, men blinkede to gange.',
+    'Ifølge en ny undersøgelse er ni ud af ti raketter glade for deres arbejde.',
+    'Den tiende er stadig i luften.',
+    'Fjernbetjeningen blev fundet kl. 20.14 under en hund, der ikke bor her.',
+    'Ministeriet for Hygge har udsendt et varsel om fnis i hele landet.',
+    'Vidner fortæller, at det hele gik meget stærkt, bortset fra det, der gik langsomt.',
+    'Læs også side to, tre og fire. De er ikke skrevet endnu.',
+    'Kransekagen har det efter omstændighederne godt.',
+    'Et diasshow fra 2023 er blevet afhørt, men alle faldt i søvn.',
+    'Redaktionen beklager alle stavefejl. De er lavet med vilje.',
+    'I morgen er det næste år, skriver kalenderen.',
+  ],
 };
 
 /** Hvad man er efterlyst for, og hvad man får for at finde personen. */
@@ -255,6 +274,11 @@ export const EFTERLYST = {
     'For at sige ”bare én kage til” 14 gange',
   ],
   rewards: ['2 stk. kransekage', '1 varm sodavand', '17 kroner og en sok', 'Et kram fra Kurt', 'Fri adgang til slikskålen'],
+  /** Hvis værten ikke har valgt, hvem det er. */
+  nobody: 'Ukendt helt',
+  /** Det, sheriffen stempler på plakaten til sidst. */
+  stamps: ['Farligt god til kram', 'Farligt sjov', 'Meget sød', 'Fanget i latter'],
+  signed: 'Sherif Kurt',
 };
 
 /** Kurt-Kortene: titler, superkræfter og tal. De tilfældige tal er altid pæne. */
@@ -270,6 +294,8 @@ export const KORT = {
     'Kan vinde over en robot. Næsten.',
   ],
   stats: ['HYGGE', 'FART', 'LIST', 'KAGE', 'MOD', 'FNIS', 'DANS', 'HELD'],
+  nobody: 'Nytårshelt',
+  power: 'SUPERKRAFT',
 };
 
 /** Forslag til lodtrækningen. Man kan også skrive sit eget. */
@@ -293,12 +319,23 @@ export const MAGI_TEKST = {
   paper: 'Kurt-Posten',
   paperTag: 'Landets eneste avis skrevet af en robot',
   price: 'Pris: 1 kransekage',
+  paperNumber: 'Nr. 1',
+  paperWeather: ['VEJRET', 'Mørkt. Senere lyst.'],
+  paperAd: ['KØBES', 'Mere tid til fnis'],
+  /** Under billedet: hvem, hvornår. */
+  paperPhoto: '{NAVN} fotograferet i stuen kl. {TID}. Foto: Værtens telefon.',
+  paperPhotoNobody: 'Stuen kl. {TID}. Foto: Værtens telefon.',
+  paperLast: 'SIDSTE NYT',
+  paperBack: ['BRUGT DIASSHOW SÆLGES', 'Meget kedeligt. Kun hentet.'],
   wanted: 'EFTERLYST',
   reward: 'DUSØR',
   alive: 'LEVENDE OG HELST GLAD',
   cardPack: 'KURT-KORT',
+  cardInside: '1 kort · 0 % kedeligt',
+  cardNew: 'NYT!',
   cardRare: 'ULTRA-SJÆLDENT',
   cardTonight: 'I AFTEN',
+  sky: 'Fyrværkeri',
   replay: 'REPLAY',
   replayTv: 'KURT-TV',
   lots: 'KURTS HELT ÆRLIGE LODTRÆKNING',

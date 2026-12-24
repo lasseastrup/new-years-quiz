@@ -71,6 +71,10 @@ export abstract class Act {
   skip(): void {
     this.leave();
   }
+  /** Enough – but nicely, if it knows how to (the second time it's just gone). */
+  close(): void {
+    if (!this.onNext()) this.skip();
+  }
   end(): void {
     if (this.over) return;
     this.over = true;

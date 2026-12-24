@@ -61,3 +61,13 @@ body > .magi-room { left: 0; top: 0; }
   font: 600 38px/1.2 var(--fun); display: grid; gap: 6px; box-shadow: 0 14px 0 rgba(0, 0, 0, .22); animation: bubble-pop .35s cubic-bezier(.2, 1.6, .4, 1);
 }
 .magi-listen b { font-weight: 700; font-size: 54px; color: var(--pink); }
+
+/* ── acts: the whole TV for a while ── */
+.magi-shade { position: absolute; inset: 0; background-color: rgba(4, 3, 16, 0); }
+.act { position: absolute; inset: 0; }
+.act-flash {
+  position: absolute; width: 0; height: 0; transform: scale(var(--s, 1)); animation: act-flash .22s ease-out forwards;
+}
+.act-flash::before, .act-flash::after { content: ''; position: absolute; inset: -330px; background: radial-gradient(closest-side, #fff, rgba(235, 240, 255, .55) 22%, rgba(200, 215, 255, .16) 50%, transparent); mix-blend-mode: screen; }
+.act-flash::after { inset: -22px -640px; background: radial-gradient(closest-side, rgba(255, 255, 255, .95), transparent); }
+@keyframes act-flash { 0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: 0; } }

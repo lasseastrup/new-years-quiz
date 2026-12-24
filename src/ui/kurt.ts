@@ -84,6 +84,11 @@ export function kurtSvg(): string {
  * mouth follows the voice. In 3D scenes the avatar is hidden and the 3D model
  * reads `mouth` instead.
  */
+interface Loan {
+  home: HTMLElement;
+  was: { look: KurtLook; html: string; hidden: boolean; line: string };
+}
+
 export class Kurt {
   look: KurtLook = 'svg';
   /** 0..1 mouth openness while speaking (read by the 3D model). */
@@ -103,7 +108,9 @@ export class Kurt {
   private blinkT = 2;
   private token = 0;
   /** While the scene stands still, its lines wait here (see wait). */
-  private gate: Promise<void> | null = null;
+  private readonly gates: Promise<void>[] = [];
+  /** Who has borrowed the bubble, the latest one last (see lend). */
+  private readonly loans: Loan[] = [];
   private typeTarget = '';
   private typePos = 0;
 
@@ -137,23 +144,41 @@ export class Kurt {
   wait(): () => void {
     let open = () => {};
     const gate = new Promise<void>((r) => (open = r));
-    this.gate = gate;
+    this.gates.push(gate);
     return () => {
-      if (this.gate === gate) this.gate = null;
+      const i = this.gates.indexOf(gate);
+      if (i >= 0) this.gates.splice(i, 1);
       open();
     };
+  }
+  private get gate(): Promise<void> | undefined {
+    return this.gates[this.gates.length - 1];
   }
 
   /**
    * Something else borrows Kurt's bubble for a while: it's moved to `layer`, and
-   * looks as it did before when it's given back.
+   * looks as it did before when it's given back. It may be borrowed by several at
+   * once, and they needn't give it back in the right order.
    */
   lend(layer: HTMLElement): () => void {
-    const was = { look: this.look, html: this.text.innerHTML, hidden: this.box.classList.contains('hidden'), line: this.line };
-    const home = this.box.parentElement!;
+    const loan: Loan = {
+      home: this.box.parentElement!,
+      was: { look: this.look, html: this.text.innerHTML, hidden: this.box.classList.contains('hidden'), line: this.line },
+    };
+    this.loans.push(loan);
     layer.appendChild(this.box);
     this.box.classList.add('hidden');
     return () => {
+      const i = this.loans.indexOf(loan);
+      if (i < 0) return;
+      this.loans.splice(i, 1);
+      const next = this.loans[i];
+      if (next) {
+        // somebody has borrowed it from us in the meantime: they'll give it back to where we had it from
+        Object.assign(next, loan);
+        return;
+      }
+      const { home, was } = loan;
       this.token++;
       this.skip();
       this.speaking = false;
@@ -194,6 +219,8 @@ export class Kurt {
       };
     });
     await Promise.race([this.show.audio.speak(text, o.guest ?? this.voice, o.clip), skip]);
+    // (the show has been stopped in the middle of it: what comes after the line has to wait as well)
+    while (this.gate && !o.over) await this.gate;
     if (token !== this.token) return;
     this.speaking = false;
     if (this.look === 'ascii') this.text.textContent = text;

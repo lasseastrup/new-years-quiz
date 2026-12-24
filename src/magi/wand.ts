@@ -1,14 +1,21 @@
-import { EFFEKTER, LYDE, SVAR_LISTE } from '../content/magi.ts';
+import { EFFEKTER, LYDE, MAGI, SVAR_LISTE } from '../content/magi.ts';
 import type { PadEvent } from '../engine/input.ts';
 import type { Show } from '../engine/show.ts';
 import { allMembers, memberKey, TEAM_IDS } from '../engine/state.ts';
 import { clamp, el, pick, rand } from '../engine/util.ts';
 import { THROWS, type EffectId, type WandCmd, type WandInfo } from '../remote/protocol.ts';
+import { Kurt3D } from '../engine/kurt3d.ts';
 import type { Act } from './act.ts';
+import { Card } from './act-card.ts';
+import { News } from './act-news.ts';
+import { Sky } from './act-sky.ts';
+import { Wanted } from './act-wanted.ts';
 import { Effects } from './effects.ts';
 import { Front } from './front.ts';
 import { Ink } from './ink.ts';
 import { Laser } from './laser.ts';
+import { HostPhotos } from './photos.ts';
+import { cut } from './print.ts';
 import { PopKurt } from './popup.ts';
 import { Watch } from './watch.ts';
 import '../styles/magi.css';
@@ -50,6 +57,8 @@ export class Wand {
   private laser: Laser | null = null;
   readonly effects: Effects;
   readonly pop: PopKurt;
+  /** What the host has photographed. */
+  readonly photos: HostPhotos;
   private readonly watch: Watch;
   private readonly reactions = el('div', 'magi-reactions');
   private warming = false;
@@ -65,6 +74,7 @@ export class Wand {
     this.effects.onChange = (id, on) => this.effect(id, on);
     this.pop = new PopKurt(show, this.dom, () => this.front);
     this.watch = new Watch(show);
+    this.photos = new HostPhotos(show);
     show.stage.onResize.add(() => (this.drawn = 0));
     show.stage.resize();
   }
@@ -128,7 +138,7 @@ export class Wand {
   /** The host's "next". True = it was meant for us. */
   next(): boolean {
     if (this.act) {
-      if (!this.act.onNext()) this.act.skip();
+      this.act.close();
       return true;
     }
     if (this.pop.listening) {
@@ -176,7 +186,9 @@ export class Wand {
     // the scene mustn't say anything more; what Kurt is saying right now he may finish
     const open = kurt.wait();
     const from = performance.now();
-    while (kurt.speaking && performance.now() - from < MANNERS * 1000) await frame();
+    if (this.pop.listening) void this.pop.listen(false);
+    while ((kurt.speaking || this.pop.busy) && performance.now() - from < MANNERS * 1000) await frame();
+    this.pop.cancel();
     try {
       await Promise.race([act.prepare(), sleep(6000)]);
     } catch (err) {
@@ -312,6 +324,12 @@ export class Wand {
       case 'listen':
         void this.pop.listen(!!m.on);
         break;
+      case 'photo':
+        void this.photo(m).catch((err) => {
+          console.error(err);
+          this.show.hud.toast('📸 Billedet kunne ikke hentes');
+        });
+        break;
       case 'watch':
         this.watch.look(!!m.on);
         break;
@@ -319,8 +337,46 @@ export class Wand {
         void this.faces();
         break;
       case 'act':
-        if (m.cmd === 'luk') this.act?.skip();
+        if (m.cmd === 'luk') this.act?.close();
         else this.act?.cmd(m.cmd, m.value);
+        break;
+    }
+  }
+
+  /** A picture from the phone's camera. */
+  private async photo(m: Extract<WandCmd, { type: 'photo' }>): Promise<void> {
+    const { show } = this;
+    if (!m.media) {
+      // Kurt gets his own face back
+      if (m.as === 'kurt') Kurt3D.picture = null;
+      return;
+    }
+    const keys = allMembers().map((x) => memberKey(x.team, x.index));
+    const who = Array.isArray(m.who) ? m.who.filter((k) => keys.includes(k)) : [];
+    const photo = await this.photos.get(String(m.media), [clamp(num(m.focus?.[0], 0.5)), clamp(num(m.focus?.[1], 0.42))], who);
+    const text = String(m.text ?? '').trim().slice(0, 90);
+    switch (m.as) {
+      case 'avis':
+        this.add(new News(show, this.front, photo, text));
+        break;
+      case 'efterlyst':
+        this.add(new Wanted(show, this.front, photo, text));
+        break;
+      case 'kort':
+        this.add(new Card(show, this.front, photo, text));
+        break;
+      case 'himmel':
+        photo.sky = true;
+        this.add(new Sky(show, this.front, photo));
+        break;
+      case 'kurt':
+        // (the photograph itself, on his screen, until he gets his own face back)
+        Kurt3D.picture = cut(photo, 512, 384);
+        show.audio.play('glitch', { vol: 0.6 });
+        void this.pop.say(this.line(MAGI.face));
+        break;
+      default:
+        // just for the album: nobody is to know about that yet
         break;
     }
   }
@@ -424,8 +480,8 @@ export class Wand {
       listening: this.pop.listening,
       live: !!this.show.remote.info?.live,
       round: this.pop.round,
-      sky: false,
-      face: false,
+      sky: true,
+      face: Kurt3D.picture !== null,
       contest: null,
     };
   }

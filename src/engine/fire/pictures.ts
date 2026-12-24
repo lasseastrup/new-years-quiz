@@ -59,18 +59,22 @@ export function wordDots(text: string, colors: string[]): Dot[] {
 const hsl = { h: 0, s: 0, l: 0 };
 const c = new THREE.Color();
 /** A colour of paint as a colour of fire. */
-function burning(r: number, g: number, b: number, edge: boolean): Ink {
+function burning(r: number, g: number, b: number, edge: boolean, power: number): Ink {
   c.setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace).getHSL(hsl, THREE.SRGBColorSpace);
   if (hsl.l < 0.2) c.setHSL(0.7, 0.75, edge ? 0.55 : 0.2, THREE.SRGBColorSpace);
   else c.setHSL(hsl.h, Math.min(1, hsl.s * 1.35), edge ? Math.max(0.62, hsl.l) : Math.min(0.72, Math.max(0.3, hsl.l * 0.92)), THREE.SRGBColorSpace);
-  const k = edge ? 235 : 120;
+  const k = edge ? 235 : 120 * power;
   return [Math.round(c.r * k), Math.round(c.g * k), Math.round(c.b * k)];
 }
 
 const seen = new WeakMap<HTMLCanvasElement, Dot[]>();
 
-/** A picture on a transparent background. */
-export function pictureDots(pic: HTMLCanvasElement, n = 6400): Dot[] {
+/**
+ * A picture on a transparent background. (Drawn once: the next time one asks for the
+ * same canvas, one gets the same dots.) `power`: how brightly it burns. A photograph
+ * needs more dots and more light than a drawing.
+ */
+export function pictureDots(pic: HTMLCanvasElement, n = 6400, power = 1): Dot[] {
   let dots = seen.get(pic);
   if (dots) return dots;
   const h = 300;
@@ -101,10 +105,10 @@ export function pictureDots(pic: HTMLCanvasElement, n = 6400): Dot[] {
   const dot = (list: [number, number][], size: number, bright: boolean): Dot[] =>
     list.map(([x, y]) => {
       const i = (Math.floor(y) * w + Math.floor(x)) * 4;
-      return { x: (x - w / 2) / h, y: 0.5 - y / h, size, ink: burning(d[i], d[i + 1], d[i + 2], bright) };
+      return { x: (x - w / 2) / h, y: 0.5 - y / h, size, ink: burning(d[i], d[i + 1], d[i + 2], bright, power) };
     });
   dots = [
-    ...dot(body.list, (body.gap / h) * 1.9, false),
+    ...dot(body.list, (body.gap / h) * (power > 1 ? 2.5 : 1.9), false),
     ...dot(line.list, Math.min(0.02, (line.gap / h) * 2.4), true),
     ...dot(inner.list, Math.min(0.016, (inner.gap / h) * 2), true),
   ];

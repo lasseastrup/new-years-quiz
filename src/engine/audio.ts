@@ -17,7 +17,7 @@ export type SfxName =
   | 'plop' | 'psst' | 'poweroff' | 'poweron' | 'gnaw' | 'scratch' | 'rattle' | 'flap' | 'step' | 'raspberry'
   | 'rimshot' | 'applause' | 'laugh' | 'boo' | 'trombone' | 'crickets' | 'moo';
 
-export type TrackName = 'lounge' | 'groove' | 'synthwave' | 'chiptune' | 'tension' | 'finale' | 'disko' | 'duel' | 'boss' | 'gala';
+export type TrackName = 'lounge' | 'groove' | 'synthwave' | 'chiptune' | 'tension' | 'finale' | 'disko' | 'duel' | 'boss' | 'gala' | 'nyt' | 'vest' | 'museum' | 'tivoli';
 
 /** The music's intensity (see AudioEngine.setIntensity) in scenes that don't set their own. */
 export const DEFAULT_INTENSITY = 0.6;
@@ -2381,7 +2381,147 @@ function under(n: number, chord: number[], k: number): number[] {
 
 const TUBA: Patch = { wave: 'sawtooth', vol: 0.085, attack: 0.035, release: 0.14, detune: 9, cutoff: 700, sweep: 2.6, q: 2.5 };
 
+// ── what the host's phone brings along (src/magi/) ──
+
+// stop press: a telegraph that won't be quiet, and an orchestra in a hurry
+const NEWS = {
+  A: [[50, 53, 57, 62], [50, 53, 57, 62], [46, 50, 53, 58], [48, 52, 55, 60], [50, 53, 57, 62], [53, 57, 60, 65], [46, 50, 53, 58], [45, 49, 52, 57]],
+  fanfare: line(
+    'd5 -  .  d5 d5 -  f5 -  a5 -  -  -  -  -  .  .',
+    '.  .  .  .  a5 -  g5 -  f5 -  g5 -  a5 -  -  -',
+    'bb5 - .  bb5 bb5 - a5 - f5 -  -  -  -  -  .  .',
+    'g5 -  .  g5 g5 -  a5 -  bb5 - -  -  c6 -  -  -',
+    'd6 -  .  d5 d5 -  f5 -  a5 -  -  -  -  -  .  .',
+    '.  .  .  .  c6 -  a5 -  f5 -  a5 -  c6 -  -  -',
+    'd6 -  -  -  c6 -  bb5 - a5 -  -  -  g5 -  f5 -',
+    'e5 -  -  -  a5 -  -  -  c#6 - -  -  -  -  -  -',
+  ),
+  morse: [1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0],
+};
+// somewhere out west: a horse at a walk, a guitar, and somebody who whistles
+const WEST = {
+  A: [[45, 57, 60, 64], [45, 57, 60, 64], [41, 57, 60, 65], [40, 56, 59, 64], [45, 57, 60, 64], [43, 55, 59, 62], [38, 57, 62, 65], [45, 57, 60, 64]],
+  whistle: line(
+    'e5 -  -  -  a5 -  -  -  g5 -  e5 -  -  -  -  -',
+    'd5 -  -  -  e5 -  -  -  c5 -  -  -  -  -  .  .',
+    'a4 -  -  -  c5 -  -  -  d5 -  e5 -  f5 -  -  -',
+    'e5 -  -  -  -  -  -  -  -  -  .  .  .  .  .  .',
+    'e5 -  -  -  a5 -  -  -  c6 -  a5 -  -  -  -  -',
+    'b5 -  -  -  g5 -  -  -  e5 -  -  -  -  -  .  .',
+    'd5 -  -  -  f5 -  e5 -  d5 -  c5 -  b4 -  -  -',
+    'a4 -  -  -  -  -  -  -  -  -  -  -  .  .  .  .',
+  ),
+};
+// very fine art: a harpsichord and a violin with its nose in the air
+const FINE = {
+  A: [[48, 64, 67, 72], [45, 64, 69, 72], [50, 65, 69, 74], [43, 62, 67, 71], [48, 64, 67, 72], [41, 65, 69, 72], [43, 65, 67, 71], [48, 64, 67, 72]],
+  violin: line(
+    'e5 -  -  -  -  -  f5 e5 d5 -  -  -  g5 -  -  -',
+    'c5 -  -  -  e5 -  -  -  a5 -  -  -  -  -  g5 -',
+    'f5 -  -  -  -  -  g5 f5 e5 -  -  -  d5 -  -  -',
+    'b4 -  -  -  d5 -  -  -  g5 -  -  -  -  -  -  -',
+    'g5 -  -  -  e5 -  -  -  c6 -  -  -  -  -  b5 -',
+    'a5 -  -  -  f5 -  -  -  c5 -  -  -  a5 -  -  -',
+    'g5 -  -  -  f5 -  e5 -  d5 -  -  -  e5 d5 c5 d5',
+    'c5 -  -  -  -  -  -  -  -  -  -  -  .  .  .  .',
+  ),
+};
+// the fair: an organ with a little too much air in it
+const FAIR = {
+  A: [[41, 57, 60, 65], [43, 58, 62, 67], [36, 55, 58, 64], [41, 57, 60, 65], [41, 57, 60, 65], [46, 58, 62, 65], [36, 55, 58, 64], [41, 57, 60, 65]],
+  organ: line(
+    'f5 -  a5 -  c6 -  a5 -  f5 -  a5 -  c6 -  -  -',
+    'd6 -  c6 -  bb5 - a5 -  g5 -  -  -  .  .  .  .',
+    'e5 -  g5 -  bb5 - g5 -  e5 -  g5 -  bb5 - -  -',
+    'c6 -  bb5 - a5 -  g5 -  f5 -  -  -  .  .  .  .',
+    'f5 -  a5 -  c6 -  a5 -  f6 -  -  -  c6 -  -  -',
+    'd6 -  -  -  bb5 - d6 -  c6 -  a5 -  -  -  .  .',
+    'bb5 - a5 -  g5 -  f5 -  e5 -  f5 -  g5 -  -  -',
+    'f5 -  -  -  c6 -  -  -  f6 -  -  -  .  .  .  .',
+  ),
+};
+
 const TRACKS: Record<TrackName, TrackSpec> = {
+  nyt: {
+    bpm: 126,
+    verb: 0.8,
+    echo: 0.05,
+    gain: 1,
+    play(a, b) {
+      const { i, t, sd, bar } = b;
+      const chord = NEWS.A[bar];
+      if (NEWS.morse[(i + bar * 3) % 16]) a.pluck(t, 86, sd * 0.45, 0.42, 'square', 5200);
+      if (i % 2 === 0) a.stab(t, chord.slice(1), sd * 0.9, i % 4 ? 0.55 : 0.8, STRINGS);
+      a.bass(t, chord[0] - 12 + (i % 8 === 6 ? 12 : 0), sd * 0.8, i % 2 ? 0.35 : 0.6);
+      if (i === 0 || i === 6 || i === 8) a.kick(t, i ? 0.55 : 0.95);
+      a.snare(t, i % 4 === 0 ? 0.34 : i % 2 ? 0.07 : 0.15);
+      if (i === 0 || (bar % 2 && i >= 12)) a.tom(t, chord[0] - (i % 4 === 2 ? 5 : 0), 0.8);
+      at(NEWS.fanfare, b, (n, len) => {
+        a.lead(t, n, len * sd * 0.9, 1, SECTION);
+        for (const m of under(n, chord, 2)) a.lead(t, m, len * sd * 0.9, 0.6, SECTION);
+      });
+    },
+  },
+  vest: {
+    bpm: 88,
+    swing: 0.62,
+    swing8: true,
+    verb: 1.4,
+    echo: 0.26,
+    gain: 1.1,
+    play(a, b) {
+      const { i, t, sd, lv, bar } = b;
+      const chord = WEST.A[bar];
+      if (i === 0 || i === 2 || i === 8 || i === 10) a.wood(t, i % 8 ? 0.5 : 0.75, i % 8 ? 820 : 1120);
+      if (i === 0 || i === 8) a.lead(t, chord[0] + (i ? 7 : 0), sd * 5, 1.1, TWANG);
+      if (i === 4 || i === 12 || i === 14) for (const [k, n] of chord.slice(1).entries()) a.lead(t + k * 0.018, n, sd * 2, i === 14 ? 0.35 : 0.6, TWANG);
+      if (i === 0 && bar % 4 === 0) a.pad(t, chord, sd * 60, 0.4, 700);
+      if (lv >= 0.75 && i % 4 === 2) a.shaker(t, 0.5);
+      at(WEST.whistle, b, (n, len) => a.lead(t, n + 12, len * sd, 1.05, LONELY));
+    },
+  },
+  museum: {
+    bpm: 80,
+    verb: 1.8,
+    echo: 0.04,
+    gain: 1,
+    play(a, b) {
+      const { i, t, sd, bar } = b;
+      const chord = FINE.A[bar];
+      const pat = [0, 1, 2, 3, 2, 1, 2, 3, 0, 2, 1, 3, 2, 3, 1, 2];
+      a.pluck(t, chord[pat[i]] + (pat[i] ? 0 : 12), sd * 1.6, i % 4 ? 0.5 : 0.75, 'sawtooth', 5200);
+      if (i === 0 || i === 8) a.bass(t, chord[0] - (i ? 0 : 12), sd * 7, 0.5, 'triangle');
+      at(FINE.violin, b, (n, len) => {
+        a.lead(t, n, len * sd * 0.96, 1.15, STRINGS);
+        if (len > 3) a.lead(t, under(n, chord, 1)[0] ?? n, len * sd * 0.96, 0.6, STRINGS);
+      });
+    },
+  },
+  tivoli: {
+    bpm: 132,
+    swing: 0.55,
+    verb: 0.7,
+    echo: 0.1,
+    gain: 1,
+    play(a, b) {
+      const { i, t, sd, lv, bar } = b;
+      const chord = FAIR.A[bar];
+      // OOM – pah – OOM – pah
+      if (i === 0 || i === 8) a.lead(t, chord[0] + (i ? 7 : 0), sd * 3, 0.9, TUBA);
+      if (i === 4 || i === 12) a.stab(t, chord.slice(1), sd * 1.4, 0.9, MUTED);
+      if (i === 0 || i === 8) a.kick(t, 0.6);
+      if (i === 4 || i === 12) a.snare(t, 0.3);
+      if (i % 4 === 2) a.hat(t, 0.4, lv >= 0.5 && i === 14);
+      if (lv >= 0.25) {
+        at(FAIR.organ, b, (n, len) => {
+          a.lead(t, n, len * sd * 0.85, 0.9, WHISTLE);
+          a.lead(t, n + 12, len * sd * 0.85, 0.35, PULSE25);
+          a.lead(t, under(n, chord, 1)[0] ?? n, len * sd * 0.85, 0.5, WHISTLE);
+        });
+      } else if (i % 4 === 0) a.wood(t, 0.4, i ? 1500 : 1900);
+      if (lv >= 0.75) a.shaker(t, i % 2 ? 0.35 : 0.6);
+    },
+  },
   gala: {
     bpm: 138,
     swing: 0.64,
