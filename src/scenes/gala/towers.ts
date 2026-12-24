@@ -86,10 +86,13 @@ export class Tower {
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.fillStyle = '#ffffff';
+      const name = CONFIG.teams[team].name.toUpperCase();
       let z = 104;
       do g.font = `700 ${z}px ${FONT_FUN}`;
-      while (g.measureText(CONFIG.teams[team].name.toUpperCase()).width > w - 90 && (z -= 4) > 30);
-      g.fillText(CONFIG.teams[team].name.toUpperCase(), w / 2, h / 2 + 6);
+      while (g.measureText(name).width > w - 90 && (z -= 4) > 30);
+      // (in the middle, also when there's an Å with a ring on top)
+      const m = g.measureText(name);
+      g.fillText(name, w / 2, h / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
     });
     const plaque = new THREE.Mesh(box(4.3, 0.94, 0.16, 0.07), new THREE.MeshStandardMaterial({ color, roughness: 0.4 }));
     plaque.position.set(0, -0.42, TOWER.deck + 0.02);

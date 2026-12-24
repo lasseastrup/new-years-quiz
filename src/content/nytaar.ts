@@ -221,6 +221,9 @@ export const NYTAAR_TEKST = {
   hop: 'HOP!',
   happy: 'GODT NYTÅR!',
   rehearsal: 'PRØVE',
+  /** Når prøven er slut. */
+  tried: 'Det var prøven!',
+  rehearsalBack: 'nedtællingen',
   tooLate: '🕛 Nej, nu er det lige om lidt for alvor!',
   /** Værten har flyttet midnat med + eller - (sekunder). */
   shifted: 'Midnat er flyttet. Sekunder:',

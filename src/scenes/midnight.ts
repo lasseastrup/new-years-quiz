@@ -211,7 +211,7 @@ export class Midnight extends Scene {
     this.plainEl = this.html('ny-plain');
     this.keep = new Keepsakes(show, this.html('cr-keep'));
     this.white = this.html('cr-flash');
-    if (newYear.rehearsal && !this.late) this.html('ny-rehearsal', `<b>${esc(T.rehearsal)}</b>`);
+    if (this.trying) this.html('ny-rehearsal', `<b>${esc(T.rehearsal)}</b>`);
     this.panel.classList.toggle('hidden', this.phase === 'party' || this.late);
     this.clockFace(left);
     // (it's remembered from the test run: nobody should find out when the bells ring too soon)
@@ -498,7 +498,7 @@ export class Midnight extends Scene {
 
   /** From now on it has been. */
   private done(): void {
-    if (newYear.rehearsal && !this.late) return;
+    if (this.trying) return;
     this.show.state.set('midnight.done', true);
   }
 
@@ -543,12 +543,21 @@ export class Midnight extends Scene {
       show.kurt.skip();
       return true;
     }
+    if (this.phase === 'party' && this.trying) {
+      // that was the rehearsal: back to the real countdown
+      show.goto(show.index);
+      return true;
+    }
     // the alarm had called them away from something: back to that
     const { back } = this;
     if (back === null || this.phase !== 'party') return this.urgent;
     show.state.set('midnight.back', null);
     show.goto(back);
     return true;
+  }
+  /** Somebody only wants to see how it will be. (Those who come too late get a midnight of their own: that one counts.) */
+  private get trying(): boolean {
+    return newYear.rehearsal && !this.late;
   }
   /** The part of the show we were called away from. */
   private get back(): number | null {
@@ -578,8 +587,8 @@ export class Midnight extends Scene {
     return true;
   }
   override hostInfo(): SceneHostInfo | null {
-    const back = this.phase === 'party' && this.back !== null ? this.show.scenes[this.back]?.title : null;
-    return { clock: { left: Math.round(newYear.left), shift: newYear.shift, rehearsal: newYear.rehearsal, back } };
+    const back = this.phase !== 'party' ? null : this.trying ? T.rehearsalBack : this.back !== null ? this.show.scenes[this.back]?.title : null;
+    return { clock: { left: Math.round(newYear.left), shift: newYear.shift, rehearsal: this.trying, back } };
   }
 
   // ───────────────────────────── · we wait ─────────────────────────────
@@ -1000,7 +1009,8 @@ export class Midnight extends Scene {
     });
     await script.pause(9);
     const { back } = this;
-    if (back === null) this.keep.offer();
+    if (this.trying) this.html('ny-back', `<b>${esc(T.tried)}</b><span><kbd>Mellemrum</kbd> tilbage til ${esc(T.rehearsalBack)}</span>`);
+    else if (back === null) this.keep.offer();
     else this.html('ny-back', `<b>${esc(T.back)}</b><span><kbd>Mellemrum</kbd> ${esc(T.backTo)} ${esc(show.scenes[back]?.title ?? '')}</span>`);
     this.help.innerHTML = shooters.help();
     this.help.classList.add('on');
@@ -1189,7 +1199,7 @@ export class Midnight extends Scene {
 
   override update(dt: number): void {
     // the real one is almost here: then nobody rehearses any longer
-    if (newYear.rehearsal && !this.late && newYear.near(UP + 40)) return this.show.goto(this.show.index);
+    if (this.trying && newYear.near(UP + 40)) return this.show.goto(this.show.index);
     const { left } = newYear;
     this.voice.update(dt);
     this.clockFace(left);

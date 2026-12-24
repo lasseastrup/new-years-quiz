@@ -476,8 +476,9 @@ export class OldSlide extends Surprise<FlatHome> {
     for (const t of TEAM_IDS) {
       if (n[t] === top) this.award(t, MOST, x[t], 700);
       else {
+        // (at once: the host may be in a hurry)
+        this.show.state.addScore(t, OTHER);
         void this.wait(0.5).then(() => {
-          this.show.state.addScore(t, OTHER);
           this.pop(`+${OTHER}`, x[t], 700, CONFIG.teams[t].color, 84);
           this.sound('coin');
         });

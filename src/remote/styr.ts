@@ -63,7 +63,7 @@ function now(s: RemoteState): string {
   if (s.part.id === 'shop' && s.stop) return info('🛒 Kurts butik', 'Holdene handler med deres controllere. Butikken lukker, når begge hold er færdige.');
   if (s.clock) {
     const c = s.clock;
-    if (c.left <= 0) return info('🎆 Godt nytår!', c.back ? `<b>Næste</b> går tilbage til ${esc(c.back)}.` : 'Tag det helt roligt. Raketterne virker stadig.');
+    if (c.left <= 0) return info(c.rehearsal ? '🎬 Det var en prøve' : '🎆 Godt nytår!', c.back ? `<b>Næste</b> går tilbage til ${esc(c.back)}.` : 'Tag det helt roligt. Raketterne virker stadig.');
     const moved = c.shift ? ` Midnat er flyttet <b>${c.shift > 0 ? '+' : '−'}${Math.abs(c.shift)} sek.</b>` : '';
     return info(`🕛 ${clock(c.left)} til midnat${c.rehearsal ? ' (prøve)' : ''}`, `Passer uret ikke med klokkerne i fjernsynet, så flyt midnat et sekund ad gangen.${moved}`);
   }

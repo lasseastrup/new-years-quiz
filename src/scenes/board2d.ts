@@ -425,7 +425,9 @@ export class Board2D extends BoardScene {
     const emo = teams.length ? teams.map((x) => CONFIG.teams[x].emoji).join('') : '✖';
     t.innerHTML = `<span class="jb-res"><b>${RES_TEXT[res]}</b><i>${emo}</i></span>`;
     const who = this.winnersOf(key);
-    if (who.length) t.querySelector('i')!.before(faces(this.show, who));
+    if (!who.length) return;
+    t.querySelector('i')!.before(faces(this.show, who));
+    t.querySelector('.jb-res')!.classList.add('heads');
   }
 
   protected onTurn(): void {

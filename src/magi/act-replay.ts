@@ -39,6 +39,8 @@ export class Replay extends TvAct {
   private kept = false;
   private ready: Promise<void> | null = null;
   private filming = 0;
+  /** Where the slider wants it (seconds, −1 = nowhere). It can't look for a new place before it has found the last one. */
+  private want = -1;
 
   constructor(show: Show, media: string) {
     super(show, 'replay');
@@ -48,6 +50,7 @@ export class Replay extends TvAct {
     video.playsInline = true;
     video.className = 'rp-video';
     video.preservesPitch = false;
+    video.addEventListener('seeked', () => this.seek());
     this.back.className = 'rp-back';
     this.back.width = 96;
     this.back.height = 54;
@@ -138,6 +141,7 @@ export class Replay extends TvAct {
 
   private run(mode: Mode, pace = 1): void {
     const { video } = this;
+    this.want = -1;
     this.mode = mode;
     this.pace = pace;
     this.layer.classList.toggle('back', mode === 'back');
@@ -147,6 +151,14 @@ export class Replay extends TvAct {
       void video.play().catch((err) => console.warn('Klippet ville ikke starte', err));
     } else video.pause();
     this.menu();
+  }
+
+  /** On to where the finger is now – and above all to where it let go. */
+  private seek(): void {
+    const { video, want } = this;
+    if (want < 0 || (video.seeking && Math.abs(video.currentTime - want) < 1)) return;
+    this.want = -1;
+    if (Math.abs(video.currentTime - want) > 0.005) video.currentTime = want;
   }
 
   /** Keep small copies of its pictures while it plays: a film can only run forwards by itself. */
@@ -203,9 +215,8 @@ export class Replay extends TvAct {
     switch (name) {
       case 'scrub': {
         if (this.mode !== 'stop') this.run('stop');
-        const at = clamp(value) * this.long;
-        // (it can't look for a new place before it has found the last one)
-        if (!video.seeking || Math.abs(video.currentTime - at) > 1) video.currentTime = at;
+        this.want = clamp(value) * this.long;
+        this.seek();
         break;
       }
       case 'again':
