@@ -78,9 +78,6 @@ export const LINES = {
   double: 'DOBBELT OP! Det her felt giver dobbelt så mange point!',
   jokerOn: 'En joker! Hvis de vinder det her felt, får de dobbelt så mange point. Hvis …',
 
-  // ── Opdatering 4: Spil ──
-  update4: 'Sidste opdatering! Nu bliver spillene STORE. Advarsel: Kan forårsage højt humør og råben.',
-
   // ── Rulleteksterne (resten af dem står i content/nytaar.ts) ──
   outro1: 'Tusind tak, fordi I spillede med! Alt i aften – spillene, musikken, figurerne, 3D-verdenen og alle mine dårlige jokes – er lavet af en AI.',
   outro2: 'Men det sjoveste var nu jer. Mennesker er fantastiske. Lidt langsomme … men fantastiske! Godt nytår!',

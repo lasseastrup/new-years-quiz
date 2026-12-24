@@ -17,7 +17,7 @@ export type SfxName =
   | 'plop' | 'psst' | 'poweroff' | 'poweron' | 'gnaw' | 'scratch' | 'rattle' | 'flap' | 'step' | 'raspberry'
   | 'rimshot' | 'applause' | 'laugh' | 'boo' | 'trombone' | 'crickets' | 'moo' | 'cuckoo' | 'projector' | 'giant';
 
-export type TrackName = 'lounge' | 'groove' | 'synthwave' | 'chiptune' | 'tension' | 'finale' | 'disko' | 'duel' | 'boss' | 'gala' | 'nyt' | 'vest' | 'museum' | 'tivoli' | 'hjem' | 'slag' | 'midnat';
+export type TrackName = 'lounge' | 'groove' | 'synthwave' | 'chiptune' | 'tension' | 'finale' | 'disko' | 'duel' | 'boss' | 'gala' | 'nyt' | 'vest' | 'museum' | 'tivoli' | 'hjem' | 'slag' | 'midnat' | 'trailer';
 
 /** The music's intensity (see AudioEngine.setIntensity) in scenes that don't set their own. */
 export const DEFAULT_INTENSITY = 0.6;
@@ -2416,6 +2416,34 @@ function under(n: number, chord: number[], k: number): number[] {
 const CELESTA: Patch = { wave: 'sine', vol: 0.12, attack: 0.001, release: 0.7, plucked: true };
 const TUBA: Patch = { wave: 'sawtooth', vol: 0.085, attack: 0.035, release: 0.14, detune: 9, cutoff: 700, sweep: 2.6, q: 2.5 };
 
+// the film trailer: D minor, naturally, and nothing is too big
+const FILM = {
+  A: [[50, 57, 62, 65], [46, 53, 58, 62], [41, 53, 57, 60], [48, 55, 60, 64], [50, 57, 62, 65], [46, 53, 58, 62], [43, 55, 58, 62], [45, 52, 57, 61]],
+  B: [[46, 53, 58, 62], [48, 55, 60, 64], [50, 57, 62, 65], [41, 53, 57, 60], [46, 53, 58, 62], [48, 55, 60, 64], [43, 55, 58, 62], [45, 52, 57, 61]],
+  hurry: [0, 0, 12, 0, 7, 0, 12, 0, 0, 0, 12, 7, 0, 12, 7, 5],
+  drums: [2, 0, 0, 1, 0, 0, 2, 0, 0, 1, 0, 1, 2, 0, 1, 1],
+  tuneA: line(
+    'd5 -  -  -  -  -  a4 -  d5 -  -  -  e5 -  -  -',
+    'f5 -  -  -  -  -  -  -  e5 -  -  -  d5 -  -  -',
+    'c5 -  -  -  -  -  f5 -  a5 -  -  -  -  -  -  -',
+    'g5 -  -  -  -  -  -  -  -  -  -  -  e5 -  f5 -',
+    'a5 -  -  -  -  -  d5 -  a5 -  -  -  bb5 - -  -',
+    'a5 -  -  -  g5 -  -  -  f5 -  -  -  d5 -  -  -',
+    'g5 -  -  -  -  -  bb5 - a5 -  -  -  g5 -  -  -',
+    'a5 -  -  -  -  -  -  -  c#6 - -  -  -  -  -  -',
+  ),
+  tuneB: line(
+    'd6 -  -  -  -  -  c6 -  bb5 - -  -  f5 -  -  -',
+    'g5 -  -  -  -  -  e5 -  g5 -  -  -  c6 -  -  -',
+    'a5 -  -  -  -  -  f5 -  d5 -  -  -  -  -  -  -',
+    'a5 -  -  -  -  -  c6 -  f6 -  -  -  -  -  -  -',
+    'd6 -  -  -  -  -  f6 -  d6 -  -  -  bb5 - -  -',
+    'c6 -  -  -  -  -  e6 -  c6 -  -  -  g5 -  -  -',
+    'bb5 - -  -  -  -  d6 -  bb5 - -  -  a5 -  g5 -',
+    'a5 -  -  -  -  -  -  -  -  -  -  -  -  -  -  -',
+  ),
+};
+
 // ── what the host's phone brings along (src/magi/) ──
 
 // stop press: a telegraph that won't be quiet, and an orchestra in a hurry
@@ -2579,6 +2607,56 @@ const TRACKS: Record<TrackName, TrackSpec> = {
       if (bar >= 6) a.snare(t, 0.06 + 0.5 * ((s - 96) / 32) ** 2);
       if (bar >= 4 && i % 4 === 0) a.pluck(t, chord[1 + ((s >> 2) % 3)] + 24, sd * 3, 0.3 + k * 0.4, 'triangle', 5200);
       if (bar === 6 && i === 0) a.riser(t, sd * 32, 1.3);
+    },
+  },
+  trailer: {
+    bpm: 120,
+    verb: 1.7,
+    echo: 0.22,
+    gain: 1.2,
+    play(a, b) {
+      const { i, t, sd, lv, bar } = b;
+      const F = FILM;
+      const [chord] = chordsAt(b, F.A, F.B);
+      const root = chord[0];
+      // somebody's heart, in a very big cellar
+      if (lv < 0.2) {
+        if (i === 0 || i === 3) a.kick(t, i ? 0.34 : 0.55);
+        if (i === 0 && bar % 2 === 0) a.pad(t, [38, 45, 50, 53], sd * 31, 0.85, 420);
+        if (i === 8 && bar % 2 === 1) a.lead(t, [74, 77, 76, 69][bar >> 1], sd * 14, 0.42, GLASS);
+        return;
+      }
+      const loud = lv >= 0.75;
+      const fill = escalate(a, b, 0.9);
+      // strings in a hurry
+      const n = F.hurry[i];
+      a.lead(t, root + 12 + n, sd * 0.62, (i % 4 === 0 ? 1.5 : 0.95) * (0.55 + 0.45 * lv), SECTION);
+      if (lv >= 0.45) a.lead(t, root + 24 + n, sd * 0.5, (i % 4 === 0 ? 0.9 : 0.55) * amt(lv, 0.45), STRINGS);
+      if (i === 0) a.pad(t, chord, sd * 15.5, 0.55 + 0.5 * lv, 700 + 2200 * lv);
+      // drums as big as houses
+      if (!fill) {
+        const d = F.drums[i];
+        if (d) {
+          a.tom(t, d > 1 ? 36 : 41, (d > 1 ? 1.5 : 0.85) * (0.6 + 0.4 * lv));
+          if (d > 1) a.kick(t, 0.7 + 0.5 * lv);
+        }
+        if (lv >= 0.45 && i === 8) {
+          a.snare(t, 0.75 * amt(lv, 0.45));
+          a.tom(t, 45, 0.8);
+        }
+        if (loud && i % 2 === 0) a.hat(t, i % 4 === 2 ? 0.4 : 0.22, i === 14);
+      }
+      // a horn that thinks it's saving the world
+      if (lv >= 0.45 && i === 0) {
+        a.lead(t, root - 12 < 33 ? root : root - 12, sd * 12, 1.15 * amt(lv, 0.45), TUBA);
+        a.lead(t, root, sd * 12, 0.8 * amt(lv, 0.45), TUBA);
+      }
+      if (loud) at(b.B ? F.tuneB : F.tuneA, b, (m, len) => {
+        a.lead(t, m - 12, len * sd, 1.35, BRASS);
+        a.lead(t, m, len * sd, 0.75, SECTION);
+        for (const u of under(m - 12, chord, 1)) a.lead(t, u, len * sd, 0.85, BRASS);
+        if (lv >= FULL) a.lead(t, m + 12, len * sd, 0.6, STRINGS);
+      });
     },
   },
   midnat: {

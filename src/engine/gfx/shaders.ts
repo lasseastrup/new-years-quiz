@@ -201,10 +201,10 @@ export const BLOOM_DOWN_FRAG = /* glsl */ `
       col = (g0 * w0 + g1 * w1 + g2 * w2 + g3 * w3 + g4 * w4) / (w0 + w1 + w2 + w3 + w4);
       col = clamp(col, vec3(0.0), vec3(14.0));
       float br = max(col.r, max(col.g, col.b));
+      // (both limits are slopes, not steps: a step draws an outline in the middle of every soft halo)
       float knee = uThreshold * 0.35 + 0.01;
-      float soft = clamp(br - uThreshold + knee, 0.0, 2.0 * knee);
-      soft = soft * soft / (4.0 * knee);
-      col *= max(soft, br - uThreshold * uStrict * step(uThreshold, br)) / max(br, 1e-4) * step(uThreshold - knee, br);
+      float over = br - uThreshold * uStrict * smoothstep(uThreshold - knee, uThreshold + knee, br);
+      col *= max(over, 0.0) / max(br, 1e-4) * smoothstep(uThreshold - knee * 1.5, uThreshold - knee * 0.3, br);
     } else {
       col = e * 0.125 + (a + c + g + i) * 0.03125 + (b + d + f + h) * 0.0625 + (j + k + l + m) * 0.125;
     }

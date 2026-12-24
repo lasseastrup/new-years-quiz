@@ -99,11 +99,8 @@ export class SunShadow {
     dir: THREE.Vector3,
     opts: { range: number; depth?: number; softness?: number; strength?: number } = { range: 30 },
   ) {
-    this.dir.copy(dir).normalize();
     this.range = opts.range;
-    const ref = Math.abs(this.dir.y) > 0.95 ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(0, 1, 0);
-    this.right.crossVectors(ref, this.dir).normalize();
-    this.up.crossVectors(this.dir, this.right).normalize();
+    this.turn(dir);
     const cam = light.shadow.camera;
     const depth = opts.depth ?? 160;
     cam.near = 1;
@@ -118,6 +115,14 @@ export class SunShadow {
   }
 
   private depth: number;
+
+  /** The lamp is moved: from now on the light comes from there. (Call focus() afterwards.) */
+  turn(dir: THREE.Vector3): void {
+    this.dir.copy(dir).normalize();
+    const ref = Math.abs(this.dir.y) > 0.95 ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(0, 1, 0);
+    this.right.crossVectors(ref, this.dir).normalize();
+    this.up.crossVectors(this.dir, this.right).normalize();
+  }
 
   private apply(): void {
     const size = quality.tier.shadow;

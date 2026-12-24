@@ -8,6 +8,7 @@ import { TeamsScene } from './scenes/teams.ts';
 import { Board2D } from './scenes/board2d.ts';
 import { Board3D } from './scenes/act3.ts';
 import { Enter3D } from './scenes/enter3d.ts';
+import { Trailer } from './scenes/trailer/trailer.ts';
 import { Midnight } from './scenes/midnight.ts';
 import { Credits } from './scenes/credits.ts';
 import { FinaleGame } from './games/final/final.ts';
@@ -77,34 +78,13 @@ export const RUNNING_ORDER: SceneDef[] = [
 
   // ── AKT 3: 3D ──
   { id: 'enter3d', title: 'Velkommen til 3D', create: (s) => new Enter3D(s) },
-  {
-    id: 'update4',
-    title: 'Opdatering 4: Spil',
-    create: (s) =>
-      new Installer(s, {
-        n: 4,
-        title: 'SPILLEPAKKEN 🎮',
-        sub: 'Nu skal I selv styre. Med knapper. Og råben.',
-        look: 1,
-        level: 3,
-        mode: 'world',
-        cls: 'arcade',
-        intro: LINES.update4,
-        doneText: 'SPIL KLAR! Find controllerne frem! 🎮',
-        steps: [
-          'Sætter batterier i controllerne …',
-          'Bager 92 kransekageringe …',
-          'Ryster champagneflasker (forsigtigt) …',
-          'Kalibrerer tommelfingre …',
-          'Gemmer de svære baner til forældrene …',
-          'Installerer højt humør og råben …',
-        ],
-      }),
-  },
+  // Installationen går i stå på 99 %, og mens man venter, viser Kurt en film
+  // (teksterne står i src/content/trailer.ts).
+  { id: 'update4', title: 'Opdatering 4: Filmtraileren', create: (s) => new Trailer(s) },
 
   // ── AKT 4: RUNDE 2 – kube-pladen i 3D med spil (200–1000 point) ──
-  // Spillene (Skattejagt, Racerløbet, Kransekage-kampen, Champagne-proppen)
-  // startes fra felterne på pladen og vender tilbage hertil bagefter.
+  // Spillene (Skattejagt, Racerløbet, Kastekampen, Farvekampen, Lynduellen og
+  // Keglekampen) startes fra felterne på pladen og vender tilbage hertil bagefter.
   { id: 'board2', title: 'Runde 2: Kube-pladen med spil', create: (s) => new Board3D(s) },
 
   // ── KURVEBOLD: det ligner butikken … men det er det ikke ──
