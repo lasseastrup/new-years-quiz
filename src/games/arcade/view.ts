@@ -14,6 +14,15 @@ export interface Inset {
   on: boolean;
 }
 
+/** A scene that isn't the game's own: the evening's winter night (engine/world.ts). */
+export interface BorrowedWorld {
+  scene: THREE.Scene;
+  pipe: Pipeline;
+  /** Its things follow this camera (the snow, the glow of far lights). */
+  camera: THREE.PerspectiveCamera;
+  update(dt: number): void;
+}
+
 const { clamp, lerp } = THREE.MathUtils;
 const NOWHERE: PartRect = { x: 0, y: 0, w: 0, h: 0 };
 
@@ -28,7 +37,7 @@ const NOWHERE: PartRect = { x: 0, y: 0, w: 0, h: 0 };
  * everybody's own (1). Camera numbers are the players' `index`.
  */
 export class ArcadeView implements StageView {
-  readonly scene = new THREE.Scene();
+  readonly scene: THREE.Scene;
   readonly cams: THREE.PerspectiveCamera[] = [];
   /** The first camera (the only one in most games). */
   readonly cam: THREE.PerspectiveCamera;
@@ -37,6 +46,8 @@ export class ArcadeView implements StageView {
   /** … and on one player's own (with one camera it's the same thing). */
   readonly own: ViewFx[] = [];
   readonly pipe: Pipeline;
+  /** Nothing is drawn (something else covers the whole screen). */
+  off = false;
   readonly style = new StylePass();
   exposure = 1;
   /** Pictures per second (0 = every frame). */
@@ -57,14 +68,19 @@ export class ArcadeView implements StageView {
   private time = 0;
   private since = 1;
   private drawn = false;
+  /** What was in a borrowed scene before the game came: that's left alone. */
+  private readonly before: Set<THREE.Object3D>;
 
   constructor(
     private renderer: THREE.WebGLRenderer,
     readonly count: 1 | 2 | 4 = 1,
+    private lent: BorrowedWorld | null = null,
   ) {
-    this.pipe = new Pipeline(renderer);
+    this.scene = lent?.scene ?? new THREE.Scene();
+    this.pipe = lent?.pipe ?? new Pipeline(renderer);
+    this.before = new Set(this.scene.children);
     for (let i = 0; i < count; i++) {
-      const cam = new THREE.PerspectiveCamera(35, 16 / 9, 0.1, count > 1 ? 3000 : 600);
+      const cam = new THREE.PerspectiveCamera(35, 16 / 9, 0.1, count > 1 || lent ? 3000 : 600);
       this.cams.push(cam);
       this.own.push(count === 1 ? this.fx : new ViewFx());
       this.mixed.push(count === 1 ? this.fx : new ViewFx());
@@ -109,6 +125,14 @@ export class ArcadeView implements StageView {
     this.fx.decay(dt);
     if (this.count > 1) for (const f of this.own) f.decay(dt);
     for (const o of this.insets) o.fx.decay(dt);
+    if (this.lent) {
+      const c = this.lent.camera;
+      c.position.copy(this.cam.position);
+      c.quaternion.copy(this.cam.quaternion);
+      c.fov = this.cam.fov;
+      c.updateMatrixWorld();
+      this.lent.update(dt);
+    }
   }
 
   /** The part of the picture (0–1, from the bottom left) that a camera draws into. */
@@ -137,6 +161,7 @@ export class ArcadeView implements StageView {
   }
 
   render(): void {
+    if (this.off) return;
     this.pipe.exposure = this.exposure;
     this.views.forEach((v, i) => {
       Object.assign(v.rect, this.rect(i));
@@ -178,12 +203,18 @@ export class ArcadeView implements StageView {
 
   dispose(): void {
     for (const child of [...this.scene.children]) {
+      if (this.before.has(child)) continue;
       this.scene.remove(child);
       disposeObject(child);
     }
-    this.scene.environment = null;
     this.target?.dispose();
     this.style.dispose();
+    this.pipe.beforeView = null;
+    if (this.lent) {
+      this.pipe.bloomK = 1;
+      return;
+    }
+    this.scene.environment = null;
     this.pipe.dispose();
   }
 }

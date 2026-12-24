@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { compileScene } from '../engine/gfx/pipeline.ts';
 import type { World3D } from '../engine/world.ts';
 import { BOARD2_UPGRADES } from '../content/upgrades.ts';
 import type { Effect, SpecCtx } from './types.ts';
@@ -194,7 +195,7 @@ export class Spectacle {
       }
     }
     // compileAsync starts all the compiles right away (in parallel where the GPU driver can)
-    this.world.renderer.compileAsync(this.world.scene, this.world.camera).catch(() => {});
+    compileScene(this.world.renderer, this.world.scene, this.world.camera).catch(() => {});
     for (const o of shown) o.visible = false;
   }
 

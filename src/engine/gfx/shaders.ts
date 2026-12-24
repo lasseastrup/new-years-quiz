@@ -246,6 +246,12 @@ export const COMPOSITE_FRAG = /* glsl */ `
   uniform vec3 uFlash;
   uniform vec3 uEdge;
   uniform vec3 uSpot;
+  uniform sampler2D tDepth;
+  uniform mat4 uToWorld;
+  uniform vec4 uDrain;
+  uniform vec4 uDrainEdge;
+  uniform float uBack;
+  uniform vec4 uKeep[16];
   varying vec2 vUv;
 
   vec2 toUv(vec2 q) {
@@ -270,6 +276,39 @@ export const COMPOSITE_FRAG = /* glsl */ `
   }
   vec3 encode(vec3 c) { return mix(pow(c, vec3(0.41666)) * 1.055 - 0.055, c * 12.92, vec3(lessThanEqual(c, vec3(0.0031308)))); }
   float rnd(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + uTime * 43.7) * 43758.5453); }
+
+  // where in the world a point of the picture is
+  vec3 worldAt(vec2 q) {
+    vec4 p = uToWorld * vec4(q * 2.0 - 1.0, texture2D(tDepth, toUv(q)).r * 2.0 - 1.0, 1.0);
+    return p.xyz / p.w;
+  }
+  // The colours leave the world: x = how much is gone here (0-1), y = the burning front,
+  // z = the rainbow they come back behind, w = its hue.
+  // The front comes the way a slide show changes slides: in small blocks of 16 by 9.
+  vec4 drained(vec2 q, float aspect) {
+    vec2 cells = vec2(aspect * 9.0 / 16.0, 1.0) * 42.0;
+    vec2 id = floor(q * cells);
+    vec2 mid = (id + 0.5) / cells;
+    float dice = fract(sin(dot(id, vec2(127.1, 311.7))) * 43758.5453);
+    float d = distance(worldAt(mid), uDrain.xyz) + (dice - 0.5) * uDrainEdge.w * 2.0;
+    float gone = smoothstep(uDrain.w, uDrain.w - uDrainEdge.w * 0.25, d);
+    float front = gone * smoothstep(uDrain.w - uDrainEdge.w * 1.1, uDrain.w - uDrainEdge.w * 0.2, d);
+    vec3 p = worldAt(q);
+    float keep = smoothstep(2.0, 3.6, texture2D(tColor, toUv(q)).a);
+    for (int i = 0; i < 16; i++) {
+      vec4 k = uKeep[i];
+      if (k.w > 0.0) keep = max(keep, smoothstep(k.w, k.w * 0.72, distance(p, k.xyz)));
+    }
+    vec2 rainbow = vec2(0.0);
+    if (uBack > 0.0) {
+      float r = distance(p, uDrain.xyz);
+      float wide = 6.0 + uBack * 0.22;
+      keep = max(keep, smoothstep(uBack, uBack - 3.0, r));
+      float k = (uBack + 1.0 - r) / wide;
+      rainbow = vec2(smoothstep(-0.02, 0.05, k) * smoothstep(1.0, 0.45, k), k);
+    }
+    return vec4(gone * (1.0 - keep), front * (1.0 - keep), rainbow);
+  }
 
   void main() {
     float aspect = uRes.x * uRect.z / (uRes.y * uRect.w);
@@ -324,6 +363,14 @@ export const COMPOSITE_FRAG = /* glsl */ `
     col = mix(col, col * col * (3.0 - 2.0 * col), uGrade.x);
     col = mix(vec3(l), col, uGrade.y * (1.0 - uFxA.y));
     col += uShadows * (1.0 - l) * (1.0 - l) + uHighlights * l * l;
+    if (uDrain.w > 0.0) {
+      vec4 g = drained(q, aspect);
+      // the grey of a slide from 2023: no real black, no real white
+      col = mix(col, mix(vec3(0.129), vec3(l), 0.84), g.x);
+      col = mix(col, uDrainEdge.rgb, g.y * 0.8);
+      vec3 bow = 0.5 + 0.5 * cos(6.2832 * (g.w * 0.8 + vec3(0.0, 0.33, 0.67)));
+      col = mix(col, col * 0.35 + bow * 0.95, g.z * 0.75);
+    }
 
     vec2 vq = vUv - 0.5;
     float edge = dot(vq, vq);

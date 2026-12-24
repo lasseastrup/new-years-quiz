@@ -67,6 +67,45 @@ export interface PipeView {
   focus?: number;
 }
 
+let anywhere: THREE.WebGLRenderTarget | null = null;
+/**
+ * Compile all the shaders of a scene ahead of time. The pipeline draws into a
+ * picture of its own, and three.js makes other shaders for that than for
+ * drawing straight to the screen: so a target must be set while it compiles.
+ */
+export function compileScene(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera): Promise<unknown> {
+  anywhere ??= new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
+  const old = renderer.getRenderTarget();
+  renderer.setRenderTarget(anywhere);
+  try {
+    return renderer.compileAsync(scene, camera);
+  } finally {
+    renderer.setRenderTarget(old);
+  }
+}
+
+/** The colours are sucked out of the world, spreading from a point. */
+export class Drain {
+  readonly at = new THREE.Vector3();
+  /** Everything this close to `at` has lost its colours (0 = nothing has). */
+  radius = 0;
+  /** How wide the front is (world units). */
+  width = 20;
+  readonly color = new THREE.Color('#ffffff');
+  /** And back again: everything this close to `at` has its colours once more, behind a rainbow. */
+  back = 0;
+  /**
+   * Islands that have kept theirs: a middle and a radius (0 = not in use).
+   * A material can also keep its colours by writing 4 as its alpha.
+   */
+  readonly keep: THREE.Vector4[] = Array.from({ length: 16 }, () => new THREE.Vector4());
+
+  reset(): void {
+    this.radius = this.back = 0;
+    for (const k of this.keep) k.set(0, 0, 0, 0);
+  }
+}
+
 /** Colour grading: the mood of a world. */
 export interface Grade {
   /** 0 = as is, 0.2 = a bit punchier, 1 = very hard. */
@@ -137,6 +176,7 @@ export class Pipeline {
   };
   /** Blurred background: amount 0–1, sharp at `focus` ± `range` (world units). */
   readonly dof = { amount: 0, focus: 20, range: 8 };
+  readonly drain = new Drain();
   readonly clearColor = new THREE.Color('#000000');
   /** Draw the shadows again for every camera (when the light follows each player). */
   shadowPerView = false;
@@ -223,6 +263,12 @@ export class Pipeline {
     uFlash: { value: new THREE.Color() },
     uEdge: { value: new THREE.Color() },
     uSpot: { value: new THREE.Vector3(0.5, 0.5, 0.3) },
+    tDepth: { value: null },
+    uToWorld: { value: new THREE.Matrix4() },
+    uDrain: { value: new THREE.Vector4() },
+    uDrainEdge: { value: new THREE.Vector4() },
+    uBack: { value: 0 },
+    uKeep: { value: this.drain.keep },
   });
 
   constructor(private renderer: THREE.WebGLRenderer) {
@@ -388,6 +434,11 @@ export class Pipeline {
     u.uGrade.value.set(g.contrast, g.saturation, g.vignette, g.grain);
     u.uShadows.value.fromArray(g.shadows);
     u.uHighlights.value.fromArray(g.highlights);
+    const dr = this.drain;
+    u.tDepth.value = this.hdr.depthTexture;
+    u.uDrain.value.set(dr.at.x, dr.at.y, dr.at.z, dr.radius);
+    u.uDrainEdge.value.set(dr.color.r, dr.color.g, dr.color.b, dr.width);
+    u.uBack.value = dr.back;
     if (out) {
       out.viewport.set(0, 0, out.width, out.height);
       out.scissorTest = false;
@@ -413,6 +464,7 @@ export class Pipeline {
       u.uFlash.value.copy(fx.flashColor);
       u.uEdge.value.copy(fx.edgeColor);
       u.uSpot.value.copy(fx.spot);
+      if (dr.radius > 0) u.uToWorld.value.multiplyMatrices(v.camera.matrixWorld, v.camera.projectionMatrixInverse);
       if (out) this.draw(this.compMat, out, shown.length === 1 && v.rect.w === 1 && v.rect.h === 1 ? FULL : v.rect);
       else {
         const box = window ?? FULL;

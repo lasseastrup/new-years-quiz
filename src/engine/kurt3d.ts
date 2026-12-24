@@ -5,6 +5,18 @@ import { clamp } from './util.ts';
 
 export type KurtMood = 'normal' | 'happy' | 'wow' | 'sad';
 
+/** What a puppet Kurt does with his body. Left and right are his own. */
+export interface KurtPose {
+  /** Each arm: out to the side, forwards (radians; 0, 0 = hanging down) and how far it's stretched (1 = as usual). */
+  armL: [out: number, forward: number, reach: number];
+  armR: [out: number, forward: number, reach: number];
+  /** The whole body: forwards, to the side, round. */
+  lean: number;
+  roll: number;
+  turn: number;
+  nod: number;
+}
+
 const FACE_W = 512;
 const FACE_H = 384;
 
@@ -20,10 +32,21 @@ export class Kurt3D {
   readonly eyeLook = new THREE.Vector2();
   mood: KurtMood = 'normal';
   private moodTimer = 0;
-  private hover = new THREE.Group();
-  private head = new THREE.Group();
+  /** A puppet: his body does what this says instead of fidgeting (null = he's himself). */
+  pose: KurtPose | null = null;
+  /** How quickly he takes a pose (per second). */
+  poseSpeed = 12;
+  /** Hold something: add it here (the origin is the middle of the hand, y points up the arm). */
+  readonly handL = new THREE.Group();
+  readonly handR = new THREE.Group();
+  /** … or on his head. */
+  readonly head = new THREE.Group();
+  readonly body = new THREE.Group();
+  private hover = this.body;
   private armL = new THREE.Group();
   private armR = new THREE.Group();
+  private bones: THREE.Mesh[] = [];
+  private now: KurtPose = { armL: [0.35, 0, 1], armR: [0.35, 0, 1], lean: 0, roll: 0, turn: 0, nod: 0 };
   private antennaBall: THREE.Mesh<THREE.SphereGeometry, THREE.MeshStandardMaterial>;
   private flame: THREE.Mesh<THREE.ConeGeometry, THREE.MeshBasicMaterial>;
   private thrusterLight = new THREE.PointLight('#3df5ff', 2, 5, 1.5);
@@ -70,8 +93,10 @@ export class Kurt3D {
       arm.position.set(side * 0.74, 1.05, 0);
       const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.5, 6, 14), metal);
       upper.position.y = -0.34;
-      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.2, 20, 14), shell);
+      const hand = side < 0 ? this.handL : this.handR;
+      hand.add(new THREE.Mesh(new THREE.SphereGeometry(0.2, 20, 14), shell));
       hand.position.y = -0.72;
+      this.bones.push(upper);
       arm.add(upper, hand);
       arm.rotation.z = side * 0.35;
       this.hover.add(arm);
@@ -197,7 +222,28 @@ export class Kurt3D {
     this.root.scale.setScalar(1);
     this.mood = 'normal';
     this.waveT = this.spinT = this.hop = 0;
+    if (this.pose) this.puppet(null);
   }
+
+  /** Give him strings, or cut them (null). */
+  puppet(pose: KurtPose | null): void {
+    this.pose = pose;
+    if (pose) return;
+    this.stretch(0, 1);
+    this.stretch(1, 1);
+    this.hover.rotation.set(0, 0, 0);
+  }
+  private stretch(i: number, k: number): void {
+    this.bones[i].scale.y = k;
+    this.bones[i].position.y = -0.34 * k;
+    (i ? this.handR : this.handL).position.y = -0.72 * k;
+  }
+  /** The ball on his antenna, in the world. */
+  antenna(out: THREE.Vector3): THREE.Vector3 {
+    return this.antennaBall.getWorldPosition(out);
+  }
+  /** Let the antenna shine (0 = as usual). */
+  charge = 0;
 
   update(dt: number, mouth: number, speaking: boolean): void {
     this.t += dt;
@@ -226,10 +272,30 @@ export class Kurt3D {
     this.head.rotation.x = -mouth * 0.12 + Math.sin(t * 0.8) * 0.03;
     this.head.rotation.z = speaking ? Math.sin(t * 5.3) * 0.05 : Math.sin(t * 0.6) * 0.03;
     this.head.rotation.y = this.eyeLook.x * 0.25;
-    this.antennaBall.material.emissiveIntensity = 2 + Math.sin(t * 6) * 0.8 + mouth * 3;
+    this.antennaBall.material.emissiveIntensity = 2 + Math.sin(t * 6) * 0.8 + mouth * 3 + this.charge * 12;
 
     // arms
-    if (this.waveT > 0) {
+    const p = this.pose;
+    if (p) {
+      const k = 1 - Math.exp(-dt * this.poseSpeed);
+      const n = this.now;
+      for (let i = 0; i < 3; i++) {
+        n.armL[i] += (p.armL[i] - n.armL[i]) * k;
+        n.armR[i] += (p.armR[i] - n.armR[i]) * k;
+      }
+      n.lean += (p.lean - n.lean) * k;
+      n.roll += (p.roll - n.roll) * k;
+      n.turn += (p.turn - n.turn) * k;
+      n.nod += (p.nod - n.nod) * k;
+      this.armL.rotation.set(-n.armL[1], 0, -n.armL[0]);
+      this.armR.rotation.set(-n.armR[1], 0, n.armR[0]);
+      this.stretch(0, n.armL[2]);
+      this.stretch(1, n.armR[2]);
+      this.hover.rotation.x += n.lean;
+      this.hover.rotation.z += n.roll;
+      this.hover.rotation.y += n.turn;
+      this.head.rotation.x += n.nod;
+    } else if (this.waveT > 0) {
       this.waveT -= dt;
       this.armR.rotation.z = THREE.MathUtils.lerp(this.armR.rotation.z, 2.6, 1 - Math.exp(-dt * 10));
       this.armR.rotation.x = Math.sin(t * 9) * 0.45;
@@ -238,7 +304,8 @@ export class Kurt3D {
       this.armR.rotation.x = THREE.MathUtils.lerp(this.armR.rotation.x, 0, 1 - Math.exp(-dt * 6));
     }
     const cheer = this.mood === 'happy' || this.mood === 'wow';
-    this.armL.rotation.z = THREE.MathUtils.lerp(
+    if (!p) this.armL.rotation.x = THREE.MathUtils.lerp(this.armL.rotation.x, 0, 1 - Math.exp(-dt * 6));
+    if (!p) this.armL.rotation.z = THREE.MathUtils.lerp(
       this.armL.rotation.z,
       cheer ? -2.5 + Math.sin(t * 8) * 0.25 : -0.35 - Math.sin(t * 1.7) * 0.08 - mouth * 0.25,
       1 - Math.exp(-dt * 6),

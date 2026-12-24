@@ -91,7 +91,7 @@ export class Drops {
 const UP = new THREE.Vector3(0, 1, 0);
 
 /** Not quite round: a lump of something thick. */
-function blob(): THREE.BufferGeometry {
+export function blob(): THREE.BufferGeometry {
   const g = new THREE.IcosahedronGeometry(1, 3);
   const p = g.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i < p.count; i++) {

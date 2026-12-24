@@ -253,7 +253,7 @@ export class Show {
     }
     this.guard('Kurt', () => {
       this.kurt.update(dt);
-      if (this._kurt3d?.root.visible) this._kurt3d.update(dt, this.kurt.mouth, this.kurt.speaking);
+      if (this._kurt3d?.root.visible) this._kurt3d.update(dt, this.kurt.guest ? 0 : this.kurt.mouth, this.kurt.speaking && !this.kurt.guest);
     });
     this.guard('pointtavlen', () => this.hud.update(dt));
     this.guard('tæppet', () => this.curtain.update(dt));

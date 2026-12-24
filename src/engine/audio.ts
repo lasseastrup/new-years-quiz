@@ -14,7 +14,7 @@ export type SfxName =
   | 'splash' | 'squish' | 'wave' | 'meow' | 'growl' | 'boing' | 'zap' | 'hum' | 'slap' | 'crunch' | 'gong'
   | 'heart' | 'splat' | 'svup' | 'clack' | 'cluck' | 'quack' | 'oink' | 'croak' | 'phone' | 'whip';
 
-export type TrackName = 'lounge' | 'groove' | 'synthwave' | 'chiptune' | 'tension' | 'finale' | 'disko' | 'duel';
+export type TrackName = 'lounge' | 'groove' | 'synthwave' | 'chiptune' | 'tension' | 'finale' | 'disko' | 'duel' | 'boss';
 
 /** The music's intensity (see AudioEngine.setIntensity) in scenes that don't set their own. */
 export const DEFAULT_INTENSITY = 0.6;
@@ -1198,12 +1198,12 @@ export class AudioEngine {
    * this text, otherwise the browser's Danish voice, otherwise stays silent.
    * Resolves when finished (or when a reader would be done).
    */
-  async speak(text: string): Promise<void> {
+  async speak(text: string, rate = 1): Promise<void> {
     this.stopVoice();
     const token = this.speakingToken;
     const mode = CONFIG.audio.voice;
     const plain = voiceText(text);
-    const readingTime = 1200 + plain.length * 62;
+    const readingTime = (1200 + plain.length * 62) / rate;
     if (!this.ctx || mode === 'off') {
       await sleep(readingTime);
       return;
@@ -1223,6 +1223,8 @@ export class AudioEngine {
         );
         const src = this.ctx.createBufferSource();
         src.buffer = buf;
+        // (slower is deeper too: somebody large borrows Kurt's voice)
+        src.playbackRate.value = rate;
         src.connect(this.voiceBus);
         this.voiceSource = src;
         this.duck(true);
@@ -1606,6 +1608,9 @@ const Em = [52, 55, 59, 62]; // Em7
 const E = [52, 56, 59, 62]; // E7
 const Ab = [56, 60, 63, 67]; // Abmaj7
 const Bb = [58, 62, 65, 70]; // Bb
+const Cm = [60, 63, 67, 70]; // Cm7
+const Fm = [53, 56, 60, 63]; // Fm7
+const Eb = [51, 55, 58, 62]; // Ebmaj7
 
 // melodic instruments
 const VIBES: Patch = { wave: 'vibes', vol: 0.12, attack: 0.003, release: 0.4, plucked: true };
@@ -1934,7 +1939,88 @@ const DUEL = {
 const TWANG: Patch = { wave: 'sawtooth', vol: 0.085, attack: 0.002, release: 0.5, plucked: true, cutoff: 1500, sweep: 2.4, q: 2 };
 const LONELY: Patch = { wave: 'sine', vol: 0.1, attack: 0.045, release: 0.16 };
 
+// KEDEZILLA: the cosy tune from the evening's first slide, note for note, but in
+// minor – and with an office for a drum kit (a typewriter, and a stamp for a snare)
+const BOSS = {
+  A: [Cm, Ab, Fm, G, Cm, Ab, [50, 53, 56, 60], G],
+  B: [Fm, Eb, [50, 53, 56, 60], Cm, Fm, Eb, Ab, G],
+  tuneA: line(
+    '.  .  .  .  eb5 - g5 -  bb5 - -  -  ab5 - g5 -',
+    'eb5 - -  -  -  -  .  .  .  .  .  .  .  .  .  .',
+    '.  .  .  .  ab5 - c6 -  eb6 - -  -  d6 -  c6 -',
+    'b5 -  -  -  -  -  .  .  .  .  .  .  d5 -  f5 -',
+    'eb5 - -  -  g5 -  bb5 - d6 -  -  -  c6 -  bb5 -',
+    'c6 -  -  -  -  -  .  .  .  .  ab5 - g5 -  eb5 -',
+    'f5 -  -  -  ab5 - c6 -  -  -  ab5 - f5 -  d5 -',
+    'g5 -  -  -  -  -  .  .  .  .  .  .  b4 -  d5 -',
+  ),
+  tuneB: line(
+    'ab5 - -  -  c6 -  -  -  eb6 - -  -  c6 -  ab5 -',
+    'bb5 - -  -  -  -  -  -  .  .  g5 -  eb5 - .  .',
+    'ab5 - -  -  f5 -  -  -  c6 -  -  -  ab5 - f5 -',
+    'eb5 - -  -  -  -  -  -  .  .  .  .  c5 -  d5 -',
+    'ab5 - c6 -  eb6 - -  -  d6 -  c6 -  ab5 - -  -',
+    'eb6 - -  -  bb5 - -  -  g5 -  -  -  eb5 - -  -',
+    'f5 -  ab5 - c6 -  -  -  d6 -  c6 -  ab5 - -  -',
+    'b5 -  -  -  -  -  -  -  d6 -  -  -  g5 -  -  -',
+  ),
+  // slow feet … and then they run
+  walk: riff('0  -  -  -  .  .  .  .  0  -  -  -  .  .  3  2'),
+  run: riff('0  .  0  12 .  0  11 .  0  .  0  7  .  6  5  >'),
+};
+/** Something big that breathes through a tube. */
+const TUBA: Patch = { wave: 'sawtooth', vol: 0.085, attack: 0.035, release: 0.14, detune: 9, cutoff: 700, sweep: 2.6, q: 2.5 };
+
 const TRACKS: Record<TrackName, TrackSpec> = {
+  boss: {
+    bpm: 100,
+    verb: 1.1,
+    echo: 0.22,
+    gain: 1.15,
+    play(a, b) {
+      const { i, t, sd, lv, bar } = b;
+      const K = BOSS;
+      const [chord, next] = chordsAt(b, K.A, K.B);
+      const tune = b.B ? K.tuneB : K.tuneA;
+      // it begins as nearly nothing: the same vibraphone as at the start of the evening
+      if (lv < 0.25) {
+        if (i === 0) a.pad(t, chord, sd * 16, 0.9, 700);
+        if (i === 0 || i === 8) a.kick(t, 0.35);
+        at(tune, b, (n, len) => a.lead(t, n, len * sd, 0.9, VIBES));
+        return;
+      }
+      const fill = escalate(a, b);
+      const fast = lv >= 0.5;
+      playRiff(a, b, fast ? K.run : K.walk, chord[0] - 24, next[0] - 24, 0.92, fast ? 1 : 1.25, 'sawtooth');
+      if (i === 0) a.pad(t, chord.map((n) => n + 12), sd * 16, 0.55 + 0.3 * lv, 900 + 900 * lv);
+      if (fast) {
+        if (i === 0 || i === 6 || i === 10) a.kick(t, i ? 0.8 : 1.1);
+        if (lv >= 0.75 && i === 3) a.kick(t, 0.6);
+        if (!fill && (i === 4 || i === 12)) {
+          a.snare(t, 0.9);
+          a.clap(t, 0.5);
+        }
+        a.hat(t, i % 2 ? 0.25 : 0.5, i % 8 === 6);
+      } else {
+        // boom … SMACK
+        if (i === 0 || i === 3) a.kick(t, i ? 0.6 : 1.2);
+        if (!fill && i === 8) {
+          a.snare(t, 1);
+          a.tom(t, 43, 0.8);
+        }
+      }
+      // somebody is typing, and at the end of the line it goes ding
+      const key = (i * 7 + bar * 5) % 11;
+      if (key < 7) a.wood(t, 0.16 + 0.05 * (key % 3), 2100 + 190 * (key % 4));
+      if (bar % 2 === 1 && i === 14) a.lead(t, 91, sd * 6, 0.5, GLASS);
+      at(tune, b, (n, len) => {
+        a.lead(t, n - 12, len * sd, 1, TUBA);
+        if (fast) a.lead(t, n, len * sd, 0.75 * amt(lv, 0.5), SAWLEAD);
+        if (lv >= 0.9) a.lead(t, n + 12, len * sd, 0.4, STRINGS);
+      });
+      if (lv >= 0.75 && (i === 0 || i === 6)) a.stab(t, chord.slice(0, 3), sd * 1.6, 0.8, BRASS);
+    },
+  },
   duel: {
     bpm: 96,
     verb: 1.5,

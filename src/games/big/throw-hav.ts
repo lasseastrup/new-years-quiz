@@ -228,7 +228,7 @@ export class BalloonGame extends ThrowGame {
     solid.off = true;
     f.dry = 9 + Math.random() * 4;
     this.shake(0.25);
-    this.dust(v0.setY(this.court(solid.x, solid.z)), 1.6, '#ffdcb4', 16);
+    this.dust(v0.setY(this.court(solid.x, solid.z)), 1.6, '#ffd2b2', 16);
     this.sound('thud', { vol: 0.6, pitch: 0.6 });
     this.comment(KAST.castle);
   }
@@ -245,7 +245,7 @@ export class BalloonGame extends ThrowGame {
     if (!here()) return void (b.visible = false);
     this.sound('thud', { vol: 0.9, pitch: 0.8 });
     this.shake(0.3);
-    this.dust(v0.set(solid.x, y, solid.z), 2.4, '#ffdcb4', 18);
+    this.dust(v0.set(solid.x, y, solid.z), 2.4, '#ffd2b2', 18);
     solid.off = false;
     solid.h = 3;
     castle.reset();

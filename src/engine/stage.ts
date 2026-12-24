@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { World3D } from './world.ts';
 import { Fx2D } from './fx2d.ts';
+import { compileScene } from './gfx/pipeline.ts';
 import { quality } from './gfx/quality.ts';
 
 /**
@@ -245,7 +246,7 @@ export class Stage {
   /** Compile all shaders of the 3D world now, so the first 3D frame doesn't stutter. */
   warmUp(): void {
     const w = this.world;
-    this.renderer.compile(w.scene, w.camera);
+    compileScene(this.renderer, w.scene, w.camera).catch(() => {});
   }
 
   get hasWorld(): boolean {
@@ -322,7 +323,7 @@ export class Stage {
    */
   async prepare(scene: THREE.Scene, camera: THREE.Camera): Promise<void> {
     try {
-      await this.renderer.compileAsync(scene, camera);
+      await compileScene(this.renderer, scene, camera);
     } catch (err) {
       console.warn('Shaderne kunne ikke gøres klar på forhånd', err);
     }

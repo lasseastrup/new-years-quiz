@@ -517,6 +517,7 @@ export class World3D {
     this.fx.reset();
     this.pipe.dof.amount = 0;
     this.pipe.exposure = 1.05;
+    this.pipe.drain.reset();
     this.shadow.setRange(34);
     this.shadow.focus(new THREE.Vector3(0, 0, 0));
     this.sky.material.uniforms.uAurora.value = 0.42;

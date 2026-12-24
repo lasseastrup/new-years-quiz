@@ -154,6 +154,22 @@ export class Particles {
     this.points.material.uniforms.uMax.value = (this.maxPx * viewHeightPx) / 1080; // (looks the same on every screen)
   }
 
+  /**
+   * Keep their colours in a world that has lost its own (Drain in gfx/pipeline.ts):
+   * they write more into the picture's alpha than anything else does.
+   * `solid` = they cover what's behind them (confetti), instead of adding light.
+   */
+  vivid(solid = false): void {
+    const m = this.points.material;
+    m.fragmentShader = m.fragmentShader.replace(/gl_FragColor = (vec4\([\s\S]*\));\s*}\s*$/, 'vec4 c = $1;\n if (c.a < 0.02) discard;\n gl_FragColor = vec4(c.rgb * c.a, c.a * 5.0);\n}');
+    m.blending = THREE.CustomBlending;
+    m.blendSrc = THREE.OneFactor;
+    m.blendDst = solid ? THREE.ZeroFactor : THREE.OneFactor;
+    m.blendSrcAlpha = THREE.OneFactor;
+    m.blendDstAlpha = solid ? THREE.ZeroFactor : THREE.OneFactor;
+    m.needsUpdate = true;
+  }
+
   /** Where the ground is: smoke doesn't stop at a sharp line there. */
   set floor(y: number) {
     this.points.material.uniforms.uFloor.value = y;

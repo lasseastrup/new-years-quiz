@@ -14,7 +14,7 @@ import { Figure } from '../../figures/figure.ts';
 import type { Look } from '../../figures/looks.ts';
 import { initialOf } from '../../figures/portrait.ts';
 import { STOPS, type SceneHostInfo } from '../../remote/protocol.ts';
-import { VersusCard, type HowTo } from '../../ui/versus-card.ts';
+import { VersusCard, type CardOpts, type HowTo } from '../../ui/versus-card.ts';
 import { finishGame, pointsFor, type GameCell } from '../common.ts';
 import { Particles } from '../race/fx.ts';
 import { Booms, type BoomOpts } from './boom.ts';
@@ -117,6 +117,12 @@ export abstract class ArcadeGame extends Scene {
   protected readonly ages: boolean = true;
   /** The game moves the cameras itself (the base leaves them alone while playing). */
   protected ownCamera = false;
+  /** A part of the evening itself, not a field on a board: no points are paid out here. */
+  protected readonly event: boolean = false;
+  /** It takes place in the evening's own winter night instead of a world of its own. */
+  protected readonly night: boolean = false;
+  /** It begins with a scene of its own (see `opening`): then the world is built at once, in full view. */
+  protected readonly opens: boolean = false;
   protected spec!: ArcadeSpec;
 
   // ── for the twists ──
@@ -223,6 +229,12 @@ export abstract class ArcadeGame extends Scene {
   protected costume(look: Look): Look {
     return look;
   }
+  /** What happens before the players' card comes up, in a game with `opens` set. */
+  protected async opening(): Promise<void> {}
+  /** Last chance to change what's on the players' card. */
+  protected onCard(o: CardOpts): CardOpts {
+    return o;
+  }
   /** Right before a camera draws the scene. */
   protected beforeView(_cam: THREE.PerspectiveCamera, _index: number): void {}
 
@@ -239,8 +251,11 @@ export abstract class ArcadeGame extends Scene {
     const gen = !this.ages ? LAST_GEN : q.has('gen') ? Number(q.get('gen')) : state.get<number>('arcade.gen', 0);
     this.gen = THREE.MathUtils.clamp(Math.round(gen) || 0, 0, LAST_GEN);
 
-    this.view = new ArcadeView(st.renderer, this.cameras(n));
+    // (Kurt lives in the winter night: he must be there already when the game moves in)
+    if (this.night) void this.show.kurt3d;
+    this.view = new ArcadeView(st.renderer, this.cameras(n), this.night ? st.world : null);
     st.view = this.view;
+    if (this.night) this.adoptCamera(st.world.camera);
     this.glow = new Particles(2200, 'glow', 1, 90);
     this.bits = new Particles(1200, 'confetti', 1, 60);
     this.smoke = new Particles(700, 'soft', 0.55, 190);
@@ -279,31 +294,29 @@ export abstract class ArcadeGame extends Scene {
     }
     this.buildHud();
     this.setGen(this.gen);
-    this.card = new VersusCard(this.show, this.root, {
-      title: this.spec.title,
-      icon: this.spec.icon,
-      sub: this.spec.sub,
-      points: `${pointsFor(this.cell)} point`,
-      joker: this.cell.joker,
-      look: this.cell.look,
-      players: this.players.map((p) => ({ member: p.member, slot: p.slot, bot: p.bot })),
-      howTo: this.spec.howTo,
-      colour: this.cardColour(),
-    });
-    this.show.audio.play('whoosh');
-    this.show.audio.play('thud', { delay: 0.55 });
-    this.show.audio.play('swoosh-up', { delay: 0.5, vol: 0.5 });
     this.show.kurt.setLook('none');
-
-    void this.run(async () => {
-      // let the card arrive before the heavy work begins
-      await this.wait(0.75);
+    const build = async () => {
       this.build();
       this.built = true;
       this.view.scene.add(this.glow.points, this.bits.points, this.smoke.points, this.booms.root);
       this.dress(this.style);
       this.snapCamera();
       await st.prepare(this.view.scene, this.view.cam);
+    };
+
+    void this.run(async () => {
+      if (this.opens) {
+        await build();
+        await this.opening();
+        if (!this.alive) return;
+        this.dealCard();
+        await this.wait(0.75);
+      } else {
+        // let the card arrive before the heavy work begins
+        this.dealCard();
+        await this.wait(0.75);
+        await build();
+      }
       if (this.bots) this.card.readyAll();
       const again = !state.firstTime(`arcade:${this.kind}`);
       if (this.ages && state.firstTime('arcade') && this.gen === 0) await this.say(ARKADE.first, { bubble: false });
@@ -319,6 +332,27 @@ export abstract class ArcadeGame extends Scene {
       await this.wait(0.55);
       await this.raiseCurtain();
     });
+  }
+
+  private dealCard(): void {
+    this.card = new VersusCard(
+      this.show,
+      this.root,
+      this.onCard({
+        title: this.spec.title,
+        icon: this.spec.icon,
+        sub: this.spec.sub,
+        points: `${pointsFor(this.cell)} point`,
+        joker: this.cell.joker,
+        look: this.cell.look,
+        players: this.players.map((p) => ({ member: p.member, slot: p.slot, bot: p.bot })),
+        howTo: this.spec.howTo,
+        colour: this.cardColour(),
+      }),
+    );
+    this.show.audio.play('whoosh');
+    this.show.audio.play('thud', { delay: 0.55 });
+    this.show.audio.play('swoosh-up', { delay: 0.5, vol: 0.5 });
   }
 
   /** Round 1's board starts grey; so do the cards until the board has got its colours. */
@@ -862,6 +896,12 @@ export abstract class ArcadeGame extends Scene {
     this.home.fov = f.fov;
   }
 
+  /** Begin with the picture that's already on the screen. */
+  private adoptCamera(from: THREE.PerspectiveCamera): void {
+    from.getWorldDirection(tmp);
+    this.setHome(from.position, tmp2.copy(from.position).addScaledVector(tmp, 30), from.fov);
+    this.snapCamera();
+  }
   /** Or place the camera by hand. */
   protected setHome(pos: THREE.Vector3, look: THREE.Vector3, fov: number): void {
     this.home.pos.copy(pos);
@@ -1161,7 +1201,7 @@ export abstract class ArcadeGame extends Scene {
         if (this.stopArmed > 0) {
           this.phase = 'outro';
           this.stopTwist();
-          finishGame(this.show, this.cell, []);
+          if (!this.event) finishGame(this.show, this.cell, []);
           void this.run(() => this.say(ARKADE.stopped, { bubble: false }));
           return true;
         }

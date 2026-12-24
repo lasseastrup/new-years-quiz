@@ -13,6 +13,8 @@ export interface SayOpts {
   stay?: boolean;
   /** Show the subtitle bubble. Default true. (false = voice + mouth only) */
   bubble?: boolean;
+  /** Somebody else is speaking (Kurt's own mouth is shut), at this speed: under 1 is slow and deep. */
+  guest?: number;
 }
 
 const ASCII_EYES = { open: 'O   O', blink: '-   -', happy: '^   ^' };
@@ -74,6 +76,8 @@ export class Kurt {
   /** 0..1 mouth openness while speaking (read by the 3D model). */
   mouth = 0;
   speaking = false;
+  /** It's somebody else who's speaking right now. */
+  guest = false;
   private box: HTMLElement;
   private avatar: HTMLElement;
   private bubble: HTMLElement;
@@ -121,6 +125,7 @@ export class Kurt {
       this.text.innerHTML = text;
     }
     this.speaking = true;
+    this.guest = o.guest !== undefined;
     let skipped = false;
     const skip = new Promise<void>((r) => {
       this.skipFn = () => {
@@ -128,7 +133,7 @@ export class Kurt {
         r();
       };
     });
-    await Promise.race([this.show.audio.speak(text), skip]);
+    await Promise.race([this.show.audio.speak(text, o.guest), skip]);
     if (token !== this.token) return;
     this.speaking = false;
     if (this.look === 'ascii') this.text.textContent = text;
