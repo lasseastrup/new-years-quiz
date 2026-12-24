@@ -1,4 +1,5 @@
 import { CONFIG, type TeamId } from '../config.ts';
+import { Album } from './album.ts';
 import { AudioEngine } from './audio.ts';
 import { Input } from './input.ts';
 import { Stage } from './stage.ts';
@@ -24,6 +25,8 @@ export class Show {
   readonly state = new GameState();
   /** Takes the pictures of the family's figures. */
   readonly photos = new Photographer(this.stage.renderer, this.state);
+  /** Pictures of what has happened this evening (taken in secret). */
+  readonly album = new Album();
   readonly hud: Hud;
   readonly kurt: Kurt;
   /** The host's phone (only when the show runs from the local server). */
@@ -58,6 +61,8 @@ export class Show {
     };
     window.addEventListener('keydown', (e) => this.onKey(e));
     this.input.on((e) => this.current?.onPad(e));
+    // a new evening, a new album
+    this.state.onScore((e) => e.reason === 'reset' && this.album.clear());
     requestAnimationFrame(() => this.loop());
   }
 
@@ -170,8 +175,9 @@ export class Show {
     this.sub = null;
     this.index = i;
     this.state.sceneIndex = i;
-    this.state.save();
     const def = this.scenes[i];
+    this.state.part = def.id;
+    this.state.save();
     this.mount(def);
     console.info(`▶ [${i}] ${def.id} – ${def.title}`);
   }

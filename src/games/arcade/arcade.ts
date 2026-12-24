@@ -3,6 +3,7 @@ import '../../styles/arcade.css';
 import * as THREE from 'three';
 import { CONFIG, type TeamId } from '../../config.ts';
 import { ARKADE } from '../../content/spil/arkade.ts';
+import type { Why } from '../../engine/album.ts';
 import { DEFAULT_INTENSITY, type SfxName, type TrackName } from '../../engine/audio.ts';
 import { SLOTS, type Btn, type PadEvent, type Slot } from '../../engine/input.ts';
 import { Scene } from '../../engine/scene.ts';
@@ -22,6 +23,7 @@ import { Flights } from './flight.ts';
 import { DRESS, GENS, LAST_GEN, type StyleName } from './gens.ts';
 import { Hall, type HallOpts } from './hall.ts';
 import { LedFloor, type LedOpts } from './led.ts';
+import { Paparazzi, type Shoot, type Subject } from './paparazzi.ts';
 import { Podium } from './podium.ts';
 import { SoftGround, type SoftOpts } from './soft.ts';
 import { nextTwist, type Twist } from './twists.ts';
@@ -155,6 +157,8 @@ export abstract class ArcadeGame extends Scene {
   private flights!: Flights;
   private glassT = 0;
   private podium: Podium | null = null;
+  /** Takes pictures of the best moments, in secret (they turn up at the prize-giving). */
+  protected paparazzi!: Paparazzi;
   private hud!: { bar: HTMLElement; score: Record<TeamId, HTMLElement>; clock: HTMLElement; gen: HTMLElement; news: HTMLElement; msg: HTMLElement; caption: HTMLElement };
   private msgT = 0;
   private captionT = 0;
@@ -237,6 +241,13 @@ export abstract class ArcadeGame extends Scene {
   protected onCard(o: CardOpts): CardOpts {
     return o;
   }
+  /**
+   * The photographer takes a picture of somebody: move him if he's in the wrong
+   * place (`s` is how he'd do it himself), or say false if there's nothing to see.
+   */
+  protected photograph(_p: Subject, _why: Why, _s: Shoot): boolean {
+    return true;
+  }
   /** Right before a camera draws the scene. */
   protected beforeView(_cam: THREE.PerspectiveCamera, _index: number): void {}
 
@@ -294,6 +305,11 @@ export abstract class ArcadeGame extends Scene {
         });
       }
     }
+    this.paparazzi = new Paparazzi(this.show, this.view, { kind: this.kind, title: this.spec.title, icon: this.spec.icon, keep: this.event ? 9 : 4 }, () => this.players);
+    this.paparazzi.place = (p, why, s) => this.photograph(p, why, s);
+    state.onCount = (m, stat) => {
+      if (this.phase === 'play') this.paparazzi.seen(m, stat);
+    };
     this.buildHud();
     this.setGen(this.gen);
     this.show.kurt.setLook('none');
@@ -700,6 +716,8 @@ export abstract class ArcadeGame extends Scene {
     this.root.appendChild(banner);
     this.show.stage.fx.confetti(team === 'kids' ? 480 : team === 'adults' ? 1440 : 960, 420, 320, 1.4);
     this.show.stage.fx.rain(140);
+    const main = this.players.filter((p) => winners.includes(p.team));
+    void this.wait(1.6).then(() => this.paparazzi.take(main, 'won', 1.45));
     const line = !team
       ? ARKADE.tie
       : team === 'kids'
@@ -810,6 +828,7 @@ export abstract class ArcadeGame extends Scene {
     this.glow.update(dt);
     this.bits.update(dt);
     this.smoke.update(dt);
+    this.paparazzi.update(dt);
     this.moveCamera(real);
     this.lightSpots();
     if (this.msgT > 0 && (this.msgT -= real) <= 0) this.hud.msg.classList.remove('show');
@@ -1226,6 +1245,7 @@ export abstract class ArcadeGame extends Scene {
   }
 
   exit(): void {
+    this.show.state.onCount = null;
     this.stopTwist();
     this.show.audio.setAge(0);
     this.show.audio.setIntensity(DEFAULT_INTENSITY, 0);

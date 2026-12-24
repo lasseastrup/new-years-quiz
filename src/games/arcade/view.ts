@@ -3,6 +3,7 @@ import type { TeamId } from '../../config.ts';
 import { Pipeline, ViewFx, type PartRect, type PipeView } from '../../engine/gfx/pipeline.ts';
 import type { StageView } from '../../engine/stage.ts';
 import { disposeObject } from '../../engine/textures.ts';
+import { GENS } from './gens.ts';
 import { StylePass } from './style.ts';
 
 /** A small picture with its own camera, on top of the big one (a close-up of somebody's eyes …). */
@@ -23,8 +24,28 @@ export interface BorrowedWorld {
   update(dt: number): void;
 }
 
+/** Somebody wants a photograph of the scene (see paparazzi.ts). */
+export interface Photo {
+  cam: THREE.PerspectiveCamera;
+  /** The player it's about, and how far away he or she is. */
+  index: number;
+  focus: number;
+  /** How much what's near and far away is out of focus (0–1). */
+  blur: number;
+  /** What must be seen, even if it's blinking right now. */
+  shown: THREE.Object3D[];
+  /** … and what mustn't. */
+  gone: THREE.Object3D[];
+  /** "Look over here!" Gets everybody ready, and gives back how to undo it. */
+  pose?: () => () => void;
+  done(picture: HTMLCanvasElement): void;
+}
+/** Photographs are 4:3. */
+const PHOTO = { w: 1120, h: 840 };
+
 const { clamp, lerp } = THREE.MathUtils;
 const NOWHERE: PartRect = { x: 0, y: 0, w: 0, h: 0 };
+const EVERYWHERE: PartRect = { x: 0, y: 0, w: 1, h: 1 };
 
 /**
  * The picture of a game: a modern 3D scene, which the style pass then turns
@@ -60,6 +81,9 @@ export class ArcadeView implements StageView {
   readonly join: Record<TeamId, number> = { kids: 0, adults: 0 };
   /** Called right before a camera draws the scene. */
   beforeRender: ((cam: THREE.PerspectiveCamera, index: number) => void) | null = null;
+  /** Taken with the next picture, in the look that's on the screen. */
+  photo: Photo | null = null;
+  private exposing = false;
   /** Small pictures on top (see addInset). Their camera numbers come after the ordinary ones. */
   readonly insets: Inset[] = [];
   private target: THREE.WebGLRenderTarget | null = null;
@@ -137,6 +161,7 @@ export class ArcadeView implements StageView {
 
   /** The part of the picture (0–1, from the bottom left) that a camera draws into. */
   rect(i: number): PartRect {
+    if (this.exposing) return EVERYWHERE;
     if (i >= this.count) return this.insets[i - this.count].on ? this.insets[i - this.count].rect : NOWHERE;
     if (this.count === 1) return { x: 0, y: 0, w: 1, h: 1 };
     const k = clamp(this.split, 0, 1);
@@ -175,12 +200,63 @@ export class ArcadeView implements StageView {
       if (i < this.count) this.mix(i);
     });
     this.target ??= this.makeTarget();
+    if (this.photo) this.expose(this.target);
     if (!this.drawn || this.fps === 0 || this.since >= 1 / this.fps) {
       this.since = 0;
       this.drawn = true;
       this.pipe.render(this.scene, this.views, this.target);
     }
     this.style.render(this.renderer, this.target.texture, this.target.width, this.target.height, this.time);
+  }
+
+  /** For one picture that nobody gets to see on the screen, the photographer's camera takes over. */
+  private expose(target: THREE.WebGLRenderTarget): void {
+    const p = this.photo!;
+    this.photo = null;
+    const { pipe, style } = this;
+    const { dof } = pipe;
+    const before = pipe.beforeView;
+    const was = { dof: { ...dof }, style: { turn: style.turn, zoom: style.zoom, mirror: style.mirror, tiles: style.tiles, dark: style.dark, a: style.a, b: style.b, wipe: style.wipe }, window: { ...style.window } };
+    Object.assign(dof, { amount: p.blur, focus: p.focus, range: p.focus * 0.45 });
+    Object.assign(style, { turn: 0, zoom: 1, mirror: false, tiles: 1, dark: 0, wipe: 0 });
+    // (what the graphics looked like in 1985 is half the fun; a heat camera is just hard to see anything in)
+    if (!GENS.some((x) => x.style === style.a)) style.a = 'ultra';
+    style.b = style.a;
+    const hidden = p.shown.filter((o) => !o.visible);
+    const seen = p.gone.filter((o) => o.visible);
+    for (const o of hidden) o.visible = true;
+    for (const o of seen) o.visible = false;
+    Object.assign(style.window, { x: 0.5, y: 0.5, size: 1 });
+    this.exposing = true;
+    let relax: (() => void) | undefined;
+    try {
+      relax = p.pose?.();
+      pipe.beforeView = (_i, cam) => this.beforeRender?.(cam, p.index);
+      pipe.render(this.scene, [{ camera: p.cam, rect: { ...EVERYWHERE }, fx: new ViewFx() }], target);
+      style.render(this.renderer, target.texture, target.width, target.height, this.time);
+      const from = this.renderer.domElement;
+      const c = document.createElement('canvas');
+      const k = Math.min(1, from.height / PHOTO.h, from.width / PHOTO.w);
+      c.width = Math.round(PHOTO.w * k);
+      c.height = Math.round(PHOTO.h * k);
+      const h = Math.min(from.height, (from.width * 3) / 4);
+      const w = (h * 4) / 3;
+      const g = c.getContext('2d')!;
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(from, (from.width - w) / 2, (from.height - h) / 2, w, h, 0, 0, c.width, c.height);
+      p.done(c);
+    } finally {
+      this.exposing = false;
+      relax?.();
+      for (const o of hidden) o.visible = false;
+      for (const o of seen) o.visible = true;
+      pipe.beforeView = before;
+      Object.assign(dof, was.dof);
+      Object.assign(style, was.style);
+      Object.assign(style.window, was.window);
+      // (the old looks don't draw every frame: what's there now is the photograph)
+      this.drawn = false;
+    }
   }
 
   get pixelHeight(): number {

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { CONFIG, type TeamId } from '../../config.ts';
 import { KEDE, KEDE_TEKST as T } from '../../content/spil/kede.ts';
 import { enableShadows } from '../../engine/gfx/light.ts';
+import type { Why } from '../../engine/album.ts';
 import type { Btn } from '../../engine/input.ts';
 import type { Show } from '../../engine/show.ts';
 import { TEAM_IDS } from '../../engine/state.ts';
@@ -10,6 +11,7 @@ import { ease, el, esc, formatPoints } from '../../engine/util.ts';
 import { Stall } from '../../scenes/stall.ts';
 import type { CardOpts } from '../../ui/versus-card.ts';
 import { ArcadeGame, type ArcadeSpec, type Player } from '../arcade/arcade.ts';
+import type { Shoot, Subject } from '../arcade/paparazzi.ts';
 import { canvasTex } from '../kit.ts';
 import { Bars, Beam, Bullets, Letters, Pie, Stomp, type Noise } from './attacks.ts';
 import { Balls, type Thrown } from './balls.ts';
@@ -184,6 +186,26 @@ export class BossGame extends ArcadeGame {
   }
   protected eventTimes(): number[] {
     return [];
+  }
+
+  /** Nobody would believe it without the monster in the picture. */
+  protected photograph(p: Subject, why: Why, s: Shoot): boolean {
+    if (this.now === 'giant') s.worth = 1.3;
+    if (!this.risen || why === 'won' || (this.now === 'giant' && Math.random() < 0.45)) return true;
+    const beast = this.kede.head.getWorldPosition(V(0, 0, 0));
+    const at = p.fig.root.getWorldPosition(V(0, 0, 0));
+    // from below, with the monster looking over their shoulder: from their feet to the top of its head
+    s.az = Math.atan2(at.x - beast.x, at.z - beast.z) + (Math.random() < 0.5 ? -0.27 : 0.27);
+    s.dist = 3.9 * s.size;
+    const eye = at.y + 0.75 * s.size;
+    const high = Math.atan2(beast.y + 14 - eye, Math.hypot(at.x - beast.x, at.z - beast.z) + s.dist);
+    const low = -0.22;
+    s.fov = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(high - low), 44, 84);
+    s.up = -Math.max(0, low + THREE.MathUtils.degToRad(s.fov / 2));
+    s.look.y = eye + Math.sin(-s.up) * s.dist;
+    s.blur = 0.2;
+    s.turn = 1;
+    return true;
   }
 
   // ═════════════════════════════ what's there ═════════════════════════════

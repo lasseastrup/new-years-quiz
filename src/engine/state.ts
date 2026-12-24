@@ -43,6 +43,7 @@ interface Saved {
   stats: Record<string, Partial<Record<Stat, number>>>;
   looks: Record<string, Look>;
   clock: number;
+  ledger: Record<string, Record<TeamId, number>>;
 }
 
 const freshTeams = (): Record<TeamId, TeamState> => ({
@@ -67,6 +68,10 @@ export class GameState {
   private pairs: Saved['pairs'] = {};
   private stats: Saved['stats'] = {};
   private looks: Saved['looks'] = {};
+  /** Where the points come from: for each part of the show what it gave (or cost) the teams. */
+  private ledger: Saved['ledger'] = {};
+  /** The part of the show that's on (the scene's id). Points are booked on it. */
+  part = '';
   /** Counts line-ups, so "who played longest ago" survives a reload. */
   private clock = 0;
   private listeners = new Set<(e: ScoreEvent) => void>();
@@ -83,9 +88,22 @@ export class GameState {
 
   addScore(team: TeamId, delta: number, reason?: string): void {
     const t = this.teams[team];
+    const before = t.score;
     t.score = Math.max(0, t.score + delta);
+    if (t.score !== before) (this.ledger[this.part || '?'] ??= { kids: 0, adults: 0 })[team] += t.score - before;
     this.save();
     for (const fn of this.listeners) fn({ team, delta, score: t.score, reason });
+  }
+
+  /** What each part of the show gave the teams, in the order they were played. Together they are exactly the score. */
+  get account(): { part: string; kids: number; adults: number }[] {
+    const list = Object.entries(this.ledger).map(([part, p]) => ({ part, ...p }));
+    // (a show saved before there was a ledger, or changed by hand)
+    const [kids, adults] = TEAM_IDS.map((t) => this.teams[t].score - list.reduce((n, p) => n + p[t], 0));
+    const odd = list.find((p) => p.part === '?');
+    if (!odd) list.push({ part: '?', kids, adults });
+    else [odd.kids, odd.adults] = [odd.kids + kids, odd.adults + adults];
+    return list.filter((p) => p.kids || p.adults);
   }
 
   setScore(team: TeamId, value: number): void {
@@ -163,9 +181,13 @@ export class GameState {
     this.save();
   }
 
+  /** Told when somebody has done something that counts (the evening's photographer listens in). */
+  onCount: ((m: { team: TeamId; index: number }, stat: Stat) => void) | null = null;
+
   /** Remember something a player did, for the awards. */
   count(m: { team: TeamId; index: number } | null | undefined, stat: Stat, n = 1): void {
     if (!m) return;
+    this.onCount?.(m, stat);
     const s = (this.stats[memberKey(m.team, m.index)] ??= {});
     s[stat] = (s[stat] ?? 0) + n;
     this.dirty = true;
@@ -214,6 +236,7 @@ export class GameState {
       stats: this.stats,
       looks: this.looks,
       clock: this.clock,
+      ledger: this.ledger,
     };
     try {
       localStorage.setItem(KEY, JSON.stringify(s));
@@ -238,6 +261,7 @@ export class GameState {
       this.stats = s.stats ?? {};
       this.looks = s.looks ?? {};
       this.clock = s.clock ?? 0;
+      this.ledger = s.ledger ?? {};
       return true;
     } catch {
       return false;
@@ -252,6 +276,7 @@ export class GameState {
     this.turns = {};
     this.pairs = {};
     this.stats = {};
+    this.ledger = {};
     this.clock = 0;
     if (looks) this.looks = {};
     this.save();

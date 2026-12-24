@@ -78,6 +78,8 @@ export class SnowballGame extends ThrowGame {
     const { mats } = this.land;
     const grove = Grove.of(mats);
     this.court = () => 0.02;
+    // a snowman that bursts is one white cloud at first
+    this.paparazzi.later.saves = 0.5;
     this.tracks = new Tracks(this.show.stage.renderer, { w: this.hx * 2 + 5, h: this.hz * 2 + 5, look: 'snow', depth: 0.34, heal: 34 });
     this.tracks.attach(grove.ground);
     this.feet = new Footprints(this.tracks, { stride: 1.05, foot: 0.21, deep: 0.6 });
