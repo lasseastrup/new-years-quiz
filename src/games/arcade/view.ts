@@ -160,7 +160,14 @@ export class ArcadeView implements StageView {
     o.spot.copy(a.dark > b.dark ? a.spot : b.spot);
   }
 
+  /** Called after every picture (also when nothing is drawn): for a canvas on top. */
+  after: (() => void) | null = null;
+
   render(): void {
+    this.draw();
+    this.after?.();
+  }
+  private draw(): void {
     if (this.off) return;
     this.pipe.exposure = this.exposure;
     this.views.forEach((v, i) => {

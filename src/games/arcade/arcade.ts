@@ -813,7 +813,12 @@ export abstract class ArcadeGame extends Scene {
     this.moveCamera(real);
     this.lightSpots();
     if (this.msgT > 0 && (this.msgT -= real) <= 0) this.hud.msg.classList.remove('show');
-    if (this.captionT > 0 && (this.captionT -= real) <= 0) this.hud.caption.classList.remove('show');
+    if (this.captionT > 0) {
+      this.captionT -= real;
+      // (a long line stays until he has finished it)
+      if (this.show.kurt.speaking && this.show.kurt.line === this.captionOf) this.captionT = Math.max(this.captionT, 0.6);
+      if (this.captionT <= 0) this.hud.caption.classList.remove('show');
+    }
   }
 
   private readPlayers(dt: number): void {
@@ -1140,7 +1145,9 @@ export abstract class ArcadeGame extends Scene {
     void this.show.kurt.say(text, { bubble: false });
   }
 
+  private captionOf = '';
   private caption(text: string, secs = 3.6): void {
+    this.captionOf = text;
     this.hud.caption.innerHTML = `<b>KURT:</b> ${esc(text)}`;
     this.hud.caption.classList.add('show');
     this.captionT = secs;

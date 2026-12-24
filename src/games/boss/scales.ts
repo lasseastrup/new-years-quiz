@@ -301,6 +301,18 @@ export class Scales {
     }
     return best < 0 ? null : { index: best, at };
   }
+  /** The slide in the middle of its front at this height (0 = the ground, 1 = the neck). */
+  front(k: number): number {
+    let best = 0;
+    let low = Infinity;
+    this.list.forEach((s, i) => {
+      if (!s.front || s.loose) return;
+      v.copy(s.at).applyMatrix4(s.bone.matrixWorld);
+      const cost = Math.abs(v.y - k * 36) + Math.random() * 2.5;
+      if (cost < low) [low, best] = [cost, i];
+    });
+    return best;
+  }
   /** Where a slide is right now. */
   where(index: number, out: THREE.Vector3): THREE.Vector3 {
     const s = this.list[index];

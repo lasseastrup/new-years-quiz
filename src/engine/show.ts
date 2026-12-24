@@ -136,6 +136,7 @@ export class Show {
     this.audio.stopVoice();
     this.audio.setAge(0);
     this.kurt.hide();
+    this.kurt.voice = 1;
     this._kurt3d?.reset();
     // the games may have two players on each team; everywhere else a team is one
     this.input.perTeam = 1;

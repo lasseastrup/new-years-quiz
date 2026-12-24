@@ -35,9 +35,7 @@ export const KEDE = {
   blind: 'Den kan ikke se noget! Godt kastet!',
   bucket: 'En spand maling! Det næste kast bliver kæmpestort!',
   shake: 'Den ryster malingen af sig! Den har åbenbart flere slides!',
-  asleep: 'Nej! Ikke sove! En af jer må vække de andre!',
   all: 'VÅGN OP! Det var da utroligt!',
-  halfway: 'Bliv ved! Den er næsten helt bred i smilet. Nej. Men næsten.',
   m_bullets: 'Første punkt. Andet punkt. Og tredje punkt.',
   m_letters: 'Husk at læse det med småt.',
   m_bars: 'Som I kan se på grafen, går det op.',
@@ -51,15 +49,19 @@ export const KEDE = {
   inside1: 'Hvor er I henne? Åh nej. I er inde i diasshowet. Det fra totusind og treogtyve!',
   inside2: 'Hop på bogstaverne! De kan ikke tåle, at nogen har det sjovt!',
   mouse: 'Pas på musen! Den maler bogstaverne grå igen. Hop den i hovedet!',
-  m_undo: 'Fortryd.',
+  grab: 'Den tog en voksen! Nå. Det må den godt.',
+  copy: 'Ha! Den kom til at kopiere dig! Nu er der to af dig!',
   m_next: 'Næste slide, tak.',
   close: 'Vil I afslutte diasshowet? Ja! Hop på JA!',
   runaway: 'Knappen løber! Hvem har lært den det?',
+  smash: 'Slut på diasshowet? Så hop! Hop alle sammen, til det går i stykker!',
 
   // ── Tredje del: Kæmpe-Kurt ──
   out: 'I kom ud! Og I er ikke spor flade. Næsten.',
   enough: 'Nu er det nok. Ingen skal kalde mine venner for et punkt på dagsordenen.',
-  grow: 'Kurt … opgradering … KÆMPESTOR!',
+  grow1: 'Kurt!',
+  grow2: 'Opgradering!',
+  grow3: 'KÆMPESTOR!',
   crew: 'Hop op på mig! I styrer hver jeres del af mig. Når ringen lukker sig, trykker I!',
   hit1: 'BUM! Lige i skærmen!',
   hit2: 'Sådan gør en robot!',
@@ -69,6 +71,7 @@ export const KEDE = {
   perfect: 'Alle fire! I er jo ét stort … mig!',
   hang: 'Kurt … svarer … ikke …',
   restart: 'Tak! Har I prøvet at slukke og tænde? Ja, det har I!',
+  swap: 'Ups! Ledningerne er byttet om! Nu styrer I noget helt andet!',
   final: 'Nu skyder den med alt, hvad den har! Alle sammen: HAMR PÅ A!',
   more: 'Mere! Råb! Hamr! Det hjælper, når I råber!',
 
@@ -88,7 +91,7 @@ export const KEDE_TEKST = {
   sub: 'Verdens kedeligste monster',
   /** På kortet, i stedet for "VS". */
   mid: 'SAMMEN',
-  reward: '1.000 point til begge hold',
+  reward: 'point til begge hold',
   howStick: 'Løb',
   howA: 'Kast maling',
   howB: 'Hop',
@@ -112,7 +115,6 @@ export const KEDE_TEKST = {
 
   // Øverst på skærmen under kampen
   left: 'slides tilbage',
-  sleeping: 'SOVER',
   allAsleep: 'ALLE SOVER …',
 
   // Angrebene (hvert får sin egen overskrift, som på et slide)
@@ -133,7 +135,14 @@ export const KEDE_TEKST = {
   slide3: ['(Disclaimer)', 'Alt er lavet med AI.', 'Også monsteret.', 'Det beklager vi.'],
   notes: 'Klik for at tilføje noter',
   goal: 'HOP PÅ ALLE BOGSTAVERNE!',
+  closeBar: 'Diasshow',
   closeAsk: 'Vil du afslutte diasshowet?',
+  /** Når nogen har fanget JA-knappen. */
+  goalYes: 'FANG KNAPPEN! HOP PÅ JA!',
+  theEnd: 'Slut på diasshow. Klik for at afslutte.',
+  goalSmash: 'HOP, TIL DET GÅR I STYKKER!',
+  undo: 'Fortryd',
+  menu: ['Klip', 'Kopiér', 'Sæt ind'],
 
   // Kæmpe-Kurt: hvem styrer hvad
   shield: 'SKJOLD',
@@ -142,9 +151,15 @@ export const KEDE_TEKST = {
   laser: 'LASER',
   perfect: 'PERFEKT!',
   good: 'GODT!',
-  early: 'FOR TIDLIGT!',
+  okay: 'TJA …',
+  /** Skjoldet kom ikke op i tide. */
   late: 'AV!',
+  tooLate: 'FOR SENT!',
+  blocked: 'KLONK!',
   everyone: 'ALLE FIRE!',
+  combo: 'KOMBO',
+  big: 'KÆMPE-KURT!',
+  swapped: 'LEDNINGERNE ER BYTTET OM!',
   hangTitle: 'Kurt svarer ikke',
   hangText: 'Venter på, at nogen hamrer på A …',
   mash: 'HAMR PÅ',

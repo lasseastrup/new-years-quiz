@@ -118,6 +118,8 @@ export const CONFIG = {
     bowlRolls: 4,
     /** Keglekampen: spilletid i sekunder. */
     bowlSeconds: 90,
+    /** Overraskelsen før butikken: point til BEGGE hold. (Tallet siges også højt: linjen "points" i content/spil/kede.ts.) */
+    bossPoints: 1000,
   },
 
   /** Finalerunden: Kurts butik + Bumperbold, hvor alle på holdet spiller. */

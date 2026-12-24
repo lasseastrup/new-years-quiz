@@ -49,7 +49,7 @@ export class BossHud {
     this.card = el('div', 'kb-slide');
     this.sub = el('div', 'kb-sub');
     layer.classList.add('kede');
-    layer.append(this.root, this.card, this.sub);
+    layer.append(this.root, this.card, this.sub, this.streak);
     this.shown = full;
     this.write();
   }
@@ -81,6 +81,34 @@ export class BossHud {
       c.box.querySelector('.kb-sup')!.textContent = '🎈'.repeat(c.r.supers);
     }
   }
+
+  /** What everybody steers (null = they're on foot again). */
+  roles(of: Map<Runner, string> | null): void {
+    for (const c of this.chips) {
+      c.box.querySelector('.kb-role')?.remove();
+      const icon = of?.get(c.r);
+      if (icon) c.box.appendChild(el('i', 'kb-role', icon));
+    }
+  }
+  /** It's somebody's turn. */
+  turn(r: Runner): void {
+    const box = this.chips.find((c) => c.r === r)?.box;
+    if (!box) return;
+    box.classList.remove('turn');
+    void box.offsetWidth;
+    box.classList.add('turn');
+  }
+  /** So many in a row (0 = it's gone). */
+  combo(n: number): void {
+    this.streak.classList.toggle('on', n > 2);
+    if (n < 3) return;
+    this.streak.innerHTML = `${esc(T.combo)} <b>${n}</b>`;
+    this.streak.style.setProperty('--n', String(Math.min(1, n / 16)));
+    this.streak.classList.remove('b');
+    void this.streak.offsetWidth;
+    this.streak.classList.add('b');
+  }
+  private streak = el('div', 'kb-combo');
 
   /** A slide pushes in from the side: what comes next, and what to do about it. */
   slide(title: string, hint: string, good = false): void {

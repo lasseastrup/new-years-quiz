@@ -586,8 +586,8 @@ export class Kedezilla {
       f.copy(w.to);
       this.walking = null;
       this.shove(0.35);
-      this.foot[w.side].getWorldPosition(v);
-      this.onStep?.(v);
+      // (a foot that's stopped in the air doesn't stamp)
+      if (f.y < 0.5) this.onStep?.(this.foot[w.side].getWorldPosition(v));
       this.stepped?.();
       this.stepped = null;
     }

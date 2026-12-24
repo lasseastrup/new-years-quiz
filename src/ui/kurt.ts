@@ -78,6 +78,10 @@ export class Kurt {
   speaking = false;
   /** It's somebody else who's speaking right now. */
   guest = false;
+  /** The line that's being said (or was said last). */
+  line = '';
+  /** How fast his own voice is played: under 1 is slower and deeper (now and then he's very large). */
+  voice = 1;
   private box: HTMLElement;
   private avatar: HTMLElement;
   private bubble: HTMLElement;
@@ -125,6 +129,7 @@ export class Kurt {
       this.text.innerHTML = text;
     }
     this.speaking = true;
+    this.line = text;
     this.guest = o.guest !== undefined;
     let skipped = false;
     const skip = new Promise<void>((r) => {
@@ -133,7 +138,7 @@ export class Kurt {
         r();
       };
     });
-    await Promise.race([this.show.audio.speak(text, o.guest), skip]);
+    await Promise.race([this.show.audio.speak(text, o.guest ?? this.voice), skip]);
     if (token !== this.token) return;
     this.speaking = false;
     if (this.look === 'ascii') this.text.textContent = text;

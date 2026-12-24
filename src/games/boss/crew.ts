@@ -37,6 +37,8 @@ export class Crew {
   readonly list: Runner[];
   /** Nobody can be hit (a scene is playing). */
   peace = false;
+  /** Which way they're turned when they stand still (null = towards the monster). */
+  facing: number | null = null;
   private swing = new Map<Runner, number>();
   private step = new Map<Runner, number>();
   private held = new Map<Runner, number>();
@@ -214,7 +216,7 @@ export class Crew {
       this.swing.set(r, swing);
     }
     // they look where they run – and at the monster when they throw or stand still
-    const at = speed > 1.2 && !swing ? Math.atan2(r.vel.x, r.vel.z) : Math.PI - r.pos.x * 0.012;
+    const at = speed > 1.2 && !swing ? Math.atan2(r.vel.x, r.vel.z) : (this.facing ?? Math.PI - r.pos.x * 0.012);
     const d = Math.atan2(Math.sin(at - root.rotation.y), Math.cos(at - root.rotation.y));
     if (r.down <= 0) root.rotation.y += d * (1 - Math.exp(-dt * (swing ? 24 : 13)));
     r.land = Math.max(0, r.land - dt);

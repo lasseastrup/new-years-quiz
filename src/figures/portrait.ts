@@ -122,15 +122,57 @@ export class Photographer {
     for (let i = 0; i < 6; i++) fig.update(1 / 60);
     fig.root.rotation.y = o.turn ?? 0;
     scene.add(fig.root);
+    const cam = this.aim(crop, w / h);
+    try {
+      return this.develop(w, h, () => this.renderer.render(scene, cam));
+    } finally {
+      scene.remove(fig.root);
+      fig.dispose();
+    }
+  }
 
+  /**
+   * Many pictures of the same figure side by side, for a flat figure that moves. Each frame sets a
+   * pose and answers which way the figure is turned.
+   */
+  film(who: { team: TeamId; index: number }, size: number, frames: ((f: Figure) => number)[]): HTMLCanvasElement {
+    const scene = this.studio();
+    const fig = new Figure(who.team, this.state.look(who.team, who.index), initialOf(who));
+    fig.beatFree = false;
+    scene.add(fig.root);
+    const cam = this.aim('full', 1);
+    const r = this.renderer;
+    try {
+      return this.develop(size * frames.length, size, (target) => {
+        target.scissorTest = true;
+        frames.forEach((set, i) => {
+          fig.root.rotation.y = set(fig);
+          fig.update(1 / 30);
+          target.viewport.set(i * size, 0, size, size);
+          target.scissor.set(i * size, 0, size, size);
+          r.setRenderTarget(target);
+          r.render(scene, cam);
+        });
+      });
+    } finally {
+      scene.remove(fig.root);
+      fig.dispose();
+    }
+  }
+
+  private aim(crop: 'full' | 'bust', aspect: number): THREE.PerspectiveCamera {
     const cam = this.cam;
-    cam.aspect = w / h;
+    cam.aspect = aspect;
     const [y, half] = crop === 'full' ? [1.62, 1.75] : [2.02, 0.98];
     const d = half / Math.tan((cam.fov * Math.PI) / 360);
     cam.position.set(0, y + d * 0.1, d);
     cam.lookAt(0, y, 0);
     cam.updateProjectionMatrix();
+    return cam;
+  }
 
+  /** Whatever `draw` renders, on a transparent canvas. */
+  private develop(w: number, h: number, draw: (target: THREE.WebGLRenderTarget) => void): HTMLCanvasElement {
     const r = this.renderer;
     const old = { target: r.getRenderTarget(), color: r.getClearColor(new THREE.Color()).clone(), alpha: r.getClearAlpha(), auto: r.autoClear };
     const hdr = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 });
@@ -141,7 +183,7 @@ export class Photographer {
       r.setClearColor(0x000000, 0);
       r.setRenderTarget(hdr);
       r.clear(true, true, true);
-      r.render(scene, cam);
+      draw(hdr);
       this.mat.uniforms.tSrc.value = hdr.texture;
       r.setRenderTarget(ldr);
       r.clear(true, true, true);
@@ -153,8 +195,6 @@ export class Photographer {
       r.autoClear = old.auto;
       hdr.dispose();
       ldr.dispose();
-      scene.remove(fig.root);
-      fig.dispose();
     }
     const c = document.createElement('canvas');
     c.width = w;

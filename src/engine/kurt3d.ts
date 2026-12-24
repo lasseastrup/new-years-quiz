@@ -3,7 +3,8 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { FONT_FUN } from './textures.ts';
 import { clamp } from './util.ts';
 
-export type KurtMood = 'normal' | 'happy' | 'wow' | 'sad';
+/** 'brave' = eyebrows; 'hang' = he has stopped answering (a spinning circle). */
+export type KurtMood = 'normal' | 'happy' | 'wow' | 'sad' | 'brave' | 'hang';
 
 /** What a puppet Kurt does with his body. Left and right are his own. */
 export interface KurtPose {
@@ -221,6 +222,9 @@ export class Kurt3D {
     this.root.rotation.set(0, 0, 0);
     this.root.scale.setScalar(1);
     this.mood = 'normal';
+    this.frozen = false;
+    this.thrust = 1;
+    this.charge = 0;
     this.waveT = this.spinT = this.hop = 0;
     if (this.pose) this.puppet(null);
   }
@@ -238,6 +242,19 @@ export class Kurt3D {
     this.bones[i].position.y = -0.34 * k;
     (i ? this.handR : this.handL).position.y = -0.72 * k;
   }
+  /** The pose of an arm that reaches for a point in the world (0 = armL, 1 = armR). */
+  reachFor(side: 0 | 1, at: THREE.Vector3): [number, number, number] {
+    const s = side ? 1 : -1;
+    this.hover.updateWorldMatrix(true, false);
+    const v = this.hover.worldToLocal(at.clone()).sub(new THREE.Vector3(s * 0.74, 1.05, 0));
+    const d = Math.max(0.2, v.length());
+    v.divideScalar(d);
+    return [Math.asin(clamp(v.x * s, -1, 1)), Math.atan2(v.z, -v.y), d / 0.72];
+  }
+  /** Nothing moves any more (only the face does). */
+  frozen = false;
+  /** How big the flame under him is (1 = as usual). */
+  thrust = 1;
   /** The ball on his antenna, in the world. */
   antenna(out: THREE.Vector3): THREE.Vector3 {
     return this.antennaBall.getWorldPosition(out);
@@ -248,6 +265,7 @@ export class Kurt3D {
   update(dt: number, mouth: number, speaking: boolean): void {
     this.t += dt;
     const t = this.t;
+    if (this.frozen) return this.drawFace(0, false);
     if (this.moodTimer > 0) {
       this.moodTimer -= dt;
       if (this.moodTimer <= 0) this.mood = 'normal';
@@ -313,7 +331,8 @@ export class Kurt3D {
 
     // thruster flicker
     const f = 0.85 + Math.random() * 0.3;
-    this.flame.scale.set(1, f, 1);
+    this.flame.scale.set(0.7 + 0.3 * this.thrust, f * this.thrust, 0.7 + 0.3 * this.thrust);
+    this.flame.position.y = 0.05 - 0.45 * f * this.thrust;
     this.flame.material.opacity = 0.55 + Math.random() * 0.3;
     this.thrusterLight.intensity = 2 * f;
 
@@ -328,7 +347,8 @@ export class Kurt3D {
     const m = Math.round(clamp(mouth) * 12) / 12;
     const ex = Math.round(this.eyeLook.x * 8);
     const ey = Math.round(this.eyeLook.y * 6);
-    const key = `${m}|${blink}|${this.mood}|${ex}|${ey}`;
+    const spin = this.mood === 'hang' ? Math.floor(this.t * 9) % 9 : 0;
+    const key = `${m}|${blink}|${this.mood}|${ex}|${ey}|${spin}`;
     if (key === this.faceKey) return;
     this.faceKey = key;
     const c = this.faceCtx;
@@ -350,6 +370,19 @@ export class Kurt3D {
     const L = 168;
     const R = 344;
     const EY = 160;
+    if (this.mood === 'hang') {
+      // "please wait"
+      for (let i = 0; i < 9; i++) {
+        const a = (i / 9) * Math.PI * 2;
+        c.globalAlpha = 0.12 + 0.88 * (((i - spin + 9) % 9) / 8);
+        c.beginPath();
+        c.arc(256 + Math.sin(a) * 88, 190 - Math.cos(a) * 88, 19, 0, Math.PI * 2);
+        c.fill();
+      }
+      c.restore();
+      this.faceTex.needsUpdate = true;
+      return;
+    }
     if (blink) {
       for (const x of [L, R]) {
         c.beginPath();
@@ -385,6 +418,27 @@ export class Kurt3D {
       }
       c.fillStyle = '#5ff8ff';
       c.shadowBlur = 28;
+      if (this.mood === 'brave') {
+        // cut off by two fierce eyebrows
+        c.shadowBlur = 0;
+        c.fillStyle = '#081026';
+        for (const [x, s] of [[L, 1], [R, -1]]) {
+          c.beginPath();
+          c.moveTo(x - 60 * s, EY - 62);
+          c.lineTo(x + 66 * s, EY - 6);
+          c.lineTo(x + 66 * s, EY - 90);
+          c.lineTo(x - 60 * s, EY - 90);
+          c.fill();
+        }
+        c.fillStyle = '#5ff8ff';
+        c.shadowBlur = 28;
+        for (const [x, s] of [[L, 1], [R, -1]]) {
+          c.beginPath();
+          c.moveTo(x - 56 * s, EY - 62);
+          c.lineTo(x + 54 * s, EY - 14);
+          c.stroke();
+        }
+      }
     }
 
     // mouth
@@ -396,6 +450,11 @@ export class Kurt3D {
     } else if (this.mood === 'sad') {
       c.beginPath();
       c.arc(256, MY + 50, 64, Math.PI * 1.2, Math.PI * 1.8);
+      c.stroke();
+    } else if (this.mood === 'brave') {
+      c.beginPath();
+      c.moveTo(196, MY + 6);
+      c.quadraticCurveTo(262, MY + 34, 322, MY - 10);
       c.stroke();
     } else if (this.mood === 'wow') {
       c.beginPath();
