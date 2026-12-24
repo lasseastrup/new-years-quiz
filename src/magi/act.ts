@@ -60,6 +60,10 @@ export abstract class Act {
   onNext(): boolean {
     return false;
   }
+  /** "Close it, and go back to the show": the same thing, unless it has steps of its own. */
+  protected onClose(): boolean {
+    return this.onNext();
+  }
 
   // ── driven by the wand ──
 
@@ -73,9 +77,13 @@ export abstract class Act {
   skip(): void {
     this.leave();
   }
+  /** The host presses "next". */
+  next(): void {
+    if (!this.onNext()) this.skip();
+  }
   /** Enough – but nicely, if it knows how to (the second time it's just gone). */
   close(): void {
-    if (!this.onNext()) this.skip();
+    if (!this.onClose()) this.skip();
   }
   end(): void {
     if (this.over) return;
@@ -110,10 +118,10 @@ export abstract class Act {
     this.show.audio.play(...a);
   }
   /** Kurt says a line. It's over when he has said it (or the host doesn't want to hear the rest). */
-  protected async say(line: string, o: SayOpts = {}): Promise<void> {
+  protected say(line: string, o: SayOpts = {}): Promise<void> {
     let said = false;
     void this.show.kurt.say(line, { over: true, look: 'none', stay: false, ...o }).then(() => (said = true));
-    await this.s.pause(24, () => said);
+    return this.s.pause(24, () => said);
   }
   /** How far something is between two moments of the act's clock (0–1). */
   protected between(from: number, to: number): number {

@@ -273,7 +273,7 @@ const DUST_FRAG = /* glsl */ `
     d = mat2(cos(vTurn), sin(vTurn), -sin(vTurn), cos(vTurn)) * d;
     float r = length(d) * 2.0;
     float star = max(0.0, 1.0 - r) * (0.14 / (0.04 + 12.0 * abs(d.x * d.y) + r * 0.5));
-    float core = smoothstep(0.32, 0.0, r);
+    float core = (1.0 - smoothstep(0.0, 0.32, r));
     gl_FragColor = vec4((vC * star * 1.4 + vec3(core)) * vK, 0.0);
   }
 `;

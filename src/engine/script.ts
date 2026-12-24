@@ -30,8 +30,8 @@ interface Glide {
   no: (why: symbol) => void;
 }
 
-/** (One that nobody waits for mustn't complain in the console.) */
-const calm = <T>(p: Promise<T>): Promise<T> => {
+/** A promise that may be left alone: one that nobody waits for mustn't complain in the console. */
+export const calm = <T>(p: Promise<T>): Promise<T> => {
   p.catch(() => {});
   return p;
 };

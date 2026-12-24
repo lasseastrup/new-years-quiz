@@ -189,7 +189,12 @@ export const MAGI = {
   contestStart: ['Alle op at stå! Nu skal I lave en statue. Hele holdet sammen!'],
   contestGo: ['I har tredive sekunder. Hold balancen, og smil!'],
   contestSee: ['Så er der fernisering på Kurts Museum. Ta-daa!'],
+  contestNext: ['Og nu det næste kunstværk. Hold fast i hattene!'],
+  /** Mens værten tager billederne: Kurt støver statuerne af. */
+  contestWait: ['Stå helt stille! Jeg støver lige af. Og statuer må ikke grine.'],
   contestScan: ['Min kunstscanner tænker. Den er meget klog. Og meget gammel.'],
+  /** Begge billeder på én gang: det var for meget for den. */
+  contestBroke: ['Åh nej! Så meget kunst på én gang kan den ikke holde til. Så må vi spørge en rigtig dommer!'],
   contestBoth: ['Jeg kan ikke vælge. Begge dele er kunst!'],
   contestWin: ['Mesterværk! Den kommer til at hænge på mit museum for altid.'],
   pause: ['Pause! Jeg lægger mig lige lidt. Væk mig, når I er tilbage.'],
@@ -308,10 +313,14 @@ export const LOD = [
   'Hvem får det sidste stykke kage?',
 ];
 
-/** Fotokonkurrencen: det, holdene skal bygge af deres egne kroppe. */
+/** Fotokonkurrencen: det, holdene skal bygge af deres egne kroppe. (Først et billede, så et mellemrum, så ordene.) */
 export const STATUER = [
-  'En svane', 'Et juletræ', 'En motorcykel', 'En elefant', 'Et springvand', 'En kransekage', 'En rutsjebane', 'En blæksprutte', 'Et rumskib', 'En drage',
+  '🦢 En svane', '🎄 Et juletræ', '🏍️ En motorcykel', '🐘 En elefant', '⛲ Et springvand', '🎂 En kransekage', '🎢 En rutsjebane', '🐙 En blæksprutte', '🚀 Et rumskib', '🐉 En drage', '🎸 Et rockband', '⛵ Et vikingeskib', '🦋 En sommerfugl',
 ];
+/** Så mange sekunder får de. */
+export const STATUE_TID = 30;
+/** Point til mesterværket (0 = kun æren). Kun før butikken: derefter er pointene hemmelige. */
+export const STATUE_POINT = 200;
 /** Det måler Kurts kunstscanner. */
 export const SKALA = ['BALANCE', 'MOD', 'FJOLLETHED', 'MAVE INDE', 'KUNST'];
 
@@ -347,12 +356,26 @@ export const MAGI_TEKST = {
   lotsSign: ['KURTS 100 % ÆRLIGE* GRIBEKRAN', '*cirka'],
   lotsFront: '1 TUR = 1 OFFER',
   lotsOut: 'UDGANG',
-  museum: 'KURTS MUSEUM FOR MODERNE KUNST',
+  museum: 'MUSEUM',
+  /** Med guldbogstaver over døren. */
+  museumSign: ['KURTS MUSEUM', 'FOR MODERNE KUNST'],
+  /** Kurts egen samling: skiltene under billederne. */
+  paintings: ['Mona Kurt', 'Papirstop', 'Stjernenat over Skive', 'Interiør med robot, set bagfra', 'Komposition med Kurt', 'Ikke en kransekage'],
+  notCake: 'Dette er ikke en kransekage.',
   statue: 'Lav en statue:',
   statueWho: 'Hele holdet skal være med!',
+  statueNone: '📸 Der er ingen billeder endnu. Tryk igen for at slutte',
+  statueFreeze: 'FRYS!',
   statueSmile: 'Værten kommer og tager billedet',
+  /** På skiltet ved siden af billedet: hvem, og hvad det er lavet af. */
+  statueBy: '{HOLD}, {ÅR}',
+  statueOf: ['Levende mennesker på stuegulv', 'Strømper, grin og god vilje', 'Blandet familie, let fnisende', 'Nytårstøj og gåsehud'],
   scanner: 'KUNST-SCANNER 3000',
+  scannerWorth: 'Anslået værdi: {TAL} kransekager',
+  scannerBroke: 'FOR MEGET KUNST!',
+  judge: 'Dommeren tænker …',
   winner: 'MESTERVÆRK',
+  winnerPoints: '+{POINT} point',
   pause: 'PAUSE',
   pauseSub: 'Vi er tilbage lige om lidt',
   toMidnight: 'til midnat',

@@ -61,6 +61,7 @@ export function kamera(): Tab {
 
   root.addEventListener('change', (e) => {
     const input = e.target as HTMLInputElement;
+    if (input.name === 'theme') get<HTMLInputElement>(root, '[name=own]').hidden = input.value !== '*';
     const f = input.files?.[0];
     if (!f) return;
     if ('photo' in input.dataset) void take(f);
@@ -139,7 +140,10 @@ export function kamera(): Tab {
     if (!b) return;
     if (b.dataset.use) void use(b.dataset.use as PhotoUse, b);
     else if ('unface' in b.dataset) void send({ type: 'photo', media: '', as: 'kurt', who: [], text: '', focus });
-    else if ('contest' in b.dataset) void send({ type: 'contest', cmd: 'start', theme: get<HTMLSelectElement>(root, '[name=theme]').value });
+    else if ('contest' in b.dataset) {
+      const theme = get<HTMLSelectElement>(root, '[name=theme]').value;
+      void send({ type: 'contest', cmd: 'start', theme: theme === '*' ? get<HTMLInputElement>(root, '[name=own]').value.trim() : theme });
+    }
     else if (b.dataset.win) void send({ type: 'contest', cmd: 'win', team: b.dataset.win as TeamId | 'both' });
   });
 
@@ -148,7 +152,8 @@ export function kamera(): Tab {
     const head = '<h2>🏛️ Statueleg</h2>';
     if (!c) {
       return `${head}<p class="help">Begge hold laver den samme statue med deres kroppe. Du tager et billede af hver, og Kurt udstiller dem på sit museum.</p>
-        <select name="theme"><option value="">Kurt vælger selv</option>${STATUER.map((t) => `<option>${esc(t)}</option>`).join('')}</select>
+        <select name="theme"><option value="">🤖 Kurt vælger selv</option>${STATUER.map((t) => `<option>${esc(t)}</option>`).join('')}<option value="*">✍️ Skriv selv …</option></select>
+        <input name="own" maxlength="32" placeholder="Fx: En traktor" hidden>
         <button class="wide" data-contest>Start statuelegen</button>`;
     }
     if (c.judging) {

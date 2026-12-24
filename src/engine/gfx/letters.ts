@@ -177,8 +177,10 @@ export function letters(text: string, o: LetterOpts = {}): Letter[] {
   let x = 0;
   for (const char of text) {
     const { shapes, step } = outline(char, font, weight);
+    // (a typeface with hairlines can't get any thinner)
+    const less = font === FONT_FUN ? -bevel * 0.12 : 0;
     if (shapes.length) {
-      const raw = new THREE.ExtrudeGeometry(shapes, { depth: depth * 0.7, bevelEnabled: bevel > 0, bevelSize: bevel * 0.5, bevelThickness: bevel * 0.7, bevelOffset: -bevel * 0.12, bevelSegments: 3, curveSegments: 1 });
+      const raw = new THREE.ExtrudeGeometry(shapes, { depth: depth * 0.7, bevelEnabled: bevel > 0, bevelSize: bevel * 0.5, bevelThickness: bevel * 0.7, bevelOffset: less, bevelSegments: 3, curveSegments: 1 });
       raw.deleteAttribute('uv');
       raw.deleteAttribute('normal');
       // (round where the letter is round, sharp where it's sharp)

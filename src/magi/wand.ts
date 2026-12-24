@@ -7,6 +7,7 @@ import { THROWS, type EffectId, type WandCmd, type WandInfo } from '../remote/pr
 import { Kurt3D } from '../engine/kurt3d.ts';
 import type { Act } from './act.ts';
 import { Card } from './act-card.ts';
+import { Contest } from './act-contest.ts';
 import { ClawMachine } from './act-claw.ts';
 import { News } from './act-news.ts';
 import { Replay } from './act-replay.ts';
@@ -44,6 +45,7 @@ export class Wand {
   private readonly low = el('div', 'fit magi-low');
 
   private act: Act | null = null;
+  private contest: Contest | null = null;
   private queue: Act[] = [];
   /** Lets the show go on again. */
   private thaw: (() => void) | null = null;
@@ -143,7 +145,7 @@ export class Wand {
   /** The host's "next". True = it was meant for us. */
   next(): boolean {
     if (this.act) {
-      this.act.close();
+      this.act.next();
       return true;
     }
     if (this.pop.listening) {
@@ -342,6 +344,12 @@ export class Wand {
       case 'lots':
         this.add(new ClawMachine(this.show, String(m.text ?? '').trim().slice(0, 90), m.who, Array.isArray(m.among) ? m.among : []));
         break;
+      case 'contest':
+        void this.statues(m).catch((err) => {
+          console.error(err);
+          this.show.hud.toast('📸 Billedet kunne ikke hentes');
+        });
+        break;
       case 'watch':
         this.watch.look(!!m.on);
         break;
@@ -391,6 +399,27 @@ export class Wand {
         // just for the album: nobody is to know about that yet
         break;
     }
+  }
+
+  /** The statue contest: it begins, a team's picture has come, or the host has decided. */
+  private async statues(m: Extract<WandCmd, { type: 'contest' }>): Promise<void> {
+    const on = this.contest && !this.contest.done ? this.contest : null;
+    if (m.cmd === 'start') {
+      if (on) return;
+      this.contest = new Contest(this.show, String(m.theme ?? '').trim().slice(0, 60));
+      this.add(this.contest);
+      return;
+    }
+    if (m.cmd === 'win') {
+      if (m.team === 'both' || TEAM_IDS.includes(m.team)) on?.choose(m.team);
+      return;
+    }
+    if (!TEAM_IDS.includes(m.team)) return;
+    // (also when it comes too late: then it's at least in the album)
+    const who = allMembers().filter((x) => x.team === m.team).map((x) => memberKey(x.team, x.index));
+    const photo = await this.photos.get(String(m.media), [0.5, 0.45], who);
+    if (on && !on.done) on.got(m.team, photo);
+    else this.show.hud.toast('🏛️ Statuelegen er slut. Start en ny på telefonen');
   }
 
   /** What an effect needs in the glass. */
@@ -494,7 +523,7 @@ export class Wand {
       round: this.pop.round,
       sky: true,
       face: Kurt3D.picture !== null,
-      contest: null,
+      contest: this.contest && !this.contest.done ? this.contest.state : null,
     };
   }
 
