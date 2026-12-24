@@ -350,7 +350,6 @@
   width: 1920px;
   height: 1080px;
 }
-.bo-cv + .bo-cv { box-shadow: 0 0 0 3000px #010208; }
 .bo-sig {
   position: absolute;
   z-index: 10;

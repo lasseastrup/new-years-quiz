@@ -98,6 +98,9 @@ export class VersusCard {
       this.mix,
     );
     parent.appendChild(this.root);
+    // a screen that isn't 16:9: the card fills it all (and until it has arrived, there's nothing to see there)
+    parent.classList.add('wide');
+    show.stage.bars(1);
     this.refresh();
   }
 
@@ -217,6 +220,10 @@ export class VersusCard {
   /** The two halves fly apart, and the game is behind them. */
   out(): void {
     this.root.classList.add('out');
-    window.setTimeout(() => this.root.remove(), 1100);
+    this.show.stage.bars(0);
+    window.setTimeout(() => {
+      this.root.parentElement?.classList.remove('wide');
+      this.root.remove();
+    }, 1100);
   }
 }

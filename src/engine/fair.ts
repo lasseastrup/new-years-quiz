@@ -13,7 +13,8 @@ import { clamp } from './util.ts';
 //
 //  k = 1: exactly what CONFIG.fairness says. 0: nobody gets any help. −1: the
 //  grown-ups have got what the children should have had. It's worked out when a
-//  game begins, never during one.
+//  game begins, never during one. (Only the duel tips its scales from round to
+//  round as well: there the same fingers are slow every time.)
 // ─────────────────────────────────────────────────────────────────────────────
 
 type Help = typeof CONFIG.fairness;
@@ -100,10 +101,11 @@ class Fair {
     return Math.max(Math.min(kids, adults) * 0.6, adults + (kids - adults) * this.help(team, tilt));
   }
 
-  /** Seconds put on top of a team's reaction time. (That's a burden: the grown-ups' falls away when the children run off with it all.) */
+  /** Seconds put on top of a team's reaction time. (That's a burden, so it's the other way round: whoever needs help hasn't got it.) */
   slow(team: TeamId, tilt = 0): number {
-    const k = this.with(tilt);
-    const s = CONFIG.fairness.duelHandicap[team] * Math.max(0, team === 'adults' ? k : 2 - k);
+    const { kids, adults } = CONFIG.fairness.duelHandicap;
+    const more = (adults - kids) * this.with(tilt);
+    const s = Math.min(kids, adults) + Math.max(0, team === 'adults' ? more : -more);
     return s < 0.02 ? 0 : s;
   }
 

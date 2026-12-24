@@ -731,7 +731,7 @@ export class BowlGame extends BigGame {
 
   private spare(l: Lane, dt: number): void {
     const [push] = l.who;
-    const x = Math.sin(l.t * 2.2 * fair.of('bowlAimSpeed', l.team) + l.side) * (BED - 0.45);
+    const x = l.side * Math.sin(l.t * 2.2 * fair.of('bowlAimSpeed', l.team) + 1) * (BED - 0.45);
     if (l.shot < 0) {
       l.arrow.position.set(l.side * SIDE + x, DECK_Y + 0.05, 4);
       const press = push.a && !l.wasA && l.t > 0.2;
@@ -1224,8 +1224,9 @@ export class BowlGame extends BigGame {
     let want = l.z < 24 ? l.botAt * 0.7 : l.botAt;
     const rock = l.rocks.find((r) => r.t < 0 && l.z - r.z > 0.3 && l.z - r.z < 10);
     if (rock) {
-      if (Math.abs(rock.u - l.u) < 1.7) want = rock.u + (rock.u > 0 ? -1.9 : 1.9);
-      if (l.z - rock.z < 3.6 && Math.abs(rock.u - l.u) < 1.3 && l.botAt > 0) p.a = true;
+      // (the lanes are mirrored, so this has to be as well, or one team's robots are better than the other's)
+      if (Math.abs(rock.u - l.u) < 1.7) want = rock.u + (rock.u * l.side > 0 ? -1.9 : 1.9) * l.side;
+      if (l.z - rock.z < 3.6 && Math.abs(rock.u - l.u) < 1.3 && l.botAt * l.side > 0) p.a = true;
     } else if (l.gift && l.gift.t < 0 && l.z - l.gift.z > 0 && l.z - l.gift.z < 12) want = l.gift.u;
     const u = l.main ? l.main.pos.x : l.u;
     p.move.x = clamp((want - u) * 1.3 - l.du * 0.25, -1, 1);

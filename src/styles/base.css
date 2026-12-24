@@ -17,10 +17,14 @@ body[data-stage="off"] #gl { visibility: hidden; }
 body[data-cover] #gl { visibility: visible; }
 body[data-cover] #frame { visibility: hidden; }
 #scene, #hud { position: absolute; inset: 0; }
-#hud, #host, #fx { pointer-events: none; }
+#hud, #host, #fx, #bars { pointer-events: none; }
+/* (a shadow is only drawn outside its box, and that's exactly what lies outside the 16:9 picture) */
+#bars { position: absolute; inset: 0; box-shadow: 0 0 0 4000px #000; }
 body > .fit { pointer-events: none; }
 #fx { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
 .scene-root { position: absolute; inset: 0; overflow: hidden; isolation: isolate; }
+/* (something in it reaches beyond the 16:9 picture on purpose) */
+.scene-root.wide { overflow: visible; }
 .hidden { display: none !important; }
 
 :root {

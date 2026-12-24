@@ -32,6 +32,8 @@ const BACK_FRAG = /* glsl */ `
   uniform float uStars;
   uniform float uBeams;
   uniform float uSynth;
+  uniform float uGrey;
+  uniform float uShade;
   uniform vec2 uRes;
   uniform vec3 uA;
   uniform vec3 uB;
@@ -58,6 +60,11 @@ const BACK_FRAG = /* glsl */ `
   }
 
   void main() {
+    // #212121, the background of the 2023 slides
+    if (uGrey >= 0.999) {
+      gl_FragColor = vec4(vec3(0.1294 * uShade), 1.0);
+      return;
+    }
     vec2 p = vUv;
     float asp = uRes.x / uRes.y;
     p.x *= asp;
@@ -137,7 +144,7 @@ const BACK_FRAG = /* glsl */ `
     }
 
     float vig = (1.0 - smoothstep(0.35, 1.15, length(vUv - 0.5) * 1.5));
-    gl_FragColor = vec4(col * (0.55 + 0.45 * vig), 1.0);
+    gl_FragColor = vec4(mix(col * (0.55 + 0.45 * vig), vec3(0.1294), uGrey) * uShade, 1.0);
   }
 `;
 
@@ -159,6 +166,10 @@ export class Backdrop {
         uStars: { value: 0 },
         uBeams: { value: 0 },
         uSynth: { value: 0 },
+        /** 1 = as grey as a slide from 2023 (drawn here, so it fills screens of any shape). */
+        uGrey: { value: 0 },
+        /** < 1 = darker, behind a window. */
+        uShade: { value: 1 },
         uRes: { value: new THREE.Vector2(1920, 1080) },
         uA: { value: new THREE.Color('#ff4d8d') },
         uB: { value: new THREE.Color('#3ddcff') },
@@ -175,6 +186,8 @@ export class Backdrop {
     u.uStars.value = 0;
     u.uBeams.value = 0;
     u.uSynth.value = 0;
+    u.uGrey.value = 0;
+    u.uShade.value = 1;
   }
 
   setColors(a: string, b: string, c: string, base = '#140a33'): void {
@@ -208,6 +221,7 @@ export class Stage {
   private readonly fitted = document.getElementsByClassName('fit') as HTMLCollectionOf<HTMLElement>;
   /** Told when the window has got another size. */
   readonly onResize = new Set<() => void>();
+  private readonly barsEl = document.createElement('div');
   private _world: World3D | null = null;
   private time = 0;
 
@@ -221,6 +235,9 @@ export class Stage {
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     quality.onChange(() => this.resize());
     this.fx = new Fx2D(document.getElementById('fx') as HTMLCanvasElement);
+    this.barsEl.id = 'bars';
+    this.sceneLayer.before(this.barsEl);
+    this.bars(0);
     window.addEventListener('resize', () => this.resize());
     this.resize();
   }
@@ -300,6 +317,16 @@ export class Stage {
   }
   get covered(): boolean {
     return this.over !== null;
+  }
+
+  /**
+   * On a screen that isn't 16:9 the pictures behind the slides fill the strips above and
+   * below, too (or at the sides). When something covers the whole slide, they must be
+   * covered as well: 1 = black, 0 = nothing there.
+   */
+  bars(k: number): void {
+    this.barsEl.style.opacity = String(k);
+    this.barsEl.style.visibility = k > 0 ? 'visible' : 'hidden';
   }
 
   /** Project a 3D point to 1920×1080 frame coordinates (for DOM labels). */

@@ -6,7 +6,7 @@ import { BOARD1_UPGRADES as UPS, upgradeLine, type Upgrade } from '../content/up
 import type { Show } from '../engine/show.ts';
 import { DEFAULT_INTENSITY } from '../engine/audio.ts';
 import { Fx2D } from '../engine/fx2d.ts';
-import { el, esc, rand, shuffle } from '../engine/util.ts';
+import { clamp, ease, el, esc, rand, shuffle } from '../engine/util.ts';
 import { BTN_COLORS } from '../engine/input.ts';
 import { resultTeams, type CellResult } from '../games/common.ts';
 import { cloneWithPictures, faces } from '../ui/faces.ts';
@@ -47,7 +47,7 @@ export class Board2D extends BoardScene {
   private tilt = { x: 0, y: 0 };
   private mouse: BoardMouse | null = null;
   /** The backdrop's uniforms glide towards these. */
-  private target = { energy: 0, stars: 0, beams: 0, synth: 0 };
+  private target = { energy: 0, stars: 0, beams: 0, synth: 0, grey: 1, shade: 1 };
 
   constructor(show: Show) {
     super(show, BOARD1);
@@ -79,7 +79,7 @@ export class Board2D extends BoardScene {
     this.turnEl = el('div', 'jb-turn hidden');
     this.grid = el('div', 'jb-grid');
     this.meter = this.buildMeter();
-    jb.append(el('div', 'jb-bg'), back, this.grid, this.turnEl, this.meter);
+    jb.append(back, this.grid, this.turnEl, this.meter);
     this.buildGrid(from_);
     this.applyAll(true);
     this.moveIn();
@@ -200,6 +200,7 @@ export class Board2D extends BoardScene {
       </div>`,
     );
     this.root.appendChild(box);
+    this.dim(true);
     const win = box.querySelector<HTMLElement>('.inst-win')!;
     const fill = box.querySelector<HTMLElement>('.inst-fill')!;
     const pct = box.querySelector<HTMLElement>('.inst-pct')!;
@@ -238,7 +239,7 @@ export class Board2D extends BoardScene {
       ],
       { duration: 700, easing: 'cubic-bezier(.6,0,.3,1)', fill: 'forwards' },
     );
-    box.animate([{ backgroundColor: 'rgba(0,0,0,.45)' }, { backgroundColor: 'rgba(0,0,0,0)' }], { duration: 700, fill: 'forwards' });
+    this.dim(false);
     await anim.finished.catch(() => {});
     box.remove();
     this.meter.animate([{ scale: '1' }, { scale: '1.15' }, { scale: '1' }], { duration: 420, easing: 'ease-out' });
@@ -261,6 +262,8 @@ export class Board2D extends BoardScene {
       stars: this.has('stars') ? 1 : 0,
       beams: this.has('beams') ? 1 : 0,
       synth: this.has('synth') ? 1 : 0,
+      grey: this.has('bg') ? 0 : 1,
+      shade: this.target.shade,
     };
     if (instant) this.glideBackdrop(1);
     this.slots.forEach((s, i) => {
@@ -281,6 +284,14 @@ export class Board2D extends BoardScene {
     u.uStars.value += (t.stars - u.uStars.value) * k;
     u.uBeams.value += (t.beams - u.uBeams.value) * k;
     u.uSynth.value += (t.synth - u.uSynth.value) * k;
+    u.uGrey.value += (t.grey - u.uGrey.value) * Math.min(1, k * 1.7);
+    u.uShade.value += (t.shade - u.uShade.value) * Math.min(1, k * 5);
+  }
+
+  /** Darker behind the installer's window – all the way to the edges, also on a screen that isn't 16:9. */
+  private dim(on: boolean): void {
+    this.jb.classList.toggle('dim', on);
+    this.target.shade = on ? 0.55 : 1;
   }
 
   protected async afterCell(): Promise<void> {
@@ -465,6 +476,7 @@ export class Board2D extends BoardScene {
       ],
       { duration: 750, easing: 'cubic-bezier(.6,0,.2,1)', fill: 'forwards' },
     );
+    if (this.has('fill')) void this.tl.tween(0.75, (v) => this.show.stage.bars(clamp(v * 3 - 2)), ease.linear);
     await anim.finished.catch(() => {});
     if (!this.alive) return;
     z.classList.add('open');
@@ -487,6 +499,7 @@ export class Board2D extends BoardScene {
     Object.assign(z.style, { left: '0px', top: '0px', width: '1920px', height: '1080px', borderRadius: '0px' });
     this.tiles.get(cell.key)!.classList.add('picked');
     this.grid.classList.add('dim');
+    if (this.has('fill')) this.show.stage.bars(1);
   }
 
   protected async closeCell(cell: Cell, result: CellResult | undefined): Promise<void> {
@@ -506,6 +519,7 @@ export class Board2D extends BoardScene {
         ],
         { duration: 600, easing: 'cubic-bezier(.6,0,.3,1)', fill: 'forwards' },
       );
+      if (this.has('fill')) void this.tl.tween(0.3, (v) => this.show.stage.bars(1 - v));
       await anim.finished.catch(() => {});
       z.remove();
       this.zoom = null;

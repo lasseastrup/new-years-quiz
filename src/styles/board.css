@@ -5,8 +5,8 @@
 @property --ang { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
 
 .jb { position: absolute; inset: 0; font-family: var(--fun); color: #fff; --line: #9aa0a6; --sel: #1a73e8; --rx: 0deg; --ry: 0deg; }
-.jb-bg { position: absolute; inset: 0; background: #212121; transition: opacity 2.5s ease; }
-.jb.up-bg .jb-bg { opacity: 0; }
+.jb { transition: filter .7s ease; }
+.jb.dim { filter: brightness(.55); }
 .jb-fxback { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; }
 
 /* not installed yet → the 2023 look */
@@ -178,7 +178,7 @@ body.jb-noshadow .hud-team, body.jb-noshadow .ht-score { box-shadow: none; text-
 @keyframes news-out { to { transform: translateY(30px) scale(.9); opacity: 0; } }
 
 /* the installer window that explains the whole thing (outside .jb, so it keeps Kurt's style) */
-.jb-inst { position: absolute; inset: 0; z-index: 9; display: grid; place-items: start center; padding-top: 110px; background: rgba(0, 0, 0, .45); }
+.jb-inst { position: absolute; inset: 0; z-index: 9; display: grid; place-items: start center; padding-top: 110px; }
 .jb-inst .inst-win { width: 1180px; }
 .jb-inst .inst-log .err { color: #e0245e; font-weight: 700; }
 

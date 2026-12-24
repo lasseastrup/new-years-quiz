@@ -202,7 +202,7 @@ export class DanceGame extends ArcadeGame {
     root.add(mesh);
     const fog = new THREE.Mesh(
       new THREE.PlaneGeometry(w + 1.4, LEN * 0.62, 1, 1).rotateX(-Math.PI / 2 + 0.12).translate(0, 1.15, HIT - LEN * 0.5),
-      new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uK: { value: 0 }, uT: { value: 0 } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: FOG_FRAG }),
+      new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uK: { value: 0 }, uT: { value: 0 }, uBeat: { value: 0 }, uSeed: { value: p.index * 7.3 } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: FOG_FRAG }),
     );
     fog.userData.noShadow = true;
     fog.renderOrder = 7;
@@ -918,6 +918,7 @@ export class DanceGame extends ArcadeGame {
       tr.fog.visible = fog > 0.01;
       tr.fog.material.uniforms.uK.value = fog;
       tr.fog.material.uniforms.uT.value = t;
+      tr.fog.material.uniforms.uBeat.value = Math.pow(1 - f, 3);
       const u = tr.road.uniforms;
       u.uPos.value = this.pos;
       u.uT.value = t;
@@ -1090,15 +1091,27 @@ const ROAD_FRAG = /* glsl */ `
   }`;
 
 const FOG_FRAG = /* glsl */ `
-  uniform float uK, uT; varying vec2 vUv;
+  uniform float uK, uT, uBeat, uSeed; varying vec2 vUv;
   float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
   float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
   float fbm(vec2 p) { return noise(p) * 0.5 + noise(p * 2.1 + 3.0) * 0.28 + noise(p * 4.3 + 7.0) * 0.15 + noise(p * 8.7) * 0.07; }
   void main() {
-    vec2 e = smoothstep(vec2(0.0), vec2(0.22, 0.2), vUv) * smoothstep(vec2(0.0), vec2(0.22, 0.2), 1.0 - vUv);
-    float n = fbm(vUv * vec2(3.2, 4.4) + vec2(uT * 0.25, fbm(vUv * 3.0 - uT * 0.3) * 1.4));
-    float a = smoothstep(0.22, 0.5, n * 1.25 * e.x * e.y) * uK;
-    gl_FragColor = vec4(mix(vec3(0.34, 0.24, 0.52), vec3(0.95, 0.86, 1.05), n), a);
+    // it rolls towards the players, and curls on the way
+    vec2 p = vUv * vec2(2.7, 4.2) + vec2(uSeed, uT * 0.34);
+    vec2 curl = vec2(fbm(p * 0.8 + vec2(0.0, uT * 0.2)), fbm(p * 0.8 + vec2(5.2, 1.3 - uT * 0.16)));
+    vec2 q = p + curl * 1.9;
+    float n = fbm(q);
+    // brighter where a billow turns towards the lamps at the back
+    float lit = clamp(0.5 + (n - fbm(q + vec2(0.1, 0.24))) * 3.4, 0.0, 1.0);
+    // ragged edges
+    vec2 rim = min(vUv, 1.0 - vUv) + (n - 0.5) * vec2(0.34, 0.26);
+    float a = smoothstep(0.02, 0.2, rim.x) * smoothstep(0.02, 0.16, rim.y) * mix(0.93, 1.0, n) * uK;
+    vec3 c = mix(vec3(0.05, 0.032, 0.1), vec3(0.4, 0.34, 0.56), lit * lit * (0.35 + 0.75 * n));
+    // and the disco lights shine up through it
+    float glow = 0.5 + 0.5 * uBeat;
+    c += vec3(0.9, 0.08, 0.42) * pow(noise(p * 0.62 + vec2(uT * 0.21, 3.0)), 3.0) * 0.5 * glow;
+    c += vec3(0.03, 0.4, 0.8) * pow(noise(p * 0.7 + vec2(9.0, -uT * 0.18)), 3.0) * 0.5 * glow;
+    gl_FragColor = vec4(c, a);
   }`;
 
 const WALL_FRAG = /* glsl */ `

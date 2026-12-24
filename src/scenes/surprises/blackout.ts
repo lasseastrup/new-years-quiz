@@ -139,9 +139,11 @@ export class Blackout extends Surprise<FlatHome> {
     b.className = 'bo-black blink';
     for (const t of [0.05, 0.12, 0.06]) {
       b.style.opacity = '0.86';
+      this.show.stage.bars(0.86);
       this.sound('zap', { vol: 0.5, pitch: rand(0.6, 1) });
       await this.wait(t);
       b.style.opacity = '0';
+      this.show.stage.bars(0);
       await this.wait(rand(0.07, 0.2));
     }
     b.className = 'bo-black';
@@ -154,6 +156,7 @@ export class Blackout extends Surprise<FlatHome> {
     this.rumble(0.9, 0.4, 260);
     await this.tl.tween(0.17, (v) => {
       top.style.height = bot.style.height = `${v * 538}px`;
+      this.show.stage.bars(v);
       line.style.opacity = String(v);
       line.style.height = `${14 - v * 9}px`;
     }, ease.inQuad);
@@ -224,6 +227,7 @@ export class Blackout extends Surprise<FlatHome> {
     this.rumble(0.8, 0.8, 200);
     await this.tl.tween(0.24, (v) => {
       top.style.height = bot.style.height = `${(1 - v) * 538}px`;
+      this.show.stage.bars(1 - v);
       line.style.opacity = String(1 - v);
       line.style.height = `${5 + v * 60}px`;
     }, ease.outQuad);
@@ -238,6 +242,7 @@ export class Blackout extends Surprise<FlatHome> {
   }
 
   protected tidy(): void {
+    this.show.stage.bars(0);
     this.lights();
   }
 

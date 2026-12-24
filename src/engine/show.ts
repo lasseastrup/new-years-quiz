@@ -207,6 +207,7 @@ export class Show {
     this.stage.sceneLayer.appendChild(scene.root);
     this.stage.setMode(scene.mode);
     this.stage.backdrop.resetExtras();
+    this.stage.bars(0);
     this.stage.fx.enabled = true;
     if (this.stage.hasWorld && !scene.keepSpectacle) this.stage.world.spectacle.clear();
     document.body.dataset.level = String(scene.level);
