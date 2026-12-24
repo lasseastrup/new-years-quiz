@@ -155,10 +155,15 @@ export const DOF_FRAG = /* glsl */ `
     float w = 1.0;
     vec2 lo = uRect.xy + uTexel;
     vec2 hi = uRect.xy + uRect.zw - uTexel;
+    // The same share of the picture on every screen. Each pixel turns the ring of
+    // samples a little, or bright dots far away would show the ring itself; the
+    // grain that leaves is smoothed out when the picture is put together.
+    vec2 wide = vec2(uTexel.x / uTexel.y, 1.0) * 0.0204 * max(c0, 0.25);
+    float turn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
     for (int i = 0; i < 26; i++) {
-      float k = sqrt((float(i) + 0.5) / 26.0);
-      float a = float(i) * 2.3999632;
-      vec2 s = clamp(uv + vec2(cos(a), sin(a)) * k * 11.0 * uTexel * max(c0, 0.25), lo, hi);
+      float k = sqrt((float(i) + turn) / 26.0);
+      float a = float(i) * 2.3999632 + turn * 6.2831853;
+      vec2 s = clamp(uv + vec2(cos(a), sin(a)) * k * wide, lo, hi);
       float c = coc(s);
       // a sharp neighbour must not leak into the blur
       float wi = smoothstep(k * 0.8 - 0.2, k * 0.8 + 0.1, c) + 0.001;
@@ -262,7 +267,8 @@ export const COMPOSITE_FRAG = /* glsl */ `
     vec2 uv = toUv(q);
     vec3 c = texture2D(tColor, uv).rgb;
     if (uDof > 0.0) {
-      vec4 b = texture2D(tDof, uv);
+      vec2 t = 0.8 / vec2(textureSize(tDof, 0));
+      vec4 b = 0.25 * (texture2D(tDof, uv + t) + texture2D(tDof, uv - t) + texture2D(tDof, uv + vec2(t.x, -t.y)) + texture2D(tDof, uv + vec2(-t.x, t.y)));
       c = mix(c, b.rgb, smoothstep(0.03, 0.3, b.a));
     }
     return c;
@@ -342,7 +348,14 @@ export const COMPOSITE_FRAG = /* glsl */ `
     vec2 uv = toUv(q);
     // a material that writes 8 as its alpha has finished colours: they go straight to the screen (gfx/skin.ts)
     vec3 finished = col;
-    float straight = smoothstep(5.0, 7.0, texture2D(tColor, uv).a);
+    float kind = texture2D(tColor, uv).a;
+    float straight = smoothstep(5.0, 7.0, kind);
+    // (its edge is a mixture of it and of what's behind: that belongs to it as well, or it gets a jagged one)
+    if (kind > 1.2 && kind < 7.0) {
+      vec2 t = 1.0 / vec2(textureSize(tColor, 0));
+      float most = max(max(texture2D(tColor, uv + vec2(t.x, 0.0)).a, texture2D(tColor, uv - vec2(t.x, 0.0)).a), max(texture2D(tColor, uv + vec2(0.0, t.y)).a, texture2D(tColor, uv - vec2(0.0, t.y)).a));
+      straight = max(straight, step(7.5, most));
+    }
     if (uAO > 0.0) {
       float ao = mix(1.0, texture2D(tAO, uv).r, uAO);
       // bright, glowing things make their own light
@@ -388,5 +401,19 @@ export const COMPOSITE_FRAG = /* glsl */ `
     // half a step of noise, so dark gradients don't show stripes
     col += (rnd(gl_FragCoord.yx + 7.0) - 0.5) / 255.0;
     gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+  }
+`;
+
+/** How far away something is, at a handful of points (one per pixel): the whole part in red, the rest in green. */
+export const PROBE_FRAG = /* glsl */ `
+  uniform sampler2D tDepth;
+  uniform vec2 uAt[8];
+  uniform vec2 uClip;
+  uniform float uMax;
+  void main() {
+    float d = texture2D(tDepth, uAt[int(gl_FragCoord.x)]).x;
+    float z = uClip.x * uClip.y / (uClip.y - d * (uClip.y - uClip.x));
+    float v = clamp(z / uMax, 0.0, 1.0) * 255.0;
+    gl_FragColor = vec4(floor(v) / 255.0, fract(v), 0.0, 1.0);
   }
 `;

@@ -38,7 +38,10 @@ export interface Photo {
   gone: THREE.Object3D[];
   /** "Look over here!" Gets everybody ready, and gives back how to undo it. */
   pose?: () => () => void;
-  done(picture: HTMLCanvasElement): void;
+  /** Whose face it is, and how big the head is: something may be standing in front of it. */
+  face?: { head: THREE.Object3D; r: number };
+  /** `clear` comes a moment later: could the face be seen? */
+  done(picture: HTMLCanvasElement, clear: Promise<boolean>): void;
 }
 /** Photographs are 4:3. */
 const PHOTO = { w: 1120, h: 840 };
@@ -233,6 +236,7 @@ export class ArcadeView implements StageView {
       relax = p.pose?.();
       pipe.beforeView = (_i, cam) => this.beforeRender?.(cam, p.index);
       pipe.render(this.scene, [{ camera: p.cam, rect: { ...EVERYWHERE }, fx: new ViewFx() }], target);
+      const clear = p.face ? this.sees(p.cam, p.face.head, p.face.r) : Promise.resolve(true);
       style.render(this.renderer, target.texture, target.width, target.height, this.time);
       const from = this.renderer.domElement;
       const c = document.createElement('canvas');
@@ -244,7 +248,7 @@ export class ArcadeView implements StageView {
       const g = c.getContext('2d')!;
       g.imageSmoothingQuality = 'high';
       g.drawImage(from, (from.width - w) / 2, (from.height - h) / 2, w, h, 0, 0, c.width, c.height);
-      p.done(c);
+      p.done(c, clear);
     } finally {
       this.exposing = false;
       relax?.();
@@ -256,6 +260,26 @@ export class ArcadeView implements StageView {
       Object.assign(style.window, was.window);
       // (the old looks don't draw every frame: what's there now is the photograph)
       this.drawn = false;
+    }
+  }
+
+  /** Is this head in the picture that has just been drawn, and not behind something? */
+  private async sees(cam: THREE.PerspectiveCamera, head: THREE.Object3D, r: number): Promise<boolean> {
+    head.updateWorldMatrix(true, false);
+    const mid = head.localToWorld(new THREE.Vector3(0, 0.5, 0));
+    const far = -mid.clone().applyMatrix4(cam.matrixWorldInverse).z;
+    const [right, up] = [new THREE.Vector3(), new THREE.Vector3()];
+    cam.matrixWorld.extractBasis(right, up, new THREE.Vector3());
+    const at = [[0, 0], [-0.5, 0.1], [0.5, 0.1], [0, 0.45], [0, -0.45]].map(([x, y]) => {
+      const p = mid.clone().addScaledVector(right, x * r).addScaledVector(up, y * r).project(cam);
+      return { x: (p.x + 1) / 2, y: (p.y + 1) / 2 };
+    });
+    if (at.some((p) => p.x < 0 || p.x > 1 || p.y < 0 || p.y > 1)) return false;
+    try {
+      const seen = await this.pipe.probe(at, cam, far * 1.5);
+      return seen.filter((d) => d > far - 2 * r).length >= 3;
+    } catch {
+      return true;
     }
   }
 

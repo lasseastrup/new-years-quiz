@@ -1,0 +1,94 @@
+/* ── Skattejagten: fire billeder, én detektor til hver ── */
+.ar.hunt { --ink: #14102a; }
+
+/* pointene: smalle, så de øverste billeder kan ses */
+.ar.hunt .ar-bar { top: 10px; gap: 10px; z-index: 3; }
+.ar.hunt .ar-team { width: 470px; height: 74px; gap: 12px; border-width: 4px; border-radius: 24px; padding: 0 14px 0 6px; box-shadow: 0 6px 0 rgba(0, 0, 0, 0.3); }
+.ar.hunt .ar-team.adults { padding: 0 6px 0 14px; }
+.ar.hunt .ar-faces canvas { width: 72px; height: 72px; margin-right: -22px; }
+.ar.hunt .ar-team.adults .ar-faces canvas { margin: 0 0 0 -22px; }
+.ar.hunt .ar-faces canvas:last-child { margin-right: 0; }
+.ar.hunt .ar-team.adults .ar-faces canvas:first-child { margin-left: 0; }
+.ar.hunt .ar-who { display: none; }
+.ar.hunt .ar-score { order: 3; font-size: 62px; min-width: 62px; -webkit-text-stroke-width: 9px; }
+.ar.hunt .ar-clock { width: 124px; font-size: 52px; border-width: 4px; border-radius: 24px; box-shadow: 0 6px 0 rgba(0, 0, 0, 0.3); }
+.hn-slots { order: 2; flex: 1; min-width: 0; display: flex; gap: 4px; justify-content: center; }
+.hn-slots i { flex: 0 1 46px; min-width: 0; height: 42px; filter: brightness(0) opacity(0.3); }
+.hn-slots i svg { width: 100%; height: 100%; }
+.hn-slots i.on { filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.35)); }
+.hn-slots i.new { animation: hn-slot 0.7s cubic-bezier(0.2, 1.9, 0.4, 1); }
+@keyframes hn-slot { 0% { transform: scale(3.4) rotate(-20deg); } 100% { transform: none; } }
+
+/* streger mellem de fire billeder */
+.hn-eye { position: absolute; left: 0; top: 0; overflow: hidden; opacity: 0; transition: opacity 0.35s; font-family: var(--fun); color: #fff; box-shadow: inset 0 0 0 4px var(--ink); }
+.hn-eye.on { opacity: 1; }
+.ar.won .hn-eye, .ar.won .hn-map { opacity: 0; }
+
+/* detektoren */
+.hn-gauge { position: absolute; bottom: 16px; width: 214px; height: 214px; transition: transform 0.35s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.hn-eye.kids .hn-gauge { left: 18px; }
+.hn-eye.adults .hn-gauge { right: 18px; }
+.hn-gauge { --heat: #7fb0ff; }
+.hn-gauge.off { transform: translateY(260px); }
+.hn-gauge svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 6px 0 rgba(10, 6, 24, 0.55)); }
+.hn-gauge .skin { fill: var(--heat); transition: fill 0.25s; }
+.hn-gauge .f { display: none; fill: #1b0f22; }
+.hn-gauge .ln { fill: none; stroke: #1b0f22; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+.hn-gauge.h0 { --heat: #7fb0ff; }
+.hn-gauge.h1 { --heat: #9fe6b4; }
+.hn-gauge.h2 { --heat: #ffc542; }
+.hn-gauge.h3 { --heat: #ff5a45; }
+.hn-gauge.h0 .f0, .hn-gauge.h1 .f1, .hn-gauge.h2 .f2, .hn-gauge.h3 .f3 { display: inline; }
+.hn-gauge.h0 .fc { animation: hn-cold 0.12s linear infinite alternate; }
+.hn-gauge.h3:not(.off) { animation: hn-burn 0.22s ease-in-out infinite alternate; }
+@keyframes hn-cold { from { transform: translateX(-2.5px); } to { transform: translateX(2.5px); } }
+@keyframes hn-burn { from { transform: scale(1) rotate(-2deg); } to { transform: scale(1.09) rotate(2deg); } }
+.hn-gauge b { position: absolute; left: -20px; right: -20px; bottom: -2px; text-align: center; font-size: 40px; font-weight: 700; line-height: 1; color: #fff; -webkit-text-stroke: 16px var(--ink); paint-order: stroke fill; }
+.hn-gauge.h3 b { color: #ffe14d; }
+.hn-gauge .cmp path { fill: #ffe14d; stroke: var(--ink); stroke-width: 6; stroke-linejoin: round; paint-order: stroke; }
+
+/* hvad man skal lige nu */
+.hn-tip {
+  position: absolute; left: 50%; bottom: 20px; display: flex; align-items: center; gap: 14px; padding: 8px 24px 10px; border-radius: 40px; white-space: nowrap; overflow: hidden;
+  background: rgba(18, 14, 36, 0.78); box-shadow: 0 0 0 4px var(--team); font-size: 40px; font-weight: 700; line-height: 1.1;
+  transform: translate(-50%, 24px) scale(0.6); opacity: 0; transition: transform 0.25s cubic-bezier(0.2, 1.7, 0.4, 1), opacity 0.12s;
+}
+/* nederst ligger Kurts tekst */
+.hn-eye.low .hn-tip, .hn-eye.tall .hn-tip { bottom: 82px; }
+.hn-tip.on { transform: translate(-50%, 0); opacity: 1; }
+.hn-tip span { position: relative; }
+.hn-tip .btn-dot { position: relative; font-style: normal; width: auto; min-width: 1.5em; padding: 0 0.35em; border-radius: 0.9em; font-size: 38px; }
+.hn-tip.hot { background: rgba(200, 24, 48, 0.88); box-shadow: 0 0 0 4px #fff; animation: hn-hot 0.16s ease-in-out infinite alternate; }
+@keyframes hn-hot { from { transform: translate(-50%, 0) rotate(-1.4deg) scale(1); } to { transform: translate(-50%, 0) rotate(1.4deg) scale(1.06); } }
+.hn-tip s { position: absolute; inset: 0; text-decoration: none; }
+.hn-tip s u { display: block; height: 100%; width: 0; background: linear-gradient(180deg, #ffd95a, #ff9a2e); opacity: 0.85; }
+.hn-tip.fill span { -webkit-text-stroke: 8px rgba(20, 16, 42, 0.8); paint-order: stroke fill; }
+
+/* pilene ved kanten */
+.hn-mark { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; transition: opacity 0.2s; --c: #ffcf3a; }
+.hn-mark.on { opacity: 1; }
+.hn-mark i { position: absolute; left: -33px; top: -33px; width: 66px; height: 66px; border-radius: 50%; display: grid; place-items: center; background: rgba(18, 14, 36, 0.86); box-shadow: 0 0 0 5px var(--c); overflow: hidden; }
+.hn-mark i svg { width: 46px; height: 42px; }
+.hn-mark i canvas { width: 74px; height: 74px; }
+.hn-mark u { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.hn-mark u::before { content: ''; position: absolute; left: -17px; top: -65px; border: 17px solid transparent; border-top-width: 0; border-bottom: 24px solid var(--c); filter: drop-shadow(0 0 3px rgba(10, 6, 24, 0.9)); }
+.hn-mark.gold i { animation: hn-gold 0.4s ease-in-out infinite alternate; }
+@keyframes hn-gold { to { transform: scale(1.14); } }
+
+.hn-name { position: absolute; left: 0; top: 0; margin: -42px 0 0 -130px; width: 260px; text-align: center; font-size: 31px; font-weight: 700; line-height: 1.1; white-space: nowrap; opacity: 0; transition: opacity 0.15s; -webkit-text-stroke: 9px color-mix(in srgb, var(--team) 55%, #14082e); paint-order: stroke fill; }
+.hn-name.on { opacity: 1; }
+
+/* små ord, der popper op i ét billede */
+.hn-pop { position: absolute; left: 0; top: 0; translate: -50% -100%; font-size: 58px; font-weight: 700; white-space: nowrap; color: #fff; -webkit-text-stroke: 13px var(--ink); paint-order: stroke fill; animation: ar-pop 1.05s ease-out forwards; }
+.hn-pop.good { color: #ffe14d; }
+.hn-pop.bad { color: #ff7a6b; }
+
+/* kortet, hvor de fire billeder mødes */
+.hn-map { position: absolute; z-index: 2; left: 842px; top: 422px; width: 236px; height: 236px; opacity: 0; transform: scale(0.3); transition: opacity 0.4s, transform 0.5s cubic-bezier(0.2, 1.5, 0.4, 1); filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.5)); }
+.hn-map.on { opacity: 1; transform: none; }
+
+/* de store ord og Kurts tekst: uden om kortet og detektorerne */
+.ar.hunt .ar-msg { top: 214px; font-size: 112px; z-index: 4; }
+.ar.hunt .ar-msg small { font-size: 46px; }
+.ar.hunt .ar-caption { bottom: 14px; max-width: 1240px; font-size: 30px; padding: 6px 22px 8px; z-index: 4; }
+.ar.hunt .ar-tag { display: none; }

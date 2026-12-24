@@ -184,13 +184,19 @@ export class Paparazzi {
       shown: who.filter((p) => !away.includes(p)).map((p) => p.fig.body),
       gone: away.map((p) => p.fig.root),
       pose: s.turn > 0 ? () => this.turnTo(main.fig.root, s.az, s.turn) : undefined,
-      done: (picture) => {
+      face: { head: main.fig.head, r: 0.55 * main.fig.root.getWorldScale(w).y },
+      done: (picture, clear) => {
         const snap = this.show.album.add({ kind, title, icon, who: who.map((p) => memberKey(p.member.team, p.member.index)), why, worth: value, visit: this.visit }, picture);
         this.mine.push(snap);
-        if (this.mine.length <= this.press.keep) return;
-        const out = this.poorest();
-        this.mine.splice(this.mine.indexOf(out), 1);
-        this.show.album.drop(out);
+        void clear.then((ok) => {
+          // (there was something in front of it: a tree, a sofa, somebody's backside)
+          if (!ok) this.rest = Math.min(this.rest, 0.5);
+          else if (this.mine.length <= this.press.keep) return;
+          const out = ok ? this.poorest() : snap;
+          const i = this.mine.indexOf(out);
+          if (i >= 0) this.mine.splice(i, 1);
+          this.show.album.drop(out);
+        });
       },
     };
   }

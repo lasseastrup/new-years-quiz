@@ -62,8 +62,8 @@ export const CONFIG = {
     raceCatchUp: { kids: 0.18, adults: 0.06 },
     /** Racerløbet: styrehjælp, der holder bilen på banen (0 = ingen, 1 = kører næsten selv). */
     raceAssist: { kids: 0.35, adults: 0 },
-    /** Skattejagt: gåfart (1 = normal). */
-    huntSpeed: { kids: 1.1, adults: 1.0 },
+    /** Skattejagt: løbefart (1 = normal). Lidt gør meget: med 1.05 vinder børnene omkring to ud af tre gange over nogen, der er lige så gode. */
+    huntSpeed: { kids: 1.05, adults: 1.0 },
     /** Skattejagt: hvem har et kompas, der peger på den nærmeste skat? (Alle har varme/kulde-måleren.) */
     huntCompass: { kids: true, adults: false },
     /** Kastekampen: sekunder mellem to kast. */
@@ -98,12 +98,12 @@ export const CONFIG = {
     raceSeconds: 240,
     /** Skattejagt: antal gemte skattekister. */
     huntChests: 7,
-    /** Skattejagt: så mange kister skal et hold finde for at vinde med det samme. */
-    huntToWin: 4,
-    /** Skattejagt: længste spilletid i sekunder (så vinder holdet med flest kister). */
+    /** Skattejagt: så mange skatte skal et hold have hjemme for at vinde med det samme (kisten med ben og kæmpeskatten tæller for to). */
+    huntToWin: 6,
+    /** Skattejagt: spilletid i sekunder. Så vinder holdet med flest skatte. (Den, der bærer, må løbe færdig, og står det lige, afgør den næste skat det.) */
     huntSeconds: 150,
     /** Skattejagt: Kurt viser vej med en lysstråle, når ingen har fundet noget i så mange sekunder. */
-    huntHintEvery: 25,
+    huntHintEvery: 14,
     /** Kastekampen: så mange gange skal et hold ramme for at vinde. */
     throwToWin: 7,
     /** Kastekampen: længste spilletid i sekunder (så vinder holdet med flest træffere). */

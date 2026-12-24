@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { CONFIG } from '../../config.ts';
 import { quality } from './quality.ts';
-import { AO_BLUR_FRAG, AO_FRAG, BLOOM_DOWN_FRAG, BLOOM_UP_FRAG, COMPOSITE_FRAG, DOF_FRAG, QUAD_VERT, RAYS_FRAG } from './shaders.ts';
+import { AO_BLUR_FRAG, AO_FRAG, BLOOM_DOWN_FRAG, BLOOM_UP_FRAG, COMPOSITE_FRAG, DOF_FRAG, PROBE_FRAG, QUAD_VERT, RAYS_FRAG } from './shaders.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  The one render pipeline every 3D picture in the show goes through:
@@ -134,6 +134,8 @@ THREE.ShaderChunk.opaque_fragment += '\n  gl_FragColor.rgb = clamp(gl_FragColor.
 
 const HALF = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false };
 const BLOOM_LEVELS = 6;
+/** So many points of a picture can be asked about at once (see probe). */
+const PROBES = 8;
 const BLOOM_HEIGHT = 540;
 
 const size2 = new THREE.Vector2();
@@ -269,6 +271,14 @@ export class Pipeline {
     uDrainEdge: { value: new THREE.Vector4() },
     uBack: { value: 0 },
     uKeep: { value: this.drain.keep },
+  });
+
+  private probeT: THREE.WebGLRenderTarget | null = null;
+  private readonly probeMat = mat(PROBE_FRAG, {
+    tDepth: { value: null },
+    uAt: { value: Array.from({ length: PROBES }, () => new THREE.Vector2()) },
+    uClip: { value: new THREE.Vector2(0.1, 1000) },
+    uMax: { value: 1 },
   });
 
   constructor(private renderer: THREE.WebGLRenderer) {
@@ -489,6 +499,28 @@ export class Pipeline {
     r.autoClear = autoClear;
   }
 
+  /**
+   * How far away is what the last picture shows at these points (0–1, from the
+   * bottom left)? `max` = that far, or further. The answer comes a few frames
+   * later: the graphics card isn't kept waiting for it.
+   */
+  async probe(at: readonly { x: number; y: number }[], cam: THREE.PerspectiveCamera, max: number): Promise<number[]> {
+    const r = this.renderer;
+    this.probeT ??= new THREE.WebGLRenderTarget(PROBES, 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
+    const u = this.probeMat.uniforms;
+    u.tDepth.value = this.hdr.depthTexture;
+    u.uClip.value.set(cam.near, cam.far);
+    u.uMax.value = max;
+    (u.uAt.value as THREE.Vector2[]).forEach((p, i) => p.set(at[i % at.length].x, at[i % at.length].y));
+    const old = r.getRenderTarget();
+    this.draw(this.probeMat, this.probeT);
+    const got = new Uint8Array(PROBES * 4);
+    const wait = r.readRenderTargetPixelsAsync(this.probeT, 0, 0, PROBES, 1, got);
+    r.setRenderTarget(old);
+    await wait;
+    return at.slice(0, PROBES).map((_, i) => ((got[i * 4] + got[i * 4 + 1] / 255) / 255) * max);
+  }
+
   private drawAO(views: readonly PipeView[]): void {
     if (!this.aoA || !this.aoB || this.ao.strength <= 0) return;
     const u = this.aoMat.uniforms;
@@ -595,7 +627,8 @@ export class Pipeline {
   dispose(): void {
     this.offQuality();
     this.freeTargets();
-    for (const m of [this.aoMat, this.aoBlurMat, this.raysMat, this.dofMat, this.downMat, this.upMat, this.compMat]) m.dispose();
+    for (const m of [this.aoMat, this.aoBlurMat, this.raysMat, this.dofMat, this.downMat, this.upMat, this.compMat, this.probeMat]) m.dispose();
+    this.probeT?.dispose();
     this.quad.dispose();
   }
 }
