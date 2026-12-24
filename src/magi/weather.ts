@@ -379,12 +379,61 @@ export class Frost {
 const SPOTS = 260;
 const HUES = ['#ff2f7d', '#29d3ff', '#ffd23f', '#8dff57', '#b45bff', '#ff7a1c'];
 
+/** Where the coloured lamps of the disco hang, seen from the ball. */
+const LAMPS: [string, number, number, number][] = [
+  ['#ff2f7d', -0.75, 0.35, 0.6], ['#29d3ff', 0.8, 0.45, 0.45], ['#ffd23f', 0.1, 0.92, 0.42], ['#8dff57', 0.62, -0.42, 0.68], ['#b45bff', -0.5, -0.55, 0.66],
+  ['#ff7a1c', -0.2, 0.25, 0.95], ['#fff6e0', 0.36, 0.66, 0.68], ['#5b7cff', -0.92, -0.12, 0.38], ['#ffffff', 0.25, -0.12, 0.96],
+];
+const TILES = [36, 23];
+
+/** Hundreds of little mirrors, each with its own bit of a room full of coloured lamps. */
+function mirrors(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    name: 'MirrorBall', toneMapped: false,
+    uniforms: { uBeat: { value: 0 } },
+    vertexShader: /* glsl */ `
+      varying vec3 vN, vV; varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        vN = normalize(mat3(modelMatrix) * normal);
+        vec4 w = modelMatrix * vec4(position, 1.0);
+        vV = cameraPosition - w.xyz;
+        gl_Position = projectionMatrix * viewMatrix * w;
+      }`,
+    fragmentShader: /* glsl */ `
+      varying vec3 vN, vV; varying vec2 vUv; uniform float uBeat;
+      void main() {
+        vec3 n = normalize(vN), v = normalize(vV);
+        vec3 r = reflect(-v, n);
+        // a dark room with a bright strip of light along the wall
+        vec3 c = mix(vec3(0.05, 0.05, 0.13), vec3(0.42, 0.45, 0.68), smoothstep(-0.7, 0.9, r.y));
+        c += vec3(0.75, 0.8, 1.0) * (1.0 - smoothstep(0.0, 0.1, abs(r.y - 0.34 + 0.12 * sin(r.x * 9.0)))) * 0.55;
+        ${LAMPS.map(([hex, x, y, z]) => {
+          const h = new THREE.Color().setStyle(hex, THREE.LinearSRGBColorSpace);
+          const d = new THREE.Vector3(x, y, z).normalize();
+          const vec = (a: number, b: number, e: number) => `vec3(${a.toFixed(3)}, ${b.toFixed(3)}, ${e.toFixed(3)})`;
+          return `{ float k = max(dot(r, ${vec(d.x, d.y, d.z)}), 0.0); c += ${vec(h.r, h.g, h.b)} * (pow(k, 60.0) * (1.9 + uBeat) + pow(k, 7.0) * 0.22); }`;
+        }).join('\n        ')}
+        // darker towards the edge, and dark seams between the mirrors
+        c *= 0.45 + 0.65 * pow(max(dot(normalize(vN), v), 0.0), 0.6);
+        vec2 g = fract(vUv * vec2(${TILES[0]}.0, ${TILES[1]}.0));
+        vec2 e = min(g, 1.0 - g);
+        c *= mix(0.16, 1.0, smoothstep(0.03, 0.12, min(e.x, e.y)));
+        gl_FragColor = vec4(c, 1.0);
+      }`,
+  });
+}
+
+const GLINTS = 7;
+
 export class MirrorBall {
   want = 0;
   private k = 0;
   private t = 0;
   private readonly root = new THREE.Group();
-  private readonly ball: THREE.Mesh;
+  private readonly ball: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
+  /** Stars of light where a mirror sends a lamp straight at you. */
+  private readonly glints: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>[] = [];
   private readonly spots: THREE.InstancedMesh<THREE.CircleGeometry, THREE.ShaderMaterial>;
   private readonly rays: THREE.Vector3[] = [];
   /** Somebody has turned the lights down. */
@@ -392,7 +441,7 @@ export class MirrorBall {
 
   constructor(glass: Glass) {
     // every mirror is flat, so each one shows its own bit of the studio
-    const geo = new THREE.SphereGeometry(1.15, 34, 22).toNonIndexed();
+    const geo = new THREE.SphereGeometry(1.25, TILES[0], TILES[1]).toNonIndexed();
     const n = geo.attributes.normal as THREE.BufferAttribute;
     const p = geo.attributes.position as THREE.BufferAttribute;
     const [a, b, c] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
@@ -402,14 +451,26 @@ export class MirrorBall {
       a.normalize().add(c.set(rand(-1, 1), rand(-1, 1), rand(-1, 1)).multiplyScalar(0.09)).normalize();
       for (let j = 0; j < 6 && i + j < p.count; j++) n.setXYZ(i + j, a.x, a.y, a.z);
     }
-    this.ball = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: '#f4f6ff', metalness: 1, roughness: 0.09, envMapIntensity: 5 }));
+    this.ball = new THREE.Mesh(geo, mirrors());
     this.ball.castShadow = true;
     const steel = new THREE.MeshStandardMaterial({ color: '#c9cfe0', metalness: 0.9, roughness: 0.3, envMapIntensity: 2 });
     const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.32, 0.26, 20), steel);
-    cap.position.y = 1.2;
+    cap.position.y = 1.3;
     const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 9, 8), steel);
     wire.position.y = 5.7;
     this.root.add(this.ball, cap, wire);
+    const star = new THREE.PlaneGeometry(2, 2);
+    for (let i = 0; i < GLINTS; i++) {
+      const g = new THREE.Mesh(star, new THREE.ShaderMaterial({
+        name: 'Glint', transparent: true, depthWrite: false, depthTest: false, ...LIGHT,
+        uniforms: { uK: { value: 0 }, uC: { value: new THREE.Color().setStyle(LAMPS[(i * 2) % LAMPS.length][0], THREE.LinearSRGBColorSpace) } },
+        vertexShader: 'varying vec2 vQ; void main() { vQ = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: 'varying vec2 vQ; uniform float uK; uniform vec3 uC; void main() { vec2 a = abs(vQ); float s = 0.012 / (a.x * 1.6 + a.y * 0.16 + 0.012) + 0.012 / (a.y * 1.6 + a.x * 0.16 + 0.012); float r = length(vQ); float k = (s * 0.55 + 0.35 * exp(-r * r * 26.0)) * (1.0 - smoothstep(0.35, 1.0, r)); gl_FragColor = vec4(mix(uC, vec3(1.0), 0.45) * k, uK); }',
+      }));
+      g.renderOrder = 6;
+      this.glints.push(g);
+      this.root.add(g);
+    }
     this.root.visible = false;
     this.spots = new THREE.InstancedMesh(
       new THREE.CircleGeometry(1, 20),
@@ -448,10 +509,21 @@ export class MirrorBall {
     this.dusk.material.opacity = clamp(this.k) * 0.5;
     this.t += dt;
     const hit = Math.exp(-(((beat % 1) + 1) % 1) * 3.4);
-    const at = new THREE.Vector3(0, 3.1 + (1 - ease.outBack(this.k)) * 6 + Math.sin(this.t * 1.3) * 0.06, 2.6);
+    const at = new THREE.Vector3(0, 2.35 + (1 - ease.outBack(this.k)) * 7 + Math.sin(this.t * 1.3) * 0.06, 2.6);
     this.root.position.copy(at);
     this.root.rotation.z = Math.sin(this.t * 1.1) * 0.03;
     this.ball.rotation.y = this.t * 0.7;
+    this.ball.material.uniforms.uBeat.value = hit * 1.6;
+    this.glints.forEach((g, i) => {
+      // each flares up now and then, somewhere on the side one can see
+      const turn = this.t * (0.9 + i * 0.13) + i * 1.7;
+      const n = Math.floor(turn / Math.PI);
+      const a = ((n * 2.39996 + i) % 1.9) - 0.95;
+      const b = ((n * 1.618 + i * 0.77) % 1.5) - 0.6;
+      g.position.set(Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)).multiplyScalar(1.27);
+      g.scale.setScalar(0.75 + (i % 3) * 0.3);
+      g.material.uniforms.uK.value = clamp(this.k) * Math.max(0, Math.sin(turn)) ** 9;
+    });
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     const s = new THREE.Vector3();

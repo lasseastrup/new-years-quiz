@@ -35,7 +35,7 @@ export function put(at: Element, html: string): void {
 export const PEOPLE = TEAMS.flatMap((t) => CONFIG.teams[t].members.map((name, i) => ({ key: `${t}${i}`, name, color: CONFIG.teams[t].color })));
 
 let flashTimer = 0;
-export function flash(text: string, ms = 2200): void {
+export function flash(text: string, ms = Math.max(2200, text.length * 75)): void {
   const f = document.getElementById('flash')!;
   f.textContent = text;
   f.classList.add('on');

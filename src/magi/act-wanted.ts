@@ -317,8 +317,8 @@ export class Wanted extends GlassAct {
   private async mark(): Promise<void> {
     const { s, stamp } = this;
     const word = pick(EFTERLYST.stamps).toLocaleUpperCase('da-DK');
-    // (across the lower corner of the picture: the face is for looking at)
-    const [cx, cy, turn] = [W * 0.76, H * 0.7, 0.17];
+    // (across the lower corner of the picture: the face is for looking at, and the names for reading)
+    const [cx, cy, turn] = [W * 0.78, 950, 0.17];
     const [x, y] = [(cx / W - 0.5) * WIDE, (0.5 - cy / H) * TALL];
     stamp.visible = true;
     stamp.rotation.z = turn;

@@ -80,7 +80,7 @@ export class Replay extends TvAct {
     if (this.broken || !video.videoWidth) {
       // (usually a film the browser has no player for)
       this.layer.hidden = true;
-      this.show.hud.toast(T.replayBad, 9000);
+      this.show.hud.whisper(T.replayBad, 9000);
       return;
     }
     this.layer.classList.toggle('wide', video.videoWidth > video.videoHeight * 1.4);

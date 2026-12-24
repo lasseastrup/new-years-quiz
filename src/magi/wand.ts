@@ -375,7 +375,7 @@ export class Wand {
       case 'photo':
         void this.photo(m).catch((err) => {
           console.error(err);
-          this.show.hud.toast('📸 Billedet kunne ikke hentes');
+          this.show.hud.whisper('📸 Billedet kunne ikke hentes');
         });
         break;
       case 'clip':
@@ -387,7 +387,7 @@ export class Wand {
       case 'contest':
         void this.statues(m).catch((err) => {
           console.error(err);
-          this.show.hud.toast('📸 Billedet kunne ikke hentes');
+          this.show.hud.whisper('📸 Billedet kunne ikke hentes');
         });
         break;
       case 'pause':
@@ -464,7 +464,7 @@ export class Wand {
     const who = allMembers().filter((x) => x.team === m.team).map((x) => memberKey(x.team, x.index));
     const photo = await this.photos.get(String(m.media), [0.5, 0.45], who);
     if (on && !on.done) on.got(m.team, photo);
-    else this.show.hud.toast('🏛️ Statuelegen er slut. Start en ny på telefonen');
+    else this.show.hud.whisper('🏛️ Statuelegen er slut. Start en ny på telefonen');
   }
 
   /** What an effect needs in the glass. */

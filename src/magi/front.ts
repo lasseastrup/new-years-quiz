@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Show } from '../engine/show.ts';
 import { clamp, ease, el, rand } from '../engine/util.ts';
-import { Bag, cyl, pill } from '../figures/shapes.ts';
+import { Bag, ring, taper, type V3 } from '../figures/shapes.ts';
 import { box } from '../games/worlds/kit.ts';
 import { Glass, HIGH, WIDE } from './glass.ts';
 import { Goo } from './goo.ts';
@@ -116,9 +116,11 @@ export class Wiper implements Tenant {
     bag.add(box(0.12, HIGH + 1.4, 0.46, 0.05), '#15171c', [0, 0, 0.26]);
     bag.add(box(0.34, HIGH + 1.5, 0.26, 0.1), '#dfe5ee', [0, 0, 0.56], [0, 0, 0], 1, 'metal');
     bag.add(box(1.05, 1.9, 0.5, 0.2), '#ffc928', [0.12, -1.2, 0.82]);
-    const arm = cyl(0.24, 0.2, 9, 20);
-    bag.add(arm, '#e8474c', [1.5, -4.6, 3.4], [0.72, 0, 0.36]);
-    bag.add(pill(0.34, 1.5), '#2b2f3a', [2.8, -7.6, 6.0], [0.72, 0, 0.36]);
+    // (it leaves the picture at the bottom, towards whoever is holding it)
+    const stick: V3[] = [[0.12, -1.3, 0.7], [0.75, -2.9, 1.75], [1.9, -5.9, 3.5], [3.3, -9.6, 5.9]];
+    bag.add(taper(stick, [0.3, 0.23, 0.22, 0.22], 18, 24), '#e8474c');
+    bag.add(taper([[1.35, -4.5, 2.65], [1.9, -5.9, 3.5], [3.4, -9.8, 6]], [0.27, 0.35, 0.33], 18, 14), '#2b2f3a');
+    bag.add(ring(0.33, 0.09, 24, 10), '#ffc928', [0.42, -2.1, 1.35], [1.0, 0.4, 0]);
     const mats = {
       cloth: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 }),
       metal: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.22, metalness: 0.9, envMapIntensity: 2.4 }),

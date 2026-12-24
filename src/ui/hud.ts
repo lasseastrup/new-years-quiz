@@ -85,9 +85,14 @@ export class Hud {
   toast(html: string, ms = 1800): void {
     const t = el('div', 'hud-toast', html);
     this.toastBox.appendChild(t);
-    this.lastToast = { id: (this.lastToast?.id ?? 0) + 1, text: t.textContent ?? '', until: performance.now() + ms };
+    this.whisper(t.textContent ?? '', ms);
     window.setTimeout(() => t.classList.add('out'), ms);
     window.setTimeout(() => t.remove(), ms + 500);
+  }
+
+  /** Something only the host has to know: it's shown on the phone, and not on the TV. */
+  whisper(text: string, ms = 1800): void {
+    this.lastToast = { id: (this.lastToast?.id ?? 0) + 1, text, until: performance.now() + ms };
   }
 
   update(dt: number): void {

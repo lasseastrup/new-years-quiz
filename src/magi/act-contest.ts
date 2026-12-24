@@ -210,7 +210,7 @@ export class Contest extends SetAct {
     else if (this.phase === 'wait' && !this.enough && this.time > this.sure) {
       // (perhaps the picture is only on its way)
       this.sure = this.time + 4;
-      this.show.hud.toast(T.statueNone, 3600);
+      this.show.hud.whisper(T.statueNone, 3600);
     } else if (this.phase === 'judge' && !this.winner) this.winner = 'both';
     else return super.onNext();
     return true;
