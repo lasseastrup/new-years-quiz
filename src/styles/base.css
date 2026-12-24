@@ -103,12 +103,11 @@ body[data-faint] #gl { visibility: hidden; }
 }
 body[data-level="0"] .hud-board { display: none; }
 .hud-team {
-  display: flex; align-items: center; gap: 16px; padding: 10px 26px 10px 14px; border-radius: 999px;
+  display: flex; align-items: center; gap: 12px; padding: 10px 20px 10px 14px; border-radius: 999px;
   background: rgba(0, 0, 0, 0.35); border: 4px solid var(--team); color: #fff; font-family: var(--fun);
   box-shadow: 0 6px 0 rgba(0, 0, 0, 0.25); min-width: 380px; position: relative;
 }
-.hud-team.adults { flex-direction: row-reverse; padding: 10px 14px 10px 26px; text-align: right; }
-.ht-emoji { font: 54px/1 var(--emoji); width: 70px; height: 70px; display: grid; place-items: center; border-radius: 50%; background: var(--team); }
+.hud-team.adults { flex-direction: row-reverse; padding: 10px 14px 10px 20px; text-align: right; }
 .ht-info { flex: 1; }
 .ht-name { font-size: 34px; font-weight: 700; line-height: 1.05; }
 .ht-sub { font-size: 20px; opacity: .8; font-weight: 500; }

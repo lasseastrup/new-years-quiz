@@ -9,6 +9,7 @@ import { Fx2D } from '../engine/fx2d.ts';
 import { el, esc, rand, shuffle } from '../engine/util.ts';
 import { BTN_COLORS } from '../engine/input.ts';
 import { resultTeams, type CellResult } from '../games/common.ts';
+import { cloneWithPictures, faces } from '../ui/faces.ts';
 import { BoardScene, catchUpJoker, type Cell, type Pending } from './board.ts';
 import type { FlatHome } from './surprises/homes.ts';
 import { BoardMouse } from './surprises/mouse.ts';
@@ -141,7 +142,7 @@ export class Board2D extends BoardScene {
         t.style.setProperty('--d', `${rand(0, 6).toFixed(2)}s`);
         t.style.setProperty('--wave', `${(0.12 + c * 0.17 + r * 0.03).toFixed(2)}s`);
         const res = this.used[cell.key];
-        if (res && cell.key !== back?.key) this.styleUsed(t, res);
+        if (res && cell.key !== back?.key) this.styleUsed(t, res, cell.key);
         this.grid.appendChild(t);
         this.tiles.set(cell.key, t);
       }
@@ -392,7 +393,7 @@ export class Board2D extends BoardScene {
       },
       fields: (on) => this.jb.classList.toggle('empty', !on),
       face: (s) => {
-        const c = this.tiles.get(`${s.col}-${s.row - 1}`)!.cloneNode(true) as HTMLElement;
+        const c = cloneWithPictures(this.tiles.get(`${s.col}-${s.row - 1}`)!);
         c.classList.remove('sel', 'flip-in');
         c.style.animation = 'none';
         return c;
@@ -416,13 +417,15 @@ export class Board2D extends BoardScene {
 
   // ───────────────────────────── board hooks ─────────────────────────────
 
-  private styleUsed(t: HTMLElement, res: CellResult): void {
+  private styleUsed(t: HTMLElement, res: CellResult, key: string): void {
     const teams = resultTeams(res);
     t.classList.add('used', `res-${res}`);
     t.classList.remove('sel');
     if (teams.length === 1) t.style.setProperty('--team', CONFIG.teams[teams[0]].color);
     const emo = teams.length ? teams.map((x) => CONFIG.teams[x].emoji).join('') : '✖';
     t.innerHTML = `<span class="jb-res"><b>${RES_TEXT[res]}</b><i>${emo}</i></span>`;
+    const who = this.winnersOf(key);
+    if (who.length) t.querySelector('i')!.before(faces(this.show, who));
   }
 
   protected onTurn(): void {
@@ -487,7 +490,7 @@ export class Board2D extends BoardScene {
   protected async closeCell(cell: Cell, result: CellResult | undefined): Promise<void> {
     const tile = this.tiles.get(cell.key)!;
     const z = this.zoom;
-    if (result) this.styleUsed(tile, result);
+    if (result) this.styleUsed(tile, result, cell.key);
     tile.classList.remove('picked');
     this.grid.classList.remove('dim');
     if (z) {

@@ -9,11 +9,17 @@ export type CellResult = 'kids' | 'adults' | 'both' | 'none';
 const encodeResult = (w: readonly TeamId[]): CellResult => (w.length >= 2 ? 'both' : w.length === 1 ? w[0] : 'none');
 export const resultTeams = (r: CellResult): TeamId[] => (r === 'both' ? ['kids', 'adults'] : r === 'none' ? [] : [r]);
 
+/** Which of the team's members won a field. */
+export type CellWinners = Partial<Record<TeamId, number[]>>;
+
 /** Save a field's result directly in the game state (the board isn't running while a game is). */
 function recordCell(state: GameState, boardId: string, key: string, winners: readonly TeamId[]): void {
   const used = { ...state.get<Record<string, CellResult>>(`${boardId}.used`, {}) };
   used[key] = encodeResult(winners);
   state.set(`${boardId}.used`, used);
+  const who = { ...state.get<Record<string, CellWinners>>(`${boardId}.who`, {}) };
+  who[key] = Object.fromEntries(winners.map((t) => [t, state.players(t).map((m) => m.index)]));
+  state.set(`${boardId}.who`, who);
 }
 
 /** What a game started from a board field needs to know. */

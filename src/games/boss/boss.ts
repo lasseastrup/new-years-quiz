@@ -22,7 +22,8 @@ import { biscuit, mug } from './coffee.ts';
 import { BIG, Crew, PAINTS } from './crew.ts';
 import { Family, type Mate } from './family.ts';
 import type { Attack, Runner } from './field.ts';
-import { BossHud, chipPhoto } from './hud.ts';
+import { face } from '../../ui/faces.ts';
+import { BossHud } from './hud.ts';
 import { Kedezilla } from './kedezilla.ts';
 import { Blots, Marks } from './marks.ts';
 import { FlatShow, sticker, type FlatSlide } from './flat.ts';
@@ -294,7 +295,7 @@ export class BossGame extends ArcadeGame {
       this.films.set(memberKey(m.team, m.index), sticker(this.show, m));
       cardPhoto(this.show, m, 'card');
       cardPhoto(this.show, m, 'yes');
-      chipPhoto(this.show, m);
+      face(this.show, m);
       ringPhoto(this.show, m);
     }
     this.props();

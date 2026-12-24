@@ -1,7 +1,7 @@
 import { KEDE_TEKST as T } from '../../content/spil/kede.ts';
 import type { Show } from '../../engine/show.ts';
-import type { Member } from '../../engine/state.ts';
 import { el, esc, formatPoints } from '../../engine/util.ts';
+import { face } from '../../ui/faces.ts';
 import type { Runner } from './field.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -9,9 +9,6 @@ import type { Runner } from './field.ts';
 //  (grey when they sleep), how many slides are left, a little slide in the
 //  corner that announces what it'll do next, and what it mumbles.
 // ─────────────────────────────────────────────────────────────────────────────
-
-/** Everybody's face at the top. (They're remembered: take them while loading.) */
-export const chipPhoto = (show: Show, m: Member): HTMLCanvasElement => show.photos.photo(m, { crop: 'bust', size: 180, turn: m.team === 'kids' ? 0.35 : -0.35 });
 
 interface Chip {
   r: Runner;
@@ -42,7 +39,7 @@ export class BossHud {
     for (const r of crew) {
       const box = el('div', 'kb-chip', `<div class="kb-face"></div><b>${esc(r.p.name)}</b><i class="kb-zzz">💤</i><i class="kb-sup"></i>`);
       box.style.setProperty('--c', r.css);
-      box.querySelector('.kb-face')!.appendChild(chipPhoto(show, r.p.member));
+      box.querySelector('.kb-face')!.appendChild(face(show, r.p.member));
       sides[r.p.team].appendChild(box);
       this.chips.push({ r, box, key: '' });
     }
@@ -91,7 +88,7 @@ export class BossHud {
     const box = this.chips.find((c) => c.r === r)?.box;
     if (!box) return;
     box.querySelector('b')!.textContent = r.p.name;
-    box.querySelector('.kb-face')!.replaceChildren(chipPhoto(this.show, r.p.member));
+    box.querySelector('.kb-face')!.replaceChildren(face(this.show, r.p.member));
     this.turn(r);
   }
   /** What everybody steers (null = they're on foot again). */

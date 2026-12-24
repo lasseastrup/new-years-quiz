@@ -29,14 +29,14 @@ export const CONFIG = {
       tagline: 'Model 2015–2019. Lynhurtige fingre. Skarpe hjerner.',
       members: ['Bjørk', 'Karla', 'Solveig', 'Alfred'],
       color: '#ff9f1c',
-      emoji: '🧒',
+      emoji: '🧡',
     },
     adults: {
       name: 'Forældrene',
       tagline: 'Model 1900-og-noget. Masser af viden. Lidt forældede.',
       members: ['Mette', 'Simon', 'Johanne'],
       color: '#3d8bff',
-      emoji: '🧓',
+      emoji: '💙',
     },
   } satisfies Record<TeamId, TeamConfig>,
 

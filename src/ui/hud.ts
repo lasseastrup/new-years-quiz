@@ -2,12 +2,16 @@ import { CONFIG, type TeamId } from '../config.ts';
 import { TEAM_IDS } from '../engine/state.ts';
 import { el, esc, formatPoints } from '../engine/util.ts';
 import type { Show } from '../engine/show.ts';
+import { faces } from './faces.ts';
 
 interface Pill {
   root: HTMLElement;
   score: HTMLElement;
   sub: HTMLElement;
   jokers: HTMLElement;
+  /** The heads of those who have the controllers, and which ones they are. */
+  faces: HTMLElement;
+  who: string;
   shown: number;
 }
 
@@ -27,7 +31,7 @@ export class Hud {
       const root = el('div', `hud-team ${t}`);
       root.style.setProperty('--team', cfg.color);
       root.innerHTML = `
-        <div class="ht-emoji">${cfg.emoji}</div>
+        <div class="ht-faces"></div>
         <div class="ht-info"><div class="ht-name">${esc(cfg.name)}</div><div class="ht-sub"></div></div>
         <div class="ht-score">0</div>
         <div class="ht-jokers"></div>`;
@@ -37,6 +41,8 @@ export class Hud {
         score: root.querySelector('.ht-score')!,
         sub: root.querySelector('.ht-sub')!,
         jokers: root.querySelector('.ht-jokers')!,
+        faces: root.querySelector('.ht-faces')!,
+        who: '',
         shown: show.state.teams[t].score,
       };
     }
@@ -54,6 +60,20 @@ export class Hud {
 
   setVisible(v: boolean): void {
     this.board.classList.toggle('hidden', !v);
+    if (v) this.renderFaces();
+  }
+  /** Who has the controllers now? (Only while it can be seen: the pictures have to be taken first.) */
+  private renderFaces(): void {
+    if (this.board.classList.contains('hidden')) return;
+    const { state } = this.show;
+    for (const t of TEAM_IDS) {
+      const p = this.pills[t];
+      const who = state.players(t);
+      const key = JSON.stringify(who.map((m) => [m.index, state.look(t, m.index)]));
+      if (key === p.who) continue;
+      p.who = key;
+      p.faces.replaceChildren(faces(this.show, who));
+    }
   }
 
   /** Pop the score pill (e.g. when a team buzzes). */
@@ -120,6 +140,7 @@ export class Hud {
     if (this.refresh <= 0) {
       this.refresh = 0.5;
       this.renderStatic();
+      this.renderFaces();
       for (const t of TEAM_IDS) {
         const icon = this.show.input.hasPad(t) ? '🎮' : '⌨️';
         this.pills[t].sub.textContent = `${icon} ${this.show.state.holderName(t)}`;

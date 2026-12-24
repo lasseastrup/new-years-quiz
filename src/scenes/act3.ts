@@ -12,6 +12,7 @@ import { FONT_FUN, disposeObject, textMesh } from '../engine/textures.ts';
 import { el, esc, ease, pick, rand, shuffle } from '../engine/util.ts';
 import type { Show } from '../engine/show.ts';
 import { resultTeams, type CellResult } from '../games/common.ts';
+import { face } from '../ui/faces.ts';
 import { BoardScene, catchUpJoker, type Cell } from './board.ts';
 import { KURVE, KURVE_TEKST } from '../content/spil/kurve.ts';
 import { plate } from '../figures/shapes.ts';
@@ -91,11 +92,25 @@ function valueTexture(value: number, color: string): THREE.CanvasTexture {
   }, bg);
 }
 
-function usedTexture(emoji: string, color: string): THREE.CanvasTexture {
+/** Who won the cube: their heads along its bottom edge. (`emoji` = when there are none.) */
+function usedTexture(emoji: string, color: string, heads: HTMLCanvasElement[] = []): THREE.CanvasTexture {
   const bg = new THREE.Color(color).multiplyScalar(0.25).getStyle();
   return faceCanvas((g) => {
-    g.font = `${emoji.length > 2 ? 96 : 140}px ${FONT_EMOJI}`;
-    g.fillText(emoji, 128, 140);
+    if (!heads.length) {
+      g.font = `${emoji.length > 2 ? 96 : 140}px ${FONT_EMOJI}`;
+      g.fillText(emoji, 128, 140);
+      return;
+    }
+    const sky = g.createRadialGradient(128, 150, 20, 128, 150, 190);
+    sky.addColorStop(0, new THREE.Color(color).multiplyScalar(0.85).getStyle());
+    sky.addColorStop(1, new THREE.Color(color).multiplyScalar(0.3).getStyle());
+    g.fillStyle = sky;
+    g.fillRect(0, 0, 256, 256);
+    // (the shoulders may go over the edge, the faces may not)
+    const n = heads.length;
+    const size = [0, 280, 236, 190, 168][n] ?? 150;
+    const step = [0, 0, 108, 70, 52][n] ?? 190 / (n - 1);
+    heads.forEach((h, i) => g.drawImage(h, 128 + (i - (n - 1) / 2) * step - size / 2, 250 - size * 0.86, size, size));
   }, bg);
 }
 
@@ -323,21 +338,27 @@ export class Board3D extends BoardScene {
 
   private styleUsed(b: Block, res: CellResult): void {
     const teams = resultTeams(res);
+    const heads = this.winnersOf(b.cell.key).map((m) => face(this.show, m));
     const m = b.mesh.material;
     m.emissiveMap?.dispose();
     if (teams.length === 1) {
       const t = CONFIG.teams[teams[0]];
       m.color.set(t.color);
-      m.emissiveMap = usedTexture(t.emoji, t.color);
+      m.emissiveMap = usedTexture(t.emoji, t.color, heads);
       m.emissiveIntensity = 0.9;
     } else if (teams.length === 2) {
       m.color.set('#ffd23f');
-      m.emissiveMap = usedTexture(`${CONFIG.teams.kids.emoji}${CONFIG.teams.adults.emoji}`, '#ffd23f');
+      m.emissiveMap = usedTexture(`${CONFIG.teams.kids.emoji}${CONFIG.teams.adults.emoji}`, '#ffd23f', heads);
       m.emissiveIntensity = 0.9;
     } else {
       m.color.set('#2a2f4a');
       m.emissiveMap = usedTexture('✖️', '#2a2f4a');
       m.emissiveIntensity = 0.45;
+    }
+    if (heads.length) {
+      // a picture, not a lamp: the plastic's own colour would wash it out
+      m.color.multiplyScalar(0.07);
+      m.emissiveIntensity = 0.72;
     }
     m.roughness = 0.55;
     m.clearcoat = 0.4;

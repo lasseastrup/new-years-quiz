@@ -14,6 +14,7 @@ import { Figure } from '../../figures/figure.ts';
 import type { Look } from '../../figures/looks.ts';
 import { initialOf } from '../../figures/portrait.ts';
 import { STOPS, type SceneHostInfo } from '../../remote/protocol.ts';
+import { face } from '../../ui/faces.ts';
 import { VersusCard, type CardOpts, type HowTo } from '../../ui/versus-card.ts';
 import { finishGame, pointsFor, type GameCell } from '../common.ts';
 import { Particles } from '../race/fx.ts';
@@ -432,7 +433,7 @@ export abstract class ArcadeGame extends Scene {
       const box = el('div', `ar-team ${t}`);
       box.style.setProperty('--team', cfg.color);
       const faces = el('div', 'ar-faces');
-      for (const p of this.players.filter((x) => x.team === t)) faces.appendChild(this.show.photos.photo(p.member, { crop: 'bust', size: 180, turn: t === 'kids' ? 0.35 : -0.35 }));
+      for (const p of this.players.filter((x) => x.team === t)) faces.appendChild(face(this.show, p.member));
       const names = this.players.filter((x) => x.team === t).map((p) => esc(p.name)).join(' & ');
       box.append(faces, el('div', 'ar-who', `<b>${esc(cfg.name)}</b><span>${names}</span>`));
       const sc = el('div', 'ar-score', '0');

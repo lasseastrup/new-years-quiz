@@ -14,9 +14,8 @@
 .jb:not(.up-round) *:not(.btn-dot) { border-radius: 0 !important; }
 .jb:not(.up-shadow) *:not(.btn-dot) { box-shadow: none !important; text-shadow: none !important; }
 body.jb-nofont .hud-team, body.jb-nofont .hud-float, body.jb-nofont .hud-toast, body.jb-nofont .kurt-bubble { font-family: Arial, "Liberation Sans", Helvetica, var(--emoji), sans-serif; }
-body.jb-noround .hud-team, body.jb-noround .ht-emoji, body.jb-noround .hud-toast { border-radius: 0; }
+body.jb-noround .hud-team, body.jb-noround .hud-toast { border-radius: 0; }
 body.jb-nocolor .hud-team { background: #2b2b2b; border: 2px solid #9aa0a6; }
-body.jb-nocolor .ht-emoji { background: #444; }
 body.jb-noshadow .hud-team, body.jb-noshadow .ht-score { box-shadow: none; text-shadow: none; }
 
 .jb-grid {

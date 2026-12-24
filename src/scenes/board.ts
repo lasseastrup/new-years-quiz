@@ -1,7 +1,7 @@
 import { CONFIG, type TeamId } from '../config.ts';
 import { LINES, SAY } from '../content/lines.ts';
 import type { BoardCategory, BoardDef, Field } from '../content/boards.ts';
-import type { CellResult } from '../games/common.ts';
+import { resultTeams, type CellResult, type CellWinners } from '../games/common.ts';
 import { gameScene } from '../games/registry.ts';
 import { Scene } from '../engine/scene.ts';
 import type { Show } from '../engine/show.ts';
@@ -10,6 +10,7 @@ import { BTN_COLORS, type PadEvent } from '../engine/input.ts';
 import { el, esc, pick } from '../engine/util.ts';
 import type { SceneHostInfo } from '../remote/protocol.ts';
 import type { FieldLook } from '../ui/curtain.ts';
+import type { Who } from '../ui/faces.ts';
 import { KURVE_TEKST } from '../content/spil/kurve.ts';
 import { STOPS } from '../remote/protocol.ts';
 import { dueSurprise, spendSurprise } from './surprises/index.ts';
@@ -151,6 +152,12 @@ export abstract class BoardScene extends Scene {
       this.show.hud.toast('Spillet blev ikke færdigt – feltet er stadig åbent', 3000);
       this.startTurn();
     }
+  }
+
+  /** Those who won this field. (Nobody, if it was saved before we remembered that.) */
+  protected winnersOf(key: string): Who[] {
+    const won = this.show.state.get<Record<string, CellWinners>>(this.k('who'), {})[key] ?? {};
+    return resultTeams(this.used[key] ?? 'none').flatMap((team) => (won[team] ?? []).map((index) => ({ team, index })));
   }
 
   private get played(): number {
