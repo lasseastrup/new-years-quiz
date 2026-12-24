@@ -170,6 +170,8 @@ export class Cat implements Resident {
   /** 0 = dozing, 1 = wide awake and hunting. */
   awake = 0.25;
   private awakeNow = 0.25;
+  /** Her head is bent down this much more: we're looking at her back, and want to see the back of her head (src/magi/laser.ts). */
+  bow = 0;
   private yaw = 0;
   private pitch = 0;
   private blow: { leg: Leg; to: THREE.Vector3; t: number; hit: boolean; hold: number; onHit: () => void; done: () => void } | null = null;
@@ -217,6 +219,13 @@ export class Cat implements Resident {
 
   watch(at: THREE.Vector3): void {
     this.target.copy(at);
+  }
+  /** Where her front paws rest: this far apart, and this far in front of her. */
+  spread(x: number, z: number): void {
+    this.legs.forEach((l, i) => {
+      l.rest.set(i ? x : -x, 1.15, z);
+      l.at.copy(l.rest);
+    });
   }
 
   /** A paw comes down at `at`. `onHit` when it lands; resolves when it's back. */
@@ -303,8 +312,8 @@ export class Cat implements Resident {
     const k = 1 - Math.exp(-dt * (2 + 5 * w));
     this.yaw += (yaw * (0.35 + 0.6 * w) - this.yaw) * k;
     this.pitch += (pitch * (0.5 + 0.5 * w) + (1 - w) * 0.22 - this.pitch) * k;
-    this.head.rotation.set(this.pitch, this.yaw, this.yaw * 0.12 + Math.sin(t * 0.7) * 0.03, 'YXZ');
-    this.head.position.set(this.yaw * 0.6, 8.3 - (1 - w) * 1.1 + breath * 0.12, 0.6 + w * 0.8);
+    this.head.rotation.set(this.pitch + this.bow, this.yaw, this.yaw * 0.12 + Math.sin(t * 0.7) * 0.03, 'YXZ');
+    this.head.position.set(this.yaw * 0.6, 8.3 - (1 - w) * 1.1 + breath * 0.12 - this.bow * 1.8, 0.6 + w * 0.8 + this.bow * 1.6);
     for (const e of this.eyes) {
       e.open = 0.28 + 0.72 * w;
       e.pupil = 0.25 + 0.75 * w;

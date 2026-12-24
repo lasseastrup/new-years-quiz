@@ -1,4 +1,5 @@
 import { CONFIG } from '../config.ts';
+import { Kurt3D } from '../engine/kurt3d.ts';
 import { el, esc } from '../engine/util.ts';
 import type { Show } from '../engine/show.ts';
 
@@ -15,32 +16,42 @@ export interface SayOpts {
   bubble?: boolean;
   /** Somebody else is speaking (Kurt's own mouth is shut), at this speed: under 1 is slow and deep. */
   guest?: number;
+  /** Said from outside the scene (the host's phone), also while the scene is standing still. */
+  over?: boolean;
+  /** The voice for it, if it has just been made (an mp3). */
+  clip?: ArrayBuffer;
 }
 
 const ASCII_EYES = { open: 'O   O', blink: '-   -', happy: '^   ^' };
 
-/** Kurt v2: a hand-drawn (well, AI-coded) SVG robot. */
+let drawings = 0;
+
+/**
+ * Kurt v2: a hand-drawn (well, AI-coded) SVG robot. (Every drawing has its own
+ * names for its colours: they'd vanish if the one they were borrowed from was hidden.)
+ */
 export function kurtSvg(): string {
+  const n = ++drawings;
   return `
 <svg class="kurt-svg" viewBox="0 0 220 260" xmlns="http://www.w3.org/2000/svg" aria-label="Kunstige Kurt">
   <defs>
-    <linearGradient id="kHead" x1="0" y1="0" x2="0" y2="1">
+    <linearGradient id="kHead${n}" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfd8ea"/>
     </linearGradient>
-    <linearGradient id="kHat" x1="0" y1="0" x2="1" y2="0">
+    <linearGradient id="kHat${n}" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0" stop-color="#ff3b6b"/><stop offset="1" stop-color="#ff7a3b"/>
     </linearGradient>
-    <filter id="kGlow" x="-50%" y="-50%" width="200%" height="200%">
+    <filter id="kGlow${n}" x="-50%" y="-50%" width="200%" height="200%">
       <feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
   </defs>
   <g class="k-bob">
     <!-- antenna -->
     <line x1="52" y1="78" x2="36" y2="40" stroke="#9aa6c0" stroke-width="5" stroke-linecap="round"/>
-    <circle class="k-antenna" cx="34" cy="36" r="9" fill="#ff9f1c" filter="url(#kGlow)"/>
+    <circle class="k-antenna" cx="34" cy="36" r="9" fill="#ff9f1c" filter="url(#kGlow${n})"/>
     <!-- party hat -->
     <g class="k-hat">
-      <polygon points="110,6 82,70 138,70" fill="url(#kHat)"/>
+      <polygon points="110,6 82,70 138,70" fill="url(#kHat${n})"/>
       <polygon points="104,20 116,20 122,34 98,34" fill="#ffd23f" opacity=".95"/>
       <polygon points="94,44 126,44 131,56 89,56" fill="#ffd23f" opacity=".95"/>
       <circle cx="110" cy="8" r="9" fill="#ffd23f"/>
@@ -49,16 +60,18 @@ export function kurtSvg(): string {
     <rect x="18" y="104" width="18" height="46" rx="8" fill="#9aa6c0"/>
     <rect x="184" y="104" width="18" height="46" rx="8" fill="#9aa6c0"/>
     <!-- head -->
-    <rect x="30" y="66" width="160" height="124" rx="38" fill="url(#kHead)" stroke="#aab4cc" stroke-width="3"/>
+    <rect x="30" y="66" width="160" height="124" rx="38" fill="url(#kHead${n})" stroke="#aab4cc" stroke-width="3"/>
     <rect x="48" y="84" width="124" height="88" rx="26" fill="#0b1530"/>
-    <g filter="url(#kGlow)" fill="#3df5ff" stroke="#3df5ff">
+    <g filter="url(#kGlow${n})" fill="#3df5ff" stroke="#3df5ff">
       <ellipse class="k-eye" cx="86" cy="118" rx="12" ry="15"/>
       <ellipse class="k-eye" cx="134" cy="118" rx="12" ry="15"/>
       <path class="k-smile" d="M88 146 Q110 162 132 146" fill="none" stroke-width="6" stroke-linecap="round"/>
       <ellipse class="k-mouth" cx="110" cy="150" rx="13" ry="8" stroke="none"/>
     </g>
+    <clipPath id="kScreen${n}"><rect x="48" y="84" width="124" height="88" rx="26"/></clipPath>
+    <image class="k-picture" x="48" y="84" width="124" height="88" preserveAspectRatio="xMidYMid slice" clip-path="url(#kScreen${n})"/>
     <!-- body -->
-    <rect x="70" y="194" width="80" height="54" rx="22" fill="url(#kHead)" stroke="#aab4cc" stroke-width="3"/>
+    <rect x="70" y="194" width="80" height="54" rx="22" fill="url(#kHead${n})" stroke="#aab4cc" stroke-width="3"/>
     <text x="110" y="230" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="22" fill="#ff4d8d">AI</text>
     <rect class="k-arm-l" x="44" y="198" width="26" height="14" rx="7" fill="#9aa6c0"/>
     <g class="k-arm-r"><rect x="150" y="198" width="30" height="14" rx="7" fill="#9aa6c0"/><circle cx="184" cy="205" r="10" fill="#ffffff" stroke="#aab4cc" stroke-width="3"/></g>
@@ -89,6 +102,8 @@ export class Kurt {
   private skipFn: (() => void) | null = null;
   private blinkT = 2;
   private token = 0;
+  /** While the scene stands still, its lines wait here (see wait). */
+  private gate: Promise<void> | null = null;
   private typeTarget = '';
   private typePos = 0;
 
@@ -106,14 +121,54 @@ export class Kurt {
   setLook(look: KurtLook): void {
     this.look = look;
     this.box.dataset.look = look;
+    this.worn = null;
     if (look === 'ascii') this.avatar.innerHTML = `<pre class="kurt-ascii"></pre>`;
     else if (look === 'svg') this.avatar.innerHTML = kurtSvg();
     else this.avatar.innerHTML = '';
     this.renderAscii();
   }
 
+  /** His flat figure is on the screen. */
+  get visible(): boolean {
+    return this.look !== 'none' && !this.box.classList.contains('hidden');
+  }
+
+  /** The scene stands still: what it wants to say next has to wait. Gives back how to let it go on. */
+  wait(): () => void {
+    let open = () => {};
+    const gate = new Promise<void>((r) => (open = r));
+    this.gate = gate;
+    return () => {
+      if (this.gate === gate) this.gate = null;
+      open();
+    };
+  }
+
+  /**
+   * Something else borrows Kurt's bubble for a while: it's moved to `layer`, and
+   * looks as it did before when it's given back.
+   */
+  lend(layer: HTMLElement): () => void {
+    const was = { look: this.look, html: this.text.innerHTML, hidden: this.box.classList.contains('hidden'), line: this.line };
+    const home = this.box.parentElement!;
+    layer.appendChild(this.box);
+    this.box.classList.add('hidden');
+    return () => {
+      this.token++;
+      this.skip();
+      this.speaking = false;
+      this.setLook(was.look);
+      this.text.innerHTML = was.html;
+      this.typeTarget = '';
+      this.line = was.line;
+      this.box.classList.toggle('hidden', was.hidden);
+      home.appendChild(this.box);
+    };
+  }
+
   /** Say something. Resolves when the line is finished (or skipped with T). */
   async say(text: string, o: SayOpts = {}): Promise<void> {
+    while (this.gate && !o.over) await this.gate;
     if (o.look && o.look !== this.look) this.setLook(o.look);
     const token = ++this.token;
     if (o.bubble === false) this.box.classList.add('hidden');
@@ -138,7 +193,7 @@ export class Kurt {
         r();
       };
     });
-    await Promise.race([this.show.audio.speak(text, o.guest ?? this.voice), skip]);
+    await Promise.race([this.show.audio.speak(text, o.guest ?? this.voice, o.clip), skip]);
     if (token !== this.token) return;
     this.speaking = false;
     if (this.look === 'ascii') this.text.textContent = text;
@@ -170,6 +225,7 @@ export class Kurt {
     if (this.look === 'svg') {
       const svg = this.avatar.querySelector('svg');
       if (svg) {
+        if (this.worn !== Kurt3D.picture) this.wear(svg, Kurt3D.picture);
         svg.classList.toggle('blink', blinking);
         svg.classList.toggle('talking', this.speaking);
         const m = svg.querySelector<SVGEllipseElement>('.k-mouth');
@@ -189,6 +245,15 @@ export class Kurt {
       }
       this.renderAscii(blinking);
     }
+  }
+
+  private worn: HTMLCanvasElement | null = null;
+  /** A photograph on his screen (see Kurt3D.picture). */
+  private wear(svg: SVGSVGElement, picture: HTMLCanvasElement | null): void {
+    this.worn = picture;
+    const image = svg.querySelector('.k-picture');
+    if (picture) image?.setAttribute('href', picture.toDataURL('image/jpeg', 0.85));
+    else image?.removeAttribute('href');
   }
 
   private renderAscii(blinking = false): void {

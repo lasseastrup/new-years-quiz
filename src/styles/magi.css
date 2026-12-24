@@ -1,0 +1,63 @@
+/* What the host's phone conjures up in front of the show (src/magi/) */
+.magi-dom, .act { position: absolute; inset: 0; }
+.magi-count { position: absolute; inset: 0; display: grid; place-items: center; }
+.magi-count b {
+  font: 700 380px/1 var(--fun); color: #fff; -webkit-text-stroke: 18px var(--ink); paint-order: stroke;
+  text-shadow: 0 18px 0 rgba(0, 0, 0, .35); animation: magi-count .8s cubic-bezier(.2, 1.5, .4, 1) both;
+}
+@keyframes magi-count { 0% { transform: scale(2.4); opacity: 0; } 30% { transform: scale(1); opacity: 1; } 80% { opacity: 1; } 100% { transform: scale(.8); opacity: 0; } }
+.magi-glass { position: absolute; inset: 0; width: 100vw; height: 100vh; }
+.magi-glass[hidden], .magi-dom [hidden], .magi-room[hidden] { display: none; }
+
+/* ── drawings and stickers ── */
+.magi-ink { position: absolute; inset: 0; transition: opacity 1.4s; }
+.magi-ink.fade { opacity: 0; }
+.magi-ink canvas { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+.magi-ink .glow { filter: blur(15px) saturate(1.3) brightness(1.25); mix-blend-mode: screen; }
+.magi-ink .tube { filter: drop-shadow(5px 9px 5px rgba(0, 0, 0, .45)); }
+.magi-ink .light { opacity: .92; filter: blur(1px); }
+.magi-stickers, .magi-reactions { position: absolute; inset: 0; }
+.magi-sticker {
+  position: absolute; font: 170px/1 var(--emoji); font-style: normal; transform: translate(-50%, -50%) rotate(var(--turn));
+  /* a white edge, as on a real sticker, and a shadow */
+  filter: drop-shadow(5px 0 0 #fff) drop-shadow(-5px 0 0 #fff) drop-shadow(0 5px 0 #fff) drop-shadow(0 -5px 0 #fff) drop-shadow(4px 9px 5px rgba(0, 0, 0, .5));
+  animation: magi-stick .28s cubic-bezier(.3, 0, .4, 1.6) both;
+}
+@keyframes magi-stick { from { transform: translate(-50%, -50%) rotate(var(--turn)) scale(2.6); opacity: 0; } }
+.magi-reactions i { position: absolute; bottom: -140px; font: 118px/1 var(--emoji); font-style: normal; filter: drop-shadow(0 8px 6px rgba(0, 0, 0, .35)); }
+
+/* ── the whole picture ── */
+.magi-room { position: fixed; background: #000; }
+body > .magi-room { left: 0; top: 0; }
+.magi-room canvas, .magi-set canvas { position: absolute; inset: 0; }
+.magi-set, .magi-old, .magi-dark { position: absolute; inset: 0; }
+.magi-old {
+  background:
+    radial-gradient(ellipse at 50% 50%, transparent 52%, rgba(0, 0, 0, .8) 100%),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, .26) 0 2px, transparent 2px 6px);
+}
+.magi-old b, .magi-old i { position: absolute; }
+.magi-old b { inset: -300px; opacity: .17; background-size: 512px; mix-blend-mode: screen; animation: magi-snowy .24s steps(1) infinite; }
+.magi-old i { left: 0; right: 0; height: 190px; background: linear-gradient(transparent, rgba(255, 255, 255, .13), transparent); animation: magi-roll 4.2s linear infinite; }
+@keyframes magi-snowy { 0% { transform: none; } 25% { transform: translate(90px, -50px); } 50% { transform: translate(-70px, 110px); } 75% { transform: translate(40px, 70px); } }
+@keyframes magi-roll { from { top: -200px; } to { top: 1100px; } }
+.magi-eyes { position: absolute; display: flex; gap: 16px; transform: translate(-50%, -50%) scale(var(--size)); animation: magi-peep .5s cubic-bezier(.2, 1.6, .4, 1) both; }
+.magi-eyes i { width: 44px; height: 54px; border-radius: 50%; background: var(--iris); display: grid; place-items: center; animation: magi-blink 4s infinite; box-shadow: 0 0 22px color-mix(in srgb, var(--iris) 60%, transparent); }
+.magi-eyes b { width: 20px; height: 26px; border-radius: 50%; background: #06060c; transform: translate(var(--x, 0), var(--y, 0)); }
+.magi-eyes.gone { animation: magi-gone .24s ease-in both; }
+@keyframes magi-peep { from { transform: translate(-50%, -50%) scale(var(--size), 0); } }
+@keyframes magi-gone { to { transform: translate(-50%, 60px) scale(var(--size), 0); opacity: 0; } }
+@keyframes magi-blink { 0%, 93%, 100% { transform: none; } 96% { transform: scaleY(.06); } }
+
+/* ── Kurt from outside ── */
+.magi-flat { position: absolute; right: 60px; bottom: -70px; transform-origin: 50% 100%; }
+.magi-flat .kurt-svg { width: 440px; height: 520px; }
+.magi-flat::after { content: '🤚'; position: absolute; right: -52px; top: 176px; font: 128px/1 var(--emoji); transform: rotate(24deg) scale(0); transition: transform .3s cubic-bezier(.2, 1.7, .4, 1); }
+.magi-flat.ears::after { transform: rotate(24deg) scale(1); }
+.magi-dom.popup > .kurt[data-look="none"] { left: 70px; right: 560px; width: auto; transform: none; bottom: 60px; }
+.magi-dom.popup > .kurt[data-look="none"] .kurt-bubble { margin: 0 0 0 auto; }
+.magi-listen {
+  position: absolute; right: 540px; bottom: 330px; padding: 26px 44px 28px; border-radius: 44px 44px 10px 44px; background: rgba(255, 255, 255, .96); color: var(--ink);
+  font: 600 38px/1.2 var(--fun); display: grid; gap: 6px; box-shadow: 0 14px 0 rgba(0, 0, 0, .22); animation: bubble-pop .35s cubic-bezier(.2, 1.6, .4, 1);
+}
+.magi-listen b { font-weight: 700; font-size: 54px; color: var(--pink); }

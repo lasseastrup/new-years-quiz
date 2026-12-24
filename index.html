@@ -6,13 +6,18 @@
     <title>Nytårsquiz 2026</title>
   </head>
   <body>
-    <canvas id="gl"></canvas>
-    <div id="frame">
-      <div id="scene"></div>
-      <canvas id="fx"></canvas>
-      <div id="hud"></div>
-      <div id="host"></div>
+    <!-- the show -->
+    <div id="tv">
+      <canvas id="gl"></canvas>
+      <div id="frame" class="fit">
+        <div id="scene"></div>
+        <canvas id="fx"></canvas>
+        <div id="hud"></div>
+      </div>
     </div>
+    <!-- what the host's phone conjures up in front of it (src/magi/) -->
+    <div id="magi"></div>
+    <div class="fit"><div id="host"></div></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

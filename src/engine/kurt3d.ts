@@ -27,6 +27,11 @@ const FACE_H = 384;
  * About 4 units tall; his feet (well, his thruster) are at y = 0 of `root`.
  */
 export class Kurt3D {
+  /**
+   * A photograph on his screen instead of a face (from the host's phone, see
+   * src/magi/). Every Kurt there is has it.
+   */
+  static picture: HTMLCanvasElement | null = null;
   /** Move/rotate this. */
   readonly root = new THREE.Group();
   /** Look direction offset for the eyes (-1..1). */
@@ -365,7 +370,43 @@ export class Kurt3D {
     this.drawFace(mouth, blink);
   }
 
+  private shown: HTMLCanvasElement | null = null;
+  /** The photograph, and below it a little wave: that's his voice. */
+  private drawPicture(pic: HTMLCanvasElement, mouth: number): void {
+    const beat = Math.round(mouth * 10);
+    const key = `pic|${beat}|${beat ? Math.floor(this.t * 14) : 0}`;
+    if (key === this.faceKey && this.shown === pic) return;
+    this.faceKey = key;
+    this.shown = pic;
+    const c = this.faceCtx;
+    c.clearRect(0, 0, FACE_W, FACE_H);
+    c.save();
+    roundRect(c, 6, 6, FACE_W - 12, FACE_H - 12, 70);
+    c.clip();
+    const k = Math.max(FACE_W / pic.width, FACE_H / pic.height);
+    c.imageSmoothingQuality = 'high';
+    c.drawImage(pic, (FACE_W - pic.width * k) / 2, (FACE_H - pic.height * k) / 2, pic.width * k, pic.height * k);
+    if (beat) {
+      c.strokeStyle = '#5ff8ff';
+      c.shadowColor = '#3df5ff';
+      c.shadowBlur = 16;
+      c.lineWidth = 7;
+      c.lineCap = 'round';
+      for (let i = 0; i < 17; i++) {
+        const x = 128 + i * 16;
+        const h = 4 + mouth * 40 * Math.abs(Math.sin(i * 1.7 + this.t * 21)) * Math.sin(((i + 0.5) / 17) * Math.PI);
+        c.beginPath();
+        c.moveTo(x, FACE_H - 52 - h);
+        c.lineTo(x, FACE_H - 52 + h);
+        c.stroke();
+      }
+    }
+    c.restore();
+    this.faceTex.needsUpdate = true;
+  }
+
   private drawFace(mouth: number, blink: boolean): void {
+    if (Kurt3D.picture) return this.drawPicture(Kurt3D.picture, mouth);
     const m = Math.round(clamp(mouth) * 12) / 12;
     const ex = Math.round(this.eyeLook.x * 8);
     const ey = Math.round(this.eyeLook.y * 6);

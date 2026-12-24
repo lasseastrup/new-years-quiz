@@ -6,11 +6,19 @@ html, body {
 }
 body { cursor: none; }
 body[data-boot] { cursor: default; }
-#gl { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+#tv, #magi { position: fixed; inset: 0; }
+#magi { pointer-events: none; overflow: hidden; }
+#gl { position: absolute; inset: 0; width: 100vw; height: 100vh; display: block; }
 body[data-stage="off"] #gl { visibility: hidden; }
-#frame { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
-#scene, #hud, #host { position: absolute; inset: 0; }
+/* 1920 × 1080, scaled to fit the window (engine/stage.ts) */
+.fit { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+#host { position: absolute; inset: 0; }
+/* something fills the whole picture for a while (stage.cover): the show itself is hidden behind it */
+body[data-cover] #gl { visibility: visible; }
+body[data-cover] #frame { visibility: hidden; }
+#scene, #hud { position: absolute; inset: 0; }
 #hud, #host, #fx { pointer-events: none; }
+body > .fit { pointer-events: none; }
 #fx { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
 .scene-root { position: absolute; inset: 0; overflow: hidden; isolation: isolate; }
 .hidden { display: none !important; }

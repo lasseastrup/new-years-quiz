@@ -7,11 +7,21 @@
 //    phone  ──POST /remote-api/send──▶  server  ──event stream──▶  the show
 //    phone  ◀──event stream──  server  ◀──POST /remote-api/send──  the show
 //
+//  Pictures and clips from the phone's camera go the same way, except that they
+//  wait here (in memory, never on the disk) until the show fetches them:
+//
+//    phone  ──POST /remote-api/upload──▶  server  ◀──GET /remote-api/media/<id>──  the show
+//
 //  The show prints a QR code with the phone address and a secret key. Only a
 //  phone that knows the key can send commands, and only this computer can ask
 //  for the key. Nothing leaves the local network; no internet is needed.
 //  On GitHub Pages none of this exists, and the show simply has no remote.
+//
+//  One exception, and only if the host switches it on: with an ElevenLabs key
+//  in .env, Kurt can say what the host types in his own voice. That text is
+//  sent to ElevenLabs (POST /remote-api/say).
 // ─────────────────────────────────────────────────────────────────────────────
+import './env.mjs'; // ELEVENLABS_API_KEY from .env, if there is one
 import { randomBytes } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
@@ -27,6 +37,27 @@ const qrLib = import('uqr').catch(() => null);
 const API = '/remote-api/';
 const KEY_FILE = new URL('../node_modules/.cache/phone-remote-key', import.meta.url);
 const PAGE = 'remote.html';
+
+/** What the camera may send, the most it may weigh, and how many are kept (the oldest go first). */
+const CAMERA = {
+  photo: { types: ['image/jpeg', 'image/png', 'image/webp'], most: 15e6, keep: 40 },
+  clip: { types: ['video/mp4', 'video/quicktime', 'video/webm'], most: 250e6, keep: 3 },
+};
+
+// ── Kurt's own voice for whatever the host types (off unless there's a key) ──
+const ELEVEN_KEY = (process.env.ELEVENLABS_API_KEY ?? '').trim();
+const ELEVEN_URL = (process.env.ELEVENLABS_BASE_URL ?? '').trim().replace(/\/+$/, '') || 'https://api.elevenlabs.io'; // (only for tests)
+/** The same voice as his ready-made lines. */
+function kurtsVoice() {
+  try {
+    const v = JSON.parse(readFileSync(new URL('../public/voice-elevenlabs/voice.json', import.meta.url), 'utf8'));
+    if (/^\w+$/.test(v.voice)) return { id: v.voice, model: String(v.model ?? ''), settings: v.settings ?? {} };
+  } catch {
+    /* no ready-made lines from ElevenLabs */
+  }
+  const id = (process.env.ELEVENLABS_VOICE ?? '').trim();
+  return /^\w+$/.test(id) ? { id, model: (process.env.ELEVENLABS_MODEL ?? '').trim() || 'eleven_v4', settings: {} } : null;
+}
 
 /** The secret in the QR code. Kept between restarts, so a scanned phone keeps working. */
 function loadKey() {
@@ -89,6 +120,9 @@ export function phoneRemote() {
   const clients = { game: new Set(), remote: new Set() };
   let lastState = null;
   let server = null;
+  /** @type {Map<string, { kind: 'photo' | 'clip', type: string, data: Buffer }>} */
+  const media = new Map();
+  const voice = ELEVEN_KEY ? kurtsVoice() : null;
 
   /** Write to an event stream, unless the phone or the show has just gone. */
   const write = (res, text) => {
@@ -131,7 +165,7 @@ export function phoneRemote() {
       const urls = open ? phoneUrl(req.socket.localPort) : [];
       if (what === 'info') {
         const problem = !open ? 'host' : urls.length ? null : 'network';
-        return json(res, { key, url: urls[0] ?? null, alt: urls.slice(1), problem, qr: !!qr });
+        return json(res, { key, url: urls[0] ?? null, alt: urls.slice(1), problem, qr: !!qr, live: !!voice });
       }
       if (!urls.length || !qr) return deny(res, 404);
       res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-store' });
@@ -185,6 +219,47 @@ export function phoneRemote() {
       });
       return;
     }
+
+    // ── a picture or a clip from the phone's camera ──
+    if (what === 'upload' && req.method === 'POST') {
+      const type = String(req.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase();
+      const kind = Object.keys(CAMERA).find((k) => CAMERA[k].types.includes(type));
+      if (!kind) return deny(res, 415);
+      const { most, keep } = CAMERA[kind];
+      const parts = [];
+      let size = 0;
+      req.on('data', (c) => {
+        size += c.length;
+        if (size > most) {
+          deny(res, 413);
+          req.destroy();
+        } else parts.push(c);
+      });
+      req.on('end', () => {
+        if (!size || size > most) return;
+        const id = randomBytes(8).toString('hex');
+        media.set(id, { kind, type, data: Buffer.concat(parts) });
+        const same = [...media].filter(([, m]) => m.kind === kind);
+        for (const [old] of same.slice(0, Math.max(0, same.length - keep))) media.delete(old);
+        json(res, { id });
+      });
+      return;
+    }
+    if (what.startsWith('media/') && req.method === 'GET') return serve(req, res, media.get(what.slice(6)));
+
+    // ── something for Kurt to say, in his own voice (only the show may ask, and only with a key in .env) ──
+    if (what === 'say' && req.method === 'POST') {
+      if (!local) return deny(res, 403);
+      if (!voice) return deny(res, 501);
+      let text = '';
+      req.setEncoding('utf8');
+      req.on('data', (c) => {
+        text += c;
+        if (text.length > 2000) req.destroy();
+      });
+      req.on('end', () => void speak(voice, text, res));
+      return;
+    }
     deny(res, 404);
   };
 
@@ -225,6 +300,57 @@ export function phoneRemote() {
       announce(server);
     },
   };
+}
+
+/**
+ * A picture or a clip. A video player asks for a clip bit by bit, and jumps
+ * around in it, so it must be able to get just a part.
+ */
+function serve(req, res, m) {
+  if (!m) return deny(res, 404);
+  const head = {
+    // (what an iPhone calls "quicktime" is the same thing as mp4 inside, but only mp4 is played without asking)
+    'Content-Type': m.type === 'video/quicktime' ? 'video/mp4' : m.type,
+    'Cache-Control': 'no-store',
+    'Accept-Ranges': 'bytes',
+    'X-Content-Type-Options': 'nosniff',
+  };
+  const size = m.data.length;
+  const r = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range ?? ''));
+  if (r && (r[1] || r[2])) {
+    const from = r[1] ? Number(r[1]) : Math.max(0, size - Number(r[2]));
+    const to = r[1] && r[2] ? Math.min(size - 1, Number(r[2])) : size - 1;
+    if (from > to) {
+      res.writeHead(416, { 'Content-Range': `bytes */${size}` });
+      return res.end();
+    }
+    res.writeHead(206, { ...head, 'Content-Range': `bytes ${from}-${to}/${size}`, 'Content-Length': to - from + 1 });
+    return res.end(m.data.subarray(from, to + 1));
+  }
+  res.writeHead(200, { ...head, 'Content-Length': size });
+  res.end(m.data);
+}
+
+/** One typed line in Kurt's voice, as an mp3. No answer within a few seconds: then the computer's own voice says it. */
+async function speak(voice, text, res) {
+  try {
+    const body = { text, model_id: voice.model };
+    if (!/multilingual_v2|monolingual/.test(voice.model)) body.language_code = 'da';
+    if (Object.keys(voice.settings).length) body.voice_settings = voice.settings;
+    const r = await fetch(`${ELEVEN_URL}/v1/text-to-speech/${voice.id}?output_format=mp3_44100_128`, {
+      method: 'POST',
+      headers: { 'xi-api-key': ELEVEN_KEY, 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(9000),
+    });
+    if (!r.ok) throw new Error(`${r.status} ${(await r.text()).slice(0, 200)}`);
+    const mp3 = Buffer.from(await r.arrayBuffer());
+    res.writeHead(200, { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store', 'Content-Length': mp3.length });
+    res.end(mp3);
+  } catch (e) {
+    console.warn(`  Kurts egen stemme svarede ikke (${e instanceof Error ? e.message : e}).`);
+    deny(res, 502);
+  }
 }
 
 function json(res, data) {

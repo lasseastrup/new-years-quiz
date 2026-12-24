@@ -13,6 +13,7 @@ import { el, esc, rand } from './util.ts';
 import { quality } from './gfx/quality.ts';
 import { Photographer } from '../figures/portrait.ts';
 import { Curtain, type FieldLook } from '../ui/curtain.ts';
+import { Wand } from '../magi/wand.ts';
 
 /**
  * The show: owns the running order, routes host keys and controller presses
@@ -31,6 +32,8 @@ export class Show {
   readonly kurt: Kurt;
   /** The host's phone (only when the show runs from the local server). */
   readonly remote: Remote;
+  /** What the phone can conjure up in front of the show. */
+  readonly wand: Wand;
   index = -1;
   current: Scene | null = null;
   private last = performance.now();
@@ -52,6 +55,7 @@ export class Show {
     this.hud = new Hud(this);
     this.curtain = new Curtain(this.stage.frame);
     this.kurt = new Kurt(this);
+    this.wand = new Wand(this);
     this.remote = new Remote(this);
     this.stage.onFireworkSound = (name, vol, delay) =>
       this.audio.play(name, { vol: vol * CONFIG.audio.fireworksVolume, delay, pitch: rand(0.85, 1.15) });
@@ -60,7 +64,9 @@ export class Show {
       w.spectacle.kurtSource = () => this.kurt3d.root;
     };
     window.addEventListener('keydown', (e) => this.onKey(e));
-    this.input.on((e) => this.current?.onPad(e));
+    this.input.on((e) => {
+      if (!this.guard('tryllestaven', () => this.wand.onPad(e))) this.current?.onPad(e);
+    });
     // a new evening, a new album
     this.state.onScore((e) => e.reason === 'reset' && this.album.clear());
     requestAnimationFrame(() => this.loop());
@@ -73,6 +79,11 @@ export class Show {
       this.stage.world.scene.add(this._kurt3d.root);
     }
     return this._kurt3d;
+  }
+
+  /** Is Kurt himself to be seen on the TV right now (round, or in his flat box)? */
+  get kurtHere(): boolean {
+    return (!!this._kurt3d?.root.visible && this.stage.mode === 'world' && !this.stage.covered) || this.kurt.visible;
   }
 
   /** Start screen for the host (needed anyway: browsers only allow sound after a key press). */
@@ -128,6 +139,7 @@ export class Show {
   /** Remove the current scene and everything it added. */
   private teardown(): void {
     if (!this.current) return;
+    this.guard('tryllestaven', () => this.wand.sceneChange());
     this.current.tl.kill();
     try {
       this.current.exit();
@@ -196,6 +208,11 @@ export class Show {
     console.info(`▶ [spil] ${def.id} – ${def.title}`);
   }
 
+  /** On its way from one scene to another behind the curtain. */
+  get changing(): boolean {
+    return this.curtain.busy;
+  }
+
   /** The id of the running sub-scene (a game), if any. */
   get subId(): string | null {
     return this.sub?.id ?? null;
@@ -208,6 +225,8 @@ export class Show {
 
   next(): void {
     if (!this.current || this.curtain.busy) return;
+    // whatever the phone has put in front of the show is dealt with first
+    if (this.guard('tryllestaven', () => this.wand.next())) return;
     // a scene that has broken down is left at once, whatever it was doing
     const broken = this.failures >= 30;
     if (!broken && this.guard('next', () => this.current!.next()) === true) return;
@@ -228,6 +247,7 @@ export class Show {
 
   prev(): void {
     if (!this.current) return;
+    if (this.guard('tryllestaven', () => this.wand.prev())) return;
     if (this.current.prev() || this.sub) return;
     if (this.index > 0) this.goto(this.index - 1);
   }
@@ -239,14 +259,33 @@ export class Show {
     const ms = now - this.last;
     this.last = now;
     this.step(Math.min(this.maxDt, ms / 1000));
-    if (!this.drawing) return;
-    this.guard('billedet', () => this.stage.render());
-    if (this.stage.mode === 'world' || this.stage.mode === 'game') quality.frame(ms);
+    if (this.drawing) this.draw(ms);
+  }
+
+  /** The picture. (`ms` = since the last one.) */
+  draw(ms = 16): void {
+    // (nothing moves behind something that has made the show stand still)
+    const still = this.wand.frozen;
+    if (!still) this.guard('billedet', () => this.stage.render());
+    this.guard('tryllestaven', () => this.wand.draw());
+    if (!still && (this.stage.mode === 'world' || this.stage.mode === 'game')) quality.frame(ms);
   }
 
   /** Everything that happens in a frame, except drawing it. */
   step(dt: number): void {
     this.guard('controllerne', () => this.input.poll());
+    this.guard('tryllestaven', () => this.wand.tick(dt));
+    // the phone can make the show stand still, or go slower or faster
+    const pace = this.wand.pace;
+    const parts = pace > 1 ? 2 : pace > 0 ? 1 : 0;
+    for (let i = 0; i < parts; i++) this.advance((dt * pace) / parts);
+    this.guard('Kurt', () => this.kurt.update(dt));
+    this.guard('pointtavlen', () => this.hud.update(dt));
+    this.guard('tæppet', () => this.curtain.update(dt));
+  }
+
+  /** The scene and its world, a little further. */
+  private advance(dt: number): void {
     const scene = this.current;
     if (scene) {
       const ok = this.guard('scenen', () => {
@@ -259,11 +298,8 @@ export class Show {
       }
     }
     this.guard('Kurt', () => {
-      this.kurt.update(dt);
       if (this._kurt3d?.root.visible) this._kurt3d.update(dt, this.kurt.guest ? 0 : this.kurt.mouth, this.kurt.speaking && !this.kurt.guest);
     });
-    this.guard('pointtavlen', () => this.hud.update(dt));
-    this.guard('tæppet', () => this.curtain.update(dt));
     this.guard('scenens verden', () => this.stage.update(dt));
   }
 
@@ -290,7 +326,8 @@ export class Show {
       return;
     }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (this.current?.onKey(e)) {
+    // (while something from the phone fills the picture, only the host's own keys below work)
+    if (!this.wand.still && this.current?.onKey(e)) {
       e.preventDefault();
       return;
     }
@@ -429,7 +466,6 @@ export class Show {
       <div class="help-cols"><table class="help-keys">
         <tr><td>Mellemrum / → / Enter / PageDown</td><td>Næste</td></tr>
         <tr><td>← / Backspace / PageUp</td><td>Tilbage</td></tr>
-        <tr><td>R / F</td><td>Rigtigt / Forkert (i buzzer-runder)</td></tr>
         <tr><td>T</td><td>Spring Kurts replik over</td></tr>
         <tr><td>Næste to gange hurtigt</td><td>Stop et spil før tid (i spillene)</td></tr>
         <tr><td>E to gange</td><td>Afslut en runde før tid (på spillepladen)</td></tr>

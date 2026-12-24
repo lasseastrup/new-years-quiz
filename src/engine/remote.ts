@@ -1,24 +1,25 @@
 import { CONFIG, type TeamId } from '../config.ts';
-import { REMOTE_KEYS, type RemoteCmd, type RemoteState, type ServerMsg, type TeamInfo } from '../remote/protocol.ts';
+import { REMOTE_KEYS, type RemoteCmd, type RemoteExtra, type RemoteState, type ServerMsg, type TeamInfo } from '../remote/protocol.ts';
 import { TEAM_IDS } from './state.ts';
 import type { Show } from './show.ts';
 import { esc } from './util.ts';
 
 /** `key` values for the host keys the phone presses. */
 const KEY_CHAR: Record<string, string> = {
-  Space: ' ', ArrowLeft: 'ArrowLeft', KeyR: 'r', KeyF: 'f', KeyT: 't', KeyB: 'b', KeyM: 'm', KeyS: 's', KeyE: 'e', Escape: 'Escape',
+  Space: ' ', ArrowLeft: 'ArrowLeft', KeyT: 't', KeyB: 'b', KeyM: 'm', KeyS: 's', KeyD: 'd', KeyE: 'e', Escape: 'Escape',
 };
 
 /**
  * Kurts fjernbetjening, the show's side. When the show runs from the local
  * server (scripts/phone-remote.mjs), it listens for the host's phone, which
  * presses the same host keys as the keyboard, and it tells the phone what is
- * going on: the part of the show, scores, whose turn, the answer on screen.
+ * going on: the part of the show, scores, whose turn. Everything the phone can
+ * conjure up is handed on to the magic wand (src/magi/).
  * Anywhere else (GitHub Pages) the server isn't there and nothing happens.
  */
 export class Remote {
   /** The phone's address and the secret, once the local server has answered. */
-  info: { key: string; url: string | null; alt: string[]; problem: 'host' | 'network' | null; qr: boolean } | null = null;
+  info: { key: string; url: string | null; alt: string[]; problem: 'host' | 'network' | null; qr: boolean; live?: boolean } | null = null;
   /** Phones connected right now. */
   phones = 0;
   readonly ready: Promise<void>;
@@ -102,6 +103,9 @@ export class Remote {
         this.press('KeyE');
         window.setTimeout(() => this.press('KeyE'), 150);
         break;
+      default:
+        this.show.wand.handle(m);
+        break;
     }
     window.setTimeout(() => this.publish(), 50);
   }
@@ -132,7 +136,6 @@ export class Remote {
       parts: show.scenes.map((s) => s.title),
       teams,
       turn: info?.turn ?? null,
-      clue: info?.clue ?? null,
       canEndRound: info?.canEndRound ?? false,
       stop: info?.stop ?? null,
       newBall: info?.newBall ?? false,
@@ -140,6 +143,7 @@ export class Remote {
       speaking: show.kurt.speaking,
       muted: show.audio.muted,
       panel: document.body.dataset.panel ?? null,
+      wand: show.wand.info(),
     };
   }
 
@@ -149,13 +153,39 @@ export class Remote {
     const s = JSON.stringify(this.snapshot());
     if (s === this.sent) return;
     this.sent = s;
-    fetch(`./remote-api/send?k=${encodeURIComponent(this.info.key)}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: `{"to":"remote","msg":${s}}`,
-    }).catch(() => {
+    this.post(s).catch(() => {
       this.sent = ''; // try again next time
     });
+  }
+
+  private post(msg: string): Promise<Response> {
+    return fetch(`./remote-api/send?k=${encodeURIComponent(this.info!.key)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: `{"to":"remote","msg":${msg}}`,
+    });
+  }
+
+  /** Something besides the state for the phones. False = it didn't get there. */
+  async extra(msg: RemoteExtra): Promise<boolean> {
+    if (!this.info || !this.phones) return false;
+    return this.post(JSON.stringify(msg)).then((r) => r.ok, () => false);
+  }
+
+  /** The address of something the phone's camera has sent. */
+  media(id: string): string {
+    return `./remote-api/media/${encodeURIComponent(id)}?k=${encodeURIComponent(this.info?.key ?? '')}`;
+  }
+
+  /** Kurt's own voice for a text the host has typed, if there's a key for it (the text is sent to ElevenLabs). */
+  async voice(text: string): Promise<ArrayBuffer | null> {
+    if (!this.info?.live) return null;
+    try {
+      const res = await fetch(`./remote-api/say?k=${encodeURIComponent(this.info.key)}`, { method: 'POST', body: text });
+      return res.ok ? await res.arrayBuffer() : null;
+    } catch {
+      return null;
+    }
   }
 
   /** The QR code for the phone (start screen and help panel). Empty without the local server. */

@@ -202,6 +202,12 @@ export class Stage {
   scale = 1;
   /** Used in 'game' mode. Cleared on every scene change. */
   view: StageView | null = null;
+  /** Something that fills the whole picture instead of the scene (see cover). */
+  private over: StageView | null = null;
+  /** Everything that must follow the frame's place and size in the window. */
+  private readonly fitted = document.getElementsByClassName('fit') as HTMLCollectionOf<HTMLElement>;
+  /** Told when the window has got another size. */
+  readonly onResize = new Set<() => void>();
   private _world: World3D | null = null;
   private time = 0;
 
@@ -267,11 +273,26 @@ export class Stage {
     this.scale = Math.min(w / 1920, h / 1080);
     const x = (w - 1920 * this.scale) / 2;
     const y = (h - 1080 * this.scale) / 2;
-    this.frame.style.transform = `translate(${x}px, ${y}px) scale(${this.scale})`;
+    for (const f of this.fitted) f.style.transform = `translate(${x}px, ${y}px) scale(${this.scale})`;
     this.fx.resize(this.scale * Math.min(window.devicePixelRatio, 2));
     this.backdrop.mat.uniforms.uRes.value.set(w, h);
     this._world?.setSize(w, h);
     this.view?.setSize(w, h);
+    this.over?.setSize(w, h);
+    for (const fn of this.onResize) fn();
+  }
+
+  /**
+   * Let something else have the whole picture for a while: the scene stays where it
+   * is, unseen, whatever its mode is. null = back to the scene.
+   */
+  cover(view: StageView | null): void {
+    this.over = view;
+    view?.setSize(window.innerWidth, window.innerHeight);
+    document.body.toggleAttribute('data-cover', view !== null);
+  }
+  get covered(): boolean {
+    return this.over !== null;
   }
 
   /** Project a 3D point to 1920×1080 frame coordinates (for DOM labels). */
@@ -300,7 +321,8 @@ export class Stage {
   }
 
   render(): void {
-    if (this.mode === 'world') this.world.render();
+    if (this.over) this.over.render();
+    else if (this.mode === 'world') this.world.render();
     else if (this.mode === 'backdrop') this.renderer.render(this.backdrop.scene, this.backdrop.camera);
     else if (this.mode === 'window') this.renderWindow();
     else if (this.mode === 'game' && this.view) this.view.render();

@@ -3,23 +3,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import type { TeamId } from '../config.ts';
 
-/** Only for the host: the question on screen and its answer. */
-export interface ClueInfo {
-  kind: 'mcq' | 'claim' | 'emoji';
-  /** Category and points, e.g. "Dyr · 300 point". */
-  label: string;
-  /** Whose question it is (multiple choice), otherwise null. */
-  team: TeamId | null;
-  question: string;
-  answer: string;
-  /** The clue's own phase, e.g. 'question' | 'locked' | 'reveal' | 'vote' | 'emojis' | 'open' | 'buzzed' | 'revealed'. */
-  phase: string;
-  /** Emoji round: the team that buzzed and is answering now. */
-  buzzed: TeamId | null;
-  /** Emoji round: teams that already answered wrong. */
-  out: TeamId[];
-}
-
 /** A game, a round or the shop that can be ended early right now ("next" twice quickly). */
 export interface StopInfo {
   /** The button on the phone, e.g. "⏹ Afbryd spillet". */
@@ -32,7 +15,6 @@ export interface StopInfo {
 export interface SceneHostInfo {
   /** Whose turn it is to pick a field. */
   turn?: TeamId | null;
-  clue?: ClueInfo | null;
   /** The board round can be ended early (E twice). */
   canEndRound?: boolean;
   /** Something is being played that "next" twice would end. */
@@ -62,7 +44,6 @@ export interface RemoteState {
   parts: string[];
   teams: Record<TeamId, TeamInfo>;
   turn: TeamId | null;
-  clue: ClueInfo | null;
   canEndRound: boolean;
   stop: StopInfo | null;
   newBall: boolean;
@@ -72,10 +53,12 @@ export interface RemoteState {
   muted: boolean;
   /** A host panel (P / G / H) is open on the TV. */
   panel: string | null;
+  /** What the phone has conjured up. */
+  wand: WandInfo;
 }
 
 /** Host keys the phone may press (the same as on the keyboard). */
-export const REMOTE_KEYS = ['Space', 'ArrowLeft', 'KeyR', 'KeyF', 'KeyT', 'KeyB', 'KeyM', 'KeyS', 'Escape'] as const;
+export const REMOTE_KEYS = ['Space', 'ArrowLeft', 'KeyT', 'KeyB', 'KeyM', 'KeyS', 'KeyD', 'Escape'] as const;
 export type RemoteKey = (typeof REMOTE_KEYS)[number];
 
 /** Phone → show. */
@@ -89,7 +72,8 @@ export type RemoteCmd =
   | { type: 'stop' }
   /** End the board round now: E twice. */
   | { type: 'endRound' }
-  | { type: 'hello' };
+  | { type: 'hello' }
+  | WandCmd;
 
 /** Server → show / phones. */
 export type ServerMsg = { type: 'remotes'; count: number } | { type: 'game'; online: boolean };
@@ -104,3 +88,94 @@ export const STOPS = {
   surprise: { label: '⏭ Spring over', confirm: 'Spring overraskelsen over?' },
   shop: { label: '🛒 Luk butikken', confirm: 'Luk butikken nu? Holdene beholder det, de har købt.' },
 } satisfies Record<string, StopInfo>;
+
+// ───────────────────────────── the magic wand ─────────────────────────────
+//  What the host can conjure up on the TV (src/magi/). Places on the screen are
+//  0–1 from its top left corner.
+
+/** Things to throw at the TV. */
+export const THROWS = ['sne', 'ballon', 'kage', 'æg', 'sok', 'and'] as const;
+export type ThrowId = (typeof THROWS)[number];
+
+/** Things to draw with. (The last one scratches in the frost, when the screen has frozen over.) */
+export const PENS = ['neon', 'kridt', 'stjerner', 'regnbue'] as const;
+export type PenId = (typeof PENS)[number];
+
+/** What happens to the whole picture. */
+export const EFFECTS = [
+  'konfetti', 'raketter', 'disko', 'sne', 'rim', 'mørke', 'vend', 'spejl', 'slingre', 'skælv', 'gammel', 'lille', 'langsom', 'turbo',
+] as const;
+export type EffectId = (typeof EFFECTS)[number];
+
+/** What to do with a picture from the camera. */
+export const PHOTO_USES = ['avis', 'efterlyst', 'kort', 'kurt', 'himmel', 'album'] as const;
+export type PhotoUse = (typeof PHOTO_USES)[number];
+
+export type WandCmd =
+  /** One from the sound board (src/content/magi.ts). */
+  | { type: 'sound'; id: string }
+  /** An emoji floats up over the picture. */
+  | { type: 'react'; emoji: string }
+  | { type: 'throw'; what: ThrowId; x: number; y: number }
+  /** A bit of a stroke: x, y, x, y … in thousandths of the picture. */
+  | { type: 'ink'; stroke: number; pen: PenId; color: string; pts: number[] }
+  | { type: 'stamp'; emoji: string; x: number; y: number }
+  /** Everything that has been drawn and thrown goes away. */
+  | { type: 'wipe' }
+  | { type: 'effect'; id: EffectId }
+  /** The torch in the dark, or the red dot that Misser can't leave alone (`null` = the finger is lifted). */
+  | { type: 'point'; what: 'lygte' | 'laser'; at: [x: number, y: number] | null }
+  /** One of Kurt's ready-made answers (its number in SVAR). */
+  | { type: 'answer'; n: number }
+  /** Kurt says what the host has typed. `own` = in his own voice (the text is sent to ElevenLabs). */
+  | { type: 'say'; text: string; own: boolean }
+  /** Kurt pops up with a hand behind his ear. */
+  | { type: 'listen'; on: boolean }
+  /** `focus`: the most important place in the picture, usually a face (0–1). */
+  | { type: 'photo'; media: string; as: PhotoUse; who: string[]; text: string; focus: [x: number, y: number] }
+  | { type: 'clip'; media: string }
+  /** The claw machine: `who` ("kids0") is caught, whatever it looks like. null = it really is chance. */
+  | { type: 'lots'; text: string; who: string | null; among: string[] }
+  /** The photo competition: start it, a picture of a team, or who has won. */
+  | { type: 'contest'; cmd: 'start'; theme: string }
+  | { type: 'contest'; cmd: 'photo'; team: TeamId; media: string }
+  | { type: 'contest'; cmd: 'win'; team: TeamId | 'both' }
+  /** One of the buttons in WandInfo.act (`value`: 0–1, for the slider). */
+  | { type: 'act'; cmd: string; value?: number }
+  | { type: 'pause'; on: boolean }
+  /** The phone wants to see what's on the TV (while one draws and throws). */
+  | { type: 'watch'; on: boolean }
+  /** … and what the family's figures look like. */
+  | { type: 'faces' };
+
+export interface WandInfo {
+  /** What fills the TV right now, and the buttons it would like to have on the phone. */
+  act: {
+    id: string;
+    title: string;
+    /** What the host should do or know. */
+    note?: string;
+    buttons: { cmd: string; label: string; kind?: 'big' | 'warn' | 'on' }[];
+    /** A slider: where it is (0–1). Sends cmd 'scrub'. */
+    slider?: number;
+  } | null;
+  /** How many things are waiting for their turn. */
+  waiting: number;
+  paused: boolean;
+  /** Effects that are on right now. */
+  effects: EffectId[];
+  listening: boolean;
+  /** Kurt's own voice can say what the host types (there's an ElevenLabs key in .env). */
+  live: boolean;
+  /** Kurt has been pumped up: from then on the pictures may be 3D. */
+  round: boolean;
+  /** A picture can be seen in the sky (or it's kept for midnight). */
+  sky: boolean;
+  /** Somebody's picture is on Kurt's face. */
+  face: boolean;
+  /** Where the photo competition has got to. */
+  contest: { theme: string; kids: boolean; adults: boolean; judging: boolean } | null;
+}
+
+/** Show → phones, besides RemoteState: a small picture of the TV, and of everybody's figure ("kids0" → a data URL). */
+export type RemoteExtra = { type: 'tv'; jpg: string } | { type: 'faces'; faces: Record<string, string> };

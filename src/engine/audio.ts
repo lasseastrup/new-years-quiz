@@ -14,7 +14,8 @@ export type SfxName =
   | 'splash' | 'squish' | 'wave' | 'meow' | 'growl' | 'boing' | 'zap' | 'hum' | 'slap' | 'crunch' | 'gong'
   | 'heart' | 'splat' | 'svup' | 'clack' | 'cluck' | 'quack' | 'oink' | 'croak' | 'phone' | 'whip'
   | 'horn' | 'hooter' | 'ooh' | 'clunk' | 'snore' | 'crowd' | 'drum' | 'cymbal' | 'braam' | 'riser'
-  | 'plop' | 'psst' | 'poweroff' | 'poweron' | 'gnaw' | 'scratch' | 'rattle' | 'flap' | 'step' | 'raspberry';
+  | 'plop' | 'psst' | 'poweroff' | 'poweron' | 'gnaw' | 'scratch' | 'rattle' | 'flap' | 'step' | 'raspberry'
+  | 'rimshot' | 'applause' | 'laugh' | 'boo' | 'trombone' | 'crickets' | 'moo';
 
 export type TrackName = 'lounge' | 'groove' | 'synthwave' | 'chiptune' | 'tension' | 'finale' | 'disko' | 'duel' | 'boss' | 'gala';
 
@@ -57,6 +58,8 @@ export class AudioEngine {
   private musicGain = 1;
   private trackT0 = 0;
   private bpm = 120;
+  /** The music that's waiting while the show stands still (see hold). */
+  private kept: { track: TrackName | null; step: number; played: number; ahead: number; bpm: number; lv: number } | null = null;
   private readonly beat: Beat = { s: 0, i: 0, bar: 0, B: false, t: 0, sd: 0.125, lv: DEFAULT_INTENSITY };
 
   // music intensity: glides from lvFrom to lvTo, and every bar takes one reading as it starts
@@ -291,6 +294,47 @@ export class AudioEngine {
       f.disconnect();
       g.disconnect();
     };
+  }
+
+  /**
+   * Somebody opens their mouth: a buzz from the throat, coloured by the three
+   * resonances of a mouth that says `vowel` (they are what tells an "a" from an "u").
+   */
+  private throat(freq: number, t: number, dur: number, vol: number, dest: AudioNode, vowel: readonly [number, number, number], opts: {
+    slideTo?: number; attack?: number; shaky?: number;
+  } = {}) {
+    const ctx = this.ctx!;
+    const o = ctx.createOscillator();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(freq, t);
+    if (opts.slideTo) o.frequency.exponentialRampToValueAtTime(opts.slideTo, t + dur);
+    const g = ctx.createGain();
+    this.env(g, t, opts.attack ?? 0.015, vol, dur);
+    const all: AudioNode[] = [o, g];
+    vowel.forEach((f, i) => {
+      const b = ctx.createBiquadFilter();
+      b.type = 'bandpass';
+      b.frequency.value = f;
+      b.Q.value = 5 + i * 2;
+      const k = ctx.createGain();
+      k.gain.value = [2.6, 1.5, 0.7][i];
+      o.connect(b).connect(k).connect(g);
+      all.push(b, k);
+    });
+    if (opts.shaky) {
+      const w = ctx.createOscillator();
+      w.frequency.value = 5.5;
+      const d = ctx.createGain();
+      d.gain.value = freq * opts.shaky;
+      w.connect(d).connect(o.frequency);
+      w.start(t);
+      w.stop(t + dur + 0.1);
+      all.push(w, d);
+    }
+    g.connect(dest);
+    o.start(t);
+    o.stop(t + dur + 0.1);
+    o.onended = () => all.forEach((n) => n.disconnect());
   }
 
   /**
@@ -860,6 +904,82 @@ export class AudioEngine {
         this.osc('sine', 760 * p, t + 1.0, 0.75, 0.05 * v, out, { slideTo: 430 * p, attack: 0.12 });
         this.noise(t + 1.0, 0.7, 0.05 * v, out, { type: 'bandpass', freq: 1900 * p, freqTo: 1100 * p, q: 3, attack: 0.15 });
         break;
+      case 'rimshot':
+        // ba-dum … tss!
+        this.osc('sine', 170 * p, t, 0.2, 0.55 * v, out, { slideTo: 90 * p });
+        this.noise(t, 0.07, 0.2 * v, out, { type: 'bandpass', freq: 1700, q: 0.8 });
+        this.osc('sine', 120 * p, t + 0.17, 0.24, 0.6 * v, out, { slideTo: 62 * p });
+        this.noise(t + 0.17, 0.07, 0.18 * v, out, { type: 'bandpass', freq: 1300, q: 0.8 });
+        this.osc('sine', 95, t + 0.5, 0.3, 0.6 * v, out, { slideTo: 42 });
+        this.noise(t + 0.5, 0.14, 0.26 * v, out, { type: 'bandpass', freq: 2100, q: 0.6 });
+        this.noise(t + 0.5, 1.5, 0.3 * v, out, { type: 'highpass', freq: 5200, attack: 0.002 });
+        break;
+      case 'applause':
+        // everybody claps, each with their own hands and in their own time
+        for (let who = 0; who < 22; who++) {
+          const hands = 900 + Math.random() * 1900;
+          const every = 0.17 + Math.random() * 0.12;
+          const from = Math.random() * 0.5;
+          const until = 2.2 + Math.random() * 1.3;
+          for (let at = from; at < until; at += every * (0.9 + Math.random() * 0.2)) {
+            const k = Math.min(1, (at + 0.25) * 2) * Math.min(1, (until - at) * 1.6 + 0.25);
+            this.noise(t + at, 0.022 + Math.random() * 0.02, 0.15 * k * v, out, { type: 'bandpass', freq: hands * p, q: 1.1, attack: 0.001 });
+          }
+        }
+        break;
+      case 'laugh':
+        // an audience that gets the joke: a dozen people go ha-ha-ha
+        for (let who = 0; who < 13; who++) {
+          let f = (who % 3 === 0 ? 135 : who % 3 === 1 ? 235 : 330) * (0.85 + Math.random() * 0.35) * p;
+          let at = t + (who < 3 ? who * 0.06 : 0.1 + Math.random() * 0.55);
+          const n = 5 + Math.floor(Math.random() * 6);
+          const beat = 0.15 + Math.random() * 0.05;
+          for (let i = 0; i < n; i++) {
+            const k = (1 - i / (n + 2)) * (0.05 + Math.random() * 0.02) * v;
+            this.noise(at, 0.05, k * 0.55, out, { type: 'bandpass', freq: 1500, q: 0.7, attack: 0.01 });
+            this.throat(f * 1.12, at + 0.03, 0.1, k, out, who % 2 ? [820, 1250, 2700] : [620, 1050, 2500], { slideTo: f * 0.9 });
+            f *= 0.965;
+            at += beat * (1 + i * 0.03);
+          }
+        }
+        break;
+      case 'boo':
+        for (let who = 0; who < 11; who++) {
+          const f = (who % 2 ? 125 : 205) * (0.85 + Math.random() * 0.35) * p;
+          const at = t + Math.random() * 0.35;
+          this.throat(f, at, 1.5 + Math.random() * 0.6, 0.07 * v, out, [330, 780, 2300], { slideTo: f * 0.74, attack: 0.09, shaky: 0.012 });
+        }
+        this.noise(t, 1.9, 0.07 * v, out, { type: 'bandpass', freq: 500, q: 0.7, attack: 0.3 });
+        break;
+      case 'trombone':
+        // somebody has lost: vuh, vuh, vuh, vuuuuuh
+        [233, 220, 208, 196].forEach((f, i) => {
+          const last = i === 3;
+          const at = t + i * 0.36;
+          const dur = last ? 1.5 : 0.32;
+          this.osc('sawtooth', f * p, at, dur, 0.2 * v, out, { attack: 0.04, filter: 780, q: 3, slideTo: last ? f * 0.9 * p : f * 0.985 * p });
+          this.osc('sawtooth', f * 1.004 * p, at, dur, 0.12 * v, out, { attack: 0.05, filter: 1500, q: 1, slideTo: last ? f * 0.9 * p : f * 0.985 * p });
+          // (a hand in front of the bell: wah)
+          if (last) for (let w = 0; w < 6; w++) this.osc('triangle', f * (0.99 - w * 0.016) * p, at + 0.2 + w * 0.2, 0.17, 0.13 * v, out, { attack: 0.07 });
+        });
+        break;
+      case 'crickets':
+        // nobody laughs. Somewhere a cricket. And then somebody coughs
+        for (const [pitch, off, vol] of [[4350, 0, 0.075], [4870, 0.33, 0.045]]) {
+          for (let at = off; at < 3; at += 0.62) {
+            for (let i = 0; i < 4; i++) this.osc('sine', pitch * p, t + at + i * 0.042, 0.03, vol * v, out, { attack: 0.006 });
+          }
+        }
+        for (const [at, k] of [[2.15, 1], [2.42, 0.7]]) {
+          this.noise(t + at, 0.13, 0.2 * k * v, out, { type: 'bandpass', freq: 780, freqTo: 420, q: 1.1, attack: 0.004 });
+          this.throat(150, t + at, 0.1, 0.09 * k * v, out, [560, 1100, 2300], { slideTo: 105 });
+        }
+        break;
+      case 'moo':
+        this.throat(118 * p, t, 0.42, 0.24 * v, out, [260, 640, 1900], { slideTo: 138 * p, attack: 0.09 });
+        this.throat(138 * p, t + 0.3, 1.15, 0.34 * v, out, [430, 820, 2200], { slideTo: 92 * p, attack: 0.16, shaky: 0.01 });
+        this.noise(t + 0.3, 1.0, 0.03 * v, out, { type: 'bandpass', freq: 700, q: 0.8, attack: 0.2 });
+        break;
       case 'crowd':
         // … when nothing special happens (played over and over: it swells and fades)
         this.noise(t, 3.8, 0.1 * v, out, { type: 'bandpass', freq: 520 * p, q: 0.7, attack: 1.5 });
@@ -1025,7 +1145,13 @@ export class AudioEngine {
     return k >= 1 ? this.lvTo : this.lvFrom + (this.lvTo - this.lvFrom) * Math.max(0, k);
   }
 
-  setMusic(track: TrackName | null, fade = 1.0): void {
+  /** Fade to another track (null = silence). `over`: it's played while the show stands still (see hold). */
+  setMusic(track: TrackName | null, fade = 1.0, over = false): void {
+    if (this.kept && !over) {
+      // the show stands still (see hold): this is for when it goes on
+      if (track !== this.kept.track) this.kept = { ...this.kept, track, step: 0, played: 0, ahead: 0 };
+      return;
+    }
     if (!this.ctx) {
       this.track = track;
       return;
@@ -1086,6 +1212,65 @@ export class AudioEngine {
     const beats = ((this.ctx.currentTime - this.trackT0) * this.bpm) / 60;
     if (beats < 0) return 0;
     return Math.exp(-(beats - Math.floor(beats)) * 5);
+  }
+
+  /**
+   * The show stands still: the music stops where it is, and goes on from exactly
+   * there afterwards. Something else may be played in the meantime.
+   */
+  hold(on: boolean): void {
+    const ctx = this.ctx;
+    if (on === (this.kept !== null)) return;
+    if (!ctx) {
+      this.kept = on ? { track: this.track, step: 0, played: 0, ahead: 0, bpm: this.bpm, lv: this.lvTo } : null;
+      return;
+    }
+    const now = ctx.currentTime;
+    if (this.switching !== null) {
+      // on its way to another track: that's the one it'll come back to
+      window.clearTimeout(this.switching);
+      this.switching = null;
+    }
+    if (this.seqTimer !== null) clearInterval(this.seqTimer);
+    if (on) {
+      const same = this.seqTimer !== null && (this.wanted === this.track || this.wanted === null);
+      this.kept = {
+        track: same ? this.track : this.wanted,
+        step: same ? this.step : 0,
+        played: same ? now - this.trackT0 : 0,
+        ahead: same ? this.nextStepTime - now : 0,
+        bpm: this.bpm,
+        lv: this.lvTo,
+      };
+      this.seqTimer = null;
+      this.track = this.wanted = null;
+      this.musicBus.gain.cancelScheduledValues(now);
+      this.musicBus.gain.setTargetAtTime(0, now, 0.06);
+      return;
+    }
+    const k = this.kept!;
+    this.kept = null;
+    this.setIntensity(k.lv, 0.3);
+    this.seqTimer = null;
+    this.track = this.wanted = null;
+    if (!k.track) {
+      this.musicBus.gain.setTargetAtTime(0, now, 0.1);
+      return;
+    }
+    if (!k.played) {
+      this.setMusic(k.track, 0);
+      return;
+    }
+    const t = now + 0.08;
+    this.track = this.wanted = k.track;
+    this.step = k.step;
+    this.bpm = k.bpm;
+    this.trackT0 = t - k.played;
+    this.nextStepTime = Math.max(t, t + k.ahead);
+    this.prepare(TRACKS[k.track], t);
+    this.musicBus.gain.cancelScheduledValues(now);
+    this.musicBus.gain.setTargetAtTime((CONFIG.audio.music ? CONFIG.audio.musicVolume : 0) * this.musicGain, now, 0.15);
+    this.seqTimer = window.setInterval(() => this.schedule(), 25);
   }
 
   /** The music's position in beats since the track began, exactly as it's heard (null = no music). */
@@ -1359,13 +1544,38 @@ export class AudioEngine {
     this.duck(false);
   }
 
+  /** One mp3 of speech. Resolves when it has been said (or cut off). */
+  private async playVoice(data: ArrayBuffer, rate: number, token: number): Promise<void> {
+    const ctx = this.ctx!;
+    const buf = await ctx.decodeAudioData(data);
+    if (token !== this.speakingToken) return;
+    // every line at about the same loudness, whichever AI voice made it (see levelVoice)
+    levelVoice(
+      Array.from({ length: buf.numberOfChannels }, (_, i) => buf.getChannelData(i)),
+      buf.sampleRate,
+    );
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    // (slower is deeper too: somebody large borrows Kurt's voice)
+    src.playbackRate.value = rate;
+    src.connect(this.voiceBus);
+    this.voiceSource = src;
+    this.duck(true);
+    await new Promise<void>((resolve) => {
+      src.onended = () => resolve();
+      src.start();
+    });
+    if (this.voiceSource === src) this.voiceSource = null;
+    this.duck(false);
+  }
+
   /**
    * Speak a line. Uses a pre-generated AI voice file (public/voice/<hash>.mp3, or
    * public/voice-elevenlabs/ first when that's chosen) if one exists for exactly
    * this text, otherwise the browser's Danish voice, otherwise stays silent.
    * Resolves when finished (or when a reader would be done).
    */
-  async speak(text: string, rate = 1): Promise<void> {
+  async speak(text: string, rate = 1, clip?: ArrayBuffer): Promise<void> {
     this.stopVoice();
     const token = this.speakingToken;
     const mode = CONFIG.audio.voice;
@@ -1375,33 +1585,20 @@ export class AudioEngine {
       await sleep(readingTime);
       return;
     }
+    if (clip) {
+      try {
+        return await this.playVoice(clip, rate, token);
+      } catch (e) {
+        console.warn('Kunne ikke afspille stemmen', e);
+      }
+    }
     const id = hash(plain);
     for (const set of mode === 'auto' || mode === 'files' ? this.voiceSets : []) {
       if (!(id in set.lines)) continue;
       try {
         const res = await fetch(`${import.meta.env.BASE_URL}${set.dir}/${id}.mp3`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const buf = await this.ctx.decodeAudioData(await res.arrayBuffer());
-        if (token !== this.speakingToken) return;
-        // every line at about the same loudness, whichever AI voice made it (see levelVoice)
-        levelVoice(
-          Array.from({ length: buf.numberOfChannels }, (_, i) => buf.getChannelData(i)),
-          buf.sampleRate,
-        );
-        const src = this.ctx.createBufferSource();
-        src.buffer = buf;
-        // (slower is deeper too: somebody large borrows Kurt's voice)
-        src.playbackRate.value = rate;
-        src.connect(this.voiceBus);
-        this.voiceSource = src;
-        this.duck(true);
-        await new Promise<void>((resolve) => {
-          src.onended = () => resolve();
-          src.start();
-        });
-        if (this.voiceSource === src) this.voiceSource = null;
-        this.duck(false);
-        return;
+        return await this.playVoice(await res.arrayBuffer(), rate, token);
       } catch (e) {
         console.warn('Kunne ikke afspille stemmefil', `${set.dir}/${id}.mp3`, e);
       }
