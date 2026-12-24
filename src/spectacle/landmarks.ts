@@ -348,6 +348,9 @@ function clockFace(): THREE.CanvasTexture {
   });
 }
 
+/** What the clock says instead of the real time: minutes after midnight or noon (null = the truth). */
+export const clockLies: { minutes: number | null } = { minutes: null };
+
 export function clockTower(): Effect {
   const g = new THREE.Group();
   g.position.copy(CLOCK_AT);
@@ -406,8 +409,9 @@ export function clockTower(): Effect {
       const e = smooth(stage(a, 0, 0.75));
       tower.position.set(e < 1 ? Math.sin(c.time * 47) * 0.12 : 0, -40 * (1 - e), 0);
       const now = new Date();
-      const min = now.getMinutes() + now.getSeconds() / 60;
-      const hr = (now.getHours() % 12) + min / 60;
+      const all = clockLies.minutes ?? now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
+      const min = all % 60;
+      const hr = (all / 60) % 12;
       const whirl = (1 - smooth(stage(a, 0.4, 0.6))) * 6 * Math.PI;
       for (const h of hands) {
         h.hour.rotation.z = -(hr / 12) * TAU - whirl * 0.25;

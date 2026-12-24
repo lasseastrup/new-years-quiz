@@ -1,3 +1,6 @@
+import type * as THREE from 'three';
+import type { CamRig } from '../../engine/camrig.ts';
+import type { World3D } from '../../engine/world.ts';
 import type { Home } from './surprise.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -30,4 +33,37 @@ export interface FlatHome extends Home {
   look(): string;
   /** Knock the whole board about: pixels to the side and down. */
   jolt(x: number, y: number): void;
+}
+
+/** One of the cubes on the board of round 2. */
+export interface Cube {
+  key: string;
+  col: number;
+  row: number;
+  mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>;
+  /** Where it belongs. */
+  home: THREE.Vector3;
+  /** The colour of its category. */
+  color: string;
+  used: boolean;
+}
+
+/** The 3D board of round 2, in the middle of the winter night. */
+export interface CubeHome extends Home {
+  readonly world: World3D;
+  readonly rig: CamRig;
+  /** Where the camera is when they choose a field, and what it looks at. */
+  readonly eye: THREE.Vector3;
+  readonly aim: THREE.Vector3;
+  /** Where Kurt stands. */
+  readonly kurt: THREE.Vector3;
+  cubes(): Cube[];
+  /** The names and pictures over the columns. */
+  heads(): THREE.Object3D[];
+  /** Take a cube over from the board (or give it back). */
+  hold(c: Cube, on: boolean): void;
+  /** The meter at the top, out of the way. */
+  meter(on: boolean): void;
+  /** This is his mother's favourite field from now on. */
+  favourite(c: Cube): void;
 }

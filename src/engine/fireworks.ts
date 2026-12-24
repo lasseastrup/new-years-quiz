@@ -316,6 +316,7 @@ export class Fireworks {
     }
   }
 
+  /** (Time may also go backwards: then everything flies back to where it came from.) */
   update(dt: number): void {
     // rockets
     const g = new THREE.Vector3();
@@ -328,6 +329,7 @@ export class Fireworks {
         g.set(rand(-1, 1), rand(-3, -1), rand(-1, 1));
         this.spawn(r.pos, g, trailCol, rand(0.35, 0.7), rand(0.8, 1.3), 3, 0.5);
       }
+      if (dt < 0) return r.pos.y > 0;
       if (r.pos.y >= r.target.y) {
         this.burst(r.pos, r.opts);
         return false;
@@ -342,13 +344,14 @@ export class Fireworks {
       if (this.life[i] <= 0) continue;
       this.life[i] -= dt;
       const i3 = i * 3;
-      if (this.life[i] <= 0) {
+      if (this.life[i] <= 0 || (dt < 0 && this.life[i] >= this.maxLife[i])) {
+        this.life[i] = 0;
         this.alpha[i] = 0;
         continue;
       }
       if (this.formT[i] > 0) {
         // fly into letter shape, hold, then drift down
-        this.formT[i] += dt;
+        this.formT[i] = Math.max(0.001, this.formT[i] + dt);
         const ft = this.formT[i];
         const k = Math.min(1, ft / 1.0);
         const e = 1 - Math.pow(1 - k, 3);
@@ -382,7 +385,7 @@ export class Fireworks {
     this.geo.attributes.size.needsUpdate = true;
     this.geo.attributes.alpha.needsUpdate = true;
 
-    this.flashLevel *= Math.exp(-dt * 5);
+    this.flashLevel *= Math.exp(-Math.abs(dt) * 5);
     this.flash.intensity = this.flashLevel * 700;
   }
 

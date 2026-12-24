@@ -159,6 +159,8 @@ export class World3D {
   readonly content = new THREE.Group();
   readonly sky: THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>;
   readonly ambience = new THREE.Group();
+  /** How fast time goes out there: 0 = everything stands still, −1 = backwards. */
+  speed = 1;
   /** Rockets per second launched automatically in the background. */
   autoFireworks = 0.25;
   /** How much those fireworks light up the scene when they burst (1 = full flash). */
@@ -468,7 +470,8 @@ export class World3D {
     this.fireworks.setViewportHeight(px);
   }
 
-  update(dt: number): void {
+  update(real: number): void {
+    const dt = real * this.speed;
     this.time += dt;
     this.sky.material.uniforms.uTime.value = this.time;
     this.starMat.uniforms.uTime.value = this.time;
@@ -479,7 +482,7 @@ export class World3D {
     this.windows.emissiveIntensity = 2.6 + Math.sin(this.time * 0.7) * 0.08;
 
     const rate = this.autoFireworks;
-    if (rate > 0) {
+    if (rate > 0 && dt > 0) {
       this.fwTimer -= dt;
       if (this.fwTimer <= 0) {
         this.fwTimer = rand(0.4, 1.6) / rate;
@@ -494,8 +497,8 @@ export class World3D {
       }
     }
     this.fireworks.update(dt);
-    this.spectacle.update(dt);
-    this.fx.decay(dt);
+    this.spectacle.update(Math.max(0, dt), Math.max(0, -dt));
+    this.fx.decay(real);
   }
 
   /** Draw it: on the whole screen, or only in a part of it (the picture on a slide). */
@@ -515,6 +518,7 @@ export class World3D {
       disposeObject(child);
     }
     this.fx.reset();
+    this.speed = 1;
     this.pipe.dof.amount = 0;
     this.pipe.exposure = 1.05;
     this.pipe.drain.reset();

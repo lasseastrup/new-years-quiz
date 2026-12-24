@@ -4,8 +4,13 @@ import type { BoardDef } from '../../content/boards.ts';
 import type { Show } from '../../engine/show.ts';
 import { Advert } from './advert.ts';
 import { Blackout } from './blackout.ts';
-import type { FlatHome } from './homes.ts';
+import type { CubeHome, FlatHome } from './homes.ts';
+import { FalseMidnight, midnightIsFar } from './midnight.ts';
+import { MomCall } from './momcall.ts';
+import { Nibble } from './nibble.ts';
+import { Wheel } from './wheel.ts';
 import { OldSlide } from './oldslide.ts';
+import { Shadow } from './shadow.ts';
 import { Shuffle } from './shuffle.ts';
 import type { Home, Surprise } from './surprise.ts';
 
@@ -20,6 +25,8 @@ interface Plan {
   after: number;
   /** The exact number matters. */
   fixed?: boolean;
+  /** Only when this is true (otherwise it's dropped). */
+  when?: () => boolean;
   make: (show: Show, home: Home) => Surprise;
 }
 
@@ -30,7 +37,15 @@ const PLAN: Record<BoardDef['id'], Plan[]> = {
     { id: 'gammel', after: 12, make: (s, h) => new OldSlide(s, h as FlatHome) },
     { id: 'gemme', after: 16, make: (s, h) => new Shuffle(s, h as FlatHome) },
   ],
-  board2: [],
+  board2: [
+    { id: 'dias', after: 3, make: (s, h) => new Nibble(s, h as CubeHome) },
+    { id: 'hjul', after: 6, make: (s, h) => new Wheel(s, h as CubeHome) },
+    { id: 'mor', after: 10, make: (s, h) => new MomCall(s, h as CubeHome) },
+    // the thirteenth field installs the clock tower (content/upgrades.ts)
+    { id: 'midnat', after: 13, fixed: true, when: midnightIsFar, make: (s, h) => new FalseMidnight(s, h as CubeHome) },
+    // the last one, right before the fight (games/boss)
+    { id: 'skygge', after: 16, fixed: true, make: (s, h) => new Shadow(s, h as CubeHome) },
+  ],
 };
 
 /** For testing: `?surprise=reklame` plays that one straight away. */
@@ -49,7 +64,7 @@ export function dueSurprise(show: Show, board: BoardDef['id'], played: number): 
     state.set(`${board}.plan`, when);
   }
   const done = state.get<string[]>(`${board}.surprises`, []);
-  return PLAN[board].find((p) => !done.includes(p.id) && played >= (when[p.id] ?? p.after)) ?? null;
+  return PLAN[board].find((p) => !done.includes(p.id) && played >= (when[p.id] ?? p.after) && (p.when?.() ?? true)) ?? null;
 }
 
 /** It has been used now: it doesn't come again, not even after a reload. */

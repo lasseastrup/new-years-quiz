@@ -9,13 +9,12 @@ import { Scene } from '../engine/scene.ts';
 import { CamRig } from '../engine/camrig.ts';
 import { TEAM_IDS } from '../engine/state.ts';
 import type { BurstShape } from '../engine/fireworks.ts';
+import { Beam } from '../engine/gfx/beam.ts';
 import { FONT_FUN, canvasTexture } from '../engine/textures.ts';
 import { clamp, el, esc, ease, formatPoints, lerp, pick, rand } from '../engine/util.ts';
 
-const DOWN = new THREE.Vector3(0, -1, 0);
-
 // ═══════════════════════════════════════════════════════════════════════════
-//  Shared bits: shiny reflections, light beams, the trophy
+//  Shared bits: shiny reflections, the trophy
 // ═══════════════════════════════════════════════════════════════════════════
 
 /** Reflections for shiny gold: a small photo studio, blurred by PMREM. */
@@ -26,67 +25,6 @@ function studioEnv(renderer: THREE.WebGLRenderer): THREE.WebGLRenderTarget {
   room.dispose();
   pmrem.dispose();
   return rt;
-}
-
-const BEAM_VERT = /* glsl */ `
-  varying float vK;
-  varying float vFace;
-  void main() {
-    vK = uv.y;
-    vec4 mv = modelViewMatrix * vec4(position, 1.0);
-    vec3 n = normalize(normalMatrix * normal);
-    vFace = abs(dot(n, normalize(-mv.xyz)));
-    gl_Position = projectionMatrix * mv;
-  }
-`;
-const BEAM_FRAG = /* glsl */ `
-  uniform vec3 uColor;
-  uniform float uOpacity;
-  varying float vK;
-  varying float vFace;
-  void main() {
-    float a = uOpacity * pow(vFace, 1.5) * (0.25 + 0.75 * vK);
-    gl_FragColor = vec4(uColor, a);
-  }
-`;
-
-/** A visible cone of light (a fake volumetric spotlight beam). */
-class Beam {
-  readonly mesh: THREE.Mesh<THREE.ConeGeometry, THREE.ShaderMaterial>;
-
-  constructor(color: THREE.ColorRepresentation, radius: number) {
-    const geo = new THREE.ConeGeometry(radius, 1, 40, 1, true);
-    geo.translate(0, -0.5, 0); // apex at the origin, opening downwards
-    this.mesh = new THREE.Mesh(
-      geo,
-      new THREE.ShaderMaterial({
-        vertexShader: BEAM_VERT,
-        fragmentShader: BEAM_FRAG,
-        uniforms: { uColor: { value: new THREE.Color(color) }, uOpacity: { value: 0 } },
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        side: THREE.DoubleSide,
-      }),
-    );
-    this.mesh.renderOrder = 5;
-    this.mesh.visible = false;
-  }
-
-  get opacity(): number {
-    return this.mesh.material.uniforms.uOpacity.value as number;
-  }
-  set opacity(v: number) {
-    this.mesh.material.uniforms.uOpacity.value = v;
-    this.mesh.visible = v > 0.002;
-  }
-
-  aim(from: THREE.Vector3, to: THREE.Vector3): void {
-    const d = to.clone().sub(from);
-    this.mesh.position.copy(from);
-    this.mesh.scale.y = d.length();
-    this.mesh.quaternion.setFromUnitVectors(DOWN, d.normalize());
-  }
 }
 
 /** Cross-section of the trophy's cup (x = radius). Counter-clockwise, so the normals point outwards. */

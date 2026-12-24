@@ -16,7 +16,9 @@ import { el, esc, ease, pick, rand, shuffle } from '../engine/util.ts';
 import type { Show } from '../engine/show.ts';
 import { resultTeams, type CellResult } from '../games/common.ts';
 import { BoardScene, catchUpJoker, type Cell } from './board.ts';
-import type { Home } from './surprises/surprise.ts';
+import { KURVE, KURVE_TEKST } from '../content/spil/kurve.ts';
+import { plate } from '../figures/shapes.ts';
+import type { Cube, CubeHome } from './surprises/homes.ts';
 import { ROCKET_FLIGHT } from '../spectacle/landmarks.ts';
 
 type V3 = [number, number, number];
@@ -458,12 +460,17 @@ function usedTexture(emoji: string, color: string): THREE.CanvasTexture {
   }, bg);
 }
 
+/** What Kurt's mother gives to those who win her favourite field (scenes/surprises/momcall.ts). */
+const MOM_POINTS = 200;
+
 export class Board3D extends BoardScene {
   level = 3;
   mode = 'world' as const;
   private rig!: CamRig;
   private blocks = new Map<string, Block>();
   private board = new THREE.Group();
+  /** The names and pictures over the columns. */
+  private heads: THREE.Object3D[] = [];
   private ring!: THREE.Mesh<THREE.TorusGeometry, THREE.MeshBasicMaterial>;
   private ringLight = new THREE.PointLight('#ffffff', 0, 10, 1.5);
   private dim = 0;
@@ -476,6 +483,8 @@ export class Board3D extends BoardScene {
   private slots: HTMLElement[] = [];
   private news: HTMLElement | null = null;
   private crystalOn = false;
+  /** The heart on his mother's favourite field. */
+  private heart: { key: string; root: THREE.Group; beat: THREE.Object3D } | null = null;
 
   constructor(show: Show) {
     super(show, BOARD2);
@@ -555,6 +564,7 @@ export class Board3D extends BoardScene {
       const name = textMesh(cat.name, 0.68, { size: 84, color: '#1b1240', bg: cat.color, radius: 40, padding: 22 });
       name.position.set(x, ROW0_Y + CUBE / 2 + 0.8, 0);
       this.board.add(icon, name);
+      this.heads.push(icon, name);
       for (let r = 0; r < this.rows; r++) {
         const cell = this.cell(c, r);
         const mat = new THREE.MeshPhysicalMaterial({
@@ -593,6 +603,56 @@ export class Board3D extends BoardScene {
     this.ring.visible = false;
     this.board.add(keyLight, fill, this.ring, this.ringLight);
     this.add3D(this.board);
+    const mom = this.show.state.get<string | null>(this.k('mor'), null);
+    // (also when it has just been won: it's paid out when the board comes back, see momPays)
+    if (mom) this.putHeart(mom);
+  }
+
+  private putHeart(key: string): void {
+    this.dropHeart();
+    const b = this.blocks.get(key);
+    if (!b) return;
+    const root = new THREE.Group();
+    const beat = new THREE.Mesh(
+      plate((s) => {
+        s.moveTo(0, -0.95);
+        s.bezierCurveTo(-1.7, 0.2, -0.95, 1.35, 0, 0.55);
+        s.bezierCurveTo(0.95, 1.35, 1.7, 0.2, 0, -0.95);
+      }, 0.3, 0.16),
+      new THREE.MeshStandardMaterial({ color: '#ff2f78', roughness: 0.2, emissive: '#ff1a60', emissiveIntensity: 0.6, envMapIntensity: 2 }),
+    );
+    beat.position.set(0.98, 0.98, 1.12);
+    beat.rotation.z = -0.22;
+    const tag = textMesh(KURVE_TEKST.momField, 0.46, { size: 72, color: '#ffffff', bg: '#ff2f78', radius: 30, padding: 18 });
+    tag.position.set(0, -1.12, 1.3);
+    (tag.material as THREE.MeshBasicMaterial).color.setScalar(0.6);
+    root.add(beat, tag);
+    b.mesh.add(root);
+    this.heart = { key, root, beat };
+  }
+  private dropHeart(): void {
+    if (!this.heart) return;
+    this.heart.root.removeFromParent();
+    disposeObject(this.heart.root);
+    this.heart = null;
+  }
+  /** Somebody has played his mother's favourite field. */
+  private async momPays(cell: Cell): Promise<void> {
+    if (this.heart?.key !== cell.key) return;
+    const at = this.heart.beat.getWorldPosition(new THREE.Vector3());
+    this.dropHeart();
+    this.show.state.set(this.k('mor'), null);
+    const res = this.used[cell.key];
+    const teams = res ? resultTeams(res) : [];
+    if (!teams.length) return;
+    this.world.fireworks.emit(at, { count: 260, speed: 7, size: 0.16, colors: ['#ff2f78', '#ff9ac4', '#ffffff'], life: 1.5, grav: 0.2, drag: 1.6 });
+    this.show.audio.play('heart');
+    this.show.audio.play('sparkle', { delay: 0.1 });
+    for (const t of teams) {
+      this.show.state.addScore(t, MOM_POINTS);
+      this.show.hud.pulse(t);
+    }
+    await this.say(KURVE.momWin, { bubble: false });
   }
 
   private async assembleBoard(quick = false): Promise<void> {
@@ -927,20 +987,43 @@ export class Board3D extends BoardScene {
     a.play('pop');
   }
 
-  protected home(): Home {
+  protected home(): CubeHome {
+    const block = (c: Cube) => this.blocks.get(c.key)!;
+    const kurt = new THREE.Vector3(...KURT_BOARD);
     return {
+      world: this.world,
+      rig: this.rig,
+      eye: new THREE.Vector3(...CAM_POS),
+      aim: new THREE.Vector3(...CAM_TARGET),
+      kurt,
       hide: (on) => {
         this.ui.style.visibility = on ? 'hidden' : '';
         this.show.stage.setMode(on ? 'off' : this.mode);
-        if (!on) {
-          this.show.audio.setMusic('synthwave', 0.5);
-          this.show.audio.setIntensity(this.ups / KAOS.length, 0.5);
-        }
+        if (on) return;
+        this.show.audio.setMusic('synthwave', 0.5);
+        this.show.audio.setIntensity(this.ups / KAOS.length, 0.5);
+        // everybody back to where they were (it may have been cut short)
+        for (const h of this.heads) h.scale.setScalar(1);
+        const k = this.show.kurt3d;
+        k.root.visible = true;
+        k.root.position.copy(kurt);
+        k.root.rotation.set(0, -0.5, 0);
+        k.root.scale.setScalar(1);
+        void this.rig.to(CAM_POS, CAM_TARGET, this.rig.pos.distanceTo(new THREE.Vector3(...CAM_POS)) < 0.1 ? 0 : 1.1);
+      },
+      cubes: () => [...this.blocks.values()].map((b) => ({ key: b.cell.key, col: b.cell.c, row: b.cell.r, mesh: b.mesh, home: b.home, color: b.cell.cat.color, used: !!this.used[b.cell.key] })),
+      heads: () => this.heads,
+      hold: (c, on) => (block(c).free = !on),
+      meter: (on) => this.meter.classList.toggle('hidden', !on),
+      favourite: (c) => {
+        this.show.state.set(this.k('mor'), c.key);
+        this.putHeart(c.key);
       },
     };
   }
 
-  protected async afterCell(): Promise<void> {
+  protected async afterCell(cell: Cell): Promise<void> {
+    await this.momPays(cell);
     if (this.ups >= KAOS.length) return;
     // the last upgrade gets Kurt's full line before the round ends
     await this.install(this.ups, this.allUsed || this.surpriseNext ? 'last' : 'normal');
@@ -1094,6 +1177,7 @@ export class Board3D extends BoardScene {
   update(dt: number): void {
     super.update(dt);
     const shine = this.kaosBoard();
+    if (this.heart) this.heart.beat.scale.setScalar(0.44 * (1 + 0.16 * Math.exp(-((this.time * 1.25) % 1) * 4)));
     const cursor = this.phase === 'board' ? this.blocks.get(`${this.cur.c}-${this.cur.r}`) : undefined;
     for (const b of this.blocks.values()) {
       if (!b.free) continue;

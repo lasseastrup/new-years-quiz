@@ -44,6 +44,10 @@ export abstract class Surprise<H extends Home = Home> {
   protected tidy(): void {}
   protected update(_dt: number): void {}
   press(_e: PadEvent): void {}
+  /** The host pressed "next". True = the surprise was waiting for exactly that. */
+  onNext(): boolean {
+    return false;
+  }
 
   // ── driven by the board ──
 

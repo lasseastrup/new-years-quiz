@@ -114,6 +114,11 @@ export class Spectacle {
     return s.e;
   }
 
+  /** Everything that's switched on. */
+  get active(): string[] {
+    return [...this.slots.values()].filter((s) => s.target > 0).map((s) => s.e.id);
+  }
+
   /** How far an effect has faded in (0–1). */
   amount(id: string): number {
     return this.slots.get(id)?.amount ?? 0;
@@ -199,9 +204,10 @@ export class Spectacle {
     for (const o of shown) o.visible = false;
   }
 
-  update(dt: number): void {
+  /** `back` = how far time has gone backwards. (Only what follows the clock goes back with it; the rest stands still.) */
+  update(dt: number, back = 0): void {
     const c = this.ctx;
-    c.time += dt;
+    c.time += dt - back;
     c.beat = this.beatSource();
     c.pixelScale = this.world.renderer.getDrawingBufferSize(this.bufSize).y / 1080;
 

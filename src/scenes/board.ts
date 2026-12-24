@@ -432,6 +432,7 @@ export abstract class BoardScene extends Scene {
       case 'done':
         return false;
       case 'surprise':
+        if (this.surprise?.onNext()) return true;
         // once: Kurt's line; twice: the whole thing
         if (this.skipArmed > 0) this.surprise?.skip();
         else {

@@ -50,7 +50,8 @@ export const KURVE = {
   nib2: 'Ksch! Væk! … Det var bare et gammelt dias. Dem er der ikke flere af. Tror jeg.',
 
   // ── lykkehjulet ──
-  wheel1: 'I spiller alt for godt. Nu skal der noget held ind i det her. Lykkehjulet!',
+  wheel0: 'I spiller alt for godt. Nu skal der noget held ind i det her.',
+  wheel1: 'Lykkehjulet!',
   wheel2: 'Hold knappen nede for at trække hjulet tilbage. Og giv slip!',
   wheelNext: 'Og nu det andet hold!',
   wheelPoints: 'Point ud af den blå luft. Sådan skal det være.',
@@ -69,6 +70,7 @@ export const KURVE = {
   mom4: 'Jeg er en robot, mor. Jeg spiser strøm.',
   mom5: 'Mor! Ikke billederne!',
   mom6: 'Vi taler aldrig om det her igen.',
+  momWin: 'Mors yndlingsfelt! To hundrede point oveni. Hun bliver så stolt.',
   mor1: 'Kurt? Kurt! Jeg kan ikke se dig. Er der hul igennem?',
   mor2: 'Nå, dér er du! Har du fået noget at spise, skat?',
   mor3: 'Ved I godt, at Kurt startede som lommeregner? Se her, hvor var han nuttet!',
@@ -167,10 +169,13 @@ export const KURVE_TEKST = {
   // Kurts mor
   momCall: 'MOR',
   momSub: 'videoopkald',
-  momBaby: 'Kurt, 0 år',
+  momAnswer: 'TAG TELEFONEN!',
+  momPhotos: ['Kurt, 0 år', 'Første bad', 'På potten!'],
   momField: 'MORS FELT  +200',
 
   // falsk midnat
   midHappy: 'GODT NYTÅR!',
   midNot: 'Kl. er kun',
+  // noget stort går forbi: overskriften og det, der står på papiret, det taber
+  shadowSlide: ['Dagsorden', 'Spise jeres farver', 'Eventuelt'],
 };
