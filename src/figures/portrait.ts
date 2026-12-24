@@ -216,6 +216,22 @@ export function figureOf(state: GameState, m: Pick<Member, 'team' | 'index'>): F
   return new Figure(m.team, state.look(m.team, m.index), initialOf(m));
 }
 
+/** Cut out along a white line, like a sticker. */
+export function cutOut(photo: HTMLCanvasElement, edge = 6): HTMLCanvasElement {
+  const white = copy(photo);
+  const w = white.getContext('2d')!;
+  w.globalCompositeOperation = 'source-in';
+  w.fillStyle = '#fff';
+  w.fillRect(0, 0, white.width, white.height);
+  const out = document.createElement('canvas');
+  out.width = photo.width;
+  out.height = photo.height;
+  const g = out.getContext('2d')!;
+  for (let i = 0; i < 16; i++) g.drawImage(white, Math.cos((i / 8) * Math.PI) * edge, Math.sin((i / 8) * Math.PI) * edge);
+  g.drawImage(photo, 0, 0);
+  return out;
+}
+
 function copy(from: HTMLCanvasElement): HTMLCanvasElement {
   const c = document.createElement('canvas');
   c.width = from.width;

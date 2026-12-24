@@ -130,9 +130,11 @@ export class ShatterWall {
 
   /**
    * Build the 3D shards. The wall is `wallW × wallH` world units, centred on
-   * `group`'s origin and facing +Z. `tex` covers the whole wall.
+   * `group`'s origin and facing +Z. `tex` covers the whole wall. It doesn't have
+   * to be flat: `lift` tells how far out a place on it is. `force` 1 = it falls
+   * down, 2 and more = something bursts through it.
    */
-  build(tex: THREE.Texture, wallW: number, wallH: number, thickness = 0.04): void {
+  build(tex: THREE.Texture, wallW: number, wallH: number, thickness = 0.04, force = 1, lift: (x: number, y: number) => number = () => 0): void {
     const faceMat = new THREE.MeshStandardMaterial({
       color: '#000000',
       emissive: '#ffffff',
@@ -168,7 +170,10 @@ export class ShatterWall {
       const geo = new THREE.ExtrudeGeometry(shape, { depth: thickness, bevelEnabled: false, UVGenerator: uvGen });
       geo.translate(0, 0, -thickness);
       const mesh = new THREE.Mesh(geo, [faceMat, edgeMat]);
-      mesh.position.set(cx, cy, 0);
+      const z = lift(cx, cy);
+      mesh.position.set(cx, cy, z);
+      const n = new THREE.Vector3(z - lift(cx + 0.02, cy), z - lift(cx, cy + 0.02), 0.02).normalize();
+      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
       this.group.add(mesh);
       // physics: fly away from the impact, a bit towards the viewer, then fall
       const ix = (this.impact[0] - this.w / 2) * sx;
@@ -180,13 +185,13 @@ export class ShatterWall {
       this.shards.push({
         mesh,
         vel: new THREE.Vector3(
-          away.x * rand(1.5, 4) * power * wallH * 0.18,
-          away.y * rand(1.5, 4) * power * wallH * 0.18 + rand(0, 1.5),
-          rand(0.6, 3.2) * power * wallH * 0.12,
+          away.x * rand(1.5, 4) * power * wallH * 0.18 * force,
+          away.y * rand(1.5, 4) * power * wallH * 0.18 * force + rand(0, 1.5),
+          rand(0.6, 3.2) * power * wallH * 0.12 * force * force,
         ),
         axis: new THREE.Vector3().randomDirection(),
         spin: rand(2, 7) * power,
-        delay: dist * 0.35,
+        delay: (dist * 0.35) / force,
       });
     }
   }

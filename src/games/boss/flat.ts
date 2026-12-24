@@ -3,6 +3,7 @@ import type { SfxName } from '../../engine/audio.ts';
 import type { Btn } from '../../engine/input.ts';
 import type { Show } from '../../engine/show.ts';
 import { ease } from '../../engine/util.ts';
+import { cutOut } from '../../figures/portrait.ts';
 import type { Runner } from './field.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -230,16 +231,7 @@ export function stickers(show: Show, crew: Runner[]): HTMLCanvasElement[] {
         return 0.1;
       },
     ]);
-    // cut out along a white line
-    const [white, w] = sheet(strip.width, strip.height);
-    w.drawImage(strip, 0, 0);
-    w.globalCompositeOperation = 'source-in';
-    w.fillStyle = '#fff';
-    w.fillRect(0, 0, strip.width, strip.height);
-    const [out, g] = sheet(strip.width, strip.height);
-    for (let i = 0; i < 16; i++) g.drawImage(white, Math.cos((i / 16) * TAU) * 6, Math.sin((i / 16) * TAU) * 6);
-    g.drawImage(strip, 0, 0);
-    return out;
+    return cutOut(strip);
   });
 }
 

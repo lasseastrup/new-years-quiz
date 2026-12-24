@@ -65,17 +65,7 @@ export const LINES = {
 
   // ── Opdatering 3: 3D ──
   update3a: 'Okay. Hold godt fast i sofaen, for nu installerer jeg … den tredje dimension!',
-  update3b: 'Ta-daaa! Velkommen til 3D! Og se mig – jeg er også blevet opgraderet. Jeg har fået en rigtig krop. Og en hat!',
-  update3c: 'Prøv at kigge jer omkring! Der er sne, der er fyrværkeri, og der er en hel by. Og det hele er lavet af kode, som en AI har skrevet.',
-
-  // ── Ind i 3D: skærmen går i stykker ──
-  flat1: 'Det her er 2D. Alt er helt fladt – der er kun bredde og højde. Ligesom en pandekage.',
-  flat2: 'Men nu har jeg jo installeret dybde. Hvad mon der sker, hvis jeg banker lidt på skærmen? … Bank, bank!',
-  flat3: 'Hmm … den er vist lidt tyk, den skærm. Jeg prøver lige med en hammer.',
-  flat4: 'Ups.',
-  window1: 'Kan I huske det her billede? Fra det kedelige diasshow i starten?',
-  window2: 'Det var slet ikke et billede. Det var et vindue … ind til en hel 3D-verden!',
-  window3: 'Den har ventet på jer hele aftenen. Og nu … kommer jeg!',
+  // (resten af det øjeblik står i dybde.ts)
 
   // ── Spillepladen (begge runder) ──
   b1intro1: 'Runde et! Kan I huske Jeopardy fra sidste år? Jeg har bygget en spilleplade til jer. … Okay, jeg har kopieret den fra sidste år. Den er lidt grå.',

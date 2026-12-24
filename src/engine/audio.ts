@@ -13,7 +13,8 @@ export type SfxName =
   | 'whistle' | 'bump' | 'kick' | 'freeze' | 'cheer' | 'pin' | 'roll' | 'choo' | 'paper' | 'pump' | 'squeak' | 'shutter'
   | 'splash' | 'squish' | 'wave' | 'meow' | 'growl' | 'boing' | 'zap' | 'hum' | 'slap' | 'crunch' | 'gong'
   | 'heart' | 'splat' | 'svup' | 'clack' | 'cluck' | 'quack' | 'oink' | 'croak' | 'phone' | 'whip'
-  | 'plop' | 'psst' | 'poweroff' | 'poweron' | 'gnaw' | 'scratch' | 'rattle' | 'flap' | 'step';
+  | 'horn' | 'hooter' | 'ooh' | 'clunk' | 'snore' | 'crowd'
+  | 'plop' | 'psst' | 'poweroff' | 'poweron' | 'gnaw' | 'scratch' | 'rattle' | 'flap' | 'step' | 'raspberry';
 
 export type TrackName = 'lounge' | 'groove' | 'synthwave' | 'chiptune' | 'tension' | 'finale' | 'disko' | 'duel' | 'boss';
 
@@ -595,6 +596,18 @@ export class AudioEngine {
         this.osc('triangle', 640 * p, t, 0.13, 0.13 * v, out, { slideTo: 1180 * p, attack: 0.02 });
         this.osc('sine', 1290 * p, t + 0.02, 0.1, 0.07 * v, out, { slideTo: 2300 * p, attack: 0.02 });
         break;
+      case 'raspberry': {
+        // a balloon that has been let go of: the rubber flaps, and the note wanders with the air that's left
+        let f = 150 * p;
+        for (let i = 0; i < 34; i++) {
+          const at = t + i * 0.031;
+          const k = 1 - i / 34;
+          f = Math.max(70, Math.min(330, f * (0.86 + Math.random() * 0.29)));
+          this.osc('sawtooth', f, at, 0.034, (0.1 + 0.12 * k) * v, out, { slideTo: f * 0.72, attack: 0.003 });
+          this.noise(at, 0.026, 0.13 * v * (0.4 + k), out, { type: 'bandpass', freq: 900 * p + f * 2, q: 1.6, attack: 0.002 });
+        }
+        break;
+      }
       case 'shutter':
         // an old camera: click – and the film winds on
         this.noise(t, 0.03, 0.5 * v, out, { type: 'highpass', freq: 2400, attack: 0.001 });
@@ -780,6 +793,44 @@ export class AudioEngine {
         // far away, and much too heavy
         this.osc('sine', 52 * p, t, 0.9, 0.95 * v, out, { slideTo: 22, attack: 0.012 });
         this.noise(t, 0.5, 0.3 * v, out, { type: 'lowpass', freq: 170 });
+        break;
+      // ── the finale: a small rink and a large crowd ──
+      case 'horn':
+        // a tiny car with far too big a horn: two notes that don't quite fit together
+        for (const d of [0, 0.11, 0.2]) {
+          this.osc('sawtooth', 349 * p, t + d, 0.2, 0.12 * v, out, { filter: 2100, q: 2, attack: 0.012 });
+          this.osc('sawtooth', 446 * p, t + d, 0.2, 0.1 * v, out, { filter: 2100, q: 2, attack: 0.012 });
+          this.osc('square', 174 * p, t + d, 0.2, 0.07 * v, out, { filter: 900, attack: 0.012 });
+        }
+        break;
+      case 'hooter':
+        // what one hears all over town when there's a goal
+        for (const f of [116.5, 146.8, 174.6, 233])
+          for (const d of [0, 0.34, 0.7, 1.05]) this.osc('sawtooth', f * p, t + d, d < 1 ? 0.55 : 0.8, 0.085 * v, out, { filter: 1300, q: 1.4, attack: 0.03, detune: (f % 7) * 2 });
+        break;
+      case 'ooh':
+        // everybody in the stand at once: so close
+        this.noise(t, 1.2, 0.26 * v, out, { type: 'bandpass', freq: 760 * p, freqTo: 340 * p, q: 1.6, attack: 0.12 });
+        for (let i = 0; i < 9; i++) this.osc('sawtooth', (250 + i * 23) * p, t + Math.random() * 0.1, 0.9 + Math.random() * 0.3, 0.02 * v, out, { filter: 720, slideTo: (165 + i * 13) * p, attack: 0.12 });
+        break;
+      case 'clunk':
+        // somebody pulls a very large switch
+        this.osc('sine', 96 * p, t, 0.28, 0.85 * v, out, { slideTo: 38 });
+        this.noise(t, 0.05, 0.5 * v, out, { type: 'bandpass', freq: 1500 * p, q: 1.5 });
+        this.noise(t + 0.045, 0.16, 0.3 * v, out, { type: 'lowpass', freq: 420 });
+        this.osc('sawtooth', 100, t + 0.05, 0.9, 0.05 * v, out, { filter: 700, attack: 0.05 });
+        break;
+      case 'snore':
+        // in … and out
+        this.noise(t, 0.85, 0.3 * v, out, { type: 'bandpass', freq: 190 * p, freqTo: 430 * p, q: 5, attack: 0.3 });
+        this.osc('sawtooth', 62 * p, t + 0.1, 0.65, 0.12 * v, out, { filter: 380, q: 4, slideTo: 84 * p, attack: 0.2 });
+        this.osc('sine', 760 * p, t + 1.0, 0.75, 0.05 * v, out, { slideTo: 430 * p, attack: 0.12 });
+        this.noise(t + 1.0, 0.7, 0.05 * v, out, { type: 'bandpass', freq: 1900 * p, freqTo: 1100 * p, q: 3, attack: 0.15 });
+        break;
+      case 'crowd':
+        // … when nothing special happens (played over and over: it swells and fades)
+        this.noise(t, 3.8, 0.1 * v, out, { type: 'bandpass', freq: 520 * p, q: 0.7, attack: 1.5 });
+        this.noise(t, 3.4, 0.035 * v, out, { type: 'bandpass', freq: 1750 * p, q: 0.9, attack: 1.3 });
         break;
       case 'bell': {
         // big tower bell: inharmonic partials, the low ones ring longest

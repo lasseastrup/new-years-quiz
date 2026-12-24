@@ -340,6 +340,9 @@ export const COMPOSITE_FRAG = /* glsl */ `
     }
 
     vec2 uv = toUv(q);
+    // a material that writes 8 as its alpha has finished colours: they go straight to the screen (gfx/skin.ts)
+    vec3 finished = col;
+    float straight = smoothstep(5.0, 7.0, texture2D(tColor, uv).a);
     if (uAO > 0.0) {
       float ao = mix(1.0, texture2D(tAO, uv).r, uAO);
       // bright, glowing things make their own light
@@ -379,6 +382,7 @@ export const COMPOSITE_FRAG = /* glsl */ `
       float rim = smoothstep(0.1, 0.5, edge) * uFxA.w;
       col = mix(col, uEdge, rim * 0.85);
     }
+    col = mix(col, finished, straight);
     col = mix(col, uFlash, uFxA.z);
     col += (rnd(gl_FragCoord.xy) - 0.5) * uGrade.w * (0.35 + 0.65 * (1.0 - l));
     // half a step of noise, so dark gradients don't show stripes

@@ -57,6 +57,11 @@ export class Kurt3D {
   private faceKey = '';
   private t = Math.random() * 10;
   private blinkT = 2;
+  private readonly cheeks: THREE.Mesh[] = [];
+  /** They wobble when he swings his hips. */
+  private jelly = 0;
+  private jellyV = 0;
+  private lastRoll = 0;
   private waveT = 0;
   private spinT = 0;
   private hop = 0;
@@ -79,6 +84,13 @@ export class Kurt3D {
     const body = new THREE.Mesh(new RoundedBoxGeometry(1.35, 1.05, 1.0, 5, 0.34), shell);
     body.position.y = 0.75;
     this.hover.add(body);
+    // (a real body has a back side too)
+    for (const side of [-1, 1]) {
+      const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.34, 24, 18), shell);
+      cheek.position.set(side * 0.31, 0.56, -0.42);
+      this.cheeks.push(cheek);
+      this.hover.add(cheek);
+    }
     const chest = new THREE.Mesh(
       new THREE.PlaneGeometry(0.8, 0.45),
       new THREE.MeshBasicMaterial({ map: chestTexture(), transparent: true, toneMapped: false }),
@@ -328,6 +340,16 @@ export class Kurt3D {
       cheer ? -2.5 + Math.sin(t * 8) * 0.25 : -0.35 - Math.sin(t * 1.7) * 0.08 - mouth * 0.25,
       1 - Math.exp(-dt * 6),
     );
+
+    const roll = this.hover.rotation.z;
+    this.jellyV += (roll - this.lastRoll) * 26 - (this.jelly * 330 + this.jellyV * 8) * dt;
+    this.jelly = THREE.MathUtils.clamp(this.jelly + this.jellyV * dt, -1, 1);
+    this.lastRoll = roll;
+    this.cheeks.forEach((c, i) => {
+      const k = (i ? 1 : -1) * this.jelly;
+      c.scale.set(1 - k * 0.12, 1 + k * 0.22, 1 + k * 0.16);
+      c.position.y = 0.56 + k * 0.1;
+    });
 
     // thruster flicker
     const f = 0.85 + Math.random() * 0.3;
