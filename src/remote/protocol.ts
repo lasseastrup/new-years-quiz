@@ -102,9 +102,7 @@ export type ServerMsg = { type: 'remotes'; count: number } | { type: 'game'; onl
 
 /** The phone's stop buttons (see SceneHostInfo.stop). */
 export const STOPS = {
-  /** Kransekage-kampen ends as if the time ran out. */
-  stack: { label: '⏹ Stop spillet', confirm: 'Stop spillet nu? Tårnene tæller, som de står.' },
-  /** The other games end without points. */
+  /** The games on the boards end without points. */
   abort: { label: '⏹ Afbryd spillet', confirm: 'Afbryd spillet nu? Så får ingen point.' },
   round: { label: '⏹ Afslut runden', confirm: 'Afslut runden nu? Stillingen tæller, som den står.' },
   surprise: { label: '⏭ Spring over', confirm: 'Spring overraskelsen over?' },

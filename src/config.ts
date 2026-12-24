@@ -46,10 +46,6 @@ export const CONFIG = {
     jokers: 1,
     /** Holdet der er bagud med mindst så mange point får en ekstra joker, når en runde begynder. */
     jokerWhenBehindBy: 200,
-    /** Kransekage-spillet: hvor hurtigt ringen glider (1 = normal). */
-    stackSpeed: { kids: 0.85, adults: 1.0 },
-    /** Champagne-spillet: antal tryk før proppen springer. */
-    mashTarget: { kids: 50, adults: 65 },
     /** Bumperbold (finalen): hvor hurtigt holdets bil kører (1 = normal). */
     podSpeed: { kids: 1.08, adults: 1.0 },
     /** Bumperbold: bredden på det mål, holdet selv forsvarer (1 = normal). Mindre = sværere at score på. */
@@ -88,12 +84,6 @@ export const CONFIG = {
 
   /** Spillene på spillepladerne. */
   games: {
-    /** Kransekage-kampen: spilletid i sekunder. */
-    stackSeconds: 60,
-    /** Point til vinderen af Kransekage-kampen (uafgjort = halvdelen til hver). */
-    stackPoints: 500,
-    /** Point til holdet, der først får champagneproppen til at springe. */
-    mashPoints: 300,
     /** Racerløbet: antal omgange (Slikland får én mere, for banen er kort dér). */
     raceLaps: 3,
     /** Racerløbet: længste spilletid i sekunder (så vinder holdet, hvis bageste vogn er længst fremme). */

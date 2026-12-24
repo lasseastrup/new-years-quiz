@@ -14,7 +14,7 @@
 /** Spillene i runde 1 (src/games/arcade/). */
 export type ArcadeKind = 'pong' | 'worm' | 'bomb' | 'micro' | 'dance';
 /** Spillene i runde 2. */
-export type BigKind = 'hunt' | 'race' | 'throw' | 'paint' | 'duel' | 'bowl' | 'stack' | 'mash';
+export type BigKind = 'hunt' | 'race' | 'throw' | 'paint' | 'duel' | 'bowl';
 export type GameKind = ArcadeKind | BigKind;
 /** Verdenerne, spillene i runde 2 foregår i (se src/games/worlds.ts). */
 export type WorldId = 'stue' | 'slik' | 'skov' | 'hav' | 'maane';

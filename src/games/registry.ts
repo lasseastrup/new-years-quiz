@@ -1,7 +1,6 @@
 import type { Field, GameKind } from '../content/boards.ts';
 import type { Scene, SceneDef } from '../engine/scene.ts';
 import type { Show } from '../engine/show.ts';
-import { MashGame, StackGame } from '../scenes/act4.ts';
 import { BombGame } from './arcade/bomb.ts';
 import { DanceGame } from './arcade/dance.ts';
 import { MicroGame } from './arcade/micro.ts';
@@ -42,8 +41,6 @@ export const GAMES: Record<GameKind, { title: string; make: Maker }> = {
   paint: { title: 'Farvekampen', make: scene(PaintGame) },
   duel: { title: 'Lynduellen', make: scene(DuelGame) },
   bowl: { title: 'Keglekampen', make: scene(BowlGame) },
-  stack: { title: 'Kransekage-kampen', make: scene(StackGame) },
-  mash: { title: 'Champagne-proppen', make: scene(MashGame) },
 };
 
 /** The scene for a game field on the board. */

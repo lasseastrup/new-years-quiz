@@ -16,13 +16,6 @@ const HOST = CONFIG.hostName;
 const WORDS = ['nul', 'en', 'to', 'tre', 'fire', 'fem', 'seks', 'syv', 'otte', 'ni', 'ti', 'elleve', 'tolv'];
 const tal = (n: number): string => WORDS[n] ?? String(n);
 const Tal = (n: number): string => tal(n).charAt(0).toUpperCase() + tal(n).slice(1);
-/** A duration the way you'd say it: "halvandet sekund", "ét minut", "40 sekunder". */
-function duration(s: number): string {
-  const named: Record<number, string> = { 0.5: 'et halvt sekund', 1: 'et sekund', 1.5: 'halvandet sekund', 60: 'ét minut', 90: 'halvandet minut' };
-  if (named[s]) return named[s];
-  if (s > 60 && s % 60 === 0) return `${tal(s / 60)} minutter`;
-  return `${Number.isInteger(s) ? tal(s) : String(s).replace('.', ',')} sekunder`;
-}
 const KIDS_N = CONFIG.teams.kids.members.length;
 const ADULTS_N = CONFIG.teams.adults.members.length;
 
@@ -87,20 +80,6 @@ export const LINES = {
 
   // ── Opdatering 4: Spil ──
   update4: 'Sidste opdatering! Nu bliver spillene STORE. Advarsel: Kan forårsage højt humør og råben.',
-
-  // ── Spil ──
-  stackIntro1: 'Kransekage-kampen! Hvert hold skal bygge sit eget kransekagetårn.',
-  stackIntro2: 'Ringen glider frem og tilbage, og I trykker på A for at slippe den. Det, der stikker ud over kanten, knækker af. Det højeste tårn vinder!',
-  stackIntro3: `I spiller begge to på samme tid, i ${duration(CONFIG.games.stackSeconds)}. Husk at give controlleren videre undervejs. Er I klar?`,
-  stackWinKids: `${K} vinder Kransekage-kampen! Sikke et tårn!`,
-  stackWinAdults: `${V} vinder Kransekage-kampen! Det er vist ikke første gang, de bygger kransekage.`,
-  stackTie: 'Tårnene er lige høje! Det er uafgjort, så I får halvdelen af pointene hver.',
-  mashIntro1: 'Champagne-proppen! I ryster flasken ved at hamre løs på A-knappen.',
-  mashIntro2: `Det hold, der først får proppen til at springe, vinder. ${V} skal trykke lidt flere gange. De har nemlig større tommelfingre.`,
-  mashFalse: 'Tyvstart! Vent, til jeg siger NU!',
-  mashWinKids: `${K} fik proppen op først! Små fingre er hurtige fingre!`,
-  mashWinAdults: `${V} fik proppen op først! Der er vist nogen, der har øvet sig.`,
-  mashOutro: 'Skål! Det var nogle flotte propper. Og så tilbage til spillepladen!',
 
   // ── Rulleteksterne (resten af dem står i content/nytaar.ts) ──
   outro1: 'Tusind tak, fordi I spillede med! Alt i aften – spillene, musikken, figurerne, 3D-verdenen og alle mine dårlige jokes – er lavet af en AI.',
