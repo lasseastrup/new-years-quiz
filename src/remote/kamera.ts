@@ -170,9 +170,9 @@ export function kamera(): Tab {
     update(s) {
       put(
         get(root, '.uses'),
-        PHOTO_USES.map((u) => {
+        PHOTO_USES.filter((u) => u !== 'fan' || s.fans).map((u) => {
           const note = u === 'himmel' && !s.wand.sky ? 'Gemmes til midnat' : BILLEDER[u].note;
-          return `<button data-use="${u}"><i>${BILLEDER[u].icon}</i>${BILLEDER[u].label}<small>${note}</small></button>`;
+          return `<button data-use="${u}"${u === 'fan' ? ' class="yes"' : ''}><i>${BILLEDER[u].icon}</i>${BILLEDER[u].label}<small>${note}</small></button>`;
         }).join(''),
       );
       put(get(root, '.face'), s.wand.face ? '<button class="wide" data-unface>🤖 Giv Kurt sit eget ansigt tilbage</button>' : '');

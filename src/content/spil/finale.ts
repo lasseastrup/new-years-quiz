@@ -170,6 +170,13 @@ export const FINALE = {
   replay2: 'I langsom gengivelse. Læg mærke til mig i baggrunden!',
   replay3: 'Det her er Kurt TV, når det er bedst!',
   newBall: 'Ny bold! Den gamle var gammel!',
+
+  // Fankameraet: værten har sendt et billede fra stuen til storskærmen
+  fan1: 'Fankameraet har fundet nogen! Vink til hele stadion!',
+  fan2: 'Hov! Hvem er det på storskærmen? Tyve tusind snemænd vinker til jer!',
+  fan3: 'Se op på storskærmen! Det er sådan, man bliver verdensberømt!',
+  fan4: 'Stadion elsker jer! Jeg har godt nok bedt dem om det. Men de MENER det!',
+  fan5: 'Kurt TV zoomer ind! Smil! Mere! MERE! Perfekt!',
   winKids: `DET ER SLUT! ${K} vinder Bumperbold! Verdensmestre! I hvert fald på den her is!`,
   winAdults: `DET ER SLUT! ${V} vinder Bumperbold! De bliver ømme i morgen, men det er det værd!`,
   winBoth: 'DET ER SLUT! Det står lige! Så er I ALLE SAMMEN verdensmestre! Det bliver dyrt i pokaler!',
@@ -228,6 +235,10 @@ export const FINALE_TEKST = {
   impatient: 'MÅLENE VOKSER!',
   yearsIn: 'FLERE GAMLE ÅR!',
   newBall: 'Ny bold! ⚽',
+  fan: 'FANKAMERA',
+  /** … når værten ikke har valgt, hvem der er på billedet. */
+  fanWho: 'HVEM ER DET?',
+  fanWave: 'VINK!',
 
   // ── B-knappen (vises ved spillerens navn) ──
   gear: {

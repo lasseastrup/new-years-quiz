@@ -9,7 +9,10 @@ import { Scene } from '../../engine/scene.ts';
 import { Script } from '../../engine/script.ts';
 import type { Show } from '../../engine/show.ts';
 import { clamp, ease as E, lerp } from '../../engine/util.ts';
+import { FanCam } from '../../games/final/fancam.ts';
 import { box, Build, shot, type Shot } from '../../games/worlds/kit.ts';
+import type { HostPhoto } from '../../magi/photos.ts';
+import type { PhotoUse, SceneHostInfo } from '../../remote/protocol.ts';
 import type { SayOpts } from '../../ui/kurt.ts';
 import { Keepsakes } from '../keepsakes.ts';
 import { prizes } from './awards.ts';
@@ -83,6 +86,7 @@ export class Ceremony extends Scene {
   private readonly proof = new Map<string, HTMLCanvasElement[]>();
   private envelope!: THREE.Group;
   private white!: HTMLElement;
+  private fancam!: FanCam;
 
   constructor(show: Show) {
     super(show);
@@ -112,8 +116,23 @@ export class Ceremony extends Scene {
     hall.lens.cut(shot([-1, 5.4, 23], [0.5, 3.2, 0], 40));
     hall.update(1 / 60);
     show.stage.prepare(show.stage.world.scene, show.stage.world.camera);
+    this.fancam = new FanCam(hall.stadium.screen, this.root);
     void this.develop();
     void this.script.run(() => this.evening());
+  }
+
+  /** The host takes a picture of somebody in the living room: there they are, on the big screen. */
+  override onPhoto(photo: HostPhoto, as: PhotoUse): boolean {
+    if (as !== 'fan') return false;
+    this.fancam.add(photo);
+    this.show.audio.play('sparkle', { vol: 0.8 });
+    this.show.audio.play('cheer', { vol: 0.6, delay: 0.15 });
+    this.hall.stadium.cheer('all', 0.8);
+    this.hall.stadium.crowd.startWave(Math.random() < 0.5 ? -1 : 1);
+    return true;
+  }
+  override hostInfo(): SceneHostInfo {
+    return { fans: true };
   }
 
   override exit(): void {
@@ -861,6 +880,7 @@ export class Ceremony extends Scene {
     for (const l of this.lines) if (l.root.visible) l.update(dt);
     this.ui.update(dt);
     this.hall.update(dt);
+    this.fancam.update(dt);
     this.family.update();
     this.poster.update(dt);
   }

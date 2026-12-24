@@ -433,6 +433,10 @@ export class Wand {
     if (m.as !== 'album') photo.seen = true;
     if (m.as !== 'album' && show.current?.onPhoto(photo, m.as)) return;
     switch (m.as) {
+      case 'fan':
+        // (the stadium has just been left)
+        show.hud.whisper(MAGI_TEKST.noFans, 4000);
+        break;
       case 'avis':
         this.add(new News(show, this.front, photo, text));
         break;

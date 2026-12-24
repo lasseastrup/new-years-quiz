@@ -146,6 +146,7 @@ export class Remote {
       canEndRound: info?.canEndRound ?? false,
       stop: info?.stop ?? null,
       newBall: info?.newBall ?? false,
+      fans: info?.fans ?? false,
       clock: info?.clock ?? null,
       alarm: show.alarm.info(),
       toast: toast && toast.until > performance.now() ? { id: toast.id, text: toast.text } : null,

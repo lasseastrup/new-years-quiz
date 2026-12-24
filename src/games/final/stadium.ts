@@ -111,16 +111,21 @@ export class BigScreen {
     this.root.add(this.sign);
   }
 
-  /** Draw something. It stays until the next time. */
-  draw(fn: (c: CanvasRenderingContext2D, w: number, h: number) => void): void {
+  /** How many times something new has been drawn. */
+  drawn = 0;
+
+  /** Draw something. It stays until the next time. (`lamps` = false: it's a picture of the screen itself.) */
+  draw(fn: (c: CanvasRenderingContext2D, w: number, h: number) => void, lamps = true): void {
     const c = this.canvas.getContext('2d')!;
+    this.drawn++;
     c.save();
     fn(c, BigScreen.W, BigScreen.H);
     c.restore();
-    // it's made of lamps
-    c.fillStyle = 'rgba(4,6,30,.16)';
-    for (let y = 0; y < BigScreen.H; y += 8) c.fillRect(0, y, BigScreen.W, 2);
-    for (let x = 0; x < BigScreen.W; x += 8) c.fillRect(x, 0, 2, BigScreen.H);
+    if (lamps) {
+      c.fillStyle = 'rgba(4,6,30,.16)';
+      for (let y = 0; y < BigScreen.H; y += 8) c.fillRect(0, y, BigScreen.W, 2);
+      for (let x = 0; x < BigScreen.W; x += 8) c.fillRect(x, 0, 2, BigScreen.H);
+    }
     this.tex.needsUpdate = true;
     const s = (this.soft.image as HTMLCanvasElement).getContext('2d')!;
     s.clearRect(0, 0, 48, 30);

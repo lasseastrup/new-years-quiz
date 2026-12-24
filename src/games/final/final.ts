@@ -6,9 +6,11 @@ import { FINALE as F, FINALE_LEGS, FINALE_TEKST as T } from '../../content/spil/
 import type { Btn } from '../../engine/input.ts';
 import { allMembers, TEAM_IDS } from '../../engine/state.ts';
 import { clamp, ease, formatPoints, pick } from '../../engine/util.ts';
-import { type SceneHostInfo, STOPS } from '../../remote/protocol.ts';
+import type { HostPhoto } from '../../magi/photos.ts';
+import { type PhotoUse, type SceneHostInfo, STOPS } from '../../remote/protocol.ts';
 import type { CardOpts } from '../../ui/versus-card.ts';
 import type { ArcadeSpec, Player } from '../arcade/arcade.ts';
+import { upTo, wholePicture } from './fancam.ts';
 import { buttonOf } from './hud.ts';
 import { BLOOM, type Cue, type Goal, type LegKind, Match, SKIP, STOP, wrap } from './match.ts';
 import { skyFace, skyWord } from './oldyear.ts';
@@ -191,6 +193,7 @@ export class FinaleGame extends Match {
     this.legKind = i === FINALE_LEGS - 1 && i > 0 ? 'last' : (kinds[i] ?? 'more');
     this.replays = this.parties = 0;
     if (i > 0) {
+      if (this.fancam.waiting) await this.part(() => this.fans());
       await this.part(() => this.change(i));
       this.changed();
       await this.part(() => this.banner());
@@ -552,6 +555,53 @@ export class FinaleGame extends Match {
   protected dot(btn: 'A' | 'B'): string {
     const p = this.players.find((x) => !x.bot) ?? this.players[0];
     return buttonOf(this.show.input, p, btn);
+  }
+
+  // ═════════════════════════════ the fan camera ═════════════════════════════
+
+  /** The host has sent a picture from the living room. */
+  onPhoto(photo: HostPhoto, as: PhotoUse): boolean {
+    if (as !== 'fan' || !this.fancam) return false;
+    this.fancam.add(photo);
+    this.sound('sparkle', { vol: 0.8 });
+    this.sound('cheer', { vol: 0.7, delay: 0.15 });
+    this.stadium.cheer('all', 0.7);
+    this.stadium.flash(0.6);
+    this.stadium.crowd.startWave(Math.random() < 0.5 ? -1 : 1);
+    this.kurtSays.on('fan', 2);
+    return true;
+  }
+
+  /** Between two rounds: the camera flies up to the big screen, and there they are, as big as a house. */
+  protected async fans(): Promise<void> {
+    const { tv, stadium, screenText: hud } = this;
+    const { fx } = this.show.stage;
+    this.layer.classList.add('cut');
+    this.fancam.clear();
+    this.wantGloom = 0;
+    const pics = this.fancam.take();
+    this.sound('whoosh', { vol: 0.8, pitch: 0.7 });
+    // (without the score: it hangs right in front of the picture)
+    hud.film(true);
+    tv.fly(upTo(stadium.screen.root.position), 2.6, 0.5);
+    try {
+      for (const [i, pic] of pics.entries()) {
+        this.fancam.put(pic, 9);
+        if (i) this.sound('whoosh', { vol: 0.7, pitch: 1.1 });
+        await this.pause(i ? 0.2 : 1.5);
+        if (!i) this.kurtSays.on('fan', 3);
+        this.sound('cheer', { vol: 1.1 });
+        this.sound('tada', { vol: 0.6 });
+        stadium.cheer('all', 1);
+        stadium.flash(1);
+        stadium.crowd.startWave(i % 2 ? 1 : -1);
+        for (const x of [240, 1680]) fx.confetti(x, 420, 110, 1.1);
+        await this.pause(i ? 2.6 : 3.4);
+      }
+      await this.pause(3, () => !this.show.kurt.speaking);
+    } finally {
+      hud.film(false);
+    }
   }
 
   // ═════════════════════════════ somebody else's turn ═════════════════════════════
@@ -1022,6 +1072,12 @@ export class FinaleGame extends Match {
     }
     this.pitch.cut();
     this.read();
+    // (and behind them, on the big screen: the real ones – if the host has taken a picture they've all seen)
+    const real = this.show.wand.photos.list.filter((p) => p.seen).pop();
+    if (real) {
+      const pic = wholePicture(real);
+      this.stadium.screen.draw((c, w, h) => c.drawImage(pic, 0, 0, w, h));
+    }
   }
 
   /** Everybody holds A (and if they don't, it gets there anyway – just slower). */
@@ -1045,7 +1101,7 @@ export class FinaleGame extends Match {
 
   hostInfo(): SceneHostInfo {
     const playing = this.phase === 'play';
-    return { stop: playing && !this.inPart ? STOPS.round : null, newBall: playing };
+    return { stop: playing && !this.inPart ? STOPS.round : null, newBall: playing, fans: true };
   }
 
   next(): boolean {

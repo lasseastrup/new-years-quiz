@@ -73,6 +73,8 @@ export const EFFEKTER: Record<EffectId, { icon: string; label: string; secs?: nu
 
 /** Det, man kan bruge et billede til. */
 export const BILLEDER: Record<PhotoUse, { icon: string; label: string; note: string }> = {
+  /** (Kan kun vælges, når der er en storskærm: i finalen og til prisfesten.) */
+  fan: { icon: '🏟️', label: 'Storskærmen', note: 'Fankameraet på stadion' },
   avis: { icon: '📰', label: 'Nyhedsflash', note: 'Forsiden af Kurt-Posten' },
   efterlyst: { icon: '🤠', label: 'Efterlyst', note: 'Plakat i det vilde vesten' },
   kort: { icon: '🃏', label: 'Samlekort', note: 'Et ultra-sjældent Kurt-Kort' },
@@ -372,6 +374,8 @@ export const SKALA = ['BALANCE', 'MOD', 'FJOLLETHED', 'MAVE INDE', 'KUNST'];
 export const MAGI_TEKST = {
   /** Står kun på telefonen: lige op til midnat kan showet ikke vente. */
   live: '🕛 Ikke lige nu – vi tæller ned!',
+  /** … og fankameraet findes kun dér, hvor der er en storskærm. */
+  noFans: '🏟️ Storskærmen hænger på stadion: prøv igen i finalen',
   paper: 'Kurt-Posten',
   paperTag: 'Landets eneste avis skrevet af en robot',
   price: 'Pris: 1 kransekage',

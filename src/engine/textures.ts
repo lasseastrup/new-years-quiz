@@ -102,23 +102,6 @@ export function textMesh(text: string, height: number, o: TextOpts = {}): THREE.
   return m;
 }
 
-/** Sample points where text is drawn – used to make fireworks spell words. */
-export function textPoints(text: string, count: number, o: TextOpts = {}): { x: number; y: number }[] {
-  const c = textCanvas(text, { size: 220, padding: 10, ...o });
-  const ctx = c.getContext('2d')!;
-  const { data, width, height } = ctx.getImageData(0, 0, c.width, c.height);
-  const pts: { x: number; y: number }[] = [];
-  const step = 3;
-  for (let y = 0; y < height; y += step) {
-    for (let x = 0; x < width; x += step) {
-      if (data[(y * width + x) * 4 + 3] > 128) pts.push({ x: x / height - width / height / 2, y: 0.5 - y / height });
-    }
-  }
-  const out: { x: number; y: number }[] = [];
-  for (let i = 0; i < count && pts.length; i++) out.push(pts[Math.floor(Math.random() * pts.length)]);
-  return out;
-}
-
 export function disposeObject(obj: THREE.Object3D): void {
   obj.traverse((o) => {
     const m = o as THREE.Mesh;

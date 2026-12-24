@@ -41,6 +41,7 @@ export const LINES = {
   change: [F.change1, F.change2, F.change3],
   replay: [F.replay1, F.replay2, F.replay3],
   ready: [F.ready1, F.ready2],
+  fan: [F.fan1, F.fan2, F.fan3, F.fan4, F.fan5],
 } as const;
 export type Topic = keyof typeof LINES;
 /** How soon he may talk about the same thing again (seconds). */

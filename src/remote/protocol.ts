@@ -21,6 +21,8 @@ export interface SceneHostInfo {
   stop?: StopInfo | null;
   /** Bumperbold: a stuck ball can be replaced (B). */
   newBall?: boolean;
+  /** There's a big screen, and a picture from the phone can be shown on it. */
+  fans?: boolean;
   /** It's counting down: the host can move this computer's midnight a second at a time. */
   clock?: ClockInfo | null;
 }
@@ -59,6 +61,7 @@ export interface RemoteState {
   canEndRound: boolean;
   stop: StopInfo | null;
   newBall: boolean;
+  fans: boolean;
   clock: ClockInfo | null;
   /** It's soon midnight, and the show is somewhere else: how many seconds until it goes there by itself (null = it won't). */
   alarm: { left: number; jump: number | null } | null;
@@ -127,7 +130,7 @@ export const EFFECTS = [
 export type EffectId = (typeof EFFECTS)[number];
 
 /** What to do with a picture from the camera. */
-export const PHOTO_USES = ['avis', 'efterlyst', 'kort', 'kurt', 'himmel', 'album'] as const;
+export const PHOTO_USES = ['fan', 'avis', 'efterlyst', 'kort', 'kurt', 'himmel', 'album'] as const;
 export type PhotoUse = (typeof PHOTO_USES)[number];
 
 export type WandCmd =

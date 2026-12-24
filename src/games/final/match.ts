@@ -17,6 +17,7 @@ import { Bot } from './bots.ts';
 import { forgetBulbs, onlyLight } from './bulbs.ts';
 import { Director } from './camera.ts';
 import { Guests } from './guests.ts';
+import { FanCam } from './fancam.ts';
 import { Album, FinaleHud } from './hud.ts';
 import { Pitch } from './pitch.ts';
 import { type Bulk, Press } from './press.ts';
@@ -126,6 +127,7 @@ export abstract class Match extends ArcadeGame {
   protected squad!: Squad;
   protected tv!: Director;
   protected screenText!: FinaleHud;
+  protected fancam!: FanCam;
   protected kurtSays!: Commentator;
   protected noise!: Noise;
   /** The evening's secret photographer; and how many pictures until he tries his equipment. */
@@ -273,6 +275,7 @@ export abstract class Match extends ArcadeGame {
     this.noise = new Noise(this.show.audio, (n, o) => this.sound(n, o));
     this.smoke.floor = this.bits.floor = 0;
     this.stadium.screen.smile();
+    this.fancam = new FanCam(this.stadium.screen, this.root);
     onlyLight(this.world.content);
     // (a goal or a save has to unfold before it's worth a picture)
     Object.assign(this.paparazzi.later, { goals: 0.75, saves: 0.75 });
@@ -878,6 +881,7 @@ export abstract class Match extends ArcadeGame {
     guests.update(dt, beat, eye);
     this.squad.update(dt, eye, this.driving4);
     stadium.update(dt, beat, eye.x, eye.z, this.show.stage.renderer.domElement.height);
+    this.fancam.update(real);
     this.show.kurt3d.eyeLook.set(clamp(eye.x / 22, -1, 1), clamp((eye.y - 8) / 30, -0.6, 0.8));
 
     // ── the pictures ──

@@ -205,3 +205,12 @@
 .sh-closing { position: absolute; left: 50%; top: 56px; translate: -50% 0; rotate: -2.5deg; padding: 8px 42px 14px; border-radius: 46px; border: 7px solid #fff; background: linear-gradient(#ff4a5c, #c9122f); box-shadow: 0 9px 0 rgba(0, 0, 0, .3); font-family: var(--fun); color: #fff; font-size: 58px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; transform: scale(0); transition: transform .4s cubic-bezier(.2, 1.8, .4, 1); pointer-events: none; }
 .sh-closing.on { transform: none; animation: sh-tick 1s ease-in-out infinite; }
 @keyframes sh-tick { 50% { scale: 1.06; } }
+
+/* the fan camera, in the corner while the game goes on */
+.fb-fan {
+  position: absolute; left: 44px; top: 214px; width: 470px; padding: 0; border: 7px solid #fff; border-radius: 26px; overflow: hidden; background: #1b0f3d; box-shadow: 0 12px 0 rgba(0, 0, 0, .28), 0 22px 50px rgba(0, 0, 0, .4); z-index: 4; pointer-events: none; font-family: var(--fun);
+  animation: fb-fan .7s cubic-bezier(.2, 1.5, .4, 1) both;
+}
+.fb-fan canvas { display: block; width: 100%; }
+@keyframes fb-fan { from { transform: translateX(-620px) rotate(-9deg); } }
+.fb-fan.out { animation: none; transform: translateX(-620px) rotate(-6deg); transition: transform .42s cubic-bezier(.6, -.3, .8, .6); }
