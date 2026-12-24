@@ -1,0 +1,59 @@
+import '../../styles/surprises.css';
+import { CONFIG } from '../../config.ts';
+import type { BoardDef } from '../../content/boards.ts';
+import type { Show } from '../../engine/show.ts';
+import { Advert } from './advert.ts';
+import { Blackout } from './blackout.ts';
+import type { FlatHome } from './homes.ts';
+import { OldSlide } from './oldslide.ts';
+import { Shuffle } from './shuffle.ts';
+import type { Home, Surprise } from './surprise.ts';
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  Which surprises there are, and when they come. Nobody may be able to work it
+//  out, so each comes a field earlier or later than planned.
+// ─────────────────────────────────────────────────────────────────────────────
+
+interface Plan {
+  id: string;
+  /** Comes when this many fields have been played (or one more or less). */
+  after: number;
+  /** The exact number matters. */
+  fixed?: boolean;
+  make: (show: Show, home: Home) => Surprise;
+}
+
+const PLAN: Record<BoardDef['id'], Plan[]> = {
+  board1: [
+    { id: 'reklame', after: 4, make: (s, h) => new Advert(s, h) },
+    { id: 'strøm', after: 8, make: (s, h) => new Blackout(s, h as FlatHome) },
+    { id: 'gammel', after: 12, make: (s, h) => new OldSlide(s, h as FlatHome) },
+    { id: 'gemme', after: 16, make: (s, h) => new Shuffle(s, h as FlatHome) },
+  ],
+  board2: [],
+};
+
+/** For testing: `?surprise=reklame` plays that one straight away. */
+const asked = (): string | null => new URLSearchParams(location.search).get('surprise');
+
+/** The surprise that comes after `played` fields, if any. */
+export function dueSurprise(show: Show, board: BoardDef['id'], played: number): Plan | null {
+  const test = asked();
+  if (test) return PLAN[board].find((p) => p.id === test) ?? null;
+  if (!CONFIG.surprises) return null;
+  const { state } = show;
+  let when = state.get<Record<string, number> | null>(`${board}.plan`, null);
+  if (!when) {
+    when = {};
+    for (const p of PLAN[board]) when[p.id] = p.after + (p.fixed ? 0 : Math.floor(Math.random() * 3) - 1);
+    state.set(`${board}.plan`, when);
+  }
+  const done = state.get<string[]>(`${board}.surprises`, []);
+  return PLAN[board].find((p) => !done.includes(p.id) && played >= (when[p.id] ?? p.after)) ?? null;
+}
+
+/** It has been used now: it doesn't come again, not even after a reload. */
+export function spendSurprise(show: Show, board: BoardDef['id'], id: string): void {
+  const done = show.state.get<string[]>(`${board}.surprises`, []);
+  show.state.set(`${board}.surprises`, [...done, id]);
+}

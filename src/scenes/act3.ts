@@ -16,6 +16,7 @@ import { el, esc, ease, pick, rand, shuffle } from '../engine/util.ts';
 import type { Show } from '../engine/show.ts';
 import { resultTeams, type CellResult } from '../games/common.ts';
 import { BoardScene, catchUpJoker, type Cell } from './board.ts';
+import type { Home } from './surprises/surprise.ts';
 import { ROCKET_FLIGHT } from '../spectacle/landmarks.ts';
 
 type V3 = [number, number, number];
@@ -539,7 +540,7 @@ export class Board3D extends BoardScene {
         await catchUpJoker(this, this.show);
         this.show.kurt.hide();
         this.markIntroDone();
-      }
+      } else if (this.testing) await this.surpriseThem();
       this.startTurn();
     });
   }
@@ -926,10 +927,23 @@ export class Board3D extends BoardScene {
     a.play('pop');
   }
 
+  protected home(): Home {
+    return {
+      hide: (on) => {
+        this.ui.style.visibility = on ? 'hidden' : '';
+        this.show.stage.setMode(on ? 'off' : this.mode);
+        if (!on) {
+          this.show.audio.setMusic('synthwave', 0.5);
+          this.show.audio.setIntensity(this.ups / KAOS.length, 0.5);
+        }
+      },
+    };
+  }
+
   protected async afterCell(): Promise<void> {
     if (this.ups >= KAOS.length) return;
     // the last upgrade gets Kurt's full line before the round ends
-    await this.install(this.ups, this.allUsed ? 'last' : 'normal');
+    await this.install(this.ups, this.allUsed || this.surpriseNext ? 'last' : 'normal');
   }
 
   /**

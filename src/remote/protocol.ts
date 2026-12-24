@@ -101,5 +101,6 @@ export const STOPS = {
   /** The other games end without points. */
   abort: { label: '⏹ Afbryd spillet', confirm: 'Afbryd spillet nu? Så får ingen point.' },
   round: { label: '⏹ Afslut runden', confirm: 'Afslut runden nu? Stillingen tæller, som den står.' },
+  surprise: { label: '⏭ Spring over', confirm: 'Spring overraskelsen over?' },
   shop: { label: '🛒 Luk butikken', confirm: 'Luk butikken nu? Holdene beholder det, de har købt.' },
 } satisfies Record<string, StopInfo>;

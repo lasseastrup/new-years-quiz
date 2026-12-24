@@ -12,7 +12,8 @@ export type SfxName =
   | 'thud' | 'perfect' | 'beep' | 'error' | 'sparkle' | 'shatter' | 'join' | 'swoosh-up' | 'tada' | 'bell'
   | 'whistle' | 'bump' | 'kick' | 'freeze' | 'cheer' | 'pin' | 'roll' | 'choo' | 'paper' | 'pump' | 'squeak' | 'shutter'
   | 'splash' | 'squish' | 'wave' | 'meow' | 'growl' | 'boing' | 'zap' | 'hum' | 'slap' | 'crunch' | 'gong'
-  | 'heart' | 'splat' | 'svup' | 'clack' | 'cluck' | 'quack' | 'oink' | 'croak' | 'phone' | 'whip';
+  | 'heart' | 'splat' | 'svup' | 'clack' | 'cluck' | 'quack' | 'oink' | 'croak' | 'phone' | 'whip'
+  | 'plop' | 'psst' | 'poweroff' | 'poweron' | 'gnaw' | 'scratch' | 'rattle' | 'flap' | 'step';
 
 export type TrackName = 'lounge' | 'groove' | 'synthwave' | 'chiptune' | 'tension' | 'finale' | 'disko' | 'duel' | 'boss';
 
@@ -84,6 +85,7 @@ export class AudioEngine {
   private voiceSource: AudioBufferSourceNode | null = null;
   private fakeMouthUntil = 0;
   private speakingToken = 0;
+  private onPhone: { clean: GainNode; phone: GainNode } | null = null;
 
   /** Must be called from a user gesture (key press / click). */
   unlock(): void {
@@ -114,7 +116,7 @@ export class AudioEngine {
     this.analyser.fftSize = 512;
     this.analyserData = new Uint8Array(new ArrayBuffer(this.analyser.fftSize));
     this.voiceBus.connect(this.analyser);
-    this.voiceBus.connect(this.master);
+    this.buildPhone(ctx);
 
     // white noise buffer
     const len = ctx.sampleRate * 2;
@@ -143,6 +145,39 @@ export class AudioEngine {
       this.track = null;
       this.setMusic(pending, 0);
     }
+  }
+
+  /** The way of a voice: straight out, or through a telephone (see setPhone). */
+  private buildPhone(ctx: AudioContext): void {
+    const clean = ctx.createGain();
+    const phone = ctx.createGain();
+    phone.gain.value = 0;
+    const high = ctx.createBiquadFilter();
+    high.type = 'highpass';
+    high.frequency.value = 480;
+    const low = ctx.createBiquadFilter();
+    low.type = 'lowpass';
+    low.frequency.value = 2900;
+    const nose = ctx.createBiquadFilter();
+    nose.type = 'peaking';
+    nose.frequency.value = 1500;
+    nose.Q.value = 1.2;
+    nose.gain.value = 8;
+    const bite = ctx.createWaveShaper();
+    const curve = new Float32Array(512);
+    for (let i = 0; i < 512; i++) curve[i] = Math.tanh(((i / 511) * 2 - 1) * 3) * 0.6;
+    bite.curve = curve;
+    this.voiceBus.connect(clean).connect(this.master);
+    this.voiceBus.connect(high).connect(low).connect(nose).connect(bite).connect(phone).connect(this.master);
+    this.onPhone = { clean, phone };
+  }
+
+  /** The next lines come out of a telephone. */
+  setPhone(on: boolean): void {
+    if (!this.ctx || !this.onPhone) return;
+    const t = this.ctx.currentTime;
+    this.onPhone.clean.gain.setTargetAtTime(on ? 0 : 1, t, 0.02);
+    this.onPhone.phone.gain.setTargetAtTime(on ? 1 : 0, t, 0.02);
   }
 
   /** A loudspeaker from another time, for the games with old graphics (see setAge). */
@@ -698,6 +733,54 @@ export class AudioEngine {
         }
         break;
       }
+      case 'plop':
+        // something round that fits exactly
+        this.osc('sine', 260 * p, t, 0.09, 0.5 * v, out, { slideTo: 900 * p, attack: 0.002 });
+        this.osc('sine', 700 * p, t + 0.08, 0.06, 0.2 * v, out, { slideTo: 420 * p });
+        break;
+      case 'psst':
+        // a spray can
+        this.noise(t, 0.75, 0.34 * v, out, { type: 'highpass', freq: 4200 * p, attack: 0.03 });
+        this.noise(t, 0.6, 0.16 * v, out, { type: 'bandpass', freq: 7600 * p, q: 3, attack: 0.05 });
+        break;
+      case 'poweroff':
+        // everything electric runs down
+        this.osc('sawtooth', 210 * p, t, 1.5, 0.34 * v, out, { slideTo: 18, filter: 900, q: 3 });
+        this.osc('sine', 1600 * p, t, 0.9, 0.12 * v, out, { slideTo: 40 });
+        this.noise(t, 0.09, 0.5 * v, out, { type: 'lowpass', freq: 2400, freqTo: 300 });
+        this.osc('sine', 62, t, 0.3, 0.7 * v, out, { slideTo: 30 });
+        break;
+      case 'poweron':
+        this.osc('sawtooth', 30, t, 0.75, 0.24 * v, out, { slideTo: 240 * p, filter: 1300, q: 3 });
+        this.osc('sine', 60, t, 0.8, 0.14 * v, out, { slideTo: 1500 * p });
+        this.noise(t + 0.72, 0.08, 0.35 * v, out, { type: 'highpass', freq: 3000 });
+        this.osc('triangle', 880 * p, t + 0.74, 0.5, 0.2 * v, out);
+        break;
+      case 'gnaw':
+        for (let i = 0; i < 4; i++) this.noise(t + i * 0.085, 0.045, (0.22 + (i % 2) * 0.1) * v, out, { type: 'bandpass', freq: (2300 + (i % 2) * 700) * p, q: 5 });
+        break;
+      case 'scratch':
+        // the needle across a record
+        this.noise(t, 0.16, 0.5 * v, out, { type: 'bandpass', freq: 700 * p, freqTo: 4200 * p, q: 5 });
+        this.noise(t + 0.15, 0.24, 0.55 * v, out, { type: 'bandpass', freq: 3800 * p, freqTo: 380 * p, q: 5 });
+        this.osc('sawtooth', 520 * p, t + 0.02, 0.34, 0.16 * v, out, { slideTo: 70, filter: 1600 });
+        break;
+      case 'rattle':
+        // something in the bin wants out
+        for (let i = 0; i < 9; i++) {
+          this.osc('square', (300 + ((i * 137) % 260)) * p, t + i * 0.055, 0.05, 0.09 * v, out, { filter: 2400 });
+          this.noise(t + i * 0.055, 0.035, 0.2 * v, out, { type: 'bandpass', freq: 1500 + ((i * 571) % 1700), q: 6 });
+        }
+        break;
+      case 'flap':
+        // a large sheet of paper, used as a wing
+        this.noise(t, 0.13, 0.42 * v, out, { type: 'bandpass', freq: 500 * p, freqTo: 1700 * p, q: 1.1, attack: 0.03 });
+        break;
+      case 'step':
+        // far away, and much too heavy
+        this.osc('sine', 52 * p, t, 0.9, 0.95 * v, out, { slideTo: 22, attack: 0.012 });
+        this.noise(t, 0.5, 0.3 * v, out, { type: 'lowpass', freq: 170 });
+        break;
       case 'bell': {
         // big tower bell: inharmonic partials, the low ones ring longest
         const f = 196 * p;

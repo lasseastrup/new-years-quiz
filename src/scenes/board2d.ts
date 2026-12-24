@@ -10,6 +10,8 @@ import { el, esc, rand, shuffle } from '../engine/util.ts';
 import { BTN_COLORS } from '../engine/input.ts';
 import { resultTeams, type CellResult } from '../games/common.ts';
 import { BoardScene, catchUpJoker, type Cell, type Pending } from './board.ts';
+import type { FlatHome } from './surprises/homes.ts';
+import { BoardMouse } from './surprises/mouse.ts';
 
 const idx = (id: string): number => UPS.findIndex((u) => u.id === id);
 /** Upgrades that change the background: the board steps aside for a moment to show them off. */
@@ -42,6 +44,7 @@ export class Board2D extends BoardScene {
   private fxScale = 0;
   private fwTimer = 1.5;
   private tilt = { x: 0, y: 0 };
+  private mouse: BoardMouse | null = null;
   /** The backdrop's uniforms glide towards these. */
   private target = { energy: 0, stars: 0, beams: 0, synth: 0 };
 
@@ -78,6 +81,7 @@ export class Board2D extends BoardScene {
     jb.append(el('div', 'jb-bg'), back, this.grid, this.turnEl, this.meter);
     this.buildGrid(from_);
     this.applyAll(true);
+    this.moveIn();
     if (from_) {
       this.fillScreen(this.cellOf(from_.key));
       void this.run(() => this.backFromGame(from_));
@@ -106,6 +110,7 @@ export class Board2D extends BoardScene {
         this.markIntroDone();
       } else {
         await this.fillBoard(true);
+        if (this.testing) await this.surpriseThem();
       }
       this.startTurn();
     });
@@ -280,7 +285,7 @@ export class Board2D extends BoardScene {
   protected async afterCell(): Promise<void> {
     if (this.ups >= UPS.length) return;
     // the last upgrade gets Kurt's full line before the round ends
-    await this.install(this.ups, this.allUsed ? 'last' : 'normal');
+    await this.install(this.ups, this.allUsed || this.surpriseNext ? 'last' : 'normal');
   }
 
   /**
@@ -359,6 +364,54 @@ export class Board2D extends BoardScene {
         return this.tl.wait(0.45);
       })
       .then(() => n.remove());
+  }
+
+  // ───────────────────────────── surprises ─────────────────────────────
+
+  protected home(): FlatHome {
+    return {
+      hide: (on) => {
+        this.jb.style.visibility = on ? 'hidden' : '';
+        this.show.stage.setMode(on ? 'off' : this.mode);
+        if (!on) this.applyAll(true);
+        this.moveIn();
+      },
+      rects: () => {
+        const heads = [...this.grid.querySelectorAll<HTMLElement>('.jb-head')].map((h, c) => ({ ...this.rectOf(h), row: 0, col: c }));
+        const fields = [...this.tiles].map(([key, t]) => {
+          const [c, r] = key.split('-').map(Number);
+          return { ...this.rectOf(t), row: r + 1, col: c };
+        });
+        return [...heads, ...fields];
+      },
+      used: (s) => !!this.used[`${s.col}-${s.row - 1}`],
+      dim: (on) => this.grid.classList.toggle('dim', on),
+      bite: (s) => {
+        this.show.state.set('board1.bite', `${s.col}-${s.row - 1}`);
+        this.moveIn();
+      },
+      fields: (on) => this.jb.classList.toggle('empty', !on),
+      face: (s) => {
+        const c = this.tiles.get(`${s.col}-${s.row - 1}`)!.cloneNode(true) as HTMLElement;
+        c.classList.remove('sel', 'flip-in');
+        c.style.animation = 'none';
+        return c;
+      },
+      look: () => [...this.jb.classList].filter((c) => c !== 'up-deep' && c !== 'empty').join(' '),
+      jolt: (x, y) => (this.jb.style.transform = x || y ? `translate(${x}px, ${y}px)` : ''),
+    };
+  }
+
+  /** What the surprises have left behind: the mouse from the power cut, and the mark of a bite. */
+  private moveIn(): void {
+    this.tiles.get(this.show.state.get<string>('board1.bite', ''))?.classList.add('bitten');
+    if (this.mouse || !this.show.state.get<boolean>('board1.mouse', false)) return;
+    const heads = [...this.grid.querySelectorAll<HTMLElement>('.jb-head')];
+    this.mouse = new BoardMouse(heads.length, (i) => {
+      const r = this.rectOf(heads[i]);
+      return { x: r.x + r.w / 2, y: r.y + 6 };
+    });
+    this.jb.appendChild(this.mouse.canvas);
   }
 
   // ───────────────────────────── board hooks ─────────────────────────────
@@ -520,6 +573,7 @@ export class Board2D extends BoardScene {
     }
 
     this.glideBackdrop(Math.min(1, dt * 0.9));
+    this.mouse?.update(dt);
 
     // the board leans towards the cursor
     if (this.has('tilt')) {

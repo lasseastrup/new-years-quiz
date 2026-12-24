@@ -10,12 +10,16 @@ import { BTN_COLORS, type PadEvent } from '../engine/input.ts';
 import { el, esc, pick } from '../engine/util.ts';
 import type { SceneHostInfo } from '../remote/protocol.ts';
 import type { FieldLook } from '../ui/curtain.ts';
+import { KURVE_TEKST } from '../content/spil/kurve.ts';
+import { STOPS } from '../remote/protocol.ts';
+import { dueSurprise, spendSurprise } from './surprises/index.ts';
+import type { Home, Surprise } from './surprises/surprise.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  Shared logic for the two boards (round 1 in 2D, round 2 in 3D): turns, the
 //  cursor, jokers, picking a field, playing the game behind it, coming back with
-//  a result, the hidden DOBBELT OP field and ending the round. The subclasses
-//  only do the visuals.
+//  a result, the hidden DOBBELT OP field, the surprises between the turns and
+//  ending the round. The subclasses only do the visuals.
 //
 //  A game replaces the board on screen, so what it was started from is saved
 //  ("pending"): when the board comes back – also after a reload – it carries on.
@@ -51,7 +55,7 @@ export async function catchUpJoker(scene: Scene, show: Show): Promise<TeamId | n
   return t;
 }
 
-export type BoardPhase = 'intro' | 'board' | 'opening' | 'closing' | 'away' | 'outro' | 'done';
+export type BoardPhase = 'intro' | 'board' | 'opening' | 'closing' | 'surprise' | 'away' | 'outro' | 'done';
 
 export abstract class BoardScene extends Scene {
   protected phase: BoardPhase = 'intro';
@@ -63,6 +67,9 @@ export abstract class BoardScene extends Scene {
   protected joker = false;
   private nav = { dx: 0, dy: 0, t: 0 };
   private endArmed = 0;
+  /** Something unexpected is going on (scenes/surprises/). */
+  private surprise: Surprise | null = null;
+  private skipArmed = 0;
 
   constructor(
     show: Show,
@@ -82,6 +89,8 @@ export abstract class BoardScene extends Scene {
   protected abstract outro(): Promise<void>;
   /** A field has been played and is back on the board (the boards install an upgrade here). */
   protected async afterCell(_cell: Cell): Promise<void> {}
+  /** What the surprises may use of the board. */
+  protected abstract home(): Home;
   /** The fields are still grey (round 1 before it has got its colours). */
   protected get plain(): boolean {
     return false;
@@ -132,11 +141,38 @@ export abstract class BoardScene extends Scene {
     await this.closeCell(cell, res);
     if (res) {
       await this.afterCell(cell);
+      await this.surpriseThem();
       this.endTurn();
     } else {
       this.show.hud.toast('Spillet blev ikke færdigt – feltet er stadig åbent', 3000);
       this.startTurn();
     }
+  }
+
+  private get played(): number {
+    return Object.keys(this.used).length;
+  }
+  /** A surprise is about to come: whatever Kurt is saying must be finished first. */
+  protected get surpriseNext(): boolean {
+    return !this.allUsed && dueSurprise(this.show, this.def.id, this.played) !== null;
+  }
+
+  /** `?surprise=…` in the address: play it as soon as the board is there. */
+  protected get testing(): boolean {
+    return new URLSearchParams(location.search).has('surprise');
+  }
+
+  /** Between two turns: is it time for something unexpected? */
+  protected async surpriseThem(): Promise<void> {
+    if (this.allUsed) return;
+    const plan = dueSurprise(this.show, this.def.id, this.played);
+    if (!plan) return;
+    spendSurprise(this.show, this.def.id, plan.id);
+    this.phase = 'surprise';
+    this.quietTurn = false;
+    const s = (this.surprise = plan.make(this.show, this.home()));
+    await s.play(this.root);
+    this.surprise = null;
   }
 
   /** True the first time the round is shown (not after a reload or a game). */
@@ -324,6 +360,8 @@ export abstract class BoardScene extends Scene {
   // ── per frame / input ──
   update(dt: number): void {
     if (this.endArmed > 0) this.endArmed -= dt;
+    if (this.skipArmed > 0) this.skipArmed -= dt;
+    this.surprise?.tick(dt);
     if (this.phase !== 'board') {
       this.nav.dx = this.nav.dy = 0;
       return;
@@ -352,6 +390,7 @@ export abstract class BoardScene extends Scene {
   }
 
   onPad(e: PadEvent): void {
+    this.surprise?.press(e);
     if (this.phase !== 'board' || e.team !== this.turn) return;
     if (e.btn === 'A') this.pick();
     else if (e.btn === 'X' || e.btn === 'Y') this.toggleJoker();
@@ -359,7 +398,7 @@ export abstract class BoardScene extends Scene {
 
   hostInfo(): SceneHostInfo {
     const playing = this.phase === 'board' || this.phase === 'opening' || this.phase === 'closing';
-    return { turn: playing ? this.turn : null, canEndRound: this.phase === 'board' };
+    return { turn: playing ? this.turn : null, canEndRound: this.phase === 'board', stop: this.surprise ? STOPS.surprise : null };
   }
 
   onKey(e: KeyboardEvent): boolean {
@@ -392,6 +431,15 @@ export abstract class BoardScene extends Scene {
         return false;
       case 'done':
         return false;
+      case 'surprise':
+        // once: Kurt's line; twice: the whole thing
+        if (this.skipArmed > 0) this.surprise?.skip();
+        else {
+          this.skipArmed = 2;
+          this.show.hud.toast(KURVE_TEKST.skipHint, 2000);
+        }
+        this.show.kurt.skip();
+        return true;
       default:
         this.skipLine();
         return true;
@@ -404,6 +452,8 @@ export abstract class BoardScene extends Scene {
   }
 
   exit(): void {
+    this.surprise?.end();
+    this.surprise = null;
     this.show.audio.duck(false);
   }
 }

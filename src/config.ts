@@ -122,6 +122,12 @@ export const CONFIG = {
     bossPoints: 1000,
   },
 
+  /**
+   * Overraskelser mellem felterne: reklamepause, strømsvigt, lykkehjulet … (false = slået fra).
+   * Tekster og udfordringer: content/spil/kurve.ts. Aftenens rækkefølge: scenes/surprises/index.ts.
+   */
+  surprises: true,
+
   /** Finalerunden: Kurts butik + Bumperbold, hvor alle på holdet spiller. */
   finale: {
     /** Antal runder. 0 = lige så mange som det største hold har medlemmer (så alle får en tur). */
