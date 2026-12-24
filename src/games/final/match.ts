@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { CONFIG } from '../../config.ts';
 import { getPurchases } from '../../content/shop.ts';
 import { FINALE as F, FINALE_TEKST as T } from '../../content/spil/finale.ts';
+import type { Why } from '../../engine/album.ts';
 import { enableShadows } from '../../engine/gfx/light.ts';
 import { quality } from '../../engine/gfx/quality.ts';
 import type { Show } from '../../engine/show.ts';
@@ -10,6 +11,7 @@ import { clamp, pick } from '../../engine/util.ts';
 import type { World3D } from '../../engine/world.ts';
 import type { Figure } from '../../figures/figure.ts';
 import { ArcadeGame, type Player } from '../arcade/arcade.ts';
+import type { Shoot, Subject } from '../arcade/paparazzi.ts';
 import { Mats } from '../worlds/kit.ts';
 import { Bot } from './bots.ts';
 import { forgetBulbs, onlyLight } from './bulbs.ts';
@@ -17,7 +19,9 @@ import { Director } from './camera.ts';
 import { Guests } from './guests.ts';
 import { Album, FinaleHud } from './hud.ts';
 import { Pitch } from './pitch.ts';
+import { type Bulk, Press } from './press.ts';
 import { DECK } from './rink.ts';
+import type { Place } from './shots.ts';
 import { bareKit, type Car, FEEL, type Gear, type Kit, RINK, Sim, type SimEvent } from './sim.ts';
 import { type Mate, Squad } from './squad.ts';
 import { BOOTH, Stadium } from './stadium.ts';
@@ -84,7 +88,11 @@ export interface Trip {
   rest: number;
   secs: number;
   colors: string[];
+  /** What happens up there, if it isn't the usual bang. */
+  bang?: (at: THREE.Vector3) => void;
 }
+/** A lot of white in a lot of light: only the lamps themselves may glow. */
+export const BLOOM: [number, number, number] = [0.5, 0.5, 1.25];
 /** Where a car drives by itself. */
 export interface Aim {
   x: number;
@@ -120,6 +128,9 @@ export abstract class Match extends ArcadeGame {
   protected screenText!: FinaleHud;
   protected kurtSays!: Commentator;
   protected noise!: Noise;
+  /** The evening's secret photographer; and how many pictures until he tries his equipment. */
+  protected readonly reporter = new Press();
+  private untried = 3;
   protected readonly tally = new Tally();
   protected readonly tape = new Tape();
   protected readonly live = new Frame();
@@ -172,6 +183,8 @@ export abstract class Match extends ArcadeGame {
   protected black = 0;
   protected wantBlack = 0;
   protected walkHome = 0;
+  /** How patient everybody is in the golden goal (1 = the goals are wide open after half a minute). */
+  protected readonly slow = (CONFIG.finale.goldenGoalSeconds || 30) / 30;
 
   // ── the script ──
   protected waits: Wait[] = [];
@@ -197,8 +210,7 @@ export abstract class Match extends ArcadeGame {
     this.cabins = w.ambience.children.filter((o) => o.type === 'Group' && o.visible);
     for (const o of this.cabins) o.visible = false;
     w.autoFireworks = 0;
-    // (a lot of white in a lot of light: only the lamps themselves may glow)
-    w.pipe.setBloom([0.5, 0.5, 1.25]);
+    w.pipe.setBloom(BLOOM);
     w.shadow.setRange(27);
     w.shadow.focus(new THREE.Vector3(0, 0, -2));
 
@@ -262,6 +274,9 @@ export abstract class Match extends ArcadeGame {
     this.smoke.floor = this.bits.floor = 0;
     this.stadium.screen.smile();
     onlyLight(this.world.content);
+    // (a goal or a save has to unfold before it's worth a picture)
+    Object.assign(this.paparazzi.later, { goals: 0.75, saves: 0.75 });
+    this.paparazzi.floor = (x, z) => this.pitch.rink.toWorld(x, 0, z, v3).y;
   }
 
   /** What a team has bought, as the rules see it. */
@@ -438,14 +453,14 @@ export abstract class Match extends ArcadeGame {
 
   /** How wide the goals are now: they grow for as long as nobody scores. */
   protected width(): number {
-    return this.legKind === 'golden' ? 1 + clamp(this.spent / 26) * 1.1 : 1 + clamp((this.dry - 24) / 20) * 0.5;
+    return this.legKind === 'golden' ? 1 + clamp(this.spent / (26 * this.slow)) * 1.1 : 1 + clamp((this.dry - 24) / 20) * 0.5;
   }
 
   /** After a minute the ball has had enough, and walks out by itself. In the end nothing can stop it. */
   protected goHome(dt: number): void {
     const b = this.sim.main;
     if (!this.walkHome || !b.on) return;
-    const late = this.spent > 66;
+    const late = this.spent > 58 * this.slow + 8;
     if (late) {
       b.fire = Math.max(b.fire, 0.5);
       b.vx = this.walkHome * 24;
@@ -606,6 +621,7 @@ export abstract class Match extends ArcadeGame {
       } else this.popAt(this.over_(e.x, e.z), T.save, 'good');
     }
     if (me && close) {
+      this.pitch.cars[me.index].mood('cheer', 1.1);
       this.tally.add(me.member, 'saves');
       this.show.state.count(me.member, 'saves');
       this.kurtSays.on('save', 1);
@@ -628,6 +644,8 @@ export abstract class Match extends ArcadeGame {
   protected over_(x: number, z: number): THREE.Vector3 {
     return this.pitch.rink.toWorld(x, 3.6, z, new THREE.Vector3());
   }
+  /** Whatever is filmed from close up is filmed from the ice, also while it tilts. */
+  protected readonly onIce: Place = (v) => this.pitch.rink.deck.localToWorld(v);
 
   protected feelIt(p: Player | null, strong: number, weak: number, ms: number): void {
     if (p && !p.bot) this.show.input.rumble(p.team, strong, weak, ms, p.slot);
@@ -636,6 +654,9 @@ export abstract class Match extends ArcadeGame {
   protected banked = new Map<string, number>();
   protected bank(): void {
     const { state } = this.show;
+    // (it's only arithmetic: nothing to photograph)
+    const ear = state.onCount;
+    state.onCount = null;
     for (const m of allMembers()) {
       for (const [deed, stat] of [['bumps', 'bumps'], ['supers', 'boosts']] as const) {
         const k = `${m.team}${m.index}${deed}`;
@@ -645,6 +666,7 @@ export abstract class Match extends ArcadeGame {
         this.banked.set(k, now);
       }
     }
+    state.onCount = ear;
     // (what everybody did, for the ceremony afterwards)
     state.set('finale.deeds', this.tally.deeds());
     state.flush();
@@ -773,6 +795,7 @@ export abstract class Match extends ArcadeGame {
 
   /** What's left of an old year. */
   protected pop(at: THREE.Vector3, o: Trip): void {
+    if (o.bang) return o.bang(at);
     const fw = this.world.fireworks;
     const big = o.n === 0;
     fw.burst(at, { size: big ? 2.7 : 1.7, shape: big ? pick(['peony', 'willow', 'crackle', 'palm']) : 'ring', colors: o.colors, flash: 0.45 });
@@ -790,10 +813,27 @@ export abstract class Match extends ArcadeGame {
     this.real = Math.min(real, 0.05);
     if (this.view) this.runClock(this.real);
     super.update(real);
+    // (somebody is having their picture taken in the next frame: whatever is in front of them steps aside)
+    if (this.view?.photo) this.view.photo.gone.push(...this.reporter.away.splice(0));
+  }
+
+  /** Where the evening's secret photographer stands. */
+  protected photograph(p: Subject, why: Why, s: Shoot): boolean {
+    // (not in a replay: it's an old picture already)
+    if (this.playback) return false;
+    if (why === 'won' || why === 'group') {
+      this.reporter.group(s, why === 'won' && this.goals[0] !== this.goals[1] ? 6.2 : 8.3);
+      return true;
+    }
+    const { cars, balls, guards } = this.pitch;
+    const things: Bulk[] = [...cars.filter((c) => c.index !== p.index).map((c) => ({ root: c.root, r: 1.75 * c.grow })), ...balls.map((b) => ({ root: b.root, r: 1.4 })), ...guards.map((g) => ({ root: g.root, r: 1.6 }))];
+    return this.reporter.stand(p.fig.root, s, things);
   }
 
   protected idle(dt: number): void {
     const { real, pitch, sim, tv, guests, stadium, view } = this;
+    // (not the very first one: the shadows' shaders go by the lamps in the picture before)
+    if (this.untried > 0 && --this.untried === 0) this.reporter.rehearse(view, pitch.waiting(), () => this.squad.settle());
     // ── the giants, the light ──
     for (const i of [0, 1]) this.lift[i] += (this.wantLift[i] - this.lift[i]) * (1 - Math.exp(-dt * 2.2));
     this.jolt = Math.max(0, this.jolt - dt * 2.4);

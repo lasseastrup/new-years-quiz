@@ -3,12 +3,14 @@ import type { TeamId } from '../../config.ts';
 import type { GameState, Member } from '../../engine/state.ts';
 import { allMembers, TEAM_IDS } from '../../engine/state.ts';
 import { enableShadows } from '../../engine/gfx/light.ts';
+import { quality } from '../../engine/gfx/quality.ts';
 import { ease } from '../../engine/util.ts';
 import { type Emote, Figure } from '../../figures/figure.ts';
 import { initialOf } from '../../figures/portrait.ts';
 import type { Player } from '../arcade/arcade.ts';
 import type { CarView } from './cars.ts';
 import { BENCH } from './stadium.ts';
+import { fewShadows } from './thrift.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  EVERYBODY WHO PLAYS. The whole family is there all the time: four sit in the
@@ -46,6 +48,11 @@ export interface Mate {
 const CHEERS: Emote[] = ['cheer', 'jump', 'arms', 'clap', 'cheer', 'star'];
 const v = new THREE.Vector3();
 const keyOf = (m: Member) => `${m.team}:${m.index}`;
+/** Only the big pieces of a figure throw a shadow: the small ones cost just as much, and nobody misses them. */
+function shade(r: THREE.Object3D): void {
+  enableShadows(r);
+  fewShadows(r, quality.tier.density < 1 ? 0.6 : 0.3);
+}
 
 export class Squad {
   readonly all: Mate[] = [];
@@ -89,11 +96,16 @@ export class Squad {
     m.fig.mood('happy');
   }
 
+  /** From now on those at the benches throw no shadows (see `stand`). */
+  settle(): void {
+    for (const m of this.all) if (m.where === 'bench') enableShadows(m.fig.root, { cast: false });
+  }
+
   /** Into the car, at once. */
   sit(m: Mate, car: CarView): void {
     m.where = 'car';
     m.leap = null;
-    enableShadows(m.fig.root);
+    shade(m.fig.root);
     car.seat(m.fig);
   }
 
@@ -151,7 +163,7 @@ export class Squad {
     r.position.set(x, y, z);
     r.rotation.set(0, turn, 0, 'XYZ');
     r.scale.setScalar(1);
-    enableShadows(r);
+    shade(r);
     m.fig.shadow.visible = false;
     m.fig.beatFree = true;
     m.fig.play(does);

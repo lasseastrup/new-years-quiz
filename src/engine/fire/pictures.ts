@@ -44,11 +44,14 @@ export function wordDots(text: string, colors: string[]): Dot[] {
   const key = `${text}|${colors.join()}`;
   let dots = words.get(key);
   if (!dots) {
-    const c = textCanvas(text, { size: 220, padding: 10 });
+    // (there has to be room for the ring on top of an Å)
+    const pad = 36;
+    const c = textCanvas(text, { size: 220, padding: pad });
     const { data, width: w, height: h } = c.getContext('2d')!.getImageData(0, 0, c.width, c.height);
+    const unit = h - pad * 2 + 20;
     const { list, gap } = sprinkle(w, h, Math.min(4600, 1000 + [...text].length * 480), (i) => data[i * 4 + 3] > 128);
     const inks = colors.map(ink);
-    dots = list.map(([x, y]) => ({ x: (x - w / 2) / h, y: 0.5 - y / h, size: (gap / h) * 2.3, ink: pick(inks) }));
+    dots = list.map(([x, y]) => ({ x: (x - w / 2) / unit, y: (h / 2 - y) / unit, size: (gap / unit) * 2.3, ink: pick(inks) }));
     // (the same words come back all evening)
     if (words.size > 40) words.clear();
     words.set(key, dots);

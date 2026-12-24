@@ -10,9 +10,10 @@ import { type SceneHostInfo, STOPS } from '../../remote/protocol.ts';
 import type { CardOpts } from '../../ui/versus-card.ts';
 import type { ArcadeSpec, Player } from '../arcade/arcade.ts';
 import { buttonOf } from './hud.ts';
-import { type Cue, type Goal, type LegKind, Match, SKIP, STOP, wrap } from './match.ts';
+import { BLOOM, type Cue, type Goal, type LegKind, Match, SKIP, STOP, wrap } from './match.ts';
+import { skyFace, skyWord } from './oldyear.ts';
 import { DECK } from './rink.ts';
-import { type Angle, angle, ARRIVAL, carousel, FAMILY, farewell, FRONT_ROW, GIANTS, hero, lastShove, PIT, pit, podiumRide, SKYWARDS, SLEEPER, SWOOP } from './shots.ts';
+import { type Angle, angle, ARRIVAL, carousel, FAMILY, farewell, FRONT_ROW, GIANTS, HERO, hero, lastShove, PIT, pit, podiumRide, SKYWARDS, SLEEPER, SWOOP, takeOff } from './shots.ts';
 import type { Mate } from './squad.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -34,6 +35,10 @@ import type { Mate } from './squad.ts';
 const PARKED = new THREE.Vector3(-13, 21, -23);
 const AWARDED = 'finale.awarded';
 const v3 = new THREE.Vector3();
+const eye = new THREE.Vector3();
+/** Over the roofs of the city: that's where the old year says goodbye. (To the right, because the moon has the left side.) */
+const HEAVEN = new THREE.Vector3(150, 180, -300);
+const GOLD = ['#ffc62e', '#ffdc6a', '#fff3cf'];
 
 export class FinaleGame extends Match {
   protected lastReplay = -99;
@@ -49,6 +54,9 @@ export class FinaleGame extends Match {
   protected shove = -1;
   protected armed = 0;
   protected hammer = 0;
+  /** The old year's last greeting. */
+  protected oldFace!: HTMLCanvasElement;
+  protected oldWords: HTMLCanvasElement[] = [];
 
   // ═════════════════════════════ what it is ═════════════════════════════
 
@@ -89,6 +97,8 @@ export class FinaleGame extends Match {
       state.set(AWARDED, null);
     }
     super.enter();
+    this.oldFace = skyFace();
+    this.oldWords = T.thanks.map(skyWord);
   }
 
   // ═════════════════════════════ in the beginning: a dark stadium ═════════════════════════════
@@ -165,7 +175,7 @@ export class FinaleGame extends Match {
     void this.run(async () => {
       try {
         for (let i = 0; i < FINALE_LEGS; i++) await this.round(i);
-        if (this.goals[0] === this.goals[1]) await this.golden();
+        if (this.goals[0] === this.goals[1] && CONFIG.finale.goldenGoalSeconds > 0) await this.golden();
         await this.finish();
       } catch (e) {
         if (e !== STOP) throw e;
@@ -451,7 +461,7 @@ export class FinaleGame extends Match {
       if (g.who && !again && !quick) {
         const i = g.who.index;
         this.turnRound(i);
-        tv.go(hero(() => this.live.cars[i], this.pitch.cars[i].grow, g.end > 0 ? -1 : 1), 9);
+        tv.go(hero(() => this.live.cars[i], this.pitch.cars[i].grow, this.freeSide(i), this.onIce), 9);
         this.sound('whoosh', { vol: 0.5 });
         await this.pause(1.5);
       }
@@ -479,6 +489,20 @@ export class FinaleGame extends Match {
     const c = this.sim.cars[i];
     this.aims[i] = { x: c.x, z: c.z, yaw: 0, t: 1 };
     c.spin = 11;
+  }
+
+  /** From which side can they be filmed? Best from the middle of the rink (no goal posts there), unless somebody is in the way. */
+  protected freeSide(i: number): 1 | -1 {
+    const me = this.live.cars[i];
+    const best = me.x > 0 ? -1 : 1;
+    if (Math.abs(me.x) > HERO.room) return best;
+    const others = [...this.live.cars.filter((_, j) => j !== i), ...this.sim.guards.map((g) => ({ x: g.x, z: g.z }))];
+    const free = (side: 1 | -1) =>
+      others.every((o) => {
+        const k = clamp(((o.x - me.x) * side * HERO.x + (o.z - me.z) * HERO.z) / (HERO.x ** 2 + HERO.z ** 2));
+        return k < 0.2 || Math.hypot(me.x + side * HERO.x * k - o.x, me.z + HERO.z * k - o.z) > 2;
+      });
+    return !free(best) && free(best > 0 ? -1 : 1) ? (best > 0 ? -1 : 1) : best;
   }
 
   /** Not every goal is shown again: the first, the special ones, and never too often. */
@@ -511,7 +535,7 @@ export class FinaleGame extends Match {
     // (somebody's standing in the goal? Then a camera in there would only see a back)
     const manned = this.sim.guards.some((x) => x.end === g.end);
     const kinds: Angle[] = manned ? ['side', 'crane', 'chase'] : g.hot ? ['chase', 'goal'] : ['goal', 'side', 'crane', 'chase'];
-    tv.go(angle(kinds[this.replaysAll++ % kinds.length], this.past, g.end, g.n), 99);
+    tv.go(angle(kinds[this.replaysAll++ % kinds.length], this.past, g.end, g.n, this.onIce), 99);
     const skip = this.players.some((p) => !p.bot) ? `<span>3 × ${this.dot('A')} ${T.skip}</span>` : '';
     hud.replay(true, g.who ? `${T.scorer} ${g.who.name}` : '', skip);
     this.hammer = 0;
@@ -687,20 +711,21 @@ export class FinaleGame extends Match {
     this.clock = Infinity;
     this.spent = this.dry = this.walkHome = 0;
     this.sim.behind[0] = this.sim.behind[1] = 0;
+    const k = this.slow;
     this.cues = [
-      { at: 14, fn: () => (this.kurtSays.line(F.goldenGrow, 2), this.message(T.impatient, 'warn', 1.6)) },
+      { at: 14 * k, fn: () => (this.kurtSays.line(F.goldenGrow, 2), this.message(T.impatient, 'warn', 1.6)) },
       {
-        at: 32,
+        at: 32 * k,
         fn: () => {
           this.kurtSays.line(F.goldenAll, 2);
           this.message(T.yearsIn, 'warn', 1.6);
           this.dropYear(1, '');
         },
       },
-      { at: 33.5, fn: () => this.dropYear(2, '') },
-      { at: 35, fn: () => this.dropYear(3, '') },
+      { at: 32 * k + 1.5, fn: () => this.dropYear(2, '') },
+      { at: 32 * k + 3, fn: () => this.dropYear(3, '') },
       // nobody? Then the ball decides
-      { at: 58, fn: () => ((this.walkHome = this.sim.main.x < 0 ? -1 : 1), this.kurtSays.line(F.goldenWalk, 2)) },
+      { at: 58 * k, fn: () => ((this.walkHome = this.sim.main.x < 0 ? -1 : 1), this.kurtSays.line(F.goldenWalk, 2)) },
     ];
     await this.kickOff(false);
     await this.pause(999, () => !!this.wentIn || this.clock <= 0);
@@ -767,6 +792,8 @@ export class FinaleGame extends Match {
         await this.pause(2);
         stadium.cheer('all', 1);
         this.sound('cheer', { vol: 1 });
+        // (one for the album)
+        this.paparazzi.take(this.players.filter((p) => winner === null || p.index % 2 === winner), 'won', 1.7);
         await this.pause(9, () => !this.show.kurt.speaking);
         await this.pause(1);
       } finally {
@@ -791,7 +818,7 @@ export class FinaleGame extends Match {
       this.ram();
       await this.pause(0.2);
       this.farewellToAll();
-      await this.pause(4.4);
+      await this.pause(6.4);
     });
     if (this.pinned) this.farewellToAll();
 
@@ -804,7 +831,9 @@ export class FinaleGame extends Match {
       this.stadium.cheer('all', 1);
       this.sound('tada', { vol: 0.9 });
       this.kurtSays.line(F.end1, 3);
-      await this.pause(3);
+      await this.pause(1);
+      this.paparazzi.take([...this.players, ...this.squad.all.filter((m) => m.where !== 'car').map(({ member, fig }) => ({ index: 0, member, fig }))], 'group', 1.9);
+      await this.pause(2);
       await this.pause(6, () => !this.show.kurt.speaking);
       await this.pause(0.6);
       this.kurtSays.line(F.end2, 3);
@@ -928,7 +957,7 @@ export class FinaleGame extends Match {
     ball.feeling = 'out';
     ball.root.visible = true;
     const p = new THREE.Vector3(0, 1.4, 0);
-    this.trips.push({ n: 0, t: 0, end: 1, p, v: new THREE.Vector3(), from: p.clone(), to: new THREE.Vector3(0, 118, -270), gone: false, rest: 0.02, secs: 1.9, colors: ['#ffd23f', '#ffffff', '#ff5a8a'] });
+    this.trips.push({ n: 0, t: 0, end: 1, p, v: new THREE.Vector3(), from: p.clone(), to: HEAVEN.clone(), gone: false, rest: 0.02, secs: 1.9, colors: [], bang: (at) => this.goodbye(at) });
     for (const c of this.sim.cars) this.pitch.cars[c.index].mood('cheer', 60);
     this.boom(this.pitch.rink.toWorld(0, 1.2, 0, v3).clone(), { color: '#ffd23f', size: 2.4, bits: 1.6 });
     this.shake(1);
@@ -938,18 +967,43 @@ export class FinaleGame extends Match {
     this.sound('hooter', { vol: 0.8 });
     const at = new THREE.Vector3();
     const trip = this.trips[this.trips.length - 1];
-    const ride = farewell(this.tv.now, at);
+    const ride = takeOff(this.tv.now, at);
     this.tv.go((k, t, o) => {
       if (!trip.gone) this.pitch.rink.deck.localToWorld(at.copy(trip.p));
       ride(k, t, o);
-    }, 9, 0.15);
+    }, 99, 0.15);
     this.stadium.screen.words(T.farewell, T.yearOut, '#ffffff', '#e0233a');
-    window.setTimeout(() => this.alive && this.world.fireworks.burst(new THREE.Vector3(0, 128, -300), { text: T.farewell, textScale: 74, size: 1, colors: ['#ffd23f', '#ffffff'], hold: 2.6, flash: 0.3 }), 2100);
+    this.screenText.film(true);
+    // (the ice isn't in the picture any more: everything that burns up there may glow)
+    this.world.pipe.setBloom([0.75, 0.55, 0.95]);
+    this.sound('whoosh', { vol: 1, pitch: 0.6, delay: 0.25 });
+  }
+
+  /** For a moment he's all over the sky, and for the first time this evening he smiles. */
+  protected goodbye(at: THREE.Vector3): void {
+    const fw = this.world.fireworks;
+    fw.burst(at, { picture: this.oldFace, height: 134, hold: 3.1, size: 2, flash: 0.7 });
+    fw.burst(at, { shape: 'ring', size: 5.4, colors: GOLD, flash: 0 });
+    // … and says thank you: a word on either side of him
+    this.oldWords.forEach((picture, i) => fw.later(0.45 + i * 0.4, () => {
+      if (!this.alive) return;
+      const side = eye.setFromMatrixColumn(this.world.camera.matrixWorld, 0).multiplyScalar(i ? 146 : -186);
+      // (twice in the same place, so that they can be read with the northern lights behind them)
+      for (const loud of [1, 0]) fw.burst(v3.copy(at).add(side), { picture, height: 74, hold: 2.8 - i * 0.4, colors: GOLD, flash: loud * 0.2, loud });
+    }));
+    fw.later(0.7, () => {
+      if (!this.alive) return;
+      this.sound('ooh', { vol: 1 });
+      this.stadium.cheer('all', 1);
+    });
+    this.sound('boom', { vol: 1, pitch: 0.7 });
+    this.sound('crackle', { vol: 0.9, delay: 0.3 });
   }
 
   /** Everybody looks at the camera. */
   protected familyPicture(): void {
     this.rolling = false;
+    this.world.pipe.setBloom(BLOOM);
     this.aims.fill(null);
     this.sim.main.on = false;
     for (const c of this.sim.cars) {
@@ -981,7 +1035,8 @@ export class FinaleGame extends Match {
       if (on && !p.bot) this.show.input.rumble(p.team, this.shove * 0.6, 0.5, 60, p.slot);
     }
     const was = this.shove;
-    this.shove = Math.min(1, this.shove + dt * (0.16 + 0.3 * k));
+    // (the very last bit has to wait until Kurt has said what it's all about)
+    this.shove = Math.max(was, Math.min(this.show.kurt.speaking ? 0.88 : 1, was + dt * (0.16 + 0.3 * k)));
     if (Math.floor(was * 8) !== Math.floor(this.shove * 8)) this.sound('pump', { pitch: 0.7 + this.shove, vol: 0.6 });
     this.shake(0.02 + this.shove * 0.03);
   }

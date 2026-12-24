@@ -23,6 +23,7 @@ import { ADULTS, KIDS } from './ice.ts';
 import { type Bought, GARAGE, Market, type Place, TILL } from './market.ts';
 import { Commentator } from './talk.ts';
 import type { Frame } from './tape.ts';
+import { rehearse } from './rehearse.ts';
 import { fewShadows } from './thrift.ts';
 import { ware } from './wares.ts';
 
@@ -177,7 +178,8 @@ export class ShopScene extends Scene {
     for (const t of [0, 1] as const) this.fit(t, true);
     this.talk = new Commentator((l) => this.comment(l), () => show.kurt.speaking);
     this.market.update(0.016, 0, 0);
-    show.stage.warmUp();
+    // (the door is still closed, but what's behind it is ready)
+    rehearse(show.stage.renderer, w.scene, w.content, w.camera);
     show.audio.setMusic('lounge');
     show.audio.setIntensity(0.4, 0);
     void this.run(() => this.opening());

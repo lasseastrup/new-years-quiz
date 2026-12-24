@@ -25,7 +25,7 @@ const EDGE = RINK.HL + RINK.DEPTH + 1.0;
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 
 /** The troll's arms are his own business – unless he has to lift something. */
-interface TrollArms {
+export interface TrollArms {
   arms: { reach(g: { p: number[]; f: number[]; n: number[] }, dt: number, speed: number): void; update(torso: THREE.Object3D): void }[];
   torso: THREE.Object3D;
 }
@@ -38,7 +38,7 @@ interface CatLegs {
  *  the stadium's will do for everything but fur, eyes and glass – and what they
  *  only need when they throw things stays at home.
  */
-function thrift(root: THREE.Object3D, mats: Mats): void {
+export function thrift(root: THREE.Object3D, mats: Mats): void {
   const gloss = mats.get('gloss');
   const matte = mats.get('matte');
   const gone: THREE.Object3D[] = [];
@@ -55,8 +55,8 @@ function thrift(root: THREE.Object3D, mats: Mats): void {
   for (const o of gone) o.removeFromParent();
 }
 /** They sit thirty metres away: with fewer layers of fur it's still just as long, and nobody can tell. */
-function trim(root: THREE.Object3D): void {
-  const k = { lav: 0.6, mellem: 0.66 }[quality.tier.name as string] ?? 0.88;
+export function trim(root: THREE.Object3D): void {
+  const k = { lav: 0.36, mellem: 0.5 }[quality.tier.name as string] ?? 0.88;
   root.traverse((o) => {
     const m = o as THREE.InstancedMesh<THREE.BufferGeometry, THREE.Material>;
     if (!m.isInstancedMesh || !m.material.customProgramCacheKey().startsWith('fur|')) return;

@@ -14,6 +14,7 @@ import { carMaterials, type CarLook, CarView } from './cars.ts';
 import { Crowd, type Seat } from './crowd.ts';
 import { byeKede, type GuardLook, type GuardView, KedeView, PenguinView, slim, SnowmanView } from './guards.ts';
 import { ADULTS, KIDS } from './ice.ts';
+import { oldYear } from './oldyear.ts';
 import { Goal, goalMaterials } from './rink.ts';
 import { ware, type Ware } from './wares.ts';
 
@@ -1046,53 +1047,7 @@ function poster(): THREE.Texture {
       c.arc(w / 2, h * 0.52, 900, (i / 8) * PI, ((i + 0.5) / 8) * PI);
       c.fill();
     }
-    const [x, y, r] = [w / 2, h * 0.53, 176];
-    const dot = (dx: number, dy: number, a: number, b: number, ink: string, turn = 0) => {
-      c.fillStyle = ink;
-      c.beginPath();
-      c.ellipse(x + dx, y + dy, a, b, turn, 0, 7);
-      c.fill();
-    };
-    // beard, face, cheeks, moustache, eyes that would rather sleep
-    for (let i = -5; i <= 5; i++) dot(i * 34, 128 + (25 - i * i) * 2.6, 40, 62, i % 2 ? '#ffffff' : '#eaf0ff');
-    dot(0, 0, r, r * 0.98, '#f7b98d');
-    for (let i = -4; i <= 4; i++) dot(i * 32, 104 + (16 - i * i) * 2.4, 34, 44, i % 2 ? '#ffffff' : '#eaf0ff');
-    for (const s of [-1, 1]) {
-      dot(s * 104, 46, 40, 30, '#f0887a');
-      dot(s * 62, -14, 40, 40, '#ffffff');
-      dot(s * 58, -2, 21, 23, '#2f66d8');
-      dot(s * 58, 0, 10, 11, '#10182c');
-      c.fillStyle = '#eda478';
-      c.fillRect(x + s * 62 - 44, y - 60, 88, 44);
-      dot(s * 48, 72, 60, 24, '#ffffff', s * 0.25);
-      c.strokeStyle = '#ffffff';
-      c.lineWidth = 17;
-      c.lineCap = 'round';
-      c.beginPath();
-      c.moveTo(x + s * 104, y - 74);
-      c.lineTo(x + s * 32, y - 54);
-      c.stroke();
-    }
-    dot(0, 34, 36, 32, '#ee6a55');
-    // the nightcap
-    c.save();
-    c.beginPath();
-    c.moveTo(x - 184, y - 92);
-    c.quadraticCurveTo(x - 120, y - 330, x + 90, y - 316);
-    c.quadraticCurveTo(x + 250, y - 300, x + 246, y - 130);
-    c.quadraticCurveTo(x + 190, y - 224, x + 176, y - 92);
-    c.closePath();
-    c.clip();
-    for (let i = 0; i < 9; i++) {
-      c.fillStyle = i % 2 ? '#ffffff' : '#7a3fd0';
-      c.fillRect(x - 200, y - 340 + i * 30, 480, 31);
-    }
-    c.restore();
-    dot(246, -112, 36, 36, '#ffe9a8');
-    c.fillStyle = '#ffffff';
-    c.beginPath();
-    c.roundRect(x - 200, y - 122, 400, 56, 28);
-    c.fill();
+    oldYear(c, w / 2, h * 0.53, 176);
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     c.lineJoin = 'round';

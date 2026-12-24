@@ -72,7 +72,7 @@ class Waves {
             float r = length(vP);
             float e = 1.0 - pow(1.0 - vF.x, 3.0);
             float w = mix(0.17, 0.025, vF.x) * vF.y;
-            float a = smoothstep(e - w, e - w * 0.2, r) * smoothstep(e + 0.012, e - 0.004, r);
+            float a = smoothstep(e - w, e - w * 0.2, r) * (1.0 - smoothstep(e - 0.004, e + 0.012, r));
             gl_FragColor = vec4(mix(vC, vec3(1.0), 0.2 * a) * a * (1.0 - vF.x) * 0.72, 1.0);
           }`,
       }),
@@ -207,6 +207,19 @@ export class Pitch {
   }
   trimOf(kit: { turbo: boolean; big: boolean; plough: boolean; gear: Gear[] }, slot: number, hat: boolean): Trim {
     return { ...plainTrim(), turbo: kit.turbo, big: kit.big, plough: kit.plough, hat, gear: kit.gear.length ? kit.gear[slot % kit.gear.length] : 'horn' };
+  }
+
+  /** Everything on the ice that isn't to be seen yet: the older years, blocks of ice, the spring … */
+  waiting(): THREE.Object3D[] {
+    const out: THREE.Object3D[] = [];
+    const people = new Set(this.cars.map((c) => c.fig?.root));
+    const look = (o: THREE.Object3D) => {
+      if (people.has(o as THREE.Group)) return;
+      if (!o.visible) out.push(o);
+      o.children.forEach(look);
+    };
+    look(this.rink.deck);
+    return out;
   }
 
   /** A ring of light on the ice. */

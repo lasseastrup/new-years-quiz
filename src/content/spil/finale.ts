@@ -266,6 +266,8 @@ export const FINALE_TEKST = {
   allWin2: 'BUMPERBOLD!',
   lastPush: 'ALLE SAMMEN: HOLD',
   farewell: 'FARVEL!',
+  /** Det siger det gamle år selv, på himlen (til venstre og til højre for sig selv). */
+  thanks: ['TAK FOR', 'I ÅR!'],
   yearOut: `${CONFIG.year} ER SKUDT UD!`,
 
   // ── Bedrifterne i kampen: prisuddelingen bagefter bruger dem ──

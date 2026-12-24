@@ -98,16 +98,12 @@ export const CONFIG = {
     raceLaps: 3,
     /** Racerløbet: længste spilletid i sekunder (så vinder holdet, hvis bageste vogn er længst fremme). */
     raceSeconds: 240,
-    /** Skattejagt: antal gemte skattekister. */
-    huntChests: 7,
     /** Skattejagt: så mange skatte skal et hold have hjemme for at vinde med det samme (kisten med ben og kæmpeskatten tæller for to). */
     huntToWin: 6,
     /** Skattejagt: spilletid i sekunder. Så vinder holdet med flest skatte. (Den, der bærer, må løbe færdig, og står det lige, afgør den næste skat det.) */
     huntSeconds: 150,
     /** Skattejagt: Kurt viser vej med en lysstråle, når ingen har fundet noget i så mange sekunder. */
     huntHintEvery: 14,
-    /** Kastekampen: så mange gange skal et hold ramme for at vinde. */
-    throwToWin: 7,
     /** Kastekampen: længste spilletid i sekunder (så vinder holdet med flest træffere). */
     throwSeconds: 75,
     /** Farvekampen: spilletid i sekunder. */
@@ -116,8 +112,6 @@ export const CONFIG = {
     duelToWin: 4,
     /** Lynduellen: så mange gange må man redde sin makker i hver duel. */
     duelRescues: 2,
-    /** Keglekampen: kast pr. hold (alle ti kegler står klar til hvert kast). */
-    bowlRolls: 4,
     /** Keglekampen: spilletid i sekunder. */
     bowlSeconds: 90,
     /** Overraskelsen før butikken: point til BEGGE hold. (Tallet siges også højt: linjen "points" i content/spil/kede.ts.) */
@@ -140,7 +134,7 @@ export const CONFIG = {
     goalPoints: 500,
     /** Ekstra point til holdet, der vinder Bumperbold (uafgjort = halvdelen til hver). */
     winBonus: 2000,
-    /** Står det lige til sidst, spilles der "gyldent mål" i så mange sekunder (0 = slået fra). */
+    /** Står det lige til sidst, er der "gyldent mål", til nogen scorer. Målene vokser i så mange sekunder (0 = intet gyldent mål: så vinder begge hold). */
     goldenGoalSeconds: 30,
     /** Hvor mange opgraderinger hvert hold kan købe. */
     slots: 3,

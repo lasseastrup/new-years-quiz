@@ -221,6 +221,7 @@ class Tracks {
   private readonly seg = new THREE.InstancedBufferAttribute(new Float32Array(SEGS * 4), 4).setUsage(THREE.DynamicDrawUsage);
   private readonly kind = new THREE.InstancedBufferAttribute(new Float32Array(SEGS * 4), 4).setUsage(THREE.DynamicDrawUsage);
   private readonly fade: THREE.ShaderMaterial;
+  private readonly full: THREE.Mesh;
   private n = 0;
   private fadeT = 0;
   private fresh = true;
@@ -276,9 +277,9 @@ class Tracks {
       vertexShader: 'void main() { gl_Position = vec4(position.xy * 2.0, 0.0, 1.0); }',
       fragmentShader: 'uniform vec3 uK; void main() { gl_FragColor = vec4(uK, 1.0); }',
     });
-    const full = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.fade);
-    full.frustumCulled = false;
-    this.wipe.add(full);
+    this.full = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.fade);
+    this.full.frustumCulled = false;
+    this.wipe.add(this.full);
   }
 
   /** From (x0, z0) to (x1, z1): how wide, how scratched, how much snow. */
@@ -303,6 +304,9 @@ class Tracks {
     r.setRenderTarget(this.target);
     r.autoClear = false;
     if (this.fresh) {
+      // (one mark far outside the rink, and one round of fading: then both shaders are ready long before the first car skids)
+      this.add(99, 99, 99, 99, 0.1, 0, 0);
+      this.fadeT = 1;
       const c = new THREE.Color();
       r.getClearColor(c);
       const a = r.getClearAlpha();
@@ -328,8 +332,10 @@ class Tracks {
 
   dispose(): void {
     this.target.dispose();
+    this.mesh.dispose();
     this.mesh.geometry.dispose();
     (this.mesh.material as THREE.Material).dispose();
+    this.full.geometry.dispose();
     this.fade.dispose();
   }
 }
@@ -411,7 +417,7 @@ export class Ice {
             float cloud = mNoise(q * 0.28) * 0.6 + mNoise(q * 1.05) * 0.4;
             float c1 = abs(mNoise(q * 0.42 + 11.0) - 0.5);
             float c2 = abs(mNoise(q * 0.95 + 3.0) - 0.5);
-            float crack = smoothstep(0.014, 0.0, c1) * 0.5 + smoothstep(0.01, 0.0, c2) * 0.22;
+            float crack = (1.0 - smoothstep(0.0, 0.014, c1)) * 0.5 + (1.0 - smoothstep(0.0, 0.01, c2)) * 0.22;
             diffuseColor.rgb *= 0.66 + 0.42 * cloud;
             // old skate marks: long thin curves in every direction
             float a = mNoise(vIce * vec2(17.0, 0.55) + 5.0) * mNoise(vIce.yx * vec2(13.0, 0.5) + 9.0);
@@ -463,8 +469,8 @@ export class Ice {
               float side = i == 0 ? -1.0 : 1.0;
               float park = i == 0 ? uPark.x : uPark.y;
               float r = length(vIce - vec2(side * ${HL.toFixed(1)}, 0.0));
-              float fill = smoothstep(0.05, -0.05, r - ${CREASE.toFixed(1)} * park);
-              float edge = smoothstep(0.35, 0.0, abs(r - ${CREASE.toFixed(1)}));
+              float fill = (1.0 - smoothstep(-0.05, 0.05, r - ${CREASE.toFixed(1)} * park));
+              float edge = (1.0 - smoothstep(0.0, 0.35, abs(r - ${CREASE.toFixed(1)})));
               float hatch = smoothstep(0.35, 0.65, abs(fract((vIce.x + vIce.y) * 0.55 + uTime * 0.7) - 0.5) * 2.0);
               outgoingLight = mix(outgoingLight, vec3(1.35, 0.1, 0.12), step(0.02, park) * (fill * (0.3 + 0.35 * hatch) + edge * (0.35 + 0.35 * sin(uTime * 16.0)) * step(r, ${(CREASE + 0.4).toFixed(1)})));
             }

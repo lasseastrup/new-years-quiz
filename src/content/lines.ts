@@ -7,16 +7,10 @@
 //  "lige", og læs replikken højt, før du gemmer. "…" giver en lille pause.
 // ─────────────────────────────────────────────────────────────────────────────
 import { CONFIG } from '../config.ts';
-import { formatPoints } from '../engine/util.ts';
 
 const K = CONFIG.teams.kids.name;
 const V = CONFIG.teams.adults.name;
 const HOST = CONFIG.hostName;
-const GOAL_PTS = formatPoints(CONFIG.finale.goalPoints);
-const WIN_PTS = formatPoints(CONFIG.finale.winBonus);
-/** Number of rounds in the finale (everybody gets a turn). */
-export const FINALE_LEGS =
-  CONFIG.finale.legs || Math.max(CONFIG.teams.kids.members.length, CONFIG.teams.adults.members.length, 1);
 
 /** Small numbers as words, the way Kurt says them: "fire børn", "syv skattekister". */
 const WORDS = ['nul', 'en', 'to', 'tre', 'fire', 'fem', 'seks', 'syv', 'otte', 'ni', 'ti', 'elleve', 'tolv'];
@@ -31,7 +25,6 @@ function duration(s: number): string {
 }
 const KIDS_N = CONFIG.teams.kids.members.length;
 const ADULTS_N = CONFIG.teams.adults.members.length;
-const CHESTS = tal(CONFIG.games.huntChests);
 
 export const LINES = {
   // ── Akt 0: Kurt overtager det kedelige diasshow ──
@@ -49,9 +42,6 @@ export const LINES = {
   teams2: `Tjo … der er kun ${tal(ADULTS_N)} voksne. Men de er til gengæld meget gamle, så de har haft længere tid til at lære ting. Det går lige op!`,
   teamsKids: `${K}! Model 2015 til 2019. Lynhurtige fingre og knivskarpe hjerner!`,
   teamsAdults: `${V}! Model nittenhundrede-og-noget. Proppet med viden … men også en lille smule forældede.`,
-  padKids: `${K}! Snup en controller og tryk på A!`,
-  padAdults: `${V}! Så tager I den anden controller og trykker på A!`,
-  padDone: 'Perfekt! Begge controllere virker. I må godt trykke løs på alle knapperne – bare for sjov.',
 
   fair1: 'Inden vi går i gang, skal I lige høre mine fair-play-regler. Jeg er nemlig en meget retfærdig robot.',
   // Kurt læser reglerne op, én ad gangen, mens de kommer frem på skærmen
@@ -105,158 +95,12 @@ export const LINES = {
   stackWinKids: `${K} vinder Kransekage-kampen! Sikke et tårn!`,
   stackWinAdults: `${V} vinder Kransekage-kampen! Det er vist ikke første gang, de bygger kransekage.`,
   stackTie: 'Tårnene er lige høje! Det er uafgjort, så I får halvdelen af pointene hver.',
-  stackPass: 'Husk at give controlleren videre!',
   mashIntro1: 'Champagne-proppen! I ryster flasken ved at hamre løs på A-knappen.',
   mashIntro2: `Det hold, der først får proppen til at springe, vinder. ${V} skal trykke lidt flere gange. De har nemlig større tommelfingre.`,
   mashFalse: 'Tyvstart! Vent, til jeg siger NU!',
   mashWinKids: `${K} fik proppen op først! Små fingre er hurtige fingre!`,
   mashWinAdults: `${V} fik proppen op først! Der er vist nogen, der har øvet sig.`,
   mashOutro: 'Skål! Det var nogle flotte propper. Og så tilbage til spillepladen!',
-
-  // ── Racerløbet ──
-  raceIntroSlik: 'Racerløb i Slikland! Vejen er lavet af chokolade, og autoværnet er bolsjer. Og nej – I må ikke slikke på banen.',
-  raceIntroStue: 'Racerløb i stuen! Banen går lige under sofabordet og op over bøgerne. Pas på chipsene!',
-  raceIntroMaane: 'Racerløb på Månen! Heroppe er tyngdekraften svag, så hoppene bliver kæmpestore. Hold fast!',
-  raceIntroSkov: 'Racerløb i skoven, lige når solen går ned! Hold øje med svampene – de er større, end de ser ud.',
-  raceIntroHav: 'Racerløb ved havet! Banen går ud ad molen og rundt om fyrtårnet. Og prøv at holde jer ude af vandet.',
-  raceIntro2: `${Tal(CONFIG.games.raceLaps)} omgange! Bilen giver selv gas, så I skal bare styre med pinden. A bruger en gave, og B bremser. Og holder I B nede i et sving, så drifter I og får turbo!`,
-  raceLeadKids: `${K} tager føringen!`,
-  raceLeadAdults: `${V} tager føringen!`,
-  raceFinalLap: 'Sidste omgang!',
-  raceHit: 'Av! Lige i dækket!',
-  raceConfettiHit: 'Bum! Lige ind i konfettien!',
-  raceStar: 'Stjerneskud! Nu kan ingen stoppe dem!',
-  raceWrongWay: 'Øh, hallo! I kører den forkerte vej!',
-  raceJump: 'Se dem flyve!',
-  raceWinKids: `${K} vinder racerløbet! ${V} så kun baglygterne.`,
-  raceWinAdults: `${V} vinder racerløbet! Gammel bil, men den kører stadig.`,
-  raceTimeUp: 'Tiden er gået! Den, der ligger forrest, vinder.',
-  raceOutro: 'Sikke et løb! Parkér bilerne – vi skal tilbage til spillepladen.',
-
-  // ── Skattejagt ──
-  huntIntroSlik: `Skattejagt i Slikland! Jeg har gemt ${CHESTS} skattekister mellem slikkepindene og kagerne. Og I må ikke spise skatten!`,
-  huntIntroStue: `Skattejagt i stuen! Vi er blevet bittesmå, og jeg har gemt ${CHESTS} skattekister under bordet, bag gaverne og mellem LEGO-klodserne.`,
-  huntIntroMaane: `Skattejagt på Månen! Nogle rumpirater har gemt ${CHESTS} skattekister mellem kratere og sten. Og heroppe kan man hoppe rigtig højt!`,
-  huntIntroSkov: `Skattejagt i skoven! Solen er ved at gå ned, og et sted mellem træerne og svampene ligger der ${CHESTS} skattekister.`,
-  huntIntroHav: `Skattejagt på skatteøen! En gammel sørøver har gemt ${CHESTS} kister mellem palmerne. Arrr!`,
-  huntIntro2: `Det hold, der først finder ${tal(CONFIG.games.huntToWin)} kister, vinder! I går med pinden og hopper med B.`,
-  huntCompassKids: `${K} får et kompas, der peger lige mod skatten. ${V} får også et kompas … men det er desværre gået i stykker. Det var bestemt ikke mig!`,
-  huntCompassBoth: 'Kompasset peger mod den nærmeste skat. Og jo varmere det bliver, jo tættere er I på!',
-  huntHint: 'Psst! Kig efter lyset!',
-  huntHint2: 'Okay, I får et lille hint. Se, hvor det lyser!',
-  huntFirst: 'Den første skat er fundet!',
-  huntFoundKids: `${K} har fundet en kiste!`,
-  huntFoundAdults: `${V} har fundet en kiste!`,
-  huntOneMoreKids: `${K} mangler kun én kiste mere!`,
-  huntOneMoreAdults: `${V} mangler kun én kiste mere!`,
-  huntLowTime: 'Tyve sekunder tilbage!',
-  huntWinKids: `${K} vinder skattejagten! I er nogle rigtige sørøvere!`,
-  huntWinAdults: `${V} vinder skattejagten! Det er al den træning i at lede efter bilnøgler.`,
-  huntTimeUp: 'Tiden er gået! Lad os tælle kisterne.',
-  huntTie: 'Uafgjort! Så deler I skatten.',
-  huntOutro: 'Sikke en skattejagt! Kom, vi går tilbage til spillepladen.',
-
-  // ── Kastekampen, Farvekampen og Lynduellen ──
-  vsLowTime: 'Ti sekunder tilbage!',
-
-  throwIntroStue: 'Kastekampen i stuen! Det er pudekamp – og puderne er næsten lige så store som jer. Gem jer bag klodserne!',
-  throwIntroSlik: 'Kastekampen i Slikland! I kaster med skumfiduser. Og bliver man ramt, bliver man helt klistret og langsom.',
-  throwIntroSkov: 'Kastekampen i skoven! Det sner, og det betyder jo sneboldkamp! Men pas på – snemurene holder kun til tre kast.',
-  throwIntroHav: 'Kastekampen på stranden! I kaster med vandballoner, og de sprøjter til alle sider. Så hold afstand!',
-  throwIntroMaane: 'Kastekampen på Månen! Heroppe flyver stenene højt hen over det hele. Hold øje med de røde ringe – det er der, de lander!',
-  throwRules: `Løb rundt med pinden, og tryk på en knap for at kaste. I sigter helt af jer selv! Det hold, der først rammer ${tal(CONFIG.games.throwToWin)} gange, vinder.`,
-  throwFair: `${K} er mindre og derfor sværere at ramme. Og de kaster lidt hurtigere. Det er ikke snyd – det er fysik!`,
-  throwFirst: 'Første træffer! Det må have gjort ondt … i stoltheden.',
-  throwHitKids: `${K} rammer!`,
-  throwHitAdults: `${V} rammer!`,
-  throwOneMoreKids: `${K} mangler kun én træffer!`,
-  throwOneMoreAdults: `${V} mangler kun én træffer!`,
-  throwSudden: 'Det står lige! Så er det næste træffer, der vinder!',
-  throwTimeUp: 'Tiden er gået!',
-  throwWinKids: `${K} vinder Kastekampen! Det var vist ikke første gang, I har kastet med ting indenfor.`,
-  throwWinAdults: `${V} vinder Kastekampen! Flot sigtet – trods briller og dårlig ryg.`,
-  throwTie: 'Uafgjort! Så deler I pointene.',
-  throwOutro: 'Sikke en kamp! Kom, vi går tilbage til spillepladen.',
-
-  paintIntroStue: 'Farvekampen i stuen! Alt, hvad I går på, bliver jeres farve. Og bare rolig – det går af i vask. Tror jeg.',
-  paintIntroSlik: 'Farvekampen i Slikland! I maler glasur på en kæmpestor småkage. Men pas på vingummierne – dem kan man ikke male på.',
-  paintIntroSkov: 'Farvekampen i skoven! Der, hvor I maler, vokser der blomster. Men hold jer fra mudderet – der går man helt i stå.',
-  paintIntroHav: 'Farvekampen på stranden! Mal sandet i jeres farve – men pas på bølgerne. De skyller malingen væk!',
-  paintIntroMaane: 'Farvekampen på Månen! Tryk på en knap for at hoppe. Når I lander, sprøjter malingen ud til alle sider!',
-  paintRules: `Det hold, der har malet mest, når tiden er gået, vinder. I har ${duration(CONFIG.games.paintSeconds)}! Og saml bomber og lyn op undervejs.`,
-  paintFair: `${K} får en lidt bredere pensel. Det er ikke snyd – det er … pædagogik!`,
-  paintBomb: 'Malingbombe! Splat!',
-  paintTurbo: 'Turbo! Se dem løbe!',
-  paintWave: 'Bølgen kommer! Væk fra vandkanten!',
-  paintTimeUp: 'Penslerne ned! Lad os se, hvem der har malet mest.',
-  paintWinKids: `${K} vinder Farvekampen! I er jo nogle rigtige kunstnere.`,
-  paintWinAdults: `${V} vinder Farvekampen! Al den erfaring med at male plankeværk betaler sig endelig.`,
-  paintTie: 'Præcis lige meget! Så deler I pointene.',
-  paintOutro: 'Flot kunst! Den hænger vi op på køleskabet. Tilbage til spillepladen!',
-
-  duelIntroStue: 'Lynduellen i stuen! Når lampen tænder, skal I trykke på en knap – hurtigere end de andre.',
-  duelIntroSlik: 'Lynduellen i Slikland! Slikautomaten spytter slik ud. Men I må kun trykke, når der kommer en slikkepind!',
-  duelIntroSkov: 'Lynduellen i skoven! Når uglen åbner øjnene, skal I trykke på knappen med samme farve som øjnene.',
-  duelIntroHav: 'Lynduellen ved havet! Tryk, når fisken bider på, og proppen ryger under vandet. Men pas på – fisken driller!',
-  duelIntroMaane: 'Lynduellen på Månen! Raketten tæller ned, men ved fire slukker skærmen. Så skal I trykke præcis, når I tror, den når nul.',
-  duelRules: `Først til ${tal(CONFIG.games.duelToWin)} vundne runder. Trykker I for tidligt, får de andre runden. Og efter hver runde går controlleren videre!`,
-  duelRulesMaane: `Først til ${tal(CONFIG.games.duelToWin)} vundne runder. Den, der trykker tættest på nul, vinder runden. Og efter hver runde går controlleren videre!`,
-  duelFair: `${V} får lige lagt lidt ekstra tid oveni. Det er et tillæg for gamle reflekser.`,
-  duelPass: 'Giv controlleren videre!',
-  duelFalseStart: 'Tyvstart! Den runde går til de andre.',
-  duelWrongColor: 'Forkert farve! Den runde går til de andre.',
-  duelWrongSweet: 'Det var jo ikke en slikkepind!',
-  duelTease: 'Det var bare fisken, der drillede!',
-  duelSlow: 'Hallo? Er der nogen hjemme? Vi tager den lige om.',
-  duelDraw: 'Helt lige! Vi tager den lige om.',
-  duelPointKids: `${K} mangler kun én runde!`,
-  duelPointAdults: `${V} mangler kun én runde!`,
-  duelWinKids: `${K} vinder Lynduellen! Lynhurtige fingre – det sagde jeg jo.`,
-  duelWinAdults: `${V} vinder Lynduellen! Hvem havde troet, de kunne være så hurtige?`,
-  duelOutro: 'Sikke nogle reflekser! Tilbage til spillepladen.',
-
-  bowlIntroStue: 'Keglekampen i stuen! Jeg har bygget to bowlingbaner hen over gulvet. Bare rolig – vasen har jeg flyttet.',
-  bowlIntroSlik: 'Keglekampen i Slikland! Keglerne er lavet af bolsjer, og kuglen er en kæmpe tyggegummikugle. Den må I ikke tygge på!',
-  bowlIntroSkov: 'Keglekampen i skoven! Banen er af is, kuglen er en snebold, og keglerne … er små snemænd. Undskyld, snemænd!',
-  bowlIntroHav: 'Keglekampen på stranden! Kuglen er en badebold, og banen er lavet af planker fra et gammelt sørøverskib. Arrr!',
-  bowlIntroMaane: 'Keglekampen på Månen! Her er tyngdekraften så svag, at keglerne flyver helt op i luften. Hold godt fast i kuglen!',
-  bowlRules: `Hvert hold har ${tal(CONFIG.games.bowlRolls)} kast. Gå til siden med pinden, og tryk på en knap, når pilen peger det rigtige sted hen. Mens kuglen triller, kan I skrue lidt på den med pinden. Flest væltede kegler vinder!`,
-  bowlFair: `${K} får bander langs banen, så kuglen ikke kan ryge ud i rendestenen. Det er ikke snyd – sådan gør man også i en rigtig bowlinghal!`,
-  bowlStrikeKids: `STRIKE! ${K} væltede alle ti kegler!`,
-  bowlStrikeAdults: `STRIKE! ${V} væltede alle ti kegler!`,
-  bowlNine: 'Ni kegler! Så tæt på!',
-  bowlGutter: 'Rendestenen! Den kugle ville vist hellere ud at gå en tur.',
-  bowlLast: 'Sidste kast!',
-  bowlDone: 'Alle kuglerne er kastet! Lad os tælle kegler.',
-  bowlWinKids: `${K} vinder Keglekampen! I væltede flest – og det var endda med vilje.`,
-  bowlWinAdults: `${V} vinder Keglekampen! Det er alle de år til firmafest i bowlinghallen, der betaler sig.`,
-  bowlTie: 'Præcis lige mange kegler! Så deler I pointene.',
-  bowlOutro: 'Keglerne er talt, og kuglerne er trætte. Tilbage til spillepladen!',
-
-  // ── Finalerunden: Kurts butik ──
-  shop1: 'Velkommen til Kurts Opgraderings-butik! Inden finalen må I bruge jeres point på opgraderinger.',
-  shop2: `Men pas på: De point, I bruger, er væk! Til gengæld giver hvert mål i finalen ${GOAL_PTS} point – og vinderen får ${WIN_PTS} point oveni.`,
-  shop3: `Hvert hold har plads til ${tal(CONFIG.finale.slots)} opgraderinger. I vælger med pinden: A køber, B fortryder, og Y betyder "vi er færdige"!`,
-  shopDone: 'Tak for handlen! Butikken er lukket. Og så er det tid til … FINALEN!',
-  shopHat: 'Og til jer med guldhatten: Den gør stadig ingenting. Men I ser fantastiske ud!',
-  shopNone: 'Der er nogen, der ikke har købt noget som helst. Det er modigt! … Eller også er det bare nærigt.',
-
-  // ── Finalerunden: Bumperbold ──
-  bb1: 'Velkommen til finalen: BUMPERBOLD! Det er fodbold … på is … med bumperbiler!',
-  bb2: `Den store kugle er det gamle år, ${CONFIG.year}. I skal skubbe den ind i de andres mål. Det hedder at skyde det gamle år ud!`,
-  bb3: `I styrer med pinden, og med A laver I et turbo-bump. Hvert mål giver ${GOAL_PTS} point!`,
-  bb4: `Vi spiller ${tal(FINALE_LEGS)} runder, og efter hver runde går controlleren videre. Så alle på holdet kommer til at spille!`,
-  bbFreeze: 'Og har I købt frysestrålen, så er det X. Den kan bruges én gang i hver runde.',
-  bbZap: 'Ingen parkering foran jeres eget mål! Det må kun snemænd og små robotter.',
-  bbLast: 'Sidste runde! Nu gælder det!',
-  bbGolden: 'Det står lige! Så spiller vi GYLDENT MÅL – første mål vinder!',
-  bbGoal1: 'MÅÅÅL!',
-  bbGoal2: 'Sikke et skud!',
-  bbGoal3: 'Det gamle år er skudt ud!',
-  bbGoal4: 'Lige i nettet!',
-  bbWinKids: `${K} vinder Bumperbold! Og det giver ${WIN_PTS} point oveni!`,
-  bbWinAdults: `${V} vinder Bumperbold! Og det giver ${WIN_PTS} point oveni!`,
-  bbTie: `Uafgjort! Så deler I bonussen, og I får ${formatPoints(Math.round(CONFIG.finale.winBonus / 2 / 50) * 50)} point hver.`,
 
   // ── Finale ──
   finale1: `Mine damer og herrer, børn og forældre, robotter og støvsugere … Nu skal vi finde vinderen af Nytårsquizzen ${CONFIG.year}!`,
@@ -309,6 +153,5 @@ export const CREDITS: (string | [string, string])[] = [
 /** Lines that are built from names (the voice script makes these too). */
 export const SAY = {
   joker: (team: string) => `${team} er lidt bagud, så de får en ekstra joker! Brug den klogt.`,
-  shopFree: (team: string) => `Fair-play: ${team} er bagud, så de får deres første opgradering helt gratis!`,
   matchup: (kid: string, adult: string) => `${kid} mod ${adult}! Er I klar?`,
 };

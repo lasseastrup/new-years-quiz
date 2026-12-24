@@ -53,6 +53,8 @@ export class BigScreen {
   private readonly soft: THREE.CanvasTexture;
   static readonly W = 1024;
   static readonly H = 512;
+  /** Half its width and half its height, with the frame of lamps. */
+  static readonly FRAME = [8.05, 4.3] as const;
 
   constructor(mats: Mats) {
     this.tex = canvasTex(BigScreen.W, BigScreen.H, (c, w, h) => {
@@ -83,8 +85,7 @@ export class BigScreen {
     for (const x of [-1, 1]) b.add(gloss, cyl(0.42, 0.42, 8.6, 16), (_x, y, z, c) => c.set(Math.floor((y + z * 0.6 + x * 0.6) * 1.1) % 2 ? '#ffffff' : '#e4323f'), [x * 5.4, -8, -0.2]);
     b.into(this.root);
     this.root.add(face, this.haze);
-    const W = 8.05;
-    const H = 4.3;
+    const [W, H] = BigScreen.FRAME;
     this.root.add(bulbs(string([[-W, -H, 0.4], [W, -H, 0.4], [W, H, 0.4], [-W, H, 0.4], [-W, -H, 0.4]], 0.66), 0.16));
     // the name of the place, over it
     const name = canvasTex(1536, 224, (c, w, h) => {
@@ -368,7 +369,7 @@ export class Stadium {
             float t = uTime * 2.6 + id * 17.0;
             float on = step(1.0 - uRate, h(floor(t) + id * 91.7));
             float f = fract(t);
-            vA = on * smoothstep(0.0, 0.06, f) * smoothstep(0.42, 0.1, f);
+            vA = on * smoothstep(0.0, 0.06, f) * (1.0 - smoothstep(0.1, 0.42, f));
             vec4 mv = modelViewMatrix * vec4(position, 1.0);
             gl_Position = projectionMatrix * mv;
             gl_PointSize = vA > 0.0 ? uPx * 1.9 / -mv.z : 0.0;
@@ -379,7 +380,7 @@ export class Stadium {
             vec2 p = gl_PointCoord * 2.0 - 1.0;
             float r = length(p);
             float star = max(0.0, 1.0 - abs(p.x) * 14.0) * (1.0 - abs(p.y)) + max(0.0, 1.0 - abs(p.y) * 14.0) * (1.0 - abs(p.x));
-            float a = (smoothstep(0.32, 0.0, r) + star * 0.7 + smoothstep(1.0, 0.0, r) * 0.18) * vA;
+            float a = ((1.0 - smoothstep(0.0, 0.32, r)) + star * 0.7 + (1.0 - smoothstep(0.0, 1.0, r)) * 0.18) * vA;
             gl_FragColor = vec4(vec3(0.86, 0.93, 1.0) * a * 1.7, 1.0);
           }`,
       }),
@@ -495,7 +496,10 @@ export class Stadium {
     // fairy lights right across the place
     const [a, c, d, e] = MASTS.map(([x, z]): THREE.Vector3Tuple => [x, MAST - 3.5, z]);
     const tones = ['#ffd27a', '#ffd27a', '#ff7a6a', '#ffd27a', '#8fd0ff'];
-    this.root.add(bulbs([...string([a, c], 1.5, 5, 0, tones), ...string([d, a], 1.5, 5.5, 40, tones), ...string([c, e], 1.5, 5.5, 80, tones), ...string([d, c], 1.7, 6, 120, tones), ...string([a, e], 1.7, 6, 170, tones)], 0.22));
+    // (those at the back are hooked on to the big screen's corners: right across it nobody could read what it says)
+    const at = this.screen.root.position;
+    const hook = (side: number): THREE.Vector3Tuple => [side * (BigScreen.FRAME[0] + 0.35), at.y + BigScreen.FRAME[1] + 0.1, at.z + 0.6];
+    this.root.add(bulbs([...string([a, hook(-1)], 1.5, 3.4, 0, tones), ...string([hook(1), c], 1.5, 3.4, 14, tones), ...string([d, a], 1.5, 5.5, 40, tones), ...string([c, e], 1.5, 5.5, 80, tones), ...string([d, c], 1.7, 6, 120, tones), ...string([a, e], 1.7, 6, 170, tones)], 0.22));
   }
 
   private benches(mats: Mats): void {
