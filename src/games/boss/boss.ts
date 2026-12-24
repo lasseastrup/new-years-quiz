@@ -7,11 +7,10 @@ import type { Btn } from '../../engine/input.ts';
 import type { Show } from '../../engine/show.ts';
 import { TEAM_IDS } from '../../engine/state.ts';
 import { ease, el, esc, formatPoints } from '../../engine/util.ts';
-import { cone } from '../../figures/shapes.ts';
 import { Stall } from '../../scenes/stall.ts';
 import type { CardOpts } from '../../ui/versus-card.ts';
 import { ArcadeGame, type ArcadeSpec, type Player } from '../arcade/arcade.ts';
-import { canvasTex, stripeTex } from '../kit.ts';
+import { canvasTex } from '../kit.ts';
 import { Bars, Beam, Bullets, Letters, Pie, Stomp, type Noise } from './attacks.ts';
 import { Balls, type Thrown } from './balls.ts';
 import { Bots } from './bots.ts';
@@ -22,6 +21,7 @@ import { BossHud } from './hud.ts';
 import { Kedezilla } from './kedezilla.ts';
 import { Blots, Marks } from './marks.ts';
 import { FlatShow, stickers, type FlatSlide } from './flat.ts';
+import { COLOURS, HAT_Y, SMALL, dance, hatOn } from './friend.ts';
 import { Giant, HOME, HOME_TURN, PARTS, RING, RING_TURN, type Part } from './giant.ts';
 import { ICONS, Rings } from './rings.ts';
 import { FakeShop } from './trick.ts';
@@ -63,11 +63,6 @@ const FLAT: FlatSlide[] = [
 //    (kids 1, parents 1, kids 2, parents 2)
 const FIRST: Part[] = ['fist', 'shield', 'rocket', 'laser'];
 const THEN: Part[] = ['laser', 'rocket', 'shield', 'fist'];
-/** Everything the monster has been eating. */
-const COLOURS = ['#ff2f55', '#ff8a00', '#ffd23f', '#17c964', '#1f7bff', '#a45bff', '#ff3d9a'];
-/** How big it is when the boring has gone out of it. */
-const SMALL = 0.19;
-const HAT_Y = 10.1;
 /** The last slides are for the last beam. */
 const LEFT_OVER = 140;
 
@@ -212,11 +207,8 @@ export class BossGame extends ArcadeGame {
     this.kede.gather = 0;
     this.kede.bare = true;
     this.kede.head.visible = false;
-    this.hat = partyHat();
-    this.hat.position.set(0.8, HAT_Y, 1.9);
-    this.hat.rotation.z = -0.13;
+    this.hat = hatOn(this.kede);
     this.hat.visible = false;
-    this.kede.head.add(this.hat);
     this.kede.onStep = (at) => {
       this.shake(0.35);
       this.sound('thud', { vol: 1.2, pitch: 0.55 });
@@ -1689,7 +1681,7 @@ export class BossGame extends ArcadeGame {
     if (this.now !== 'giant' && this.now !== 'end') this.stall.update(dt);
     if (!this.risen) return;
     this.giant.update(dt);
-    if (this.dancing) this.dance();
+    if (this.dancing) dance(this.kede, this.show.audio.beats() ?? this.time * 2);
     if (this.show.kurt.guest) this.kede.face.talk = this.show.kurt.mouth;
     else this.kede.face.talk = damp(this.kede.face.talk, 0, 12, dt);
     this.kede.update(dt);
@@ -1940,22 +1932,6 @@ export class BossGame extends ArcadeGame {
     await this.say(KEDE.back);
   }
 
-  /** It has never done this before. */
-  private dance(): void {
-    const k = this.kede;
-    const b = this.show.audio.beats() ?? this.time * 2;
-    const s = Math.sin(b * Math.PI);
-    k.speed = 14;
-    k.to.side = s * 0.24;
-    k.to.twist = Math.sin(b * Math.PI * 0.5) * 0.4;
-    k.to.crouch = 1 + Math.abs(Math.cos(b * Math.PI)) * 3.4;
-    k.to.tilt = -s * 0.3;
-    k.hands[0].set(-10, 24 + s * 9, 8);
-    k.hands[1].set(10, 24 - s * 9, 8);
-    k.tail.swing = 0.6;
-    k.tail.speed = 5;
-  }
-
   // ═════════════════════════════ the host ═════════════════════════════
 
   next(): boolean {
@@ -1980,19 +1956,4 @@ export class BossGame extends ArcadeGame {
     this.show.stage.hudLayer.classList.remove('drained');
     super.exit();
   }
-}
-
-/** A party hat, as big as it has to be. */
-function partyHat(): THREE.Group {
-  const g = new THREE.Group();
-  const map = stripeTex(['#ff2f55', '#ffd23f', '#21c7ff'], 4, 'd');
-  const paper = new THREE.MeshStandardMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.3, roughness: 0.55 });
-  const hat = new THREE.Mesh(cone(3.5, 8.6, 40).translate(0, 4.3, 0), paper);
-  const gold = new THREE.MeshStandardMaterial({ color: '#ffd23f', emissive: '#a86a00', emissiveIntensity: 0.5, roughness: 0.4 });
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(3.45, 0.42, 10, 40).rotateX(Math.PI / 2), gold);
-  const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(1.25, 3), gold);
-  ball.position.y = 8.8;
-  g.add(hat, rim, ball);
-  g.traverse((o) => void (o.castShadow = o.receiveShadow = true));
-  return g;
 }
