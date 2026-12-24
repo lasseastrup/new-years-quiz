@@ -8,7 +8,7 @@ export const DANS = {
 
   // hvad der er særligt ved hvert felt
   row1: 'Dans én mod én. Stille og roligt. Vi varmer lige hofterne op.',
-  row2: 'Dans to mod to! Rammer I to begge perfekt på samme tid, er I synkrone, og det giver ekstra point.',
+  row2: 'Dans to mod to! Rammer I begge to perfekt på samme tid, er I synkrone, og det giver ekstra point.',
   row3: 'Dans med sabotage! Ram guldpilene, så går der kludder i de andres dansegulv.',
   row4: 'Nu er det mig, der styrer musikken, og jeg skruer op! Og husk: Rør ikke ved noderne med mit ansigt på!',
 

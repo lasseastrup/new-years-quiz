@@ -3,7 +3,7 @@
 export const KAST = {
   // forklaringen, første gang spillet dukker op
   rule1: 'Kastekampen! Løb rundt, og tryk på A for at kaste. I sigter helt af jer selv. Holder I knappen nede, bliver kastet hårdere.',
-  rule2: 'Tryk på B for at rulle væk. Og ruller I lige i det øjeblik, I bliver ramt, så GRIBER I kastet, og så er det jeres tur til at være sure!',
+  rule2: 'Tryk på B for at rulle væk. Og ruller I lige i det øjeblik, I bliver ramt, så GRIBER I kastet, og så er det de andres tur til at være sure!',
 
   // hvad der er særligt ved hvert sted
   stue: 'Pudekamp i stuen, to mod to! Pas på tigeren på gulvet. Den er der altid nogen, der falder over. Hvert eneste år!',
@@ -26,7 +26,7 @@ export const KAST = {
   vac2: 'Det er min fætter Finn. Han er den eneste i familien, der laver noget.',
   vac3: 'Svup! Så blev der støvsuget. Også bag ørerne.',
   paw1: 'Splat! Flad som en pandekage.',
-  paw2: 'Misser et, familien nul.',
+  paw2: 'Misser ét, familien nul.',
   arm: 'Birthe vil bare gerne lege. Hun har otte arme og ingen fornemmelse for sin egen styrke.',
   gull: 'Mågen har stjålet en kæmpeballon! Den følger efter én af jer. Løb hen til de andre!',
   gull2: 'Mågen er tilbage! Og den har noget med til jer.',

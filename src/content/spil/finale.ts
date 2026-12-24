@@ -33,7 +33,7 @@ export const FINALE = {
   shop3: 'Brug jeres point på opgraderinger. I har plads til tre. A køber, og B fortryder.',
   shop4: 'De point, I bruger, er væk. Men hvert mål i finalen giver flere point tilbage. Hvis I rammer.',
   shopFree: 'Et hold er langt bagud. Så den første ting er gratis. Det hedder fair play. Eller udsalg.',
-  shopKede: 'Og den lille der? Den har søgt job som målmand. Den var den eneste ansøger.',
+  shopKede: 'Og den lille dér? Den har søgt job som målmand. Den var den eneste ansøger.',
   buy1: 'God smag! Næsten lige så god som min!',
   buy2: 'Et fremragende valg! Det siger jeg til alle. Men I er de første, jeg mener det om.',
   buy3: 'Solgt! Ingen retur, ingen garanti, ingen brugsanvisning!',

@@ -29,7 +29,7 @@ export const LOEB = {
   bonbon: 'Nogen kørte over en knallert. Ikke sådan en, man kører på. Sådan en, der siger bang.',
   raket: 'Raketter bag på et møbel. Det frarådede de i vejledningen på nitten sprog.',
   stjerne: 'Et stjerneskud! Ingen kan røre den vogn. Ønsk jer noget, men skynd jer.',
-  floede: 'Flødeskum på ruden! Vrik med pinden, så glider det af. Slikke hjælper kun indefra.',
+  floede: 'Flødeskum på ruden! Vrik med pinden, så glider det af. Det hjælper ikke at slikke på indersiden.',
   skjold: 'Glimmer om begge vogne! Intet kommer igennem glimmer. Spørg støvsugeren i januar.',
   bombe: 'Bordbombe på vej! Den hører til på et bord, men vejen var nærmest.',
   post: 'Hænderne var fulde, så gaven fløj over til makkeren. Der kan posten lære noget.',

@@ -23,7 +23,7 @@ export const RULLE = {
   walk: 'Kom! Vi går en tur rundt om søen. Husk fakler og vanter. Og ingen skubber nogen!',
   vote: 'Vi har hængt jeres billeder op. Tryk på en knap, når I ser det bedste!',
   borge: 'Se! Børge er kommet. Han gik hjemmefra i mandags.',
-  misser: 'Og Misser! Den er vågen. Det er et mirakel.',
+  misser: 'Og Misser! Hun er vågen. Det er et mirakel.',
   zorp: 'Zorp er her som turist. Han har aldrig set sne. Han tror, det er salt.',
   viggo: 'Hej, Viggo! Lad være med at slikke på ham. Han fryser.',
   birthe: 'Birthe tager et varmt bad. Og hun vinker. Med det hele!',
