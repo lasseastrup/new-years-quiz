@@ -1101,7 +1101,7 @@ export class FinaleGame extends Match {
 
   hostInfo(): SceneHostInfo {
     const playing = this.phase === 'play';
-    return { stop: playing && !this.inPart ? STOPS.round : null, newBall: playing, fans: true };
+    return { stop: playing && !this.inPart ? STOPS.round : null, newBall: playing, fans: true, secret: true };
   }
 
   next(): boolean {

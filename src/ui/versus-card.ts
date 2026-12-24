@@ -46,10 +46,15 @@ export interface CardOpts {
 }
 
 const FACE = new Set(['A', 'B', 'X', 'Y']);
+/** Between two hints at the bottom, and the room there is for all of them. */
+const HOW_GAP = 58;
+const HOW_ROOM = 1850;
 
 export class VersusCard {
   readonly root: HTMLElement;
   private rows: { p: CardPlayer; box: HTMLElement; pill: HTMLElement; pic: HTMLElement; ready: boolean }[] = [];
+  private readonly hows = el('div', 'vc-hows');
+  private hinted = '';
   private done: (() => void) | null = null;
 
   constructor(
@@ -84,16 +89,25 @@ export class VersusCard {
       });
       this.root.appendChild(side);
     }
-    const how = o.howTo
-      .map((h) => `<div class="vc-how">${this.iconOf(h.icon)}<span>${esc(h.text)}</span></div>`)
-      .join('');
     this.root.append(
       el('div', 'vc-mid', `<div class="vc-bolt"></div><div class="vc-vs">${o.together ? esc(o.together) : 'VS'}</div>`),
       el('div', 'vc-top', `<div class="vc-title"><i>${o.icon}</i>${esc(o.title)}</div><div class="vc-sub">${esc(o.sub)}<b>${esc(o.points)}</b></div>`),
-      el('div', 'vc-hows', how),
+      this.hows,
     );
     parent.appendChild(this.root);
     this.refresh();
+  }
+
+  /** What the buttons do: always on one line, however long their names are. */
+  private hints(): void {
+    const html = this.o.howTo.map((h) => `<div class="vc-how">${this.iconOf(h.icon)}<span>${esc(h.text)}</span></div>`).join('');
+    if (html === this.hinted) return;
+    this.hinted = html;
+    this.hows.innerHTML = html;
+    this.hows.style.setProperty('--k', '1');
+    const all = [...this.hows.children] as HTMLElement[];
+    const wide = all.reduce((w, e) => w + e.offsetWidth, HOW_GAP * (all.length - 1));
+    if (wide > HOW_ROOM) this.hows.style.setProperty('--k', (HOW_ROOM / wide).toFixed(3));
   }
 
   private iconOf(icon: string): string {
@@ -122,6 +136,7 @@ export class VersusCard {
 
   /** The buttons' names (a controller may be plugged in while the card is up). */
   refresh(): void {
+    this.hints();
     for (const r of this.rows) {
       if (r.ready) continue;
       const t = r.p.member.team;

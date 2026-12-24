@@ -342,11 +342,11 @@ export class TeamsScene extends Scene {
       const list = this.pads.filter((p) => p.team === t && !p.gone);
       const n = list.length;
       const name = n && list[0].pad >= 100 ? 'telefon' : 'controller';
-      const A = `<span class="btn-dot" style="--c:${BTN_COLORS.A}">${esc(input.label(t, 'A', 1))}</span>`;
+      const dot = (b: 'A' | 'B', slot: 0 | 1) => `<span class="btn-dot" style="--c:${BTN_COLORS[b]}">${esc(input.label(t, b, slot))}</span>`;
       let text = '<b>Ingen controller endnu</b>';
       if (n === 1 && list[0].pad < 0) text = `<b>I spiller på tastaturet</b><small>${t === 'kids' ? 'W A S D og 1' : 'I J K L og 7'}</small>`;
       else if (n === 1)
-        text = `<b>1 ${name}: I deler den!</b><div class="tm-halves"><div><u>◀ Venstre side</u>pind + <span class="btn-dot sq">${esc(input.label(t, 'A', 0))}</span></div><div><u>Højre side ▶</u>pind + ${A}</div></div>`;
+        text = `<b>1 ${name}: I deler den!</b><div class="tm-halves"><div><u>◀ Venstre side</u>pind + ${dot('A', 0)} ${dot('B', 0)}</div><div><u>Højre side ▶</u>pind + ${dot('A', 1)} ${dot('B', 1)}</div></div>`;
       else if (n > 1) text = `<b>${n} ${name === 'telefon' ? 'telefoner' : 'controllere'}: én hver!</b>`;
       return `<div class="tm-pad ${n && list.every((p) => p.ready) ? 'ok' : ''}" style="--team:${CONFIG.teams[t].color}">${text}</div>`;
     }).join('') + (this.pads.some((p) => !p.gone) ? '' : `<div class="tm-none">${esc(HOLD_TEKST.ingen)}</div>`);

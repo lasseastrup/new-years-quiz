@@ -5,12 +5,24 @@ import { box, esc, fmt, get, put, TEAMS, type Tab } from './bits.ts';
 import type { RemoteState } from './protocol.ts';
 
 export const openSections = new Set<string>();
+/** The score is a secret in the finale: a tap on it, and it's shown for a moment. */
+let peek = 0;
+const hush = (s: RemoteState): boolean => s.secret && performance.now() > peek;
 
 export function styr(): Tab {
   const root = box('tab', '<section class="alarm"></section><section class="alarmgo"></section><section class="teams"></section><section class="now"></section><section class="main"></section><section class="extra"></section><section class="time"></section><section class="more"></section>');
+  let last: RemoteState | null = null;
+  const show = () => last && put(get(root, '.teams'), teams(last));
+  get(root, '.teams').addEventListener('click', () => {
+    if (!last?.secret) return;
+    peek = performance.now() + 3500;
+    show();
+    window.setTimeout(show, 3600);
+  });
   return {
     root,
     update(s) {
+      last = s;
       put(get(root, '.alarm'), s.alarm ? `<div class="card alarmcard"><h2>🕛 ${clock(s.alarm.left)} til midnat</h2><p>${s.alarm.jump === null ? 'Gå til nedtællingen, når I er klar. Bagefter kommer I tilbage hertil.' : `Showet går selv til nedtællingen om <b>${s.alarm.jump}</b> sek.`}</p></div>` : '');
       put(get(root, '.alarmgo'), s.alarm ? `<div class="row"><button class="hot" data-cmd="midnight">🕛 Til nedtællingen</button>${s.alarm.jump === null ? '' : '<button data-cmd="stay">Bliv her</button>'}</div>` : '');
       put(get(root, '.teams'), teams(s));
@@ -29,8 +41,8 @@ function teams(s: RemoteState): string {
     const x = s.teams[t];
     const turn = s.turn === t;
     return `<div class="team ${turn ? 'turn' : ''}" style="--team:${x.color}">
-      <div class="tn">${x.emoji} ${esc(x.name)}</div><div class="ts">${fmt(x.score)}</div>
-      <div class="tsub">${'🃏'.repeat(Math.min(3, x.jokers))} 🎮 ${esc(x.holder)}</div>
+      <div class="tn">${x.emoji} ${esc(x.name)}</div><div class="ts">${hush(s) ? '🤫' : fmt(x.score)}</div>
+      <div class="tsub">${hush(s) ? 'Hemmeligt! Tryk for at kigge' : `${'🃏'.repeat(Math.min(3, x.jokers))} 🎮 ${esc(x.holder)}`}</div>
       ${turn ? '<div class="tturn">⭐ har tur</div>' : ''}</div>`;
   }).join('');
 }
@@ -98,7 +110,7 @@ function more(s: RemoteState): string {
   const points = TEAMS.map((t) => {
     const x = s.teams[t];
     return `<div class="pt" style="--team:${x.color}">
-      <div class="pt-name"><span>${x.emoji} ${esc(x.name)}</span><b>${fmt(x.score)}</b></div>
+      <div class="pt-name"><span>${x.emoji} ${esc(x.name)}</span><b>${s.secret ? '🤫' : fmt(x.score)}</b></div>
       <div class="row"><button data-cmd="score" data-team="${t}" data-delta="-100">−100</button><button data-cmd="score" data-team="${t}" data-delta="100">+100</button></div>
       <div class="row"><span class="lbl">🃏 Jokere: ${x.jokers}</span><button data-cmd="joker" data-team="${t}" data-delta="-1">−</button><button data-cmd="joker" data-team="${t}" data-delta="1">+</button></div>
       <div class="row"><span class="lbl">🎮 ${esc(x.holder)}</span><button data-cmd="pass" data-team="${t}">Send controlleren videre</button></div>

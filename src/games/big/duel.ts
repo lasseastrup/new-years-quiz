@@ -231,6 +231,8 @@ export class DuelGame extends BigGame {
     this.deck = P === 'hav' ? 1.25 : 0;
     const w = this.makeStage({ hx: 11.5, hz: 5.5, shadows: 18, change: (s) => (P === 'hav' ? { ...s, ground: canal(s.ground!) } : s) });
     const { mats } = w;
+    // (Birthe sits higher in the water here: she wants to be able to see over the sign)
+    if (P === 'hav' && w.resident) w.resident.root.position.y += 2.3;
     this.sea = w.theme.water?.level ?? -100;
     this.sign = new Sign(P, mats);
     this.sign.root.position.set(0, P === 'hav' ? this.sea + 0.28 : 0, -4.3);

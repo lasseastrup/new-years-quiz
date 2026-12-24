@@ -84,6 +84,21 @@ export function compileScene(renderer: THREE.WebGLRenderer, scene: THREE.Scene, 
   }
 }
 
+/**
+ * A material says what it is with its alpha: 4 = it keeps its colours, 8 = it's
+ * finished (see shaders.ts). Additive blending adds up the alphas as well, so
+ * seven sparks on top of each other would pass for something finished, and leave
+ * a dark square. While a scene is being drawn, light only adds light.
+ */
+let sparksOnly = false;
+function onlyAddLight(renderer: THREE.WebGLRenderer): void {
+  const gl = renderer.getContext();
+  if (Object.hasOwn(gl, 'blendFuncSeparate')) return;
+  const set = gl.blendFuncSeparate.bind(gl);
+  gl.blendFuncSeparate = (rgb, onto, alpha, ontoAlpha) =>
+    set(rgb, onto, sparksOnly && rgb === gl.SRC_ALPHA && onto === gl.ONE && alpha === gl.ONE ? gl.ZERO : alpha, ontoAlpha);
+}
+
 /** The colours are sucked out of the world, spreading from a point. */
 export class Drain {
   readonly at = new THREE.Vector3();
@@ -282,6 +297,7 @@ export class Pipeline {
   });
 
   constructor(private renderer: THREE.WebGLRenderer) {
+    onlyAddLight(renderer);
     this.build();
     this.offQuality = quality.onChange(() => {
       this.freeTargets();
@@ -399,6 +415,9 @@ export class Pipeline {
     const auto = r.shadowMap.autoUpdate;
     r.shadowMap.autoUpdate = false;
     r.shadowMap.needsUpdate = true;
+    // (three.js remembers how it blended last: anything else makes it say so again)
+    sparksOnly = true;
+    r.state.setBlending(THREE.NormalBlending);
     for (const v of shown) {
       const x0 = Math.round(v.rect.x * this.w);
       const y0 = Math.round(v.rect.y * this.h);
@@ -420,6 +439,8 @@ export class Pipeline {
     }
     r.shadowMap.autoUpdate = auto;
     t.scissorTest = false;
+    sparksOnly = false;
+    r.state.setBlending(THREE.NormalBlending);
 
     this.drawAO(shown);
     const rays = this.drawRays(shown);

@@ -121,7 +121,7 @@ export function buildWild(ctx: Ctx, kinds: Omit<SpruceOpts, 'lod'>[], night: Nig
   const area = ((E + 40) / 150) ** 2;
   const few = (n: number) => Math.max(1, Math.round(n * Math.min(1, area)));
   // the lanterns want to stand beside the track, so we have to know where it is
-  const free = (ctx.scatter as unknown as { free(x: number, z: number, r: number): boolean }).free;
+  const { free } = ctx.scatter;
   const onFoot = E < 80;
   /** Will anybody come close to this place? */
   const close = (x: number, z: number) => Math.max(Math.abs(x), Math.abs(z)) < E + 2 && (onFoot || !free(x, z, 15));

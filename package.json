@@ -9,8 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host",
     "typecheck": "tsc --noEmit",
-    "voice": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/generate-voice.mjs",
-    "images": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/generate-images.mjs"
+    "voice": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/generate-voice.mjs"
   },
   "dependencies": {
     "@fontsource/fredoka": "^5.3.1",

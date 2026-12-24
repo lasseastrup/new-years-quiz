@@ -361,8 +361,9 @@ export class Input {
   label(team: TeamId, btn: Btn, slot: Slot = 0): string {
     const k = this.kind(team, slot);
     if (k === 'keyboard') return KEY_LABEL[team][slot][btn] ?? btn;
-    // the left player of a shared controller acts with the shoulder button
+    // the left player of a shared controller acts with the shoulder button, and by pressing the stick itself
     if (this.shared(team) && slot === 0 && btn === 'A') return LABELS[k].LB ?? 'LB';
+    if (this.shared(team) && slot === 0 && btn === 'B') return 'pind-klik';
     return LABELS[k][btn] ?? btn;
   }
 

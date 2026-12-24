@@ -212,6 +212,12 @@ export class ArcadeView implements StageView {
     this.style.render(this.renderer, this.target.texture, this.target.width, this.target.height, this.time);
   }
 
+  /** The photographer tries the camera behind the curtain (that goes straight in the bin), so the first real picture comes without a jolt. */
+  practise(): void {
+    const cam = new THREE.PerspectiveCamera().copy(this.cams[0], false);
+    this.photo ??= { cam, index: 0, focus: 20, blur: 0.85, shown: [], gone: [], face: { head: this.scene, r: 0.5 }, done: () => {} };
+  }
+
   /** For one picture that nobody gets to see on the screen, the photographer's camera takes over. */
   private expose(target: THREE.WebGLRenderTarget): void {
     const p = this.photo!;

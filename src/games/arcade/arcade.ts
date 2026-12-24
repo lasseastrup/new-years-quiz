@@ -319,6 +319,7 @@ export abstract class ArcadeGame extends Scene {
       this.dress(this.style);
       this.snapCamera();
       await st.prepare(this.view.scene, this.view.cam);
+      this.view.practise();
     };
 
     void this.run(async () => {

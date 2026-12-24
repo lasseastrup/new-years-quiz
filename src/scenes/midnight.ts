@@ -935,7 +935,8 @@ export class Midnight extends Scene {
       this.fire.start();
     }
     this.rest();
-    world.autoFireworks = 0.2;
+    // (everything that goes off is planned, down to the beat: no rockets of the town's own)
+    world.autoFireworks = 0;
     shooters.on = true;
     script.aside(async () => {
       await script.pause(4);

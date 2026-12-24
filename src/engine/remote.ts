@@ -153,6 +153,7 @@ export class Remote {
       stop: info?.stop ?? null,
       newBall: info?.newBall ?? false,
       fans: info?.fans ?? false,
+      secret: info?.secret ?? false,
       clock: info?.clock ?? null,
       alarm: show.alarm.info(),
       plan: show.plan.info(),

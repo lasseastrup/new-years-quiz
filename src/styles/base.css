@@ -159,8 +159,9 @@ body[data-level="3"] .hud-team, body[data-level="4"] .hud-team, body[data-level=
 .kurt[data-look="none"] .kurt-bubble { margin: 0 auto; text-align: center; background: rgba(255,255,255,.95); }
 
 /* ───────────── Shared bits for 2D rounds ───────────── */
+/* (Round, unless there's more than a letter in it.) */
 .btn-dot {
-  display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%;
+  display: inline-grid; place-items: center; min-width: 1.6em; height: 1.6em; padding: 0 .35em; border-radius: .9em; white-space: nowrap;
   background: var(--c); color: #fff; font-weight: 700; text-shadow: 0 2px 0 rgba(0,0,0,.25); box-shadow: inset 0 -5px 0 rgba(0,0,0,.25);
   font-family: var(--fun), var(--emoji); vertical-align: middle;
 }

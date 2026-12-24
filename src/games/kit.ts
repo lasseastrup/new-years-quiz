@@ -236,7 +236,7 @@ export class Scatter {
   constructor(
     private rng: Rng,
     private extent: number,
-    private free: (x: number, z: number, r: number) => boolean,
+    readonly free: (x: number, z: number, r: number) => boolean,
   ) {}
 
   /** Mark an area as used (heroes, start area …). */

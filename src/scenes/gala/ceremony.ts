@@ -76,6 +76,8 @@ export class Ceremony extends Scene {
   private lingering = false;
   /** The host may go on to the next scene. */
   over = false;
+  /** Everybody has seen who won the evening. */
+  private told = false;
   /** The evening's pictures as prints, best first. */
   private prints: { canvas: HTMLCanvasElement; snap: Snap | null }[] = [];
   private developed = false;
@@ -132,7 +134,7 @@ export class Ceremony extends Scene {
     return true;
   }
   override hostInfo(): SceneHostInfo {
-    return { fans: true };
+    return { fans: true, secret: !this.told };
   }
 
   override exit(): void {
@@ -163,6 +165,7 @@ export class Ceremony extends Scene {
     }, () => score.counted());
     await script.part(() => score.dark(), () => score.settled());
     await script.part(() => score.winner(), () => score.done());
+    this.told = true;
     const { family } = this;
     await script.part(() => family.pose(), () => family.posed());
     await script.part(() => family.compare(), () => family.compared());

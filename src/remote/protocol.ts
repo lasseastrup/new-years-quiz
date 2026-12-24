@@ -23,6 +23,8 @@ export interface SceneHostInfo {
   newBall?: boolean;
   /** There's a big screen, and a picture from the phone can be shown on it. */
   fans?: boolean;
+  /** Nobody is to know who's ahead right now: the phone hides the score until it's tapped. */
+  secret?: boolean;
   /** It's counting down: the host can move this computer's midnight a second at a time. */
   clock?: ClockInfo | null;
 }
@@ -78,6 +80,7 @@ export interface RemoteState {
   stop: StopInfo | null;
   newBall: boolean;
   fans: boolean;
+  secret: boolean;
   clock: ClockInfo | null;
   /** It's soon midnight, and the show is somewhere else: how many seconds until it goes there by itself (null = it won't). */
   alarm: { left: number; jump: number | null } | null;
