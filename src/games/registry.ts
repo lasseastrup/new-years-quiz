@@ -8,11 +8,11 @@ import { MicroGame } from './arcade/micro.ts';
 import { PongGame } from './arcade/pong.ts';
 import { WormGame } from './arcade/worm.ts';
 import type { GameCell } from './common.ts';
-import { HuntGame } from './hunt/hunt.ts';
-import { RaceGame } from './race/race.ts';
 import { BowlGame } from './big/bowl.ts';
 import { DuelGame } from './big/duel.ts';
+import { HuntGame } from './big/hunt.ts';
 import { PaintGame } from './big/paint.ts';
+import { RaceGame } from './big/race.ts';
 import { ThrowGame } from './big/throw.ts';
 
 type Maker = new (show: Show, cell: GameCell) => Scene;

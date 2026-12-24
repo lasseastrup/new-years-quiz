@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { TeamId } from '../../config.ts';
 import { Pipeline, ViewFx, type PartRect, type PipeView } from '../../engine/gfx/pipeline.ts';
 import type { StageView } from '../../engine/stage.ts';
 import { disposeObject } from '../../engine/textures.ts';
@@ -13,6 +14,7 @@ export interface Inset {
   on: boolean;
 }
 
+const { clamp, lerp } = THREE.MathUtils;
 const NOWHERE: PartRect = { x: 0, y: 0, w: 0, h: 0 };
 
 /**
@@ -43,6 +45,8 @@ export class ArcadeView implements StageView {
   split = 0;
   /** Which camera fills the screen when `split` is 0. */
   solo = 0;
+  /** Four players: 1 = this team's two pictures have become one (the first player's camera has the whole column). */
+  readonly join: Record<TeamId, number> = { kids: 0, adults: 0 };
   /** Called right before a camera draws the scene. */
   beforeRender: ((cam: THREE.PerspectiveCamera, index: number) => void) | null = null;
   /** Small pictures on top (see addInset). Their camera numbers come after the ordinary ones. */
@@ -111,14 +115,14 @@ export class ArcadeView implements StageView {
   rect(i: number): PartRect {
     if (i >= this.count) return this.insets[i - this.count].on ? this.insets[i - this.count].rect : NOWHERE;
     if (this.count === 1) return { x: 0, y: 0, w: 1, h: 1 };
-    const k = THREE.MathUtils.clamp(this.split, 0, 1);
+    const k = clamp(this.split, 0, 1);
     // the solo camera shrinks from the whole screen to its part; the others grow in from the edges
     const a = 1 - k / 2;
     const left = this.solo % 2 === 0 ? a : 1 - a;
     const x = i % 2 === 0 ? 0 : left;
     const w = i % 2 === 0 ? left : 1 - left;
     if (this.count === 2) return { x, y: 0, w, h: 1 };
-    const top = this.solo < 2 ? a : 1 - a;
+    const top = lerp(this.solo < 2 ? a : 1 - a, 1, clamp(this.join[i % 2 ? 'adults' : 'kids'], 0, 1));
     return i < 2 ? { x, y: 1 - top, w, h: top } : { x, y: 0, w, h: 1 - top };
   }
 

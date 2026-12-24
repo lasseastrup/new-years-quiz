@@ -108,8 +108,8 @@ export class Birthe implements Resident {
   ) {
     const s = shapes();
     const face = skin(this.move);
-    const calm = () => skin({ uPuff: { value: 0 }, uLag: { value: new THREE.Vector2() } });
-    const still = calm();
+    // (smoother than her head: on a thin arm the grain would fray the edge of the light)
+    const still = skin({ uPuff: { value: 0 }, uLag: { value: new THREE.Vector2() } }, 0.01);
     this.root.add(this.body);
     this.body.add(this.head);
     this.head.add(new THREE.Mesh(s.head, face));
@@ -138,7 +138,7 @@ export class Birthe implements Resident {
       new Curler(AROUND[7] * DEG, pose(-0.06, 5.0, 0.4, 0.25, 16.5), 5.7),
     ];
     this.arms = [...this.front, ...this.free];
-    this.skin = new ArmSkin(this.arms, calm(), fine);
+    this.skin = new ArmSkin(this.arms, still, fine);
     this.root.add(this.skin.mesh, this.skin.cups);
 
     const umbrella = cocktailUmbrella(mats, paper);

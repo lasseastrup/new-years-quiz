@@ -241,7 +241,7 @@ export function dressBay(bag: Bag, coast: (x: number) => number): void {
 function dinghy(b: Build, bag: Bag, c0: string, c1: string): void {
   const { m } = bag;
   b.add(m.gloss, new THREE.SphereGeometry(1, 22, 14, 0, TAU, Math.PI / 2, Math.PI / 2), (_x, y, _z, o) => void o.copy(dye(y > -0.14 ? c0 : '#fff6ea')), [0, 0.62, 0], [0, 0, 0], [2.6, 0.95, 1.0]);
-  b.add(m.varnish, ball(1, 22, 5), '#c08a4c', [0, 0.62, 0], [0, 0, 0], [2.52, 0.06, 0.95]);
+  b.add(m.varnish, ball(1, 22, 5), '#c08a4c', [0, 0.62, 0], [0, 0, 0], [2.6, 0.07, 1]);
   b.add(m.varnish, taper([[0.5, 0.5, 0], [0.5, 6.6, 0]], [0.07, 0.05], 7, 2), '#e8d2a8');
   const s = 12;
   const g = new THREE.BufferGeometry();

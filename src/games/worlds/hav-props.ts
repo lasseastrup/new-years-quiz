@@ -740,40 +740,60 @@ export function cooler(bag: Bag): void {
   for (const s of [-1, 1]) b.add(m.gloss, ring(0.2, 0.04, 14, 7), '#fdf6ea', [s * 0.98, 0.62, 0], [0, Math.PI / 2, 0], [1.3, 0.8, 1]);
 }
 
+/** The sole of a left foot of length 1: how far in and out it goes at each place from the heel to the ball. */
+const SOLE: [number, number, number][] = [
+  [-0.5, -0.05, 0.05], [-0.47, -0.11, 0.11], [-0.38, -0.15, 0.15], [-0.25, -0.12, 0.15], [-0.1, -0.05, 0.13],
+  [0.04, -0.04, 0.14], [0.17, -0.13, 0.18], [0.28, -0.19, 0.2], [0.37, -0.18, 0.17], [0.43, -0.1, 0.08],
+];
 /** Somebody has walked here barefoot: from one place to another, `size` = the length of a foot. */
 export function footprints(bag: Bag, way: [number, number][], size = 0.62): void {
   const { b, m, ctx } = bag;
   const line = new THREE.CatmullRomCurve3(way.map(([x, z]) => V(x, 0, z)));
   const n = Math.round(line.getLength() / (size * 1.75));
-  // one foot (the other is the same in a mirror): heel, arch, ball and five toes
-  const foot: [number, number, number, number][] = [[0, -0.3, 0.15, 0.2], [0.02, 0.02, 0.13, 0.3], [0, 0.24, 0.21, 0.17]];
-  for (let k = 0; k < 5; k++) foot.push([-(0.17 - k * 0.085), 0.51 - k * k * 0.013, k ? 0.045 : 0.065, k ? 0.05 : 0.075]);
+  const mark = new Loom();
+  const up = V(0, 1, 0);
+  const [shade, sand, light] = [dye('#a5774f'), dye('#cda276'), dye('#ffe3b8')];
+  const k = new THREE.Color();
+  // a dent: the edge towards the sun lies in shadow, the far edge catches the light (`out` = which way the edge faces)
+  const at = (p: THREE.Vector3, out: number) => mark.corner(p, up, k.copy(sand).lerp(out < 0 ? shade : light, Math.min(1, Math.abs(out) * 1.2)));
   for (let i = 0; i < n; i++) {
     const p = line.getPointAt(i / (n - 1));
     const d = line.getTangentAt(i / (n - 1));
     const side = i % 2 ? 1 : -1;
     const a = Math.atan2(d.x, d.z) + side * 0.12;
     const [s, c] = [Math.sin(a), Math.cos(a)];
-    const [x, z] = [p.x - d.z * side * size * 0.3, p.z + d.x * side * size * 0.3];
-    const mark = new Loom();
-    const up = V(0, 1, 0);
-    const [q, k] = [[V(), V(), V()], new THREE.Color()];
-    for (const [u, v, w, l] of foot) {
-      const mid = [x + (c * u * side + s * v) * size, z + (-s * u * side + c * v) * size];
-      const y = ctx.heightAt(mid[0], mid[1]) + 0.012;
-      for (let e = 0; e < 12; e++) {
-        q[0].set(mid[0], y, mid[1]);
-        for (const j of [0, 1]) {
-          const t = ((e + j) / 12) * TAU;
-          const [fu, fv] = [Math.sin(t) * w * size, Math.cos(t) * l * size];
-          q[1 + j].set(mid[0] + c * fu + s * fv, y, mid[1] - s * fu + c * fv);
-        }
-        // the side towards the sun lies in the shadow of its own edge, the other side catches the light
-        for (const o of q) mark.corner(o, up, k.copy(dye('#8a5c3c')).lerp(dye('#f3cd98'), smooth(o.z - z, -0.12 * size, 0.5 * size)));
-      }
+    // (`side` 1 = a left foot, on the left of the line, with its big toe towards the other)
+    const [x, z] = [p.x + d.z * side * size * 0.3, p.z - d.x * side * size * 0.3];
+    const spot = (u: number, v: number) => {
+      const [px, pz] = [x + (c * u * side + s * v) * size, z + (-s * u * side + c * v) * size];
+      return V(px, ctx.heightAt(px, pz) + 0.014, pz);
+    };
+    /** Which way (towards the sun or away from it) something in the foot's own directions points. */
+    const faces = (u: number, v: number) => -s * u * side + c * v;
+    const rows = SOLE.map(([v, l, r], j) => {
+      const end = j === 0 ? -0.8 : j === SOLE.length - 1 ? 0.8 : 0;
+      return [[spot(l, v), faces(-1, end)], [spot((l + r) / 2, v), faces(0, end)], [spot(r, v), faces(1, end)]] as const;
+    });
+    const quad = (list: readonly (readonly [THREE.Vector3, number])[]) => {
+      // (a right foot is a mirrored left one: turn it round so that it still faces up)
+      for (const q of side > 0 ? [0, 1, 2, 2, 1, 3] : [0, 2, 1, 2, 3, 1]) at(list[q][0], list[q][1]);
+    };
+    for (let j = 1; j < rows.length; j++) for (const q of [0, 1]) quad([rows[j - 1][q], rows[j][q], rows[j - 1][q + 1], rows[j][q + 1]]);
+    for (let t = 0; t < 5; t++) {
+      const [tu, tv, w, l] = [-(0.17 - t * 0.085), 0.53 - t * t * 0.014, t ? 0.04 : 0.062, t ? 0.046 : 0.07];
+      const mid = spot(tu, tv);
+      const rim = Array.from({ length: 8 }, (_, e) => {
+        const [su, sv] = [Math.sin((e / 8) * TAU), Math.cos((e / 8) * TAU)];
+        return [spot(tu + su * w, tv + sv * l), faces(su, sv)] as const;
+      });
+      rim.forEach((r, e) => {
+        const next = rim[(e + 1) % 8];
+        at(mid, 0);
+        for (const [q, f] of side > 0 ? [r, next] : [next, r]) at(q, f);
+      });
     }
-    own(b, m.sand, mark.done());
   }
+  own(b, m.sand, mark.done());
 }
 
 /** Rockets that wait for midnight, in bottles in the sand. */
@@ -1002,7 +1022,7 @@ export function scallop(): THREE.BufferGeometry {
     const r = v * (0.94 + 0.06 * Math.cos(u * Math.PI * 22));
     const rib = Math.cos(u * Math.PI * 22) * 0.025 * v;
     o.set(Math.sin(a) * r * 0.6, 0.03 + Math.sin(Math.min(1, v * 1.02) * Math.PI * 0.86) * 0.2 * Math.cos(a * 0.8) + rib, (0.5 - Math.cos(a) * r) * 0.95);
-  }, (u, v, o) => void o.copy(dye('#fff3e6')).lerp(dye('#ff9f86'), (0.5 + 0.5 * Math.sin(v * 17)) * 0.55).multiplyScalar(0.86 + 0.14 * Math.cos(u * Math.PI * 22)), false, true);
+  }, (u, v, o) => void o.copy(dye('#fff3e6')).lerp(dye('#ff9f86'), (0.5 + 0.5 * Math.sin(v * 17)) * 0.55).multiplyScalar(0.86 + 0.14 * Math.cos(u * Math.PI * 22)));
   return loom.done();
 }
 

@@ -726,7 +726,7 @@ function pie(mats: Mats, big: boolean): Thing {
   if (!big) {
     const s = 0.98;
     b.at([0, -0.24, 0], [0, 0, 0], s);
-    b.add(mats.get('metal', 0.5, { bump: 0.5 }), turned([[0, 0], [0.44, 0], [0.5, 0.03], [0.68, 0.23], [0.77, 0.235], [0.765, 0.27], [0.66, 0.265], [0, 0.2]], 48), '#d8dde6');
+    b.add(mats.get('metal', 0.5, { bump: 0.1 }), turned([[0, 0], [0.44, 0], [0.5, 0.03], [0.68, 0.23], [0.77, 0.235], [0.765, 0.27], [0.66, 0.265], [0, 0.2]], 48), '#d8dde6');
     b.add(cream, turned([[0.655, 0.2], [0.645, 0.3], [0.5, 0.41], [0.25, 0.47], [0, 0.485]], 36), CREAM);
     for (let i = 0; i < 9; i++) {
       const a = (i / 9) * Math.PI * 2;
@@ -967,7 +967,7 @@ export function stain(place: DuelPlace, mats: Mats, n: number, color: string): S
 export function dish(mats: Mats): THREE.Group {
   const g = new THREE.Group();
   const b = new Build();
-  b.add(mats.get('metal', 0.5, { bump: 0.5 }), turned([[0, 0], [0.44, 0], [0.5, 0.03], [0.68, 0.23], [0.77, 0.235], [0.765, 0.27], [0.66, 0.265], [0, 0.2]], 40), '#d8dde6');
+  b.add(mats.get('metal', 0.5, { bump: 0.1 }), turned([[0, 0], [0.44, 0], [0.5, 0.03], [0.68, 0.23], [0.77, 0.235], [0.765, 0.27], [0.66, 0.265], [0, 0.2]], 40), '#d8dde6');
   b.add(mats.get('wax'), turned([[0.7, 0.24], [0.74, 0.3], [0.6, 0.38], [0, 0.4]], 30), CREAM);
   b.into(g);
   return g;

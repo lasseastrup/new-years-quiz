@@ -31,12 +31,12 @@ export interface SkinMove {
 }
 
 /** Wet, smooth skin with paler spots. `rest` = a point's place on the skin (so the spots follow an arm that bends) and how spotted it is there. */
-export function skin(move: SkinMove): THREE.MeshPhysicalMaterial {
+export function skin(move: SkinMove, grain = 0.03): THREE.MeshPhysicalMaterial {
   const m = surface(new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.5, clearcoat: 1, clearcoatRoughness: 0.17 }), { rim: '#ffb08a', rimK: 0.16, wrap: 0.05 });
   const inner = m.onBeforeCompile;
   m.onBeforeCompile = (s, r) => {
     inner.call(m, s, r);
-    Object.assign(s.uniforms, move);
+    Object.assign(s.uniforms, move, { uGrain: { value: grain } });
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 rest; varying vec4 vRest; uniform float uPuff; uniform vec2 uLag;')
       .replace(
@@ -49,7 +49,7 @@ export function skin(move: SkinMove): THREE.MeshPhysicalMaterial {
     s.fragmentShader = s.fragmentShader
       .replace(
         'void main() {',
-        /* glsl */ `varying vec4 vRest;
+        /* glsl */ `varying vec4 vRest; uniform float uGrain;
         // round spots of all sizes: one in most cells of a coarse grid
         float oSpots(vec3 p) {
           vec3 i = floor(p); vec3 f = fract(p); float s = 0.0;
@@ -76,7 +76,7 @@ export function skin(move: SkinMove): THREE.MeshPhysicalMaterial {
         }
         #include <roughnessmap_fragment>`,
       )
-      .replace('#include <clearcoat_normal_fragment_begin>', '#include <clearcoat_normal_fragment_begin>\nnormal = sBump(-vViewPosition, normal, mNoise3(vRest.xyz * 3.4) * 0.6 + mNoise3(vRest.xyz * 8.0) * 0.4, 0.03);')
+      .replace('#include <clearcoat_normal_fragment_begin>', '#include <clearcoat_normal_fragment_begin>\nnormal = sBump(-vViewPosition, normal, mNoise3(vRest.xyz * 3.4) * 0.6 + mNoise3(vRest.xyz * 8.0) * 0.4, uGrain);')
       .replace(
         '#include <opaque_fragment>',
         `{

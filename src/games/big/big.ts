@@ -10,7 +10,7 @@ import { otherTeam } from '../../engine/state.ts';
 import { ease, el, esc, pick } from '../../engine/util.ts';
 import { ArcadeGame, type Player } from '../arcade/arcade.ts';
 import type { GameCell } from '../common.ts';
-import type { Shot, Stage } from '../worlds/kit.ts';
+import type { Hero, Shot, Stage } from '../worlds/kit.ts';
 import { WORLDS, makeWorld, type World } from '../worlds/world.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -66,8 +66,18 @@ export abstract class BigGame extends ArcadeGame {
       free: (x, z, r) => Math.abs(x) > o.hx + 1.5 + r || z < -o.hz - 1.5 - r,
       ground: stage.ground,
     });
+    return this.settle(w, stage.tour);
+  }
+
+  /** Build the world as a landscape to travel in (the race, the treasure hunt). `tour` = the flight in; the game's own camera comes last. */
+  protected makeLand(o: { extent: number; shadows?: number; turn?: number; seed?: number; heroes: Hero[]; tour: Shot[]; free: (x: number, z: number, r: number) => boolean; ground?: (x: number, z: number, base: number) => number }): World {
+    const { tour, ...rest } = o;
+    return this.settle(makeWorld(this.worldId, { renderer: this.show.stage.renderer, seed: 11 + this.row, stage: false, ...rest }), tour);
+  }
+
+  private settle(w: World, tour: Shot[]): World {
     this.land = w;
-    this.tour = stage.tour;
+    this.tour = tour;
     this.view.scene.add(w.root);
     w.shine(this.view.scene, this.view.pipe);
     this.view.exposure = w.theme.exposure;

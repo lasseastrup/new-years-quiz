@@ -733,6 +733,7 @@ export class DuelGame extends BigGame {
       if (f.act !== 'dance') continue;
       f.act = this.r?.duel.includes(f) ? 'ready' : 'watch';
       f.p.fig.play(null);
+      f.p.fig.mood(f.act === 'ready' ? 'stern' : 'smug');
       if (f.held) f.held.root.visible = true;
     }
   }
@@ -821,12 +822,11 @@ export class DuelGame extends BigGame {
     f.p.fig.mood('happy', 0.9);
     const text = pick(dark || r.kind === 'hoens' ? T.numbers : T.heckle);
     f.p.fig.head.getWorldPosition(v0);
-    v0.y += 2.1;
-    const at = this.view.project(v0);
+    const at = this.view.project(v0); // (under the face: over it are the names and the buttons)
     const d = el('div', `du-say ${f.p.team}${dark ? ' dark' : ''}`, esc(text));
     d.style.setProperty('--team', f.p.color);
     d.style.left = `${clamp(at.x, 170, 1750).toFixed(0)}px`;
-    d.style.top = `${Math.max(430, at.y).toFixed(0)}px`;
+    d.style.top = `${clamp(at.y + 24, 440, 800).toFixed(0)}px`;
     this.layer.appendChild(d);
     window.setTimeout(() => d.remove(), 1100);
     this.sound(pick(['quack', 'boing', 'zap', 'slap', 'whip', 'cluck', 'oink'] as const), { vol: dark ? 0.5 : 0.85, pitch: rand(0.8, 1.35) });
@@ -1082,7 +1082,7 @@ export class DuelGame extends BigGame {
     const lose = otherTeam(winner);
     const from = r.kind === 'alle' ? r.duel.filter((f) => f.p.team === winner) : [r.front[winner]];
     const at = r.kind === 'alle' ? r.duel.filter((f) => f.p.team === lose) : [r.front[lose]];
-    let quick = false;
+    let quick: string | null = null;
     if (r.kind === 'moerke') {
       // first everybody sees how wrong they were
       this.showTimes(r, winner);
@@ -1090,13 +1090,12 @@ export class DuelGame extends BigGame {
       await this.rest(1.1);
       if (this.phase !== 'play') return;
       const best = this.result(r, winner) - CONFIG.fairness.duelHandicap[winner];
-      if (best < 0.3) this.comment(DUEL.dark1, true);
-      else if (best > 2) this.comment(DUEL.dark2, true);
+      quick = best < 0.3 ? DUEL.dark1 : best > 2 ? DUEL.dark2 : null;
       this.sound('gong', { vol: 0.8 });
     } else {
       const best = Math.max(...from.map((f) => r.press.get(f)!));
       void this.tl.wait(0.35).then(() => this.showTimes(r, winner));
-      quick = best < 0.24;
+      if (best < 0.24) quick = DUEL.fast;
     }
     for (const f of from) if (f.arm < 0) f.arm = 0;
     await this.until(() => from.every((f) => this.thrown(f)));
@@ -1164,7 +1163,7 @@ export class DuelGame extends BigGame {
       for (const f of this.fighters) if (f.p.team === winner) this.enjoy(f, 0.35);
       if (s?.state === 'early') this.comment(DUEL.dive1);
       else if (s?.state === 'late') this.comment(DUEL.dive2);
-      else if (quick) this.comment(DUEL.fast);
+      else if (quick) this.comment(quick, r.kind === 'moerke');
       else {
         const [a, b] = [this.result(r, 'kids'), this.result(r, 'adults')];
         if (Math.abs(a - b) < 0.05) this.comment(DUEL.close);
@@ -1235,7 +1234,7 @@ export class DuelGame extends BigGame {
     if (chase) {
       const r = s.th.r;
       this.face(s.target, v2);
-      this.look(v0.set(p.x - s.dir * (2.3 + r * 1.6), p.y + 0.55 + r * 0.5, p.z + 1.2 + r * 0.4), v1.set(v2.x, lerp(p.y, v2.y, 0.6), v2.z * 0.5), 46, cut ? 0 : 16);
+      this.look(v0.set(p.x - s.dir * (3 + r * 1.5), p.y + 1.15 + r * 0.7, p.z + 2.7 + r * 0.8), v1.set(lerp(p.x, v2.x, 0.62), lerp(p.y, v2.y, 0.6) - 0.35, lerp(p.z, v2.z, 0.62)), 44, cut ? 0 : 16);
       this.focusAt!.lerp(v2, 0.55);
       this.view.fx.zoom = 0.1;
     } else {
@@ -1629,6 +1628,9 @@ export class DuelGame extends BigGame {
       const o = this.eyes[i];
       const f = this.eyeWho[i];
       if (!f) return;
+      // (on the Moon the sun is right in the parents' faces)
+      o.fx.dark = this.place === 'maane' && i ? 0.36 : 0;
+      o.fx.spot.set(-5, -5, 0.0001);
       o.rect.x = i ? 0.7 : 0.03;
       o.rect.w = 0.27;
       o.rect.y = 0.735 - h / 2;

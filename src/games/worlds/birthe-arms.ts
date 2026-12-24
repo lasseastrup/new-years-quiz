@@ -239,18 +239,6 @@ export class Reacher extends Arm {
   }
 }
 
-/**
- * What throws the arms' shadow is a little slimmer than the arms: otherwise the
- * edge of their own shadow lies like a comb along them where the sun only grazes.
- */
-const slim = new THREE.MeshDepthMaterial();
-slim.onBeforeCompile = (s) => {
-  s.vertexShader = s.vertexShader
-    .replace('void main() {', 'attribute vec4 rest;\nvoid main() {')
-    .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed -= normal * 0.2 * (1.0 - smoothstep(10.0, 14.8, rest.y));');
-};
-slim.customProgramCacheKey = () => 'slim arms';
-
 /** One skin around all the arms, and their suckers: two meshes, rebuilt every frame. */
 export class ArmSkin {
   readonly mesh: THREE.Mesh;
@@ -302,8 +290,6 @@ export class ArmSkin {
     g.setIndex(idx);
     this.mesh = new THREE.Mesh(g, material);
     this.mesh.frustumCulled = false;
-    this.mesh.customDepthMaterial = slim;
-    material.shadowSide = THREE.FrontSide;
 
     for (let d = 0.5; d < 24 && this.pairs.length < 34; d += thick(d) * 0.86) this.pairs.push(d);
     const cup = fine ? turned([[0.92, -0.2], [1.05, 0.2], [0.94, 0.44], [0.76, 0.48], [0.56, 0.3], [0.0, 0.1]], 12) : turned([[1.0, -0.1], [0.96, 0.44], [0.6, 0.36], [0.0, 0.1]], 8);
