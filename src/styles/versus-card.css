@@ -92,6 +92,11 @@
   background: rgba(27, 15, 61, .95); border-top: 8px solid #ffe14d; animation: vc-bot .5s cubic-bezier(.2, 1.1, .3, 1) .3s both;
 }
 @keyframes vc-bot { from { transform: translateY(120%); } }
+/* controllers have come or gone: how to get one back on the right team */
+.vc-mix { position: absolute; left: 0; right: 0; top: 236px; text-align: center; animation: vc-fade .4s .8s both; }
+.vc-mix span { display: inline-block; margin-left: -34px; padding: 8px 28px 10px; border-radius: 999px; background: #1b0f3d; border: 4px solid #ffe14d; font-size: 32px; font-weight: 600; white-space: nowrap; }
+.vc.plain .vc-mix span { background: #595959; border: 2px solid #d0d0d0; border-radius: 0; }
+.vc.out .vc-mix { display: none; }
 /* (--k: smaller, if there's a lot to say, see hints() in versus-card.ts) */
 .vc-how { display: flex; align-items: center; gap: calc(16px * var(--k, 1)); font-size: calc(38px * var(--k, 1)); font-weight: 600; white-space: nowrap; }
 .vc-how em { font-style: normal; }

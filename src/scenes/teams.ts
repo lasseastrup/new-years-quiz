@@ -244,6 +244,7 @@ export class TeamsScene extends Scene {
     await this.players();
     this.doing = 'nothing';
     input.autoBind = true;
+    input.shaken = false;
     audio.play('tada');
     for (const p of this.pads) p.jump();
     await this.say(HOLD.styrKlar, { bubble: false });

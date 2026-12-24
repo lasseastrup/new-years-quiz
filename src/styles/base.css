@@ -44,7 +44,24 @@ body > .fit { pointer-events: none; }
 }
 .host-start-title { font-size: 44px; color: #bbb; }
 .host-start b { color: #fff; }
+.host-start .sure { color: #ff8a80; }
 .host-start-pads { font-size: 26px; color: #666; }
+.sorry { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8vw; background: #000; color: #ccc; font: 2.2vw/1.5 Arial, sans-serif; text-align: center; }
+/* Kurt lukker øjnene: the graphics card is gone for a moment (ui/faint.ts) */
+.faint {
+  position: absolute; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 34px;
+  background: #0b0724; box-shadow: 0 0 0 3000px #0b0724; color: #fff; font: 500 46px/1.35 var(--fun); text-align: center; transition: opacity .6s;
+}
+.faint.out { opacity: 0; }
+.faint h2 { margin: 0; font-size: 96px; font-weight: 700; line-height: 1; }
+.faint p { margin: 0; max-width: 1350px; }
+.faint-face { position: relative; width: 392px; height: 282px; border-radius: 84px; background: #101a3c; border: 18px solid #e8ecff; box-shadow: 0 0 90px rgba(80, 220, 255, .35); animation: faint-nod 2.8s ease-in-out infinite; }
+.faint-face i { position: absolute; top: 76px; width: 76px; height: 38px; border-bottom: 13px solid #4fe3ff; border-radius: 0 0 50% 50% / 0 0 100% 100%; }
+.faint-face i:nth-child(1) { left: 58px; }
+.faint-face i:nth-child(2) { right: 58px; }
+.faint-face b { position: absolute; left: 50%; bottom: 42px; width: 48px; height: 13px; margin-left: -24px; border-radius: 7px; background: #4fe3ff; }
+@keyframes faint-nod { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg) translateY(14px); } }
+body[data-faint] #gl { visibility: hidden; }
 .host-start-time { font-size: 26px; color: #888; }
 .host-start-time b { color: #ccc; }
 /* Kurts fjernbetjening: the QR code for the host's phone */

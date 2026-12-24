@@ -225,6 +225,13 @@ export class Stage {
     this.resize();
   }
 
+  /** The browser draws everything itself, without a graphics card. That's far too slow for this. */
+  get software(): boolean {
+    const gl = this.renderer.getContext();
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    return /swiftshader|llvmpipe|basic render/i.test(String(gl.getParameter(info?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER)));
+  }
+
   /** The 3D world is created the first time someone asks for it. */
   get world(): World3D {
     if (!this._world) {

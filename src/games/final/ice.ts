@@ -4,6 +4,7 @@ import { CONFIG } from '../../config.ts';
 import { FINALE_TEKST as T } from '../../content/spil/finale.ts';
 import { MAT_NOISE } from '../../engine/gfx/materials.ts';
 import { quality } from '../../engine/gfx/quality.ts';
+import { remember } from '../../engine/gfx/revive.ts';
 import { FONT_FUN } from '../../engine/textures.ts';
 import { canvasTex } from '../kit.ts';
 import { RINK } from './sim.ts';
@@ -225,6 +226,7 @@ class Tracks {
   private n = 0;
   private fadeT = 0;
   private fresh = true;
+  private known = false;
 
   constructor() {
     const w = quality.tier.name === 'høj' || quality.tier.name === 'ultra' ? 1536 : 1024;
@@ -297,6 +299,10 @@ class Tracks {
   }
 
   render(r: THREE.WebGLRenderer, dt: number): void {
+    if (!this.known) {
+      this.known = true;
+      remember(r, this.target, () => this.clear());
+    }
     this.fadeT += dt;
     if (!this.n && !this.fresh && this.fadeT < 0.4) return;
     const was = r.getRenderTarget();

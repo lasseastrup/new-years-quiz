@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { TeamId } from '../../config.ts';
 import { MAT_NOISE } from '../../engine/gfx/materials.ts';
+import { remember } from '../../engine/gfx/revive.ts';
 import { surface, type SurfaceOpts } from '../../engine/gfx/surface.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -118,6 +119,7 @@ export class PaintFloor {
     m.frustumCulled = false;
     this.scene.add(m);
     this.clear();
+    remember(renderer, this.target, () => this.repaint());
 
     this.u.tPaint.value = this.target.texture;
     this.u.uKids.value.set(o.colors.kids);
@@ -181,6 +183,17 @@ export class PaintFloor {
     this.renderer.clear();
     this.renderer.setRenderTarget(old);
     this.renderer.setClearColor(col, al);
+  }
+
+  /** The graphics card has lost the picture: paint it again from the squares, one small blot for each. */
+  private repaint(): void {
+    this.clear();
+    const { nx, cell, o } = this;
+    this.grid.forEach((v, k) => {
+      if (!v) return;
+      const [x, z] = [((k % nx) + 0.5) * cell - o.w / 2, (Math.floor(k / nx) + 0.5) * cell - o.h / 2];
+      this.queue.push([x, z, cell * 1.3, Math.random() * 10, v === 1 ? 1 : 0, v === 2 ? 1 : 0, v === 3 ? 1 : 0, 1, 1, 0, 1, 0]);
+    });
   }
 
   /** A ring of light runs out over the paint. */

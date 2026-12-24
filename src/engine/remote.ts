@@ -87,6 +87,9 @@ export class Remote {
         if (team(m.team)) state.passController(m.team);
         this.show.refreshPanel();
         break;
+      case 'pads':
+        this.show.mixPads();
+        break;
       case 'goto':
         if (Number.isInteger(m.index) && m.index >= 0 && m.index < this.show.scenes.length) {
           this.show.closePanel();

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { quality } from './quality.ts';
+import { keep } from './revive.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  Light for the 3D worlds: reflections of the sky on everything (so metal,
@@ -74,11 +75,15 @@ export function skyEnvironment(renderer: THREE.WebGLRenderer, s: SkyLight): { te
   const sky = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), mat);
   const scene = new THREE.Scene();
   scene.add(sky);
-  const gen = new THREE.PMREMGenerator(renderer);
-  const target = gen.fromScene(scene, 0.02);
-  gen.dispose();
-  sky.geometry.dispose();
-  mat.dispose();
+  const target = keep(renderer, () => {
+    const gen = new THREE.PMREMGenerator(renderer);
+    const seen = gen.fromScene(scene, 0.02);
+    gen.dispose();
+    // (they're sent to the card again if it has to be done once more)
+    sky.geometry.dispose();
+    mat.dispose();
+    return seen;
+  });
   return { texture: target.texture, dispose: () => target.dispose() };
 }
 

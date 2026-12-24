@@ -1,6 +1,6 @@
 import '../styles/versus-card.css';
 import { CONFIG, type TeamId } from '../config.ts';
-import { BTN_COLORS, type Btn, type Slot } from '../engine/input.ts';
+import { BTN_COLORS, type Btn, type PadEvent, type Slot } from '../engine/input.ts';
 import type { Show } from '../engine/show.ts';
 import { TEAM_IDS, type Member } from '../engine/state.ts';
 import { el, esc } from '../engine/util.ts';
@@ -55,6 +55,8 @@ export class VersusCard {
   private rows: { p: CardPlayer; box: HTMLElement; pill: HTMLElement; pic: HTMLElement; ready: boolean }[] = [];
   private readonly hows = el('div', 'vc-hows');
   private hinted = '';
+  /** "Is the wrong one lighting up?", when controllers have come or gone. */
+  private readonly mix = el('div', 'vc-mix', '<span>🎮 Forkert hold? Skub pinden mod jeres egen side, og tryk på A</span>');
   private done: (() => void) | null = null;
 
   constructor(
@@ -93,6 +95,7 @@ export class VersusCard {
       el('div', 'vc-mid', `<div class="vc-bolt"></div><div class="vc-vs">${o.together ? esc(o.together) : 'VS'}</div>`),
       el('div', 'vc-top', `<div class="vc-title"><i>${o.icon}</i>${esc(o.title)}</div><div class="vc-sub">${esc(o.sub)}<b>${esc(o.points)}</b></div>`),
       this.hows,
+      this.mix,
     );
     parent.appendChild(this.root);
     this.refresh();
@@ -114,8 +117,8 @@ export class VersusCard {
     if (icon === 'stick') return '<em class="stick"></em>';
     if (FACE.has(icon)) {
       const b = icon as Btn;
-      // the two teams may have different controllers: show both names if they differ
-      const names = [...new Set(this.o.players.map((p) => this.show.input.label(p.member.team, b, p.slot)))].slice(0, 2);
+      // the teams may have different controllers, and two may share one: show all the names if they differ
+      const names = [...new Set(this.o.players.map((p) => this.show.input.label(p.member.team, b, p.slot)))].slice(0, 3);
       return names.map((n) => `<em class="btn-dot" style="--c:${BTN_COLORS[b]}">${esc(n)}</em>`).join('');
     }
     return `<em class="emo">${icon}</em>`;
@@ -137,6 +140,7 @@ export class VersusCard {
   /** The buttons' names (a controller may be plugged in while the card is up). */
   refresh(): void {
     this.hints();
+    this.mix.hidden = !this.show.input.shaken;
     for (const r of this.rows) {
       if (r.ready) continue;
       const t = r.p.member.team;
@@ -144,6 +148,25 @@ export class VersusCard {
         ? '🤖 Robot'
         : `Tryk <em class="btn-dot" style="--c:${BTN_COLORS.A}">${esc(this.show.input.label(t, 'A', r.p.slot))}</em>`;
     }
+  }
+
+  /**
+   * A controller that has ended up on the wrong team: the same trick as in "Mød
+   * holdene" puts it right, the stick towards one's own side and A. (Only while
+   * the hint is there. Otherwise nobody could fidget with their stick in peace.)
+   */
+  move(e: PadEvent): boolean {
+    const { input } = this.show;
+    if (!input.shaken || e.pad < 0 || e.btn !== 'A') return false;
+    const side = input.pushed(e.pad);
+    if (!side) return false;
+    const to: TeamId = side < 0 ? 'kids' : 'adults';
+    if (to === e.team) return false;
+    input.move(e.pad, to);
+    // now everybody has to look which one is theirs
+    for (const r of this.rows) if (r.ready && !r.p.bot) this.wait(r);
+    this.refresh();
+    return true;
   }
 
   /** Someone pressed a button. Returns true the first time (now they're ready). */
@@ -155,8 +178,18 @@ export class VersusCard {
       return false;
     }
     this.makeReady(r);
-    if (this.allReady) this.done?.();
+    if (this.allReady) {
+      // (everybody has seen their own figure cheer, so the controllers are where they should be)
+      this.show.input.shaken = false;
+      this.done?.();
+    }
     return true;
+  }
+
+  private wait(r: VersusCard['rows'][number]): void {
+    r.ready = false;
+    r.box.classList.remove('ready');
+    this.photo(r.p, r.pic, false);
   }
 
   private makeReady(r: VersusCard['rows'][number]): void {

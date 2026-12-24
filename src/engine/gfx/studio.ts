@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { keep } from './revive.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  SOMETHING FOR GOLD TO REFLECT. Metal has no colour of its own: it shows what
@@ -13,6 +14,10 @@ import * as THREE from 'three';
 const PI = Math.PI;
 
 export function studio(renderer: THREE.WebGLRenderer): THREE.WebGLRenderTarget {
+  return keep(renderer, () => shoot(renderer));
+}
+
+function shoot(renderer: THREE.WebGLRenderer): THREE.WebGLRenderTarget {
   const scene = new THREE.Scene();
   const made: { dispose(): void }[] = [];
   const add = (geo: THREE.BufferGeometry, color: string, k: number, side: THREE.Side = THREE.DoubleSide) => {

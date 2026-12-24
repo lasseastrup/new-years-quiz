@@ -15,6 +15,7 @@ import { Photographer } from '../figures/portrait.ts';
 import { Curtain, type FieldLook } from '../ui/curtain.ts';
 import { Wand } from '../magi/wand.ts';
 import { Alarm } from '../ui/alarm.ts';
+import { Faint } from '../ui/faint.ts';
 import { TimePlan } from './timeplan.ts';
 
 /**
@@ -40,6 +41,8 @@ export class Show {
   readonly alarm: Alarm;
   /** Knows when they'll be finished. */
   readonly plan: TimePlan;
+  /** What happens when the graphics card gives up. */
+  readonly faint: Faint;
   index = -1;
   current: Scene | null = null;
   private last = performance.now();
@@ -64,6 +67,7 @@ export class Show {
     this.wand = new Wand(this);
     this.alarm = new Alarm(this);
     this.plan = new TimePlan(this);
+    this.faint = new Faint(this);
     this.remote = new Remote(this);
     this.stage.onFireworkSound = (name, vol, delay) =>
       this.audio.play(name, { vol: vol * CONFIG.audio.fireworksVolume, delay, pitch: rand(0.85, 1.15) });
@@ -96,6 +100,7 @@ export class Show {
 
   /** Start screen for the host (needed anyway: browsers only allow sound after a key press). */
   boot(): void {
+    keepAwake();
     const params = new URLSearchParams(location.search);
     if (params.has('reset')) this.state.reset();
     const jump = params.get('scene');
@@ -111,12 +116,13 @@ export class Show {
       <div class="host-start-keys">
         ${saved
           ? `<b>Mellemrum</b> = fortsæt ved “${esc(this.scenes[saved]?.title ?? '')}”
-             <br><b>N</b> = start helt forfra (nulstil point)`
+             <br><span class="host-start-new"><b>N</b> = start helt forfra (nulstil point)</span>`
           : `<b>Mellemrum</b> = start (fuld skærm)`}
         <br><b>H</b> = hjælp til værten
       </div>
       <div class="host-start-time">⏱️ ${this.plan.forecast(saved)}</div>
-      <div class="host-start-pads">Controllere fundet: <span id="pad-count">0</span></div>`;
+      <div class="host-start-pads">Controllere fundet: <span id="pad-count">0</span></div>
+      ${this.stage.software ? '<div class="host-start-pads sure">⚠️ Chrome bruger ikke grafikkortet, så showet bliver meget langsomt.<br>Slå grafikacceleration til i Chromes indstillinger under System, og genstart Chrome.</div>' : ''}`;
     this.stage.hostLayer.appendChild(box);
     void this.remote.addQr(box);
     document.body.dataset.boot = '1';
@@ -135,10 +141,18 @@ export class Show {
       if (fresh) this.state.reset();
       this.goto(fresh ? 0 : saved);
     };
+    let sure = !saved;
     const handler = (e: KeyboardEvent) => {
       if (e.code === 'Space' || e.code === 'Enter') go(false);
-      else if (e.code === 'KeyN') go(true);
-      else return;
+      else if (e.code === 'KeyN' && sure && !e.repeat) go(true);
+      else if (e.code === 'KeyN') {
+        // (it may be ten o'clock, and somebody has just reloaded the page: one wrong key mustn't cost the family their points)
+        if (e.repeat) return;
+        sure = true;
+        const line = box.querySelector<HTMLElement>('.host-start-new')!;
+        line.classList.add('sure');
+        line.innerHTML = '<b>N</b> igen = ja, slet aftenens point og billeder (figurerne beholder I)';
+      } else return;
       e.preventDefault();
       e.stopImmediatePropagation();
     };
@@ -234,6 +248,7 @@ export class Show {
   }
 
   next(): void {
+    if (this.faint.next()) return;
     if (!this.current || this.curtain.busy) return;
     // whatever the phone has put in front of the show is dealt with first
     if (this.guard('tryllestaven', () => this.wand.next())) return;
@@ -274,10 +289,12 @@ export class Show {
 
   /** The picture. (`ms` = since the last one.) */
   draw(ms = 16): void {
+    if (this.faint.blind) return;
     // (nothing moves behind something that has made the show stand still)
     const still = this.wand.frozen;
     if (!still) this.guard('billedet', () => this.stage.render());
     this.guard('tryllestaven', () => this.wand.draw());
+    this.faint.drawn();
     if (still) return;
     if (this.stage.mode === 'world' || this.stage.mode === 'game') quality.frame(ms);
     else if (this.stage.mode === 'off' && !this.stage.covered) quality.idle(ms);
@@ -288,7 +305,8 @@ export class Show {
     this.guard('controllerne', () => this.input.poll());
     this.guard('tryllestaven', () => this.wand.tick(dt));
     // the phone can make the show stand still, or go slower or faster
-    const pace = this.wand.pace;
+    this.guard('grafikkortet', () => this.faint.update());
+    const pace = this.faint.still ? 0 : this.wand.pace;
     const parts = pace > 1 ? 2 : pace > 0 ? 1 : 0;
     for (let i = 0; i < parts; i++) this.advance((dt * pace) / parts);
     this.guard('Kurt', () => this.kurt.update(dt));
@@ -335,6 +353,10 @@ export class Show {
   private onKey(e: KeyboardEvent): void {
     if (document.body.dataset.boot) return;
     this.audio.unlock();
+    if (this.faint.still) {
+      if (['Space', 'Enter', 'ArrowRight', 'PageDown'].includes(e.code)) this.faint.next();
+      return;
+    }
     if (this.panel) {
       this.onPanelKey(e);
       return;
@@ -431,6 +453,10 @@ export class Show {
         this.state.save();
       } else if (e.code === 'KeyC') {
         this.state.passController(this.panelTeam);
+      } else if (e.code === 'KeyB') {
+        this.closePanel();
+        this.mixPads();
+        return;
       }
       this.renderScorePanel();
     } else if (kind === 'menu') {
@@ -452,15 +478,23 @@ export class Show {
 
   private renderScorePanel(): void {
     if (!this.panel) return;
+    // (from the finale on, nobody is to know the score, and this panel is on the TV)
+    const secret = this.current?.hostInfo()?.secret;
     const rows = TEAM_IDS.map((t) => {
       const s = this.state.teams[t];
       const pad = this.input.hasPad(t) ? `🎮 ${this.input.kind(t)}` : '⌨️ tastatur';
       return `<div class="hp-row ${t === this.panelTeam ? 'sel' : ''}">
-        <span>${esc(CONFIG.teams[t].name)}</span><b>${s.score}</b>
+        <span>${esc(CONFIG.teams[t].name)}</span><b>${secret ? '🤫' : s.score}</b>
         <span>🃏 ${s.jokers}</span><span>${pad}</span><span>controller: ${esc(this.state.holderName(t))}</span></div>`;
     }).join('');
     this.panel.innerHTML = `<h2>Point (værtspanel)</h2>${rows}
-      <p>↑↓ vælg hold · ←→ −/+100 point · J = +1 joker · C = send controlleren videre · Esc = luk</p>`;
+      <p>↑↓ vælg hold · ←→ −/+100 point · J = +1 joker · C = send controlleren videre · B = controllerne er byttet om · Esc = luk</p>`;
+  }
+
+  /** The controllers have ended up on the wrong teams: they can be moved on the rule card (see VersusCard.move). */
+  mixPads(): void {
+    this.input.shaken = true;
+    this.hud.toast('🎮 Byttet om? På det næste regelkort: <b>Skub pinden mod jeres egen side, og tryk på A</b>', 5600, 'pad');
   }
 
   private openMenu(): void {
@@ -496,7 +530,7 @@ export class Show {
         <tr><td>S</td><td>Prøv midnat om 15 sekunder (i nedtællingen)</td></tr>
         <tr><td>− og +</td><td>Flyt midnat et sekund (i nedtællingen)</td></tr>
         <tr><td>N eller Esc</td><td>Gå til nedtællingen, eller bliv (når vækkeuret ringer før midnat)</td></tr>
-        <tr><td>P</td><td>Pointpanel (ret point, jokere, controller-holder)</td></tr>
+        <tr><td>P</td><td>Pointpanel (ret point og jokere, controllere på forkert hold)</td></tr>
         <tr><td>G</td><td>Tidsplan, og gå til en bestemt del af showet</td></tr>
         <tr><td>M</td><td>Lyd til/fra</td></tr>
         <tr><td>Shift+F</td><td>Fuld skærm</td></tr>
@@ -511,4 +545,24 @@ export class Show {
         <p>Esc = luk</p></div></div>`;
     this.mountPanel(panel, 'help');
   }
+}
+
+/**
+ * Keep the screen on. The computer doesn't count controllers as somebody being
+ * there: it would fall asleep in the middle of a long game.
+ */
+function keepAwake(): void {
+  // (missing if the page is opened from another computer without https)
+  const { wakeLock } = navigator as { wakeLock?: WakeLock };
+  if (!wakeLock) return;
+  const ask = () => {
+    if (document.visibilityState !== 'visible') return;
+    wakeLock.request('screen').then(
+      // (it's taken back when the page is hidden, or when the battery is low)
+      (lock) => lock.addEventListener('release', () => window.setTimeout(ask, 5000), { once: true }),
+      () => {},
+    );
+  };
+  document.addEventListener('visibilitychange', ask);
+  ask();
 }

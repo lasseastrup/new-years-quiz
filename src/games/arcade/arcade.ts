@@ -1184,6 +1184,13 @@ export abstract class ArcadeGame extends Scene {
   }
 
   onPad(e: PadEvent): void {
+    if (this.phase === 'card' && this.card?.move(e)) {
+      const to = this.show.input.teamOfPad(e.pad)!;
+      this.show.hud.toast(`🎮 Den controller spiller nu for <b>${CONFIG.teams[to].name}</b>`, 2600, 'pad');
+      this.sound('whoosh', { pitch: to === 'kids' ? 1.3 : 1, vol: 0.7 });
+      this.show.input.rumble(to, 0.4, 0.4, 160);
+      return;
+    }
     if (!e.team) return;
     if (this.phase === 'card') {
       if (e.btn === 'UP' || e.btn === 'DOWN' || e.btn === 'LEFT' || e.btn === 'RIGHT') return;

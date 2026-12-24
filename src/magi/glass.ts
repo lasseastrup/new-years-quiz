@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { quality } from '../engine/gfx/quality.ts';
+import { revive } from '../engine/gfx/revive.ts';
 import { studio } from '../engine/gfx/studio.ts';
 import type { Stage } from '../engine/stage.ts';
 
@@ -59,6 +60,12 @@ export class Glass {
     this.pane.renderOrder = -4;
     this.scene.add(this.pane);
     this.canvas.hidden = true;
+    // (if the graphics card gives up, a canvas without a picture is white)
+    this.canvas.addEventListener('webglcontextlost', () => (this.canvas.style.visibility = 'hidden'));
+    this.canvas.addEventListener('webglcontextrestored', () => {
+      revive(r);
+      this.canvas.style.visibility = '';
+    });
     stage.onResize.add(() => this.resize());
     this.resize();
   }

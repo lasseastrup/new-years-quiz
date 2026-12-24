@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MAT_NOISE } from '../../engine/gfx/materials.ts';
 import { quality } from '../../engine/gfx/quality.ts';
+import { remember } from '../../engine/gfx/revive.ts';
 import { FONT_FUN } from '../../engine/textures.ts';
 import type { Paint, V3 } from '../../figures/shapes.ts';
 import type { Placement } from '../kit.ts';
@@ -333,6 +334,8 @@ export class Room {
       this.mirror.envMapIntensity = 1.25;
       this.mirror.needsUpdate = true;
       this.bin.push(seen);
+      // (lost? Then have another look at the next picture)
+      remember(r, seen, () => void (done = false));
     };
   }
 

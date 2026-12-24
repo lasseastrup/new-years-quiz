@@ -106,6 +106,8 @@ export type RemoteCmd =
   | { type: 'score'; team: TeamId; delta: number }
   | { type: 'joker'; team: TeamId; delta: 1 | -1 }
   | { type: 'pass'; team: TeamId }
+  /** The controllers are on the wrong teams: they can be moved on the next rule card. */
+  | { type: 'pads' }
   | { type: 'goto'; index: number }
   /** Midnight comes a second earlier or later. */
   | { type: 'clock'; delta: 1 | -1 }

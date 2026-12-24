@@ -156,6 +156,9 @@ app.addEventListener('click', (e) => {
     case 'pass':
       void send({ type: 'pass', team });
       break;
+    case 'pads':
+      void send({ type: 'pads' });
+      break;
     case 'goto':
       void send({ type: 'goto', index: Number(d.index) });
       break;

@@ -167,6 +167,13 @@ class Quality {
     this.to(this.index - 1);
   }
 
+  /** The graphics card has given up once: for the rest of this evening it's asked for a little less. */
+  ease(): void {
+    if (this.fixed || this.index === 0) return;
+    this.home = this.index - 1;
+    this.to(this.home);
+  }
+
   /** The time between two frames with nothing to draw: that's how often this screen can show a new picture. */
   idle(ms: number): void {
     if (ms <= 1 || ms > 60) return;

@@ -18,7 +18,7 @@ only ready-made files are the voices and seven open fonts.
 **Contents:** [Run it](#run-it) · [Before the night](#before-the-night) ·
 [Will we make it to midnight?](#will-we-make-it-to-midnight) · [The show](#the-show) ·
 [Controllers](#controllers) · [Host keys](#host-keys) · [Your phone](#your-phone) ·
-[The games](#the-games) · [Curveballs](#curveballs-spoilers) · [Making it yours](#making-it-yours) ·
+[If something goes wrong](#if-something-goes-wrong) · [The games](#the-games) · [Curveballs](#curveballs-spoilers) · [Making it yours](#making-it-yours) ·
 [Voices](#voices) · [Address options](#address-options) · [Tech](#tech)
 
 ## Run it
@@ -38,7 +38,8 @@ that is connected to the TV. Press **Space** on the start screen. That goes full
 turns the sound on (browsers only allow sound after a key press).
 
 Points and progress are saved in the browser, so if something goes wrong, just reload the page
-and press Space: you're back where you were. **N** on the start screen starts from scratch.
+and press Space: you're back where you were (see [If something goes wrong](#if-something-goes-wrong)).
+**N** twice on the start screen starts from scratch.
 
 ## Before the night
 
@@ -121,6 +122,10 @@ Kurt picks who plays, and keeps count, so everyone gets the same number of turns
 
 Every game can be played with one stick, A and B.
 
+**On the wrong team?** Controllers that have been asleep can wake up in another order, so that the kids
+suddenly steer the parents. When a controller has come or gone, the card before each game says what to do:
+push the stick towards your own side of the screen (kids left, parents right) and press A.
+
 Without controllers, the keyboard stands in:
 
 | Player | A B X Y | Steer | Joker |
@@ -143,7 +148,7 @@ Press **H** during the show to see these on screen.
 | Arrows | Move around the board, then Space to pick |
 | − and + | On a board: one field less or more in the round |
 | E twice | On a board: end the round now |
-| P | Score panel (fix points, give jokers, pass the controller on) |
+| P | Score panel (fix points, give jokers, pass the controller on, sort out swapped controllers) |
 | G | Time plan, and jump to any part of the show |
 | B | Bumperbold: a new ball, if it's stuck |
 | D | Save the poster of the evening. Once more: all the evening's pictures (from the award show on) |
@@ -228,6 +233,22 @@ slow motion, an old television, and more.
 - When something from the phone is on the TV, Næste ends it nicely, and twice quickly removes it at once.
 - Turn off the phone's auto-lock for the evening.
 - `npm run preview` has the remote too. The GitHub Pages version doesn't (there's no server to talk to).
+
+## If something goes wrong
+
+| What happens | What to do |
+| --- | --- |
+| Anything strange | Reload the page (F5) and press Space. You're back in the same part with the same points. A game that was under way starts over from the board |
+| A controller plays for the wrong team | On the card before the next game: push its stick towards your own side, and press A. If the card doesn't mention it, press **P** and then **B**, or *🎮 Controllerne er byttet om* on the phone |
+| A controller does nothing | Press one of its buttons to wake it. Otherwise use a cable, share the other one, or use the keyboard |
+| Parts are skipped, or the mouse moves by itself | Close Steam. It turns controllers into a mouse and keyboard |
+| A game is stuck, or nobody wants to play it | Next twice quickly. Nobody gets the points, and a joker is given back |
+| Kurt shuts his eyes and says *Øjeblik!* | The graphics card has restarted. The game waits, and goes on after a few seconds. If it doesn't, Kurt asks you to press Space |
+| The picture stutters | Plug the computer into the wall, and close other programs. If that's not enough, turn down the [picture quality](#picture-quality) |
+| No sound | Press M. Then check the volume on the TV, and that the computer sends its sound there |
+| The points are wrong | Press P. ← and → take away and add 100 |
+| The phone has lost the show | Is it on the same Wi-Fi? Press H and scan the code again |
+| You're late | Press **✂️** on the phone, or − on a board (see [Will we make it to midnight?](#will-we-make-it-to-midnight)) |
 
 ## The games
 

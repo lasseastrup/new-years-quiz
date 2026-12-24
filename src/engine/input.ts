@@ -108,6 +108,12 @@ export class Input {
   perTeam: 1 | 2 = 1;
   /** When true, unbound controllers go to the team with the fewest. */
   autoBind = true;
+  /**
+   * Controllers have come or gone since everybody last said "that's me". Those that
+   * have been asleep during dinner get new numbers when they wake up, in any
+   * order, so they may be on the wrong team now (see VersusCard.move).
+   */
+  shaken = false;
 
   private prevButtons = new Map<number, boolean[]>();
   private listeners = new Set<(e: PadEvent) => void>();
@@ -134,6 +140,7 @@ export class Input {
     window.addEventListener('blur', () => this.kbHeld.clear());
     window.addEventListener('gamepadconnected', (e) => {
       console.info(`🎮 Controller ${e.gamepad.index} tilsluttet: ${e.gamepad.id}`);
+      this.shaken = true;
     });
     window.addEventListener('gamepaddisconnected', (e) => {
       // it keeps its place on the team: a controller that fell asleep comes back with the same number
@@ -175,6 +182,22 @@ export class Input {
     } catch {
       /* ignore */
     }
+  }
+
+  /** The same, but a team that loses its only controller gets one back: then the two have swapped. */
+  move(pad: number, to: TeamId): void {
+    const from = this.teamOfPad(pad);
+    const back = this.padsOf(to)[0]?.index;
+    this.bind(pad, to);
+    if (from && from !== to && !this.hasPad(from) && back !== undefined) this.bind(back, from);
+  }
+
+  /** Which side a stick or the d-pad on this very controller is pushed to (-1 = left, 1 = right). */
+  pushed(pad: number): -1 | 0 | 1 {
+    const gp = this.pads.get(pad);
+    if (!gp) return 0;
+    const x = [gp.axes[0] ?? 0, gp.axes[2] ?? 0, this.dpad(gp).x].reduce((a, b) => (Math.abs(b) > Math.abs(a) ? b : a));
+    return x < -0.6 ? -1 : x > 0.6 ? 1 : 0;
   }
 
   /** Let a team's two players swap controllers. */

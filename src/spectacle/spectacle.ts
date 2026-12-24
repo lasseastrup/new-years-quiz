@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { compileScene } from '../engine/gfx/pipeline.ts';
+import { keep } from '../engine/gfx/revive.ts';
 import type { World3D } from '../engine/world.ts';
 import { BOARD2_UPGRADES } from '../content/upgrades.ts';
 import type { Effect, SpecCtx } from './types.ts';
@@ -176,17 +177,17 @@ export class Spectacle {
 
   /** An environment map of the night, for the shiny things (made once). */
   env(): THREE.Texture {
-    if (!this.envTarget) {
+    this.envTarget ??= keep(this.world.renderer, () => {
       const pm = new THREE.PMREMGenerator(this.world.renderer);
       const hide = [this.world.content, this.root, this.world.snow].filter((o) => o.visible);
       for (const o of hide) o.visible = false;
       try {
-        this.envTarget = pm.fromScene(this.world.scene, 0, 1, 3000, { position: new THREE.Vector3(0, 14, 0) });
+        return pm.fromScene(this.world.scene, 0, 1, 3000, { position: new THREE.Vector3(0, 14, 0) });
       } finally {
         for (const o of hide) o.visible = true;
         pm.dispose();
       }
-    }
+    });
     return this.envTarget.texture;
   }
 

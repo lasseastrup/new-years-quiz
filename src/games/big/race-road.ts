@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MAT_NOISE } from '../../engine/gfx/materials.ts';
+import { remember } from '../../engine/gfx/revive.ts';
 import { BUMP } from '../../engine/gfx/surface.ts';
 import { Rng } from '../kit.ts';
 import type { Build, Ctx, Mats } from '../worlds/kit.ts';
@@ -220,6 +221,7 @@ export class Marks {
     this.target = new THREE.WebGLRenderTarget(4096, 256, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
     this.target.texture.wrapS = THREE.RepeatWrapping;
     this.target.texture.anisotropy = 4;
+    remember(renderer, this.target, () => void (this.fresh = true));
     const N = Marks.MAX;
     this.pos = new Float32Array(N * 12);
     this.at = new Float32Array(N * 12);

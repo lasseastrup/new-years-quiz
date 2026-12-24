@@ -14,7 +14,14 @@ async function main() {
     document.fonts.load('500 64px Fredoka'),
     document.fonts.load('400 32px "Press Start 2P"'),
   ]);
-  const show = new Show(RUNNING_ORDER);
+  let show: Show;
+  try {
+    show = new Show(RUNNING_ORDER);
+  } catch (err) {
+    console.error(err);
+    document.body.innerHTML = '<div class="sorry"><h1>Kurt kan ikke tegne noget 😢</h1><p>Browseren giver ikke showet lov til at bruge grafikkortet. Brug <b>Chrome</b>, slå <b>grafikacceleration</b> til i indstillingerne (under <b>System</b>), og genstart browseren.</p></div>';
+    return;
+  }
   (window as unknown as { show: Show }).show = show; // handy in the console
   show.boot();
 }
