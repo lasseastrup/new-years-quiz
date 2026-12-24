@@ -4,9 +4,10 @@ import { ease } from '../../engine/util.ts';
 import { ball, taper, type V3 } from '../../figures/shapes.ts';
 import { glowTexture } from '../../spectacle/common.ts';
 import { Eye } from './creature.ts';
-import { Build, stripes, type Ctx } from './kit.ts';
+import { stripes, type Ctx } from './kit.ts';
 import type { Resident } from './resident.ts';
-import { C, Stuff, after, more, sheet, type Blob } from './slik-stuff.ts';
+import { C, Heap, Stuff, after, more, sheet, type Blob } from './slik-stuff.ts';
+import type { Sweets } from './slik-sweets.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  VINGUMMI-VIGGO – a wine-gum bear as big as a house. He's kind, he's calm,
@@ -22,8 +23,8 @@ import { C, Stuff, after, more, sheet, type Blob } from './slik-stuff.ts';
 //  He's about 10.4 units high.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const RED = '#d6162f';
-const PALE = '#ffb0b8';
+const RED = '#d81a20';
+const PALE = '#ff8f8c';
 const DARK = '#4a0214';
 
 /** Eggs that fill him, for the light on its way through (see JellyOpts). */
@@ -35,7 +36,7 @@ const BLOBS: Blob[] = [
   [[0, 0.7, 0.7], [3.3, 1.3, 3.1]],
   ...[-1, 1].flatMap((s): Blob[] => [
     [[s * 2.02, 9.3, -0.15], [1.12, 1.14, 0.76]],
-    [[s * 2.25, 3.95, 1.4], [1.15, 1.6, 2.0]],
+    [[s * 2.25, 4.35, 1.6], [1.12, 1.25, 2.25]],
     [[s * 2.15, 1.4, 2.6], [1.45, 1.6, 2.5]],
   ]),
 ];
@@ -51,8 +52,8 @@ const BONES: { at: V3; on: number }[] = [
   { at: [0, 5.6, 0.1], on: 1 }, // 2 head
   { at: [-1.75, 8.5, -0.1], on: 2 }, // 3, 4 ears
   { at: [1.75, 8.5, -0.1], on: 2 },
-  { at: [-2.55, 4.75, 0.3], on: 1 }, // 5, 6 arms
-  { at: [2.55, 4.75, 0.3], on: 1 },
+  { at: [-2.45, 4.75, 0.6], on: 1 }, // 5, 6 arms
+  { at: [2.45, 4.75, 0.6], on: 1 },
   { at: [-1.75, 1.35, 1.2], on: 0 }, // 7, 8 legs
   { at: [1.75, 1.35, 1.2], on: 0 },
   { at: [0, 2.6, 0.6], on: 0 }, // 9 tummy
@@ -65,10 +66,9 @@ function along(p: V3, a: V3, b: V3): [number, number] {
   return [Math.hypot(p[0] - a[0] - d[0] * t, p[1] - a[1] - d[1] * t, p[2] - a[2] - d[2] * t), t];
 }
 
-/** The clay is only shaped once per evening. `fur` holds how much sugar there is on him. */
-function shape(): THREE.BufferGeometry {
-  if (skin) return skin;
-  const b = new Clay([-4.3, -0.3, -3.1], [4.3, 10.85, 5.5], 0.145);
+/** His body in clay; the smaller the `cell`, the finer. `fur` holds how much sugar there is on him. */
+function model(cell: number): THREE.BufferGeometry {
+  const b = new Clay([-4.3, -0.3, -3.1], [4.3, 10.85, 5.5], cell);
   const S: V3 = [0, 0, 0];
   b.egg([0, 3.05, -0.2], [2.95, 3.25, 2.45], RED, 0, S, 0);
   b.egg([0, 2.5, 0.8], [2.55, 2.3, 2.1], RED, 0.9, S, 0);
@@ -77,7 +77,7 @@ function shape(): THREE.BufferGeometry {
     b.egg([s * 1.35, 6.6, 1.1], [1.5, 1.25, 1.3], RED, 0.75, S, 0);
     b.egg([s * 2.02, 9.3, -0.15], [1.1, 1.12, 0.74], RED, 0.32, [0, s * 0.18, -s * 0.12], 0);
     b.scoop([s * 2.06, 9.32, 0.72], [0.62, 0.66, 0.5], null, 0.22);
-    b.limb([s * 2.4, 4.7, 0.35], [s * 2.0, 3.2, 2.5], 1.02, 0.98, RED, 0.34, 0);
+    b.limb([s * 2.4, 4.75, 0.35], [s * 2.05, 4.12, 2.75], 1.0, 0.92, RED, 0.3, 0);
     b.limb([s * 1.75, 1.35, 0.8], [s * 2.35, 1.3, 3.4], 1.32, 1.22, RED, 0.45, 0);
     b.egg([s * 2.4, 1.62, 3.95], [1.26, 1.5, 0.92], RED, 0.35, [-0.12, s * 0.12, 0], 0);
   }
@@ -94,28 +94,38 @@ function shape(): THREE.BufferGeometry {
     // sugar on his heels, his ears and the backs of his hands
     b.dab([s * 2.4, 0.2, 3.9], [1.5, 0.9, 1.5], RED, 0.5, 0.85);
     b.dab([s * 2.2, 10.2, -0.2], [1.0, 0.6, 1.0], RED, 0.5, 0.7);
-    b.dab([s * 2.2, 3.1, 3.2], [0.9, 0.8, 0.7], RED, 0.5, 0.5);
+    b.dab([s * 2.1, 3.9, 3.5], [0.9, 0.9, 0.7], RED, 0.5, 0.55);
   }
   // … and all over his tummy
   b.dab([0, 1.35, 2.9], [2.0, 1.0, 1.2], RED, 0.55, 0.8);
   b.dab([0, 0, 0], [3.4, 0.5, 3.4], RED, 0.6, 0.9);
   b.dab([0.3, 9.9, -0.3], [1.7, 0.5, 1.6], RED, 0.6, 0.5);
-  const g = b.skin();
+  return b.skin();
+}
+
+/** The clay is only shaped once per evening. */
+function shape(): THREE.BufferGeometry {
+  if (skin) return skin;
+  const g = model(0.16);
   // which bones a point hangs on
   const p = g.attributes.position as THREE.BufferAttribute;
   const idx = new Uint16Array(p.count * 4);
   const wgt = new Float32Array(p.count * 4);
   const w = new Array<number>(BONES.length);
+  const nor = g.attributes.normal as THREE.BufferAttribute;
   for (let i = 0; i < p.count; i++) {
     const q: V3 = [p.getX(i), p.getY(i), p.getZ(i)];
     const [x, y, z] = q;
     const side = x < 0 ? 0 : 1;
     const s = side ? 1 : -1;
     w.fill(0);
-    const [da, ta] = along(q, [s * 2.4, 4.7, 0.35], [s * 2.0, 3.2, 2.5]);
-    const arm = smoothstep(-da, -1.5, -0.95) * smoothstep(ta, 0.05, 0.6) * smoothstep(z, 0.4, 1.4) * (1 - smoothstep(y, 5.2, 5.8));
+    const [da, ta] = along(q, [s * 2.4, 4.75, 0.35], [s * 2.05, 4.12, 2.75]);
+    // between paw and thigh there's only a narrow gap: what faces down belongs to the arm, what faces up to the leg
+    const up = smoothstep(nor.getY(i), -0.25, 0.25);
+    const between = smoothstep(z, 1.2, 2.0) * smoothstep(y, 2.3, 2.7) * (1 - smoothstep(y, 3.3, 3.8));
+    const arm = smoothstep(-da, -1.5, -0.95) * smoothstep(ta, 0.05, 0.6) * smoothstep(z, 0.6, 1.7) * smoothstep(y, 2.7, 3.1) * (1 - smoothstep(y, 5.3, 5.9)) * (1 - between * up);
     const [dl, tl] = along(q, [s * 1.75, 1.35, 0.8], [s * 2.35, 1.4, 4]);
-    const leg = smoothstep(-dl, -1.9, -1.2) * smoothstep(tl, 0.1, 0.7);
+    const leg = smoothstep(-dl, -1.9, -1.2) * smoothstep(tl, 0.1, 0.7) * (1 - between * (1 - up));
     const head = smoothstep(y, 5.0, 6.1) * (1 - arm);
     const ear = head * smoothstep(Math.hypot(x, (y - 7.3) * 1.02), 2.35, 3.0) * smoothstep(y, 8.2, 8.9);
     const rest = Math.max(0, 1 - arm - leg - head);
@@ -129,16 +139,29 @@ function shape(): THREE.BufferGeometry {
     w[1] = chest;
     w[0] = rest - belly - chest;
     // the four strongest
-    const best = [...w.keys()].sort((a, c) => w[c] - w[a]).slice(0, 4);
-    const sum = best.reduce((a, k) => a + w[k], 0) || 1;
-    best.forEach((k, j) => {
+    let sum = 0;
+    for (let j = 0; j < 4; j++) {
+      let k = 0;
+      for (let b = 1; b < w.length; b++) if (w[b] > w[k]) k = b;
       idx[i * 4 + j] = k;
-      wgt[i * 4 + j] = w[k] / sum;
-    });
+      sum += wgt[i * 4 + j] = Math.max(0, w[k]);
+      w[k] = -1;
+    }
+    for (let j = 0; j < 4; j++) wgt[i * 4 + j] /= sum || 1;
   }
   g.setAttribute('skinIndex', new THREE.BufferAttribute(idx, 4));
   g.setAttribute('skinWeight', new THREE.BufferAttribute(wgt, 4));
   return (skin = g);
+}
+
+let small: THREE.BufferGeometry | null = null;
+/** One of his small relatives: the same bear without bones, in any colour (only for `many()`, with `colors`). Sits, 10.4 high. */
+export function bamse(s: Sweets): void {
+  small ??= model(0.5);
+  const jelly = s.stuff.jelly('bamse', { blobs: [BLOBS[0], BLOBS[2], BLOBS[4], ...[-1, 1].flatMap((d): Blob[] => [[[d * 2.02, 9.3, -0.15], [1.12, 1.14, 0.76]], [[d * 2.15, 1.4, 2.6], [1.45, 1.6, 2.5]]])], deep: 1.7, milk: 1.1, rough: 0.25, sugar: 0.35, grain: 7 });
+  s.add(jelly, small, '#ffffff');
+  for (const d of [-1, 1]) s.add(s.gloss, ball(0.36, 12, 8), C.licorice, [d * 1.05, 7.9, 2.28], [0, 0, 0], [1, 1.15, 0.6]);
+  s.add(s.gloss, ball(0.46, 12, 8), C.licorice, [0, 7.18, 3.0], [0, 0, 0], [1, 0.72, 0.7]);
 }
 
 /** Something that swings back to where it should be, a few times too far. */
@@ -164,7 +187,7 @@ const T = { crouch: 0.17, hop1: 0.41, hop2: 0.68, deep: 0.79, land: 1.2, stay: 1
 export class Viggo implements Resident {
   readonly root = new THREE.Group();
   readonly name = 'Vingummi-Viggo';
-  reach = 3.5;
+  reach = 3.3;
   /** 0 = nodding off, 1 = wide awake and up to something. */
   awake = 0.3;
   private awakeNow = 0.3;
@@ -200,15 +223,20 @@ export class Viggo implements Resident {
   /** Small habits when nothing happens. */
   private habit: { kind: 'hik' | 'pat' | 'toes' | 'tilt' | 'ears'; t: number; side: number } | null = null;
   private rest = 3;
+  private blinkIn = 2;
   private tilt = 0;
   private ripple = { value: 0 };
+  /** How far he ducks to be seen under the scoreboard (0–1), and how far the cameras of this frame want him to. */
+  private duck = 0;
+  private want = 0;
+  private asked = false;
 
   constructor(ctx: Ctx) {
     const stuff = Stuff.of(ctx);
     const s = this.s;
     this.all = [s.tall, s.leanX, s.leanZ, s.head, s.nod, s.roll, s.belly, s.drop, ...s.ears, ...s.arms, ...s.legs];
     const jelly = more(
-      stuff.jelly('viggo', { blobs: BLOBS, deep: 3.4, milk: 1, rough: 0.2, sugar: 'painted', grain: 11, stuck: { at: [0.3, 3.05, 1.75], r: [0.6, 1.0, 0.4], turn: 0.4, color: '#d79a5c' }, bubbles: 1.1 }),
+      stuff.jelly('viggo', { blobs: BLOBS, deep: 1.62, milk: 1, rough: 0.2, sugar: 'painted', grain: 11, stuck: { at: [0.3, 3.05, 1.75], r: [0.6, 1.0, 0.4], turn: 0.4, color: '#d79a5c' }, bubbles: 1.1 }),
       'ripple',
       (sh) => {
         sh.uniforms.uRipple = this.ripple;
@@ -218,6 +246,7 @@ export class Viggo implements Resident {
     );
     const mesh = new THREE.SkinnedMesh(shape(), jelly);
     mesh.frustumCulled = false;
+    mesh.onBeforeRender = (_r, _s, cam) => this.seenBy(cam);
     for (const { at, on } of BONES) {
       const b = new THREE.Bone();
       const o = on < 0 ? [0, 0, 0] : BONES[on].at;
@@ -251,7 +280,7 @@ export class Viggo implements Resident {
     const [hx, hy, hz] = BONES[2].at;
     const place = (o: THREE.Object3D, x: number, y: number, z: number) => o.position.set(x - hx, y - hy, z - hz);
     for (const s of [-1, 1]) {
-      const e = new Eye({ radius: 0.66, iris: '#7a4019', rim: '#2a0f06', lid: '#c01230', size: 0.6, white: '#fff4e6' });
+      const e = new Eye({ radius: 0.66, iris: '#7a4019', rim: '#2a0f06', lid: '#c0141f', size: 0.6, white: '#fff4e6' });
       place(e.root, s * 1.13, 7.82, 1.72);
       // he squints a tiny bit outwards: that's what makes him look so mild
       e.root.rotation.y = s * 0.24;
@@ -264,7 +293,7 @@ export class Viggo implements Resident {
       head.add(e.root);
     }
     const gloss = ctx.mats.get('gloss');
-    const f = new Build();
+    const f = new Heap();
     f.base.makeTranslation(-hx, -hy, -hz);
     // a liquorice nose, a smile that's a little longer on one side, and the tip of his tongue
     f.add(gloss, ball(1, 24, 16), C.licorice, [0, 7.18, 3.0], [-0.25, 0, 0], [0.5, 0.36, 0.34]);
@@ -293,7 +322,7 @@ export class Viggo implements Resident {
     f.add(ctx.mats.get('cloth', 0.5), ball(0.3, 14, 10), C.sky, [0, 2.1, 0]);
     for (let i = 0; i < 18; i++) f.add(ctx.mats.get('cloth', 0.5), ball(0.14, 8, 6), C.sky, [Math.cos(i * 0.349) * 1.0, -0.08 + (i % 2) * 0.05, Math.sin(i * 0.349) * 1.0]);
     for (const m of f.into(head)) m.name = 'face';
-    const brow = new Build();
+    const brow = new Heap();
     for (const s of [-1, 1]) {
       brow.add(gloss, taper([[-0.36, 0, 0], [0, 0.05, 0.05], [0.36, 0, 0]], [0.045, 0.085, 0.045], 8, 12), DARK);
       const [m] = brow.into(head);
@@ -302,7 +331,7 @@ export class Viggo implements Resident {
       this.brows.push(m);
     }
     // the bow tie: a boiled sweet in its paper
-    const t = new Build();
+    const t = new Heap();
     const [cx, cy, cz] = BONES[1].at;
     t.at([0 - cx, 5.2 - cy, 2.28 - cz], [-0.35, 0, 0]);
     t.add(gloss, ball(1, 26, 18), stripes([C.lemon, C.white], 0.24, 'x', 0.12), [0, 0, 0], [0, 0, 0], [0.62, 0.54, 0.46]);
@@ -417,6 +446,24 @@ export class Viggo implements Resident {
     s.tall.to = 0;
   }
 
+  /**
+   * Some games look down on the court so steeply that the scoreboard would hide
+   * his eyes. Then he sinks together a little and leans in over the edge of the
+   * court, just as far as it takes.
+   */
+  private seenBy(cam: THREE.Camera): void {
+    let want = 0;
+    if (cam.matrixWorld.elements[9] > 0.45) {
+      const high = this.root.localToWorld(tmpA.set(...EYES.up)).project(cam);
+      if (Math.abs(high.x) > 1 || high.z > 1) return;
+      const low = this.root.localToWorld(tmpB.set(...EYES.down)).project(cam).y;
+      if (low < 1) want = THREE.MathUtils.clamp((high.y - 0.69) / Math.max(0.01, high.y - low), 0, 1);
+    }
+    // with several pictures on the screen the one he has to duck least for decides
+    this.want = this.asked ? Math.min(this.want, want) : want;
+    this.asked = true;
+  }
+
   /** He lands: everything that can wobble does. */
   private splat(k: number): void {
     const s = this.s;
@@ -508,6 +555,9 @@ export class Viggo implements Resident {
       for (const e of s.ears) e.v += tmpB.y * k * 0.9;
     }
 
+    this.asked = false;
+    const duck = (this.duck += ((this.blow ? 0 : this.want) - this.duck) * (1 - Math.exp(-dt * (this.blow ? 14 : 2.2))));
+
     // looking
     const look = this.blow && !this.blow.hit ? tmpA.copy(this.blow.to) : this.root.worldToLocal(tmpA.copy(this.target));
     look.sub(tmpB.set(body.position.x, body.position.y + 7.4, body.position.z));
@@ -534,16 +584,16 @@ export class Viggo implements Resident {
     this.ripple.value *= Math.exp(-dt * 3.2);
 
     const c = THREE.MathUtils.clamp;
-    const tall = 1 + c(s.tall.x + pose.tall, -0.5, 0.45);
+    const tall = 1 + c(s.tall.x + pose.tall - duck * 0.27, -0.5, 0.45);
     const wide = Math.pow(tall, -0.55);
     bones[0].scale.set(wide, tall, wide);
     bones[0].rotation.set(pose.lean, pose.turn, 0, 'YXZ');
     const lx = c(s.leanX.x, -0.4, 0.4);
     const lz = c(s.leanZ.x, -0.35, 0.35);
-    bones[1].rotation.set(lz * 0.6, this.yaw * 0.16, -lx * 0.6);
+    bones[1].rotation.set(lz * 0.6 + duck * 0.5, this.yaw * 0.16, -lx * 0.6);
     const hs = c(s.head.x, -0.25, 0.25);
     bones[2].scale.set(1 - hs * 0.45, 1 + hs, 1 - hs * 0.45);
-    bones[2].rotation.set(this.pitch + c(s.nod.x, -0.35, 0.35) + lz * 0.5, this.yaw, this.tilt + c(s.roll.x, -0.35, 0.35) - lx * 0.5 + Math.sin(t * 0.8) * 0.02, 'YXZ');
+    bones[2].rotation.set(this.pitch - duck * 0.48 + c(s.nod.x, -0.35, 0.35) + lz * 0.5, this.yaw, this.tilt + c(s.roll.x, -0.35, 0.35) - lx * 0.5 + Math.sin(t * 0.8) * 0.02, 'YXZ');
     for (const i of [0, 1]) {
       const side = i ? 1 : -1;
       const e = c(s.ears[i].x, -0.7, 0.7);
@@ -559,8 +609,16 @@ export class Viggo implements Resident {
 
     // the face
     const shut = pose.proud > 0.4 ? 0.12 : 0;
+    // both eyes blink together – except when he winks at somebody
+    if ((this.blinkIn -= dt) < 0) {
+      this.blinkIn = 2 + Math.random() * 4;
+      const wink = Math.random() < 0.12 ? Math.floor(Math.random() * 2) : -1;
+      this.eyes.forEach((e, i) => i !== wink && (e['blink'] = 1));
+    }
     this.eyes.forEach((e, i) => {
-      e.open = shut || c(0.52 + 0.36 * w + 0.4 * pose.glad + 0.12 * pose.puzzled, 0, 1);
+      // his eyes don't get to blink by themselves, each in its own time (in brackets: the shared eye keeps that to itself)
+      e['blinkT'] = 9;
+      e.open = shut || c(0.72 + 0.16 * w + 0.3 * pose.glad + 0.1 * pose.puzzled + 0.16 * duck, 0, 1);
       e.pupil = 0.55 + 0.35 * w;
       e.aim.set(c(yaw - this.yaw + (i ? 0.03 : -0.03), -0.5, 0.5) - (i ? 0.2 : -0.2) * 0.5, c(this.pitch - pitch, -0.42, 0.42));
       e.update(dt);
@@ -575,7 +633,10 @@ export class Viggo implements Resident {
 
     // the red light on the floor slides away from him when he's in the air
     const far = (body.position.y + 4.4) / Math.max(0.3, this.sun.y);
-    this.spot.position.set(body.position.x - this.sun.x * far, 0.05, body.position.z - this.sun.z * far + 0.5);
+    // the court he jumps to is a little higher than the ground he sits on
+    const to = this.blow?.to;
+    const floor = to ? to.y * smoothstep(Math.hypot(body.position.x, body.position.z) / Math.max(1, Math.hypot(to.x, to.z)), 0.4, 0.75) : 0;
+    this.spot.position.set(body.position.x - this.sun.x * far, floor + 0.05, body.position.z - this.sun.z * far + 0.5);
     this.spot.scale.setScalar(7.5 + body.position.y * 0.4);
     this.spot.material.opacity = 0.6 / (1 + body.position.y * 0.2);
     this.sugar.update(dt);
@@ -595,6 +656,8 @@ interface Pose {
 }
 
 const HABITS = ['hik', 'pat', 'toes', 'tilt', 'tilt', 'ears'] as const;
+/** Between his eyes when he sits up, and when he ducks. */
+const EYES: { up: V3; down: V3 } = { up: [0, 7.9, 2.3], down: [0, 5.4, 4.6] };
 const HOME = new THREE.Vector3();
 const tmpA = new THREE.Vector3();
 const tmpB = new THREE.Vector3();

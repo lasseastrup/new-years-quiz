@@ -20,7 +20,7 @@ const C = {
   inside: new THREE.Color('#0a201f'),
   bark: new THREE.Color('#4a3529'),
   twig: new THREE.Color('#3d2b2a'),
-  birch: new THREE.Color('#d9d6d2'),
+  birch: new THREE.Color('#dce3f0'),
   mark: new THREE.Color('#241d1b'),
 };
 
@@ -39,6 +39,8 @@ export interface SpruceOpts {
   lod: 0 | 1 | 2;
   /** How far the top leans over (snow is heavy). */
   bend?: number;
+  /** A cushion of snow instead of a pointed top. */
+  stub?: boolean;
   /** Gets the tips of some branches: that's where lights can hang. */
   tips?: THREE.Vector3[];
 }
@@ -67,6 +69,8 @@ export function sprig(s: Shape, at: THREE.Vector3, dir: THREE.Vector3, side: THR
 
 export function spruce(o: SpruceOpts): THREE.BufferGeometry {
   const rng = new Rng(o.seed * 7919 + 13);
+  // the twigs have dice of their own: then the branches fall out the same however finely the tree is drawn
+  const dice = new Rng(o.seed * 4409 + 29);
   const s = new Shape();
   const { h, r, lod } = o;
   if (o.bend) {
@@ -94,26 +98,35 @@ export function spruce(o: SpruceOpts): THREE.BufferGeometry {
   }, (_u, _v, k) => k.copy(C.inside), true);
 
   if (lod === 0) {
-    // from far away a storey is one ragged skirt
-    const n = Math.min(6, o.tiers);
+    // from far away a storey is one skirt with lumps of snow in it, and dark gaps between them
+    const n = Math.min(7, o.tiers);
     for (let i = 0; i < n; i++) {
       const t = i / (n - 0.25);
-      const y = h * (0.17 + 0.8 * t);
-      const R = r * (Math.pow(1 - t, 0.82) + 0.1) * rng.range(0.94, 1.06);
+      const y = h * (0.15 + 0.8 * t);
+      const R = r * (Math.pow(1 - t, 0.82) + 0.1) * rng.range(0.92, 1.08);
       const seed = rng.range(0, 20);
-      const teeth = 11 - i;
-      s.patch(3, teeth, (u, v, p) => {
-        const j = Math.round(v * teeth) % teeth;
+      const lumps = Math.max(4, 7 - Math.floor(i * 0.6));
+      // every storey sits a little askew
+      const [ox, oz] = [rng.range(-0.05, 0.05) * r, rng.range(-0.05, 0.05) * r];
+      const lump = [...Array(lumps)].map(() => ({ long: rng.range(0.86, 1.2), drop: rng.range(0.85, 1.2), bare: rng.chance(0.2) }));
+      const of = (v: number) => {
+        const j = Math.round(v * lumps * 2) % (lumps * 2);
+        return { gap: j % 2 === 1, l: lump[j >> 1] };
+      };
+      s.patch(3, lumps * 2, (u, v, p) => {
+        const { gap, l } = of(v);
+        const k = Math.round(u * 3);
         const a = -v * Math.PI * 2 + seed;
-        const long = 1 + (j % 2 ? 0.13 : -0.1) + 0.1 * Math.sin(j * 2.4 + seed);
-        const q = [0.04, 0.55, 1, 0.55][Math.round(u * 3)] * (u > 0.4 ? long : 1);
-        const down = [0, 0.3, 0.86, 0.72][Math.round(u * 3)] * (0.5 + o.droop * 0.5) * (u > 0.4 ? long : 1);
-        p.set(Math.cos(a) * R * q, y + h * 0.045 * (u < 0.5 ? 1 : 0.3) - down * R * 0.72, Math.sin(a) * R * q);
+        const long = k < 1 ? 1 : gap ? 0.8 : l.long;
+        const q = [0.05, 0.58, 1, 0.5][k] * long;
+        const down = [0, 0.24, 0.8, 0.66][k] * (0.5 + o.droop * 0.5) * (gap ? 1.04 : l.drop);
+        p.set(ox + Math.cos(a) * R * q, y + h * [0.05, 0.034, 0.004, 0][k] * (gap ? 0.3 : 1.2) - down * R * 0.74, oz + Math.sin(a) * R * q);
       }, (u, v, k) => {
-        const j = Math.round(v * teeth) % teeth;
+        const { gap, l } = of(v);
         if (u > 0.9) k.copy(C.inside);
-        else if (u > 0.6) k.copy(C.needle).lerp(C.snow, j % 3 ? 0.42 : 0.1);
-        else k.copy(C.snow).multiplyScalar(0.62 + 0.38 * sm(u, 0, 0.33));
+        else if (u < 0.1) k.copy(C.snow).multiplyScalar(0.6);
+        else if (gap) k.copy(C.needle).lerp(C.snow, u < 0.5 ? 0.4 : 0.05);
+        else k.copy(C.needle).lerp(C.snow, l.bare ? 0.25 : u < 0.5 ? 1 : 0.8);
       }, true);
     }
     return s.geometry();
@@ -185,30 +198,30 @@ export function spruce(o: SpruceOpts): THREE.BufferGeometry {
       }, true);
       if (near) {
         // a fringe of twigs along the edge, from the root along one side, round the tip and back
-        const m = Math.round(12 + L * 5);
+        const m = Math.round(16 + L * 9);
         for (let k = 0; k < m; k++) {
-          const e = ((k + rng.range(0.1, 0.9)) / m) * 2 - 1;
+          const e = ((k + dice.range(0.1, 0.9)) / m) * 2 - 1;
           const u = 1 - Math.abs(e) ** 1.25 * 0.74;
           const x = e < 0 ? -1 : 1;
-          at(Math.min(0.97, u), x * rng.range(0.7, 0.95), -0.3, p0);
-          D.copy(B).multiplyScalar(x * (0.3 + 0.6 * Math.abs(e) + rng.range(-0.2, 0.2))).addScaledVector(T, 0.4 + 0.75 * (1 - Math.abs(e)) + rng.range(-0.15, 0.2));
-          D.y -= 0.32 + 0.42 * u * drop + rng.range(-0.12, 0.2);
+          at(Math.min(0.97, u), x * dice.range(0.7, 0.95), -0.3, p0);
+          D.copy(B).multiplyScalar(x * (0.3 + 0.6 * Math.abs(e) + dice.range(-0.2, 0.2))).addScaledVector(T, 0.4 + 0.75 * (1 - Math.abs(e)) + dice.range(-0.15, 0.2));
+          D.y -= 0.32 + 0.42 * u * drop + dice.range(-0.12, 0.2);
           D.normalize();
-          side.set(-D.z, rng.range(-0.3, 0.3), D.x).normalize();
+          side.set(-D.z, dice.range(-0.3, 0.3), D.x).normalize();
           N.set(D.x * 0.5, 0.75, D.z * 0.5).normalize();
-          sprig(s, p0, D, side, N, rng.range(0.7, 1.35) * (0.2 + 0.105 * L), 0.035 + 0.014 * L, rng.chance(0.35) ? 0.36 : 0.04);
+          sprig(s, p0, D, side, N, dice.range(0.65, 1.35) * (0.2 + 0.1 * L), 0.022 + 0.008 * L, dice.chance(0.35) ? 0.36 : 0.04);
         }
         // and some that stick up through the snow (many where there is little of it)
-        const up = bare ? Math.round(7 + L * 4) : rng.chance(0.4) ? 2 : 0;
+        const up = bare ? Math.round(9 + L * 6) : dice.chance(0.4) ? 3 : 0;
         for (let k = 0; k < up; k++) {
-          const u = rng.range(0.25, 0.9);
-          at(u, rng.range(-0.7, 0.7), bare ? 0.7 : 0.9, p0);
-          D.copy(T).multiplyScalar(0.9).addScaledVector(B, rng.range(-0.7, 0.7));
-          D.y += rng.range(-0.5, bare ? 0.2 : 0.45);
+          const u = dice.range(0.25, 0.9);
+          at(u, dice.range(-0.7, 0.7), bare ? 0.7 : 0.9, p0);
+          D.copy(T).multiplyScalar(0.9).addScaledVector(B, dice.range(-0.7, 0.7));
+          D.y += dice.range(-0.5, bare ? 0.2 : 0.45);
           D.normalize();
           side.set(-D.z, 0, D.x).normalize();
           N.set(D.x * 0.3, 0.9, D.z * 0.3).normalize();
-          sprig(s, p0, D, side, N, rng.range(0.7, 1.2) * (0.18 + 0.09 * L), 0.035 + 0.014 * L, rng.chance(0.5) ? 0.4 : 0.1);
+          sprig(s, p0, D, side, N, dice.range(0.7, 1.2) * (0.18 + 0.09 * L), 0.022 + 0.008 * L, dice.chance(0.5) ? 0.4 : 0.1);
         }
       }
       if (o.tips && (i + j) % 2 === 0) {
@@ -220,6 +233,15 @@ export function spruce(o: SpruceOpts): THREE.BufferGeometry {
       }
     }
   }
+  if (o.stub) {
+    s.patch(5, near ? 12 : 7, (u, v, p) => {
+      const a = -v * Math.PI * 2;
+      const f = (1 - u) * 1.75;
+      const q = r * 0.4 * Math.sin(Math.min(f, 1.57)) * (1 + 0.22 * wobble(a, o.seed + 5));
+      p.set(Math.cos(a) * q + r * 0.06, h * 0.72 + Math.cos(f) * r * 0.36, Math.sin(a) * q);
+    }, (_u, _v, k) => k.copy(C.snow), true);
+    return s.geometry();
+  }
   // the top: a lump of snow on a last little spike
   const lean = rng.range(0, 6.28);
   s.patch(6, near ? 10 : 6, (u, v, p) => {
@@ -229,6 +251,21 @@ export function spruce(o: SpruceOpts): THREE.BufferGeometry {
     const off = r * 0.05 * u * u;
     p.set(Math.cos(a) * q + Math.cos(lean) * off, h * 0.95 + r * [-0.1, -0.02, 0.08, 0.18, 0.27, 0.36, 0.41][k] * (0.75 + 0.3 * o.snow), Math.sin(a) * q + Math.sin(lean) * off);
   }, (u, _v, k) => (u === 0 ? k.copy(C.needle) : k.copy(C.snow)), true);
+  return s.geometry();
+}
+
+/** A spruce on a hillside far away: four little roofs. */
+export function speck(h: number, r: number, seed: number): THREE.BufferGeometry {
+  const s = new Shape();
+  for (let i = 0; i < 4; i++) {
+    const t = i / 4;
+    const R = r * (1 - t * 0.86);
+    s.patch(1, 6, (u, v, p) => {
+      const a = -v * Math.PI * 2 + seed + i;
+      const q = R * u * (1 + 0.15 * Math.sin(a * 3 + i));
+      p.set(Math.cos(a) * q, h * (0.42 + 0.58 * t - u * (0.36 - 0.1 * t) + (i === 3 ? 0.06 * (1 - u) : 0)), Math.sin(a) * q);
+    }, (u, v, k) => k.copy(C.needle).lerp(C.snow, u < 0.5 ? 0.85 : Math.round(v * 6) % 2 ? 0.75 : 0.3), true);
+  }
   return s.geometry();
 }
 
@@ -305,14 +342,20 @@ export function bareTree(o: BareOpts): THREE.BufferGeometry {
   const birch = o.kind === 'birch';
   const { h } = o;
   const r0 = h * (birch ? 0.027 : 0.045);
-  const n = near ? 14 : 6;
+  const n = 14;
   const trunk = wander(rng, V(0, -0.3, 0), V(rng.range(-0.1, 0.1), 1, rng.range(-0.1, 0.1)), h, n, { bend: birch ? 0.05 : 0.09, pull: 0.3 });
   const tr = thin(n, r0, r0 * 0.16, 0.85);
   tr[0] *= 1.5;
   // snow blown against one side of the trunk
   const wind = rng.range(-0.4, 0.4) + 2.4;
   // finer than the bends: the marks of a birch need more points than its shape
-  const rings = near ? (birch ? 46 : 20) : birch ? 14 : 6;
+  const rings = near ? (birch ? 104 : 20) : birch ? 20 : 8;
+  // short dark strokes all the way up, and a black eye wherever there once was a branch
+  const dice = new Rng(o.seed * 7919 + 3);
+  const marks = [...Array(birch ? 40 : 0)].map((_, i) => {
+    const eye = i % 4 === 0;
+    return { u: dice.range(0.05, 0.74), a: dice.range(0, 6.28), high: Math.max((eye ? dice.range(0.15, 0.27) : dice.range(0.05, 0.085)) / h, 0.5 / rings), wide: eye ? dice.range(0.45, 0.7) : dice.range(0.4, 1.15) };
+  });
   const fine: THREE.Vector3[] = [];
   const fr: number[] = [];
   const curve = new THREE.CatmullRomCurve3(trunk);
@@ -322,11 +365,14 @@ export function bareTree(o: BareOpts): THREE.BufferGeometry {
     fine.push(curve.getPoint(i / rings));
     fr.push(THREE.MathUtils.lerp(tr[k], tr[k + 1], f - k));
   }
-  limb(s, fine, fr, near ? 10 : 6, 0, (u, a, k) => {
+  limb(s, fine, fr, near ? (birch ? 20 : 10) : birch ? 6 : 5, 0, (u, a, k) => {
     if (birch) {
-      const m = Math.sin(u * 71 + o.seed) * Math.sin(a * 1.5 + u * 40) + Math.sin(u * 160 + a * 2 + o.seed);
-      k.copy(C.birch);
-      if (m > 1.12 || u < 0.035) k.lerp(C.mark, 0.92);
+      let dark = 1 - sm(u, 0.03, 0.045);
+      for (const m of marks) {
+        const da = Math.abs(((a - m.a + 9.42) % 6.28) - 3.14) / m.wide;
+        if (da < 1) dark = Math.max(dark, 1 - sm(Math.abs(u - m.u) / (m.high * (1 - da * da)), 0.5, 1.15));
+      }
+      k.copy(C.birch).lerp(C.mark, 0.92 * dark);
       if (u > 0.72) k.lerp(C.twig, sm(u, 0.72, 0.95));
     } else {
       k.copy(C.bark).multiplyScalar(0.85 + 0.3 * Math.sin(a * 4 + u * 20));
@@ -334,17 +380,18 @@ export function bareTree(o: BareOpts): THREE.BufferGeometry {
     }
   });
   const bark = (_u: number, _a: number, k: THREE.Color) => k.copy(birch ? C.twig : C.bark);
-  const nb = near ? (birch ? 22 : 13) : birch ? 9 : 7;
+  const nb = birch ? 22 : 13;
   for (let i = 0; i < nb; i++) {
     const t = (birch ? 0.34 : 0.3) + (i / nb) * (birch ? 0.6 : 0.62);
     const at = curve.getPoint(t);
     const a = i * 2.4 + rng.range(-0.4, 0.4);
     const L = h * (birch ? 0.21 : 0.4) * (1.12 - t * 0.85) * rng.range(0.8, 1.2);
-    const k = near ? 6 : 4;
+    const k = 6;
     const pts = wander(rng, at, V(Math.cos(a), birch ? 1.05 : 0.62, Math.sin(a)), L, k, { bend: birch ? 0.16 : 0.3, pull: birch ? -0.75 : 0.1 });
     const w = r0 * (1 - t) * (birch ? 0.5 : 0.62) + 0.03;
-    limb(s, pts, thin(k, w, w * 0.3), near ? 6 : 4, 0.07 + w * 0.9, bark);
-    const nt = near ? 6 : 3;
+    const some = near ? pts : [pts[0], pts[2], pts[4], pts[6]];
+    limb(s, some, thin(some.length - 1, w, w * 0.3), near ? 6 : 3, 0.07 + w * 0.9, bark);
+    const nt = 6;
     for (let j = 0; j < nt; j++) {
       const q = 0.25 + (j / nt) * 0.75;
       const f = q * k;
@@ -352,59 +399,23 @@ export function bareTree(o: BareOpts): THREE.BufferGeometry {
       const from = pts[m].clone().lerp(pts[m + 1], f - m);
       const b = a + (j % 2 ? 1 : -1) * rng.range(0.5, 1.3);
       const l2 = L * rng.range(0.3, 0.52) * (1.2 - q * 0.5);
-      const p2 = wander(rng, from, V(Math.cos(b), birch ? 0.25 : 0.45, Math.sin(b)), l2, near ? 4 : 2, { bend: 0.28, pull: birch ? -1.5 : 0 });
-      limb(s, p2, thin(near ? 4 : 2, w * 0.42 + 0.012, 0.014), near ? 4 : 3, 0.06 + w * 0.4, bark);
-      if (!near) continue;
+      const p2 = wander(rng, from, V(Math.cos(b), birch ? 0.25 : 0.45, Math.sin(b)), l2, 4, { bend: 0.28, pull: birch ? -1.5 : 0 });
+      if (near) limb(s, p2, thin(4, w * 0.42 + 0.012, 0.014), 4, 0.06 + w * 0.4, bark);
+      else if (j % 2) limb(s, [p2[0], p2[2], p2[4]], thin(2, w * 0.5 + 0.014, 0.018), 3, 0.07 + w * 0.4, bark);
       for (let z = 0; z < 2; z++) {
         const g = p2[1 + z * 2].clone();
         const e = b + (z ? 1 : -1) * rng.range(0.5, 1.2);
-        limb(s, wander(rng, g, V(Math.cos(e), birch ? -0.1 : 0.4, Math.sin(e)), l2 * 0.55, 3, { bend: 0.25, pull: birch ? -1.6 : 0 }), thin(3, 0.024, 0.01), 3, 0.045, bark);
+        const p3 = wander(rng, g, V(Math.cos(e), birch ? -0.1 : 0.4, Math.sin(e)), l2 * 0.55, 3, { bend: 0.25, pull: birch ? -1.6 : 0 });
+        if (near) limb(s, p3, thin(3, 0.024, 0.01), 3, 0.045, bark);
       }
     }
   }
   return s.geometry();
 }
 
-/** A low bush under a load of snow: cushions piled on each other, with twigs sticking out all around. */
+/** What's left to see of a small spruce when it has been snowing for a week. */
 export function bush(seed: number, lod: 1 | 2): THREE.BufferGeometry {
-  const rng = new Rng(seed * 52361 + 77);
-  const s = new Shape();
-  const near = lod === 2;
-  const D = V(0, 0, 0);
-  const N = V(0, 0, 0);
-  const p0 = V(0, 0, 0);
-  const side = V(0, 0, 0);
-  const blobs: [number, number, number, number, number][] = [[0, 0.95, 0, 0.95, 0.62]];
-  const n = 5;
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2 + rng.range(-0.3, 0.3);
-    const d = rng.range(0.78, 1.05);
-    blobs.push([Math.cos(a) * d, rng.range(0.42, 0.72), Math.sin(a) * d, rng.range(0.6, 0.86), rng.range(0.38, 0.55)]);
-  }
-  for (const [x, y, z, w, h] of blobs) {
-    const q = rng.range(0, 20);
-    s.patch(near ? 7 : 4, near ? 14 : 8, (u, v, p) => {
-      const a = -v * Math.PI * 2;
-      const f = (1 - u) * 2.25;
-      const k = Math.sin(Math.min(f, Math.PI / 2)) ** 0.9 * (f > Math.PI / 2 ? 1 - (f - Math.PI / 2) * 0.35 : 1) * w * (1 + 0.1 * wobble(a, q));
-      const up = Math.cos(f);
-      p.set(x + Math.cos(a) * k, y + (up > 0 ? up ** 0.8 * h * (1 + 0.14 * Math.sin(a * 2 + q) * Math.sin(Math.min(f, 1.57))) : up * h * 0.9), z + Math.sin(a) * k);
-    }, (u, _v, k) => {
-      const f = (1 - u) * 2.25;
-      if (f > 1.75) k.copy(C.inside);
-      else k.copy(C.snow).multiplyScalar(0.72 + 0.28 * sm(1.75 - f, 0, 0.9));
-    }, true);
-    const m = near ? 22 : 7;
-    for (let k = 0; k < m; k++) {
-      const a = rng.range(0, 6.28);
-      p0.set(x + Math.cos(a) * w * 0.86, y - h * rng.range(0.05, 0.35), z + Math.sin(a) * w * 0.86);
-      D.set(Math.cos(a), rng.range(-0.55, 0.35), Math.sin(a)).normalize();
-      side.set(-D.z, rng.range(-0.3, 0.3), D.x).normalize();
-      N.set(D.x * 0.5, 0.75, D.z * 0.5).normalize();
-      sprig(s, p0, D, side, N, rng.range(0.28, 0.55) * (near ? 1 : 1.3), near ? 0.06 : 0.13, rng.chance(0.3) ? 0.34 : 0.04);
-    }
-  }
-  return s.geometry();
+  return spruce({ h: 1.75, r: 1.55, tiers: 3, paws: 8, droop: 0.72, snow: 1.75, seed: seed + 40, lod, stub: true });
 }
 
 /** Dry grass and twigs that stick out of the snow. */

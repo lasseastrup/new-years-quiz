@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { NOISE3 } from '../../engine/gfx/fur.ts';
 import { MAT_NOISE } from '../../engine/gfx/materials.ts';
 import type { Ctx } from './kit.ts';
 
@@ -72,6 +73,12 @@ export function landHeight(x: number, z: number, craters: readonly Crater[]): nu
 
 // ───────────────────────────── the net ─────────────────────────────
 
+/** The dark seas of the Moon (0–1): big plains of old lava, with bays and islands. */
+export function sea(x: number, z: number): number {
+  const n = noise2(x * 0.0125 + 3.7, z * 0.0125 + 8.1) * 0.7 + noise2(x * 0.041 + 1, z * 0.041) * 0.22 + noise2(x * 0.13, z * 0.13 + 5) * 0.08;
+  return smoothstep(n, 0.47, 0.57);
+}
+
 /** How bright the dust is at a point: old plains are dark, and fresh craters have thrown light dust far around them. */
 function dust(x: number, z: number, y: number, craters: readonly Crater[]): number {
   let k = 0.5 + (noise2(x * 0.045 + 9, z * 0.045 - 4) - 0.5) * 0.55 + (noise2(x * 0.17, z * 0.17 + 30) - 0.5) * 0.25 + clamp(y * 0.02, -0.12, 0.12);
@@ -94,6 +101,8 @@ function dust(x: number, z: number, y: number, craters: readonly Crater[]): numb
   return clamp(k, 0, 1.15);
 }
 
+const tone = new THREE.Color();
+
 /**
  * Lay a finer net over the world's ground: same heights, but small enough
  * squares near the middle that a crater's edge is an edge. `near` = the size
@@ -112,6 +121,7 @@ export function fineGround(ctx: Ctx, craters: readonly Crater[], o: { seg: numbe
   const col = new Float32Array(count * 3);
   const lo = new THREE.Color(ctx.theme.ground[0]);
   const hi = new THREE.Color(ctx.theme.ground[1]);
+  const lava = new THREE.Color('#5b5f6e');
   const c = new THREE.Color();
   for (let j = 0, q = 0; j <= n; j++) {
     for (let i = 0; i <= n; i++, q += 3) {
@@ -128,6 +138,8 @@ export function fineGround(ctx: Ctx, craters: readonly Crater[], o: { seg: numbe
       pos[q + 1] = y;
       pos[q + 2] = z;
       c.copy(lo).lerp(hi, dust(x, z, y, craters));
+      // (around a court the ground has one colour: there's enough to look at)
+      if (!ctx.stage) c.lerp(tone.copy(c).multiply(lava).multiplyScalar(1.45), sea(x, z) * 0.85);
       col[q] = c.r;
       col[q + 1] = c.g;
       col[q + 2] = c.b;
@@ -192,32 +204,25 @@ const DUST = /* glsl */ `
       float w = clamp(px / (r * cell), 0.03, 1.0);
       float s = mix(x * 1.05, -0.5 * exp(-(x - 1.0) * 2.4), smoothstep(1.0 - w, 1.0 + w, x));
       sum.xy += d / max(l, 1e-4) * s * young * smoothstep(2.2, 1.5, x);
-      sum.z += young * (0.3 * exp(-pow((x - 1.12) * 2.6, 2.0)) - 0.14 * smoothstep(0.95, 0.2, x));
+      float rim = (x - 1.12) * 2.6;
+      sum.z += young * (0.3 * exp(-rim * rim) - 0.14 * smoothstep(0.95, 0.2, x));
     }
     return sum * k;
-  }
-  /** Small stones lying about: slope (xy), light and dark (z), and how much of the ground they hide (w). */
-  vec4 stones(vec2 p, float cell, float seed, float px) {
-    float k = smoothstep(1.0, 3.0, cell * 0.2 / px);
-    if (k <= 0.0) return vec4(0.0);
-    vec2 q = p / cell + seed;
-    vec2 id = floor(q);
-    float h0 = mHash(id); float h1 = mHash(id + 23.1); float h2 = mHash(id + 57.7);
-    if (h0 < 0.45) return vec4(0.0);
-    float r = mix(0.05, 0.2, h1 * h1);
-    vec2 d = q - id - 0.25 - 0.5 * vec2(h2, fract(h1 * 9.1));
-    float x = length(d) / r;
-    if (x > 1.6) return vec4(0.0);
-    float on = smoothstep(1.1, 0.85, x);
-    return vec4(d / r * -1.5, on * (fract(h2 * 5.3) * 0.5 - 0.2) - 0.35 * smoothstep(1.6, 1.0, x) * (1.0 - on), on) * k;
   }
 `;
 
 /**
- * Moon dust. `shade` = the same dust with the sun taken away (for the long
- * shadows of things too far off to be in the shadow map).
+ * Dust isn't a matt paint: a slope that faces the sun is hardly brighter than
+ * level ground (that's why the full moon looks flat, like a plate). Only the
+ * broad slopes, though: the small craters may well have bright edges.
  */
-export function regolith(o: { shade?: boolean } = {}): THREE.MeshStandardMaterial {
+const LIKE_DUST = /* glsl */ `
+        #if NUM_DIR_LIGHTS > 0
+          diffuseColor.rgb *= min(1.1, 1.0 / (0.5 + max(dot(normalize(vNormal), directionalLights[0].direction), 0.0)));
+        #endif`;
+
+/** Moon dust. */
+export function regolith(): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
   m.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vG;').replace(
@@ -247,9 +252,9 @@ export function regolith(o: { shade?: boolean } = {}): THREE.MeshStandardMateria
           float f2 = 1.0 - smoothstep(0.25, 0.9, px * 4.7); float f3 = 1.0 - smoothstep(0.25, 0.9, px * 13.0);
           g += n0.yz * 0.16 + (n1.yz * TURN) * 0.2 + n2.yz * 0.17 * f2 + (n3.yz * TURN) * 0.2 * f3;
           a += (n0.x - 0.5) * 0.16 + (n1.x - 0.5) * 0.16 + (n2.x - 0.5) * 0.2 * f2 + (n3.x - 0.5) * 0.34 * f3;
-          vec4 s0 = stones(p, 1.7, 2.3, px); vec4 s1 = stones(TURN * p, 0.62, 7.1, px);
-          g = mix(mix(g, s0.xy, s0.w), s1.xy * TURN, s1.w);
-          a += s0.z + s1.z;
+          // the single grains, for whoever comes close enough
+          float f4 = 1.0 - smoothstep(0.2, 0.7, px * 43.0);
+          if (f4 > 0.0) { vec3 n4 = noiseD(p * 43.0 + 1.0); g += n4.yz * 0.22 * f4; a += (n4.x - 0.5) * 0.4 * f4; }
           gSlope = g;
           diffuseColor.rgb *= clamp(1.0 + a, 0.45, 1.6);
         }`,
@@ -261,14 +266,97 @@ export function regolith(o: { shade?: boolean } = {}): THREE.MeshStandardMateria
           vec3 wn = inverseTransformDirection(normal, viewMatrix);
           wn = normalize(wn - vec3(gSlope.x, 0.0, gSlope.y) * max(wn.y, 0.0));
           normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz);
-        }`,
+        }
+        ${LIKE_DUST}`,
       );
-    if (o.shade) {
-      const chunk = THREE.ShaderChunk.lights_fragment_begin.replace('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )', '#if 0');
-      s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', chunk);
-    }
   };
-  m.customProgramCacheKey = () => `regolith|${o.shade ? 1 : 0}`;
+  m.customProgramCacheKey = () => 'regolith';
   m.name = 'regolith';
+  return m;
+}
+
+// ───────────────────────────── rock ─────────────────────────────
+
+/** Noise in space (x) and its slope (yzw). */
+export const SLOPE3 = /* glsl */ `
+  ${NOISE3}
+  vec4 noiseD3(vec3 x) {
+    vec3 p = floor(x); vec3 w = x - p; vec3 u = w * w * (3.0 - 2.0 * w); vec3 du = 6.0 * w * (1.0 - w);
+    float a = mHash3(p); float b = mHash3(p + vec3(1.0, 0.0, 0.0)); float c = mHash3(p + vec3(0.0, 1.0, 0.0)); float d = mHash3(p + vec3(1.0, 1.0, 0.0));
+    float e = mHash3(p + vec3(0.0, 0.0, 1.0)); float f = mHash3(p + vec3(1.0, 0.0, 1.0)); float g = mHash3(p + vec3(0.0, 1.0, 1.0)); float h = mHash3(p + vec3(1.0, 1.0, 1.0));
+    float k1 = b - a; float k2 = c - a; float k3 = e - a; float k4 = a - b - c + d; float k5 = a - c - e + g; float k6 = a - b - e + f; float k7 = -a + b + c - d + e - f - g + h;
+    return vec4(a + k1 * u.x + k2 * u.y + k3 * u.z + k4 * u.x * u.y + k5 * u.y * u.z + k6 * u.z * u.x + k7 * u.x * u.y * u.z,
+      du * vec3(k1 + k4 * u.y + k6 * u.z + k7 * u.y * u.z, k2 + k5 * u.z + k4 * u.x + k7 * u.z * u.x, k3 + k6 * u.x + k5 * u.y + k7 * u.x * u.y));
+  }
+`;
+
+/**
+ * Moon rock: dents in all sizes, and dust that has settled on top of it.
+ * Worked out from where a point is in the world, so no two stones are alike –
+ * and from real slopes rather than the difference between two pixels, which
+ * breaks into small squares on something this rough. `hot`: it has just come
+ * down from space, and glows in its cracks.
+ */
+export function moonRock(hot = false): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
+  m.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vG;').replace(
+      '#include <project_vertex>',
+      `#include <project_vertex>
+      vec4 gw = vec4(transformed, 1.0);
+      #ifdef USE_INSTANCING
+        gw = instanceMatrix * gw;
+      #endif
+      vG = (modelMatrix * gw).xyz;`,
+    );
+    s.fragmentShader = s.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        varying vec3 vG; vec3 gBump = vec3(0.0); float gDust = 0.0; float gHot = 0.0;
+        ${SLOPE3}
+        /** A dent where the noise is high: how deep (x) and its slope. */
+        vec4 dent(vec4 n, float a, float b) { float t = clamp((n.x - a) / (b - a), 0.0, 1.0); return vec4(t * t * (3.0 - 2.0 * t), n.yzw * 6.0 * t * (1.0 - t) / (b - a)); }`,
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        {
+          float px = max(fwidth(vG.x), max(fwidth(vG.y), fwidth(vG.z)));
+          float f1 = 1.0 - smoothstep(0.25, 0.9, px * 1.9); float f2 = 1.0 - smoothstep(0.25, 0.9, px * 5.1); float f3 = 1.0 - smoothstep(0.25, 0.9, px * 14.0);
+          vec4 n0 = noiseD3(vG * 0.62); vec4 n1 = noiseD3(vG * 1.9 + 5.0); vec4 n2 = noiseD3(vG.zxy * 5.1 + 11.0); vec4 n3 = f3 > 0.0 ? noiseD3(vG.yzx * 14.0) : vec4(0.5, 0.0, 0.0, 0.0);
+          n2 = vec4(n2.x, n2.zwy); n3 = vec4(n3.x, n3.wyz);
+          vec4 d1 = dent(n1, 0.46, 0.84); vec4 d2 = dent(n2, 0.52, 0.8);
+          gBump = n0.yzw * 0.62 * 0.9 + (n1.yzw * 0.16 - d1.yzw * 0.17) * 1.9 * f1 + (n2.yzw * 0.045 - d2.yzw * 0.022) * 5.1 * f2 + n3.yzw * 0.018 * 14.0 * f3;
+          float a = (n0.x - 0.5) * 0.4 + ((n1.x - 0.5) * 0.24 - d1.x * 0.14) * f1 + ((n2.x - 0.5) * 0.28 - d2.x * 0.08) * f2 + (n3.x - 0.5) * 0.36 * f3;
+          diffuseColor.rgb *= clamp(1.0 + a, 0.4, 1.6);
+          gDust = n1.x + n2.x * 0.5;
+          ${
+            hot
+              ? `// cracks: where one noise crosses its middle; wide and narrow by another
+          float crack = abs(n1.x - 0.5) / max(length(n1.yzw), 0.35); float broad = 0.015 + 0.07 * smoothstep(0.35, 0.75, n0.x + (n2.x - 0.5) * 0.5);
+          float w = px * 1.9;
+          gHot = smoothstep(broad + w, broad - w, crack) * 1.6 + 0.5 * exp(-crack * 9.0);`
+              : ''
+          }
+        }`,
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+        {
+          vec3 wn = inverseTransformDirection(normal, viewMatrix);
+          // soft and light where dust lies
+          float lies = smoothstep(0.55, 0.95, wn.y + (gDust - 0.75) * 0.5)${hot ? ' * 0.0' : ''};
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.36, 0.345, 0.32) * (0.8 + 0.3 * gDust), lies * 0.7);
+          wn = normalize(wn - (gBump - wn * dot(gBump, wn)) * (1.0 - 0.6 * lies));
+          normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz);
+        }
+        ${LIKE_DUST}`,
+      );
+    if (hot) s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += mix(vec3(1.0, 0.1, 0.01), vec3(1.0, 0.5, 0.12), min(gHot * 0.7, 1.0)) * gHot * 1.7;');
+  };
+  m.customProgramCacheKey = () => `moon-rock|${hot ? 1 : 0}`;
+  m.name = 'rock';
   return m;
 }

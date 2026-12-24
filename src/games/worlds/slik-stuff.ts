@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { MAT_NOISE } from '../../engine/gfx/materials.ts';
 import type { P3 } from '../../engine/gfx/clay.ts';
+import type { Paint, V3 } from '../../figures/shapes.ts';
 import type { Rng } from '../kit.ts';
-import type { Ctx } from './kit.ts';
+import { Build, type Ctx } from './kit.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  What sweets are made of. The shared materials know wood, cloth and stone;
@@ -171,14 +172,14 @@ export class Stuff {
             'color_fragment',
             `{
               vec3 p = vSP; sW = max(fwidth(p.x), max(fwidth(p.y), fwidth(p.z)));
-              float a = nz(p * 2.1, 2.1); float b = nz(p * 5.3 + 7.0, 5.3); float c = nz(p * 11.0 + 3.0, 11.0);
+              float a = nz(p * 2.1, 2.1); float b = nz(p * 4.6 + 7.0, 7.0); float c = nz(p * 9.0 + 3.0, 18.0);
               float hole = smoothstep(0.56, 0.8, a * 0.45 + b * 0.55) + smoothstep(0.66, 0.85, c) * 0.5;
-              sH = 0.7 - hole * 0.55 + (c - 0.5) * 0.3;
-              diffuseColor.rgb *= mix(vec3(1.08), vec3(0.72, 0.6, 0.48), clamp(hole, 0.0, 1.0) * 0.8) * (0.94 + 0.12 * nz(p * 0.5, 0.5));
+              sH = 0.7 - hole * 0.5 + (c - 0.5) * 0.15;
+              diffuseColor.rgb *= mix(vec3(1.08), vec3(0.76, 0.64, 0.5), clamp(hole, 0.0, 1.0) * 0.8) * (0.94 + 0.12 * nz(p * 0.5, 0.5));
             }`,
           ),
           'normal_fragment_maps',
-          'normal = sBump(-vViewPosition, normal, sH, 0.24);',
+          'normal = sBump(-vViewPosition, normal, sH, 0.12);',
         );
       }),
     );
@@ -194,10 +195,9 @@ export class Stuff {
             'color_fragment',
             `{
               vec3 p = vSP; sW = max(fwidth(p.x), max(fwidth(p.y), fwidth(p.z)));
-              float a = nz(p * 0.9, 0.9); float b = nz(p * 3.4 + 5.0, 3.4); float c = nz(p * 12.0, 12.0);
-              float crack = (1.0 - smoothstep(0.0, 0.045, abs(nz(p * 1.5 + 11.0, 1.5) - 0.5))) * fine(4.0) * smoothstep(0.45, 0.62, nz(p * 0.7 + 31.0, 0.7));
-              sH = a * 0.4 + b * 0.38 + c * 0.22 - crack * 0.5;
-              diffuseColor.rgb *= mix(vec3(1.12, 1.08, 1.0), vec3(0.72, 0.56, 0.4), smoothstep(0.36, 0.72, a * 0.55 + b * 0.45)) * (0.93 + 0.14 * c) * (1.0 - crack * 0.45);
+              float a = nz(p * 0.9, 0.9); float b = nz(p * 2.6 + 5.0, 2.6); float c = nz(p * 7.0, 14.0);
+              sH = a * 0.45 + b * 0.43 + c * 0.12;
+              diffuseColor.rgb *= mix(vec3(1.1, 1.07, 1.0), vec3(0.8, 0.66, 0.5), smoothstep(0.36, 0.74, a * 0.6 + b * 0.4)) * (0.96 + 0.08 * c);
             }`,
           ),
           'normal_fragment_maps',
@@ -230,18 +230,20 @@ export class Stuff {
     return this.keep(`swirl${h}|${r}|${arms}`, () =>
       more(
         this.ctx.mats.dress(new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.06 }), { rimK: 0.2, wrap: 0.05 }),
-        `swirl${h}|${r}|${arms}`,
+        'swirl',
         (s) => {
+          s.uniforms.uSwirl = { value: new THREE.Vector4(h, r, arms * 2, turns) };
+          s.fragmentShader = after(s.fragmentShader, 'common', 'uniform vec4 uSwirl;');
           s.fragmentShader = after(
             after(
               s.fragmentShader,
               'color_fragment',
               `{
-                vec2 q = (vSP.xy - vec2(0.0, ${f1(h)})) / ${f1(r)};
+                vec2 q = (vSP.xy - vec2(0.0, uSwirl.x)) / uSwirl.y;
                 float d = length(q);
                 float a = atan(q.y, q.x) / 6.2831853;
-                float k = (a + d * ${f1(turns)}) * ${f1(arms * 2)};
-                float w = fwidth(d) * ${f1(turns * arms * 2)} + fwidth(q.x) * ${f1(arms * 2 / 6.28)} / max(d, 0.05);
+                float k = (a + d * uSwirl.w) * uSwirl.z;
+                float w = fwidth(d) * uSwirl.w * uSwirl.z + fwidth(q.x) * uSwirl.z * 0.16 / max(d, 0.05);
                 float x = abs(fract(k * 0.5) - 0.5) * 4.0 - 1.0;
                 float band = smoothstep(-w, w, x);
                 // each turn is a rope of its own: round, with a groove between
@@ -295,24 +297,24 @@ export class Stuff {
             'color_fragment',
             `{
               vec3 p = vSP; sW = max(fwidth(p.x), max(fwidth(p.y), fwidth(p.z)));
-              vec3 q = p + vec3(nz(p * 0.6, 0.6), nz(p * 0.6 + 9.0, 0.6), nz(p * 0.6 + 21.0, 0.6)) * 2.4;
-              sH = nz(q * vec3(1.6, 4.6, 1.6), 4.6) * 0.55 + nz(q * vec3(3.2, 10.0, 3.2) + 4.0, 10.0) * 0.45;
-              diffuseColor.rgb *= 0.84 + 0.3 * sH;
+              vec3 q = p + vec3(nz(p * 0.9, 0.9), nz(p * 0.9 + 9.0, 0.9), nz(p * 0.9 + 21.0, 0.9)) * 1.6;
+              sH = nz(q * vec3(1.5, 2.6, 1.5), 2.6) * 0.6 + nz(q * vec3(3.4, 6.5, 3.4) + 4.0, 9.0) * 0.4;
+              diffuseColor.rgb *= 0.86 + 0.28 * sH;
             }`,
           ),
           'normal_fragment_maps',
-          'normal = sBump(-vViewPosition, normal, sH, 0.42);',
+          'normal = sBump(-vViewPosition, normal, sH, 0.3);',
         );
       }),
     );
   }
 
-  /** Chocolate on its way somewhere: slow, thick folds. The geometry's `uv` says how far across and along it is (in units). */
-  flow(speed = 1, color: string = C.choc): THREE.MeshPhysicalMaterial {
-    return this.keep(`flow${speed}|${color}`, () =>
+  /** Chocolate on its way somewhere: slow, thick folds. The geometry's `uv` says how far across and along it is (in units). `lake`: it only turns lazily. */
+  flow(speed = 1, color: string = C.choc, lake = false): THREE.MeshPhysicalMaterial {
+    return this.keep(`flow${speed}|${color}|${lake}`, () =>
       more(
-        this.ctx.mats.dress(new THREE.MeshPhysicalMaterial({ color, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.05 }), { rimK: 0.12, wrap: 0.03, rim: '#ffd9b8' }),
-        `flow${speed}`,
+        this.ctx.mats.dress(new THREE.MeshPhysicalMaterial({ color, roughness: 0.36, clearcoat: 0.55, clearcoatRoughness: 0.2, envMapIntensity: 0.4 }), { rimK: 0.05, wrap: 0.14, rim: '#ffb98a' }),
+        `flow${speed}|${lake}`,
         (s) => {
           s.uniforms.uFlowT = this.time;
           s.vertexShader = after(after(s.vertexShader, 'common', 'varying vec2 vFlow;'), 'begin_vertex', 'vFlow = uv;');
@@ -322,20 +324,36 @@ export class Stuff {
                 s.fragmentShader,
                 'common',
                 `varying vec2 vFlow; uniform float uFlowT; ${MAT_NOISE}
-                float folds(vec2 p) {
+                // x = how high, y = how light: the middle runs faster than the edges, so the folds are bent
+                vec2 folds(vec2 p) {
                   float t = uFlowT * ${f1(speed)};
-                  vec2 w = vec2(mNoise(p * vec2(0.5, 0.22) + vec2(0.0, -t * 0.1)), mNoise(p * vec2(0.4, 0.2) + vec2(9.0, -t * 0.12))) - 0.5;
-                  vec2 q = p + w * vec2(1.6, 4.6);
-                  float a = sin(q.y * 1.15 - t * 0.9 + sin(q.x * 0.8) * 1.3) * 0.5 + 0.5;
-                  return a * a * 0.6 + mNoise(q * vec2(1.3, 0.5) + vec2(0.0, -t * 0.35)) * 0.4;
+                  ${
+                    lake
+                      ? `vec2 w = vec2(mNoise(p * 0.05 + vec2(0.0, -t * 0.012)), mNoise(p * 0.05 + vec2(9.0, t * 0.01))) - 0.5;
+                  vec2 q = p + w * 30.0 + (vec2(mNoise(p * 0.16), mNoise(p * 0.16 + 5.0)) - 0.5) * 5.0;
+                  float a = q.y * 0.4 + q.x * 0.13 - t * 0.3;`
+                      : `vec2 w = vec2(mNoise(p * 0.21 + vec2(0.0, -t * 0.06)), mNoise(p * 0.19 + vec2(9.0, -t * 0.07))) - 0.5;
+                  vec2 q = p + w * vec2(3.0, 5.0);
+                  float a = q.y * 0.62 + q.x * q.x * 0.085 - t * 0.5;`
+                  }
+                  float f = abs(sin(a)); f = f * (2.0 - f);
+                  float b = abs(sin(a * 0.43 + 1.0 + w.x * 4.0)); b = b * (2.0 - b);
+                  return vec2(f * 0.6 + b * 0.4, smoothstep(0.1, 1.0, f) * 0.7 + mNoise(q * 0.3) * 0.5);
                 }`,
               ),
               'color_fragment',
-              `float foldH = folds(vFlow); float foldW = 1.0 - smoothstep(0.5, 2.4, fwidth(vFlow.y) * 1.2);
-              diffuseColor.rgb *= mix(1.0, 0.72 + 0.6 * foldH, foldW);`,
+              `vec2 foldH = folds(vFlow); float foldW = 1.0 - smoothstep(0.7, 3.0, fwidth(vFlow.y) + fwidth(vFlow.x));
+              diffuseColor.rgb *= mix(vec3(0.95), mix(vec3(0.5, 0.46, 0.42), vec3(1.3, 1.26, 1.16), foldH.y), foldW);`,
             ),
             'normal_fragment_maps',
-            'normal = sBump(-vViewPosition, normal, foldH, 0.34 * foldW);',
+            `{
+              // the slope is worked out from the folds themselves (from pixel to pixel the creases would get teeth)
+              float e = 0.14; vec2 g = vec2(folds(vFlow + vec2(e, 0.0)).x - folds(vFlow - vec2(e, 0.0)).x, folds(vFlow + vec2(0.0, e)).x - folds(vFlow - vec2(0.0, e)).x) / (2.0 * e);
+              vec2 xa = dFdx(vSP.xz); vec2 xb = dFdy(vSP.xz); float hx = dot(dFdx(vFlow), g); float hy = dot(dFdy(vFlow), g);
+              float det = xa.x * xb.y - xa.y * xb.x;
+              vec2 slope = vec2(hx * xb.y - hy * xa.y, hy * xa.x - hx * xb.x) / (abs(det) < 1e-9 ? 1e-9 : det);
+              normal = normalize(normal - (viewMatrix * vec4(slope.x, 0.0, slope.y, 0.0)).xyz * 0.6 * foldW);
+            }`,
           );
         },
       ),
@@ -351,23 +369,26 @@ export class Stuff {
   jelly(key: string, o: JellyOpts): THREE.MeshPhysicalMaterial {
     return this.keep(`jelly-${key}`, () => {
       const m = this.ctx.mats.dress(new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: o.rough ?? 0.22, clearcoat: 1, clearcoatRoughness: 0.07 }), { rimK: 0.1, wrap: 0 });
-      return jellyShader(m, `jelly-${key}`, o, this.sun, this.time);
+      return jellyShader(m, o, this.sun, this.time);
     });
   }
 }
 
 /** The jelly part of a material (see Stuff.jelly). */
-function jellyShader(m: THREE.MeshPhysicalMaterial, key: string, o: JellyOpts, sun: THREE.Vector3, time: THREE.IUniform<number>): THREE.MeshPhysicalMaterial {
+function jellyShader(m: THREE.MeshPhysicalMaterial, o: JellyOpts, sun: THREE.Vector3, time: THREE.IUniform<number>): THREE.MeshPhysicalMaterial {
   const n = o.blobs.length;
   const sugar = o.sugar ?? 0;
   const painted = sugar === 'painted';
-  /** Nothing is thinner than this. */
-  const THIN = o.deep * 0.16;
   const v = (p: P3) => `vec3(${p.map(f1).join(', ')})`;
   const grain = o.grain ?? 9;
-  return more(m, key, (s) => {
+  // the numbers are uniforms: everything made of jelly in the same way shares one program
+  const kind = `jelly|${n}|${painted ? 'p' : sugar === 0 ? 0 : 1}|${o.stuck ? 1 : 0}|${o.bubbles ? 1 : 0}`;
+  return more(m, kind, (s) => {
     s.uniforms.uJSun = { value: sun };
     s.uniforms.uJTime = time;
+    s.uniforms.JC = { value: o.blobs.map((b) => new THREE.Vector3(...b[0])) };
+    s.uniforms.JR = { value: o.blobs.map((b) => new THREE.Vector3(...b[1])) };
+    s.uniforms.uJ = { value: new THREE.Vector4(o.deep, (o.milk ?? 1) * 0.2, grain, typeof sugar === 'number' ? sugar : 0) };
     s.vertexShader = after(
       after(s.vertexShader, 'common', `uniform vec3 uJSun; varying vec3 vJN; varying vec3 vJV; varying vec3 vJL; varying float vJS; ${painted ? 'attribute float fur;' : ''}`),
       'begin_vertex',
@@ -391,12 +412,13 @@ function jellyShader(m: THREE.MeshPhysicalMaterial, key: string, o: JellyOpts, s
       s.fragmentShader,
       'common',
       `varying vec3 vJN; varying vec3 vJV; varying vec3 vJL; varying float vJS; uniform float uJTime;
-      const vec3 JC[${n}] = vec3[${n}](${o.blobs.map((b) => v(b[0])).join(', ')});
-      const vec3 JR[${n}] = vec3[${n}](${o.blobs.map((b) => v(b[1])).join(', ')});
+      uniform vec3 JC[${n}]; uniform vec3 JR[${n}];
+      // how deep the colour is, how cloudy, the sugar's grains per unit and how much of it there is
+      uniform vec4 uJ;
       // about how much jelly there is from p towards d. Every egg counts with the piece of the line that's
       // inside it; adding them up softly (instead of stopping at the first gap) leaves no edges
       float jThick(vec3 p, vec3 d) {
-        float s = ${f1(THIN ** 3)};
+        float s = pow(uJ.x * 0.32, 3.0); // nothing counts as thinner than this
         for (int i = 0; i < ${n}; i++) {
           vec3 o = (p - JC[i]) / JR[i]; vec3 e = d / JR[i];
           float a = dot(e, e); float b = dot(o, e); float h = b * b - a * (dot(o, o) - 1.0);
@@ -406,6 +428,12 @@ function jellyShader(m: THREE.MeshPhysicalMaterial, key: string, o: JellyOpts, s
           s += l * l * l;
         }
         return pow(s, 1.0 / 3.0);
+      }
+      // which way the outside faces at p
+      vec3 jOut(vec3 p) {
+        vec3 n = vec3(0.0);
+        for (int i = 0; i < ${n}; i++) { vec3 o = (p - JC[i]) / JR[i]; n += o / JR[i] * exp(-3.0 * abs(dot(o, o) - 1.0)); }
+        return normalize(n + vec3(1e-4));
       }
       vec3 jBody = vec3(0.0); float jSugar = 0.0; vec3 jFacet = vec3(0.0);`,
     );
@@ -418,11 +446,11 @@ function jellyShader(m: THREE.MeshPhysicalMaterial, key: string, o: JellyOpts, s
         ${
           sugar === 0
             ? ''
-            : `vec3 p = vSP * ${f1(grain)}; sW = max(fwidth(p.x), max(fwidth(p.y), fwidth(p.z)));
+            : `vec3 p = vSP * uJ.z; sW = max(fwidth(p.x), max(fwidth(p.y), fwidth(p.z)));
         vec3 id = floor(p); float r = mHash3(id); vec3 q = fract(p) - 0.5 - (vec3(r, mHash3(id + 7.7), mHash3(id + 3.3)) - 0.5) * 0.5;
         float near = fine(1.1);
         float lump = nz(vSP * 1.7, 1.7) * 0.6 + nz(vSP * 5.0 + 3.0, 5.0) * 0.4;
-        float want = ${painted ? 'smoothstep(0.05, 0.95, vJS) * smoothstep(0.1, 0.75, lump + vJS * 0.35)' : `${f1(sugar as number)} * smoothstep(0.15, 0.7, lump)`};
+        float want = ${painted ? 'smoothstep(0.05, 0.95, vJS) * smoothstep(0.1, 0.75, lump + vJS * 0.35)' : 'uJ.w * smoothstep(0.15, 0.7, lump)'};
         // small crystals with corners, no two the same size
         vec3 aq = abs(q); float cube = max(aq.x + aq.y * 0.5, max(aq.y + aq.z * 0.5, aq.z + aq.x * 0.5));
         float R = 0.2 + 0.2 * mHash3(id + 31.0);
@@ -444,9 +472,9 @@ function jellyShader(m: THREE.MeshPhysicalMaterial, key: string, o: JellyOpts, s
         vec3 into = refract(jd, jn, 0.74);
         vec3 p0 = vSP - jn * 0.02;
         float T = jThick(p0, into);
-        vec3 ab = -log(clamp(jBody, vec3(0.01), vec3(0.985))) / ${f1(o.deep)};
+        vec3 ab = -log(clamp(jBody, vec3(0.01), vec3(0.985))) / uJ.x;
         vec3 L = normalize(vJL);
-        float milk = ${f1((o.milk ?? 1) * 0.42)} / ${f1(o.deep)};
+        float milk = uJ.y / uJ.x;
         // the world behind it, bent and blurred
         vec3 rv = refract(-normalize(vViewPosition), normal, 0.74);
         vec3 behind = vec3(0.0); vec3 sky = vec3(0.0);
@@ -488,9 +516,18 @@ function jellyShader(m: THREE.MeshPhysicalMaterial, key: string, o: JellyOpts, s
           glow += exp(-(ab + milk * 0.35) * (mid + u)) * (e - was);
           was = e;
         }
-        body += glow * milk * SUN_C * 0.4;
+        body += glow * milk * SUN_C * 0.46;
+        // the round body gathers the sunlight like a lens: it comes out on the side away from the sun
+        float U = jThick(p0, L);
+        float back = max(0.0, -dot(jn, L));
+        body += SUN_C * exp(-ab * (0.3 + U * 0.35)) * back * sqrt(back) * 0.35;
+        if (end == T) {
+          vec3 p1 = p0 + into * T;
+          float pool = max(0.0, -dot(jOut(p1), L));
+          body += SUN_C * exp(-ab * (T * 0.45 + jThick(p1, L) * 0.25)) * pool * pool * 0.45;
+        }
         // and the light of the sky, from everywhere
-        body += (sky * jBody * 0.3 + sky * exp(-ab * (0.35 + end * 0.8)) * 0.4) * (1.0 - exp(-milk * end * 1.8));
+        body += (sky * jBody * 0.02 + sky * exp(-ab * (0.35 + end * 0.8)) * 0.4) * (1.0 - exp(-milk * end * 1.8));
         ${
           o.bubbles
             ? `{
@@ -564,9 +601,132 @@ export function sheet(nu: number, nv: number, fn: (u: number, v: number, out: TH
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   if (uv) g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   g.setIndex(cols * (nv + 1) > 65535 ? new THREE.BufferAttribute(new Uint32Array(idx), 1) : idx);
-  g.computeVertexNormals();
+  return mend(smooth(g));
+}
+
+/** What `computeVertexNormals` does (for a surface with an index), several times as fast: it reads the numbers where they lie. */
+export function smooth(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  const p = g.attributes.position.array as Float32Array;
+  const idx = g.index!.array;
+  const n = new Float32Array(p.length);
+  for (let i = 0; i < idx.length; i += 3) {
+    const a = idx[i] * 3;
+    const b = idx[i + 1] * 3;
+    const c = idx[i + 2] * 3;
+    const ux = p[c] - p[b];
+    const uy = p[c + 1] - p[b + 1];
+    const uz = p[c + 2] - p[b + 2];
+    const vx = p[a] - p[b];
+    const vy = p[a + 1] - p[b + 1];
+    const vz = p[a + 2] - p[b + 2];
+    const x = uy * vz - uz * vy;
+    const y = uz * vx - ux * vz;
+    const z = ux * vy - uy * vx;
+    n[a] += x;
+    n[a + 1] += y;
+    n[a + 2] += z;
+    n[b] += x;
+    n[b + 1] += y;
+    n[b + 2] += z;
+    n[c] += x;
+    n[c + 1] += y;
+    n[c + 2] += z;
+  }
+  for (let i = 0; i < n.length; i += 3) {
+    const l = Math.sqrt(n[i] * n[i] + n[i + 1] * n[i + 1] + n[i + 2] * n[i + 2]) || 1;
+    n[i] /= l;
+    n[i + 1] /= l;
+    n[i + 2] /= l;
+  }
+  g.setAttribute('normal', new THREE.BufferAttribute(n, 3));
   return g;
 }
+
+/** Where a surface comes to a point its normal can be nothing at all, and nothing can't be lit: black and white dots. Borrow a neighbour's. */
+export function mend(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  const n = g.attributes.normal.array as Float32Array;
+  const count = n.length / 3;
+  const good = (i: number) => i >= 0 && i < count && n[i * 3] ** 2 + n[i * 3 + 1] ** 2 + n[i * 3 + 2] ** 2 > 0.2;
+  for (let i = 0; i < count; i++) {
+    if (good(i)) continue;
+    let k = 1;
+    while (k < 40 && !good(i + k) && !good(i - k)) k++;
+    if (k < 40) n.copyWithin(i * 3, (good(i + k) ? i + k : i - k) * 3, (good(i + k) ? i + k : i - k) * 3 + 3);
+    else n.set([0, 1, 0], i * 3);
+  }
+  return g;
+}
+
+/**
+ * The shared `Build`, only quicker: every piece is moved, painted and unfolded in one go, where the shared one
+ * goes over all its points five times. There are half a million triangles round the court, and people are waiting.
+ * It never changes the shape it's given, so what has been made once can be put in as often as you like.
+ */
+export class Heap extends Build {
+  override add(mat: THREE.Material, geo: THREE.BufferGeometry, paint: Paint, pos: V3 = [0, 0, 0], rot: V3 = [0, 0, 0], scale: V3 | number = 1): this {
+    const size = typeof scale === 'number' ? heapS.setScalar(scale) : heapS.set(...scale);
+    heapM.compose(heapV.set(...pos), heapQ.setFromEuler(heapE.set(...rot)), size).premultiply(this.base);
+    const e = heapM.elements;
+    const k = heapN.getNormalMatrix(heapM).elements;
+    const p = geo.attributes.position.array;
+    const q = geo.attributes.normal.array;
+    const P = new Float32Array(p.length);
+    const N = new Float32Array(p.length);
+    for (let i = 0; i < p.length; i += 3) {
+      const x = p[i];
+      const y = p[i + 1];
+      const z = p[i + 2];
+      P[i] = e[0] * x + e[4] * y + e[8] * z + e[12];
+      P[i + 1] = e[1] * x + e[5] * y + e[9] * z + e[13];
+      P[i + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+      const a = q[i];
+      const b = q[i + 1];
+      const c = q[i + 2];
+      const nx = k[0] * a + k[3] * b + k[6] * c;
+      const ny = k[1] * a + k[4] * b + k[7] * c;
+      const nz = k[2] * a + k[5] * b + k[8] * c;
+      const l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+      N[i] = nx / l;
+      N[i + 1] = ny / l;
+      N[i + 2] = nz / l;
+    }
+    const col = new Float32Array(p.length);
+    if (typeof paint !== 'function') heapC.set(paint);
+    for (let i = 0; i < p.length; i += 3) {
+      if (typeof paint === 'function') paint(P[i], P[i + 1], P[i + 2], heapC);
+      col[i] = heapC.r;
+      col[i + 1] = heapC.g;
+      col[i + 2] = heapC.b;
+    }
+    const out = new THREE.BufferGeometry();
+    const idx = geo.index?.array;
+    const put = (name: string, from: ArrayLike<number>, w: number) => {
+      let to = from as Float32Array;
+      if (idx) {
+        to = new Float32Array(idx.length * w);
+        for (let i = 0, at = 0; i < idx.length; i++) for (let j = 0, o = idx[i] * w; j < w; j++) to[at++] = from[o + j];
+      }
+      out.setAttribute(name, new THREE.BufferAttribute(to, w));
+    };
+    put('position', P, 3);
+    put('normal', N, 3);
+    if ((mat as THREE.MeshStandardMaterial).map && geo.attributes.uv) put('uv', geo.attributes.uv.array.slice(), 2);
+    put('color', col, 3);
+    // (in brackets, because the shared class keeps its heap to itself)
+    const parts = this['parts'];
+    const list = parts.get(mat);
+    if (list) list.push(out);
+    else parts.set(mat, [out]);
+    return this;
+  }
+}
+const heapM = new THREE.Matrix4();
+const heapN = new THREE.Matrix3();
+const heapQ = new THREE.Quaternion();
+const heapE = new THREE.Euler();
+const heapV = new THREE.Vector3();
+const heapS = new THREE.Vector3();
+const heapC = new THREE.Color();
 
 /** A closed line on the ground, cut into equal pieces, that knows which way is out. */
 export class Outline {
@@ -639,7 +799,7 @@ export class Outline {
 }
 
 /** Where glaze has stopped running: s = along the edge, y = down from it. More than 0 = there's glaze here, and that far to its edge. */
-export type Drips = { (s: number, y: number): number; tip(s: number, y: number): number; max: number };
+type Drips = { (s: number, y: number): number; tip(s: number, y: number): number; max: number };
 
 /** Glaze that has run over an edge `len` long: a wavy border with drips of all lengths. */
 export function drips(rng: Rng, len: number, o: { every?: number; least?: number; long?: [number, number]; width?: [number, number] } = {}): Drips {
@@ -828,7 +988,7 @@ export function join(list: THREE.BufferGeometry[]): THREE.BufferGeometry {
   return g;
 }
 
-/** The same small thing in many places, as one geometry (turned and scaled evenly). */
+/** The same small thing in many places, as one geometry. (There are tens of thousands of points, so it's all written out.) */
 export function copies(small: THREE.BufferGeometry, places: THREE.Matrix4[]): THREE.BufferGeometry {
   const g = small.index ? small.toNonIndexed() : small;
   const p = g.attributes.position.array as Float32Array;
@@ -838,10 +998,25 @@ export function copies(small: THREE.BufferGeometry, places: THREE.Matrix4[]): TH
   const n = new THREE.Matrix3();
   let at = 0;
   for (const m of places) {
-    n.getNormalMatrix(m);
+    const e = m.elements;
+    const k = n.getNormalMatrix(m).elements;
     for (let i = 0; i < p.length; i += 3, at += 3) {
-      tmpV.set(p[i], p[i + 1], p[i + 2]).applyMatrix4(m).toArray(pos, at);
-      tmpV.set(q[i], q[i + 1], q[i + 2]).applyMatrix3(n).normalize().toArray(nor, at);
+      const x = p[i];
+      const y = p[i + 1];
+      const z = p[i + 2];
+      pos[at] = e[0] * x + e[4] * y + e[8] * z + e[12];
+      pos[at + 1] = e[1] * x + e[5] * y + e[9] * z + e[13];
+      pos[at + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+      const a = q[i];
+      const b = q[i + 1];
+      const c = q[i + 2];
+      const nx = k[0] * a + k[3] * b + k[6] * c;
+      const ny = k[1] * a + k[4] * b + k[7] * c;
+      const nz = k[2] * a + k[5] * b + k[8] * c;
+      const l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+      nor[at] = nx / l;
+      nor[at + 1] = ny / l;
+      nor[at + 2] = nz / l;
     }
   }
   const out = new THREE.BufferGeometry();
@@ -868,18 +1043,18 @@ export function split(g: THREE.BufferGeometry, test: (r: number, g: number, b: n
   }) as [THREE.BufferGeometry, THREE.BufferGeometry];
 }
 
-/** Cream squeezed through a star nozzle: a swirl that ends in a tip. Radius 1, about `h` high. */
-export function rosette(h = 1.35, lobes = 7, turns = 0.55, nu = 56, nv = 18): THREE.BufferGeometry {
+/** Cream squeezed through a star nozzle: ridges that wind up to a tip. Radius 1, about `h` high. */
+export function rosette(h = 1.35, lobes = 7, turns = 0.3, nu = 64, nv = 14): THREE.BufferGeometry {
   return sheet(
     nu,
     nv,
     (u, v, out) => {
       const a = u * Math.PI * 2;
-      const steps = 1 + 0.1 * Math.sin((v * 2.6 - u) * Math.PI * 2);
-      const r = Math.pow(1 - v, 0.62) * (0.8 + 0.2 * Math.min(1, v * 7)) * steps;
-      const ridge = 1 - 0.2 * (0.5 + 0.5 * Math.cos(a * lobes + v * turns * Math.PI * 2 * lobes * 0.5)) * Math.min(1, (1 - v) * 3);
-      const bend = v * v * v * 0.16;
-      out.set(Math.cos(a) * r * ridge + bend, h * (v * 0.92 + 0.08 * v * v) + 0.02, Math.sin(a) * r * ridge);
+      // fat at the bottom, a neck, and a tip that bends over
+      const r = (v < 0.16 ? 0.84 + 0.16 * Math.sin((v / 0.16) * Math.PI * 0.5) : Math.pow(1 - Math.pow((v - 0.16) / 0.84, 1.35), 0.8)) * 0.98;
+      const ridge = 1 - 0.2 * Math.abs(Math.sin((a + v * turns * Math.PI * 2) * lobes * 0.5)) * Math.min(1, (1 - v) * 2.4);
+      const bend = v * v * v * 0.14;
+      out.set(Math.cos(a) * r * ridge + bend, h * (v * 0.86 + 0.14 * v * v), Math.sin(a) * r * ridge);
     },
     { wrap: true, flip: true },
   );

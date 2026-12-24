@@ -10,8 +10,9 @@ import type { Show } from '../../engine/show.ts';
 import { TEAM_IDS, otherTeam, type Member } from '../../engine/state.ts';
 import { ease, el, esc, pick } from '../../engine/util.ts';
 import { quality } from '../../engine/gfx/quality.ts';
-import type { Figure } from '../../figures/figure.ts';
-import { figureOf } from '../../figures/portrait.ts';
+import { Figure } from '../../figures/figure.ts';
+import type { Look } from '../../figures/looks.ts';
+import { initialOf } from '../../figures/portrait.ts';
 import { STOPS, type SceneHostInfo } from '../../remote/protocol.ts';
 import { VersusCard, type HowTo } from '../../ui/versus-card.ts';
 import { finishGame, pointsFor, type GameCell } from '../common.ts';
@@ -218,6 +219,10 @@ export abstract class ArcadeGame extends Scene {
   protected cameras(_perTeam: 1 | 2): 1 | 2 | 4 {
     return 1;
   }
+  /** What they wear in this game (they look as they've chosen to, unless the game dresses them up). */
+  protected costume(look: Look): Look {
+    return look;
+  }
   /** Right before a camera draws the scene. */
   protected beforeView(_cam: THREE.PerspectiveCamera, _index: number): void {}
 
@@ -263,7 +268,7 @@ export abstract class ArcadeGame extends Scene {
           member,
           name: member.name,
           color: CONFIG.teams[team].color,
-          fig: figureOf(state, member),
+          fig: new Figure(team, this.costume(state.look(team, member.index)), initialOf(member)),
           bot: this.bots,
           move: { x: 0, y: 0 },
           a: false,
@@ -506,7 +511,8 @@ export abstract class ArcadeGame extends Scene {
 
   // ═════════════════════════════ kurvebolde ═════════════════════════════
 
-  private async curveball(): Promise<void> {
+  /** Kurt throws a kurvebold. (The base does it by itself at eventTimes.) */
+  protected async curveball(): Promise<void> {
     if (this.twist) return;
     const def = nextTwist(this, this.lastTwist);
     if (!def) return;

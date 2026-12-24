@@ -140,3 +140,28 @@ export function withRim<T extends THREE.MeshStandardMaterial>(m: T, o: RimOpts =
   m.customProgramCacheKey = () => `rim|${wrap}`;
   return m;
 }
+
+/** Clear glass: you see straight through it, apart from what it mirrors and a soft edge. */
+export function clearGlass(edge: THREE.ColorRepresentation = '#bfe4ff', strength = 0.5): THREE.MeshPhysicalMaterial {
+  const m = new THREE.MeshPhysicalMaterial({ color: '#000000', roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.5, transparent: true, depthWrite: false });
+  const color = new THREE.Color(edge).multiplyScalar(strength);
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uRim = { value: color };
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 uRim;')
+      .replace(
+        '#include <opaque_fragment>',
+        `{
+          float f = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.4);
+          outgoingLight += uRim * f;
+          // only what shines covers anything
+          float a = clamp(max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)), 0.0, 1.0);
+          diffuseColor.a = a;
+          outgoingLight /= max(a, 0.001);
+        }
+        #include <opaque_fragment>`,
+      );
+  };
+  m.customProgramCacheKey = () => 'glass';
+  return m;
+}

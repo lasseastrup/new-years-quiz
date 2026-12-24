@@ -11,16 +11,25 @@ const VERT = /* glsl */ `
   attribute float alpha;
   uniform float uScale;
   uniform float uMax;
+  uniform float uPull;
   varying vec3 vColor;
   varying float vAlpha;
   varying float vTurn;
+  varying float vSeed;
+  varying vec2 vFoot;
   void main() {
     vTurn = size * 97.0 + alpha * 11.0;
+    vSeed = fract(float(gl_VertexID) * 0.618034) * 40.0;
     vColor = color;
     vAlpha = alpha;
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
-    gl_PointSize = min(size * uScale / max(0.5, -mv.z), uMax);
+    float px = uScale / max(0.5, -mv.z);
+    gl_PointSize = min(size * px, uMax);
+    vFoot = vec2((modelMatrix * vec4(position, 1.0)).y, gl_PointSize / px);
     gl_Position = projectionMatrix * mv;
+    // a cloud is round: seen from the front it reaches out of the floor it lies on, instead of being cut off by it
+    vec4 near = projectionMatrix * (mv + vec4(0.0, 0.0, min(size * uPull, -mv.z * 0.5), 0.0));
+    gl_Position.z = near.z / near.w * gl_Position.w;
   }
 `;
 const FRAG_SOFT = /* glsl */ `
@@ -31,6 +40,31 @@ const FRAG_SOFT = /* glsl */ `
     float r = length(gl_PointCoord - 0.5);
     if (r > 0.5) discard;
     gl_FragColor = vec4(vColor, uOpacity * vAlpha * smoothstep(0.5, 0.1, r));
+  }
+`;
+/** A puff of smoke or dust: ragged at the edge, lighter on top – and it gets thin where it touches the floor. */
+const FRAG_PUFF = /* glsl */ `
+  uniform float uOpacity;
+  uniform float uFloor;
+  varying vec3 vColor;
+  varying float vAlpha;
+  varying float vSeed;
+  varying vec2 vFoot;
+  float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float n2(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y);
+  }
+  void main() {
+    vec2 q = gl_PointCoord - 0.5;
+    float r = length(q);
+    if (r > 0.5) discard;
+    float n = n2(q * 5.5 + vSeed) * 0.62 + n2(q * 12.0 + vSeed * 1.7) * 0.38;
+    float a = smoothstep(0.5, 0.14, r + (n - 0.42) * 0.36) * smoothstep(0.5, 0.42, r);
+    float y = vFoot.x - q.y * vFoot.y;
+    a *= smoothstep(uFloor, uFloor + 0.12 + vFoot.y * 0.22, y);
+    gl_FragColor = vec4(vColor * (0.9 + clamp(-q.y * 0.55 + (n - 0.5) * 0.5, -0.32, 0.28)), uOpacity * vAlpha * a);
   }
 `;
 const FRAG_SQUARE = /* glsl */ `
@@ -82,8 +116,8 @@ export class Particles {
   private next = 0;
   private c = new THREE.Color();
 
-  /** `maxPx`: no particle gets bigger than this on the screen. */
-  constructor(max: number, mode: 'glow' | 'confetti' | 'soft', opacity = 1, maxPx = 48) {
+  /** `maxPx`: no particle gets bigger than this on a screen that is 1080 pixels high. */
+  constructor(max: number, mode: 'glow' | 'confetti' | 'soft', opacity = 1, private readonly maxPx = 48) {
     this.max = max;
     this.pos = new Float32Array(max * 3);
     this.vel = new Float32Array(max * 3);
@@ -103,8 +137,8 @@ export class Particles {
     g.setAttribute('alpha', new THREE.BufferAttribute(this.alpha, 1).setUsage(THREE.DynamicDrawUsage));
     const mat = new THREE.ShaderMaterial({
       vertexShader: VERT,
-      fragmentShader: mode === 'confetti' ? FRAG_SQUARE : FRAG_SOFT,
-      uniforms: { uScale: { value: 600 }, uOpacity: { value: opacity }, uMax: { value: maxPx } },
+      fragmentShader: mode === 'confetti' ? FRAG_SQUARE : mode === 'soft' ? FRAG_PUFF : FRAG_SOFT,
+      uniforms: { uScale: { value: 600 }, uOpacity: { value: opacity }, uMax: { value: maxPx }, uPull: { value: mode === 'confetti' ? 0 : 0.35 }, uFloor: { value: -1e4 } },
       transparent: true,
       depthWrite: false,
       blending: mode === 'glow' ? THREE.AdditiveBlending : THREE.NormalBlending,
@@ -117,6 +151,12 @@ export class Particles {
   /** Pixels per world unit at distance 1 – call before rendering with each camera. */
   setScale(viewHeightPx: number, fovDeg: number): void {
     this.points.material.uniforms.uScale.value = viewHeightPx / (2 * Math.tan(THREE.MathUtils.degToRad(fovDeg) / 2));
+    this.points.material.uniforms.uMax.value = (this.maxPx * viewHeightPx) / 1080; // (looks the same on every screen)
+  }
+
+  /** Where the ground is: smoke doesn't stop at a sharp line there. */
+  set floor(y: number) {
+    this.points.material.uniforms.uFloor.value = y;
   }
 
   emit(at: THREE.Vector3, o: Emit): void {

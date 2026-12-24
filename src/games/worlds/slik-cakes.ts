@@ -4,7 +4,7 @@ import { FONT_FUN } from '../../engine/textures.ts';
 import { ball, cyl, pill, plate, ring, taper, turned, type V3 } from '../../figures/shapes.ts';
 import { canvasTex, type Placement } from '../kit.ts';
 import { box } from './kit.ts';
-import { C, Outline, copies, drips, flag, join, rounded, sheet, twist } from './slik-stuff.ts';
+import { C, Outline, copies, drips, flag, join, rounded, sheet, twist, mend } from './slik-stuff.ts';
 import type { Sweets } from './slik-sweets.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -133,14 +133,16 @@ export class Signs {
   /** A sign of butter biscuit on two sticks of candy. `w` × `h`, its foot on the ground, facing +z. */
   skilt(w: number, h: number, up: number, lines: [string, number, string][], tilt = 0): void {
     const { s } = this;
+    const fine = s.q > 0.7;
     const edge = (sh: THREE.Shape) => {
       // the crimped edge every such biscuit has
-      const n = (l: number) => Math.round(l / 0.3);
+      const n = (l: number) => Math.round(l / (fine ? 0.3 : 0.42));
+      const wave = fine ? [[0, 0], [0.25, 0.075], [0.5, 0.1], [0.75, 0.075]] : [[0, 0], [0.5, 0.11]];
       const pts: [number, number][] = [];
       const side = (ax: number, ay: number, bx: number, by: number) => {
         const k = n(Math.hypot(bx - ax, by - ay));
         for (let i = 0; i < k; i++)
-          for (const [t, o] of [[0, 0], [0.25, 0.075], [0.5, 0.1], [0.75, 0.075]]) {
+          for (const [t, o] of wave) {
             const q = (i + t) / k;
             const l = Math.hypot(bx - ax, by - ay);
             pts.push([lerp(ax, bx, q) + ((by - ay) / l) * o, lerp(ay, by, q) - ((bx - ax) / l) * o]);
@@ -154,7 +156,7 @@ export class Signs {
     };
     const c = Math.cos(tilt);
     const k = Math.sin(tilt);
-    s.add(s.stuff.bake, plate(edge, 0.2, 0.05), '#ecbd6f', [0, up + h / 2, 0], [0, 0, tilt]);
+    s.add(s.stuff.bake, mend(plate(edge, 0.2, 0.05)), '#ecbd6f', [0, up + h / 2, 0], [0, 0, tilt]);
     // little holes along the edge
     const holes: THREE.Matrix4[] = [];
     const [nx, ny] = [Math.round(w / 0.62), Math.round(h / 0.62)];
@@ -164,10 +166,10 @@ export class Signs {
         const [x, y] = [(i / nx - 0.5) * (w - 0.42), (j / ny - 0.5) * (h - 0.42)];
         holes.push(new THREE.Matrix4().makeScale(0.055, 0.055, 0.02).setPosition(x * c - y * k, up + h / 2 + x * k + y * c, 0.153));
       }
-    s.add(s.stuff.bake, copies(new THREE.IcosahedronGeometry(1, 1), holes), '#8a5526');
+    s.add(s.stuff.bake, copies(new THREE.IcosahedronGeometry(1, fine ? 1 : 0), holes), '#8a5526');
     this.text(w * 0.9, h * 0.86, [0, up + h / 2, 0.175], lines, tilt);
     for (const x of [-1, 1]) {
-      const [g0, g1] = twist([[x * w * 0.3, -0.4, -0.22], [x * w * 0.3, up * 0.5, -0.22], [x * w * 0.3, up + h * 0.75, -0.22]], 0.13, { colors: 2, turns: 3.2, rings: 44, sides: 14 });
+      const [g0, g1] = twist([[x * w * 0.3, -0.4, -0.22], [x * w * 0.3, up * 0.5, -0.22], [x * w * 0.3, up + h * 0.75, -0.22]], 0.13, { colors: 2, turns: 3.2, rings: fine ? 44 : 28, sides: fine ? 14 : 8 });
       s.add(s.gloss, g0, C.white).add(s.gloss, g1, C.berry);
     }
   }
@@ -213,24 +215,25 @@ export function lagkage(s: Sweets, fine = true): { fire: V3[]; digits: V3[]; ber
   // eight candles, and the year
   for (let i = 0; i < 8; i++) {
     const a = ((i + 0.5) / 8) * TAU;
-    const [x, z] = [Math.cos(a) * 2.35, Math.sin(a) * 2.35];
+    const [x, z] = [Math.cos(a) * 2.5, Math.sin(a) * 2.1 - 0.5];
     const [g0, g1] = twist([[x, y - 0.1, z], [x, y + 0.8, z], [x, y + 1.6, z]], 0.17, { colors: 2, turns: 2.6, rings: 26, sides: 12 });
     s.add(gloss, g0, C.white).add(gloss, g1, [C.berry, C.sky, C.lemon, '#5fbf92'][i % 4]);
     s.add(stuff.choc, cyl(0.03, 0.03, 0.26, 6), C.licorice, [x, y + 1.7, z]);
     fire.push([x, y + 1.72, z]);
   }
   [...'2027'].forEach((ch, i) => {
-    const x0 = (i - 1.5) * 1.12 - 0.42;
-    const [size, z] = [1.25, 0.5];
+    const [size, z] = [1.9, 0.9];
+    const x0 = (i - 1.5) * 1.62 - 0.33 * size;
     for (const l of LINES[ch]) {
-      const pts = l.map(([a, b]): V3 => [x0 + a * size, y + 0.42 + b * size * 1.25, z]);
-      s.add(gloss, taper(pts, [0.17, 0.17], 12, l.length > 4 ? 30 : 8), C.lemon);
-      for (const e of [pts[0], pts[pts.length - 1]]) s.add(gloss, ball(0.17, 12, 8), C.lemon, e);
+      const pts = l.map(([a, b]): V3 => [x0 + a * size, y + 1.0 + b * size * 1.2, z]);
+      s.add(gloss, taper(pts, [0.25, 0.25], 12, l.length > 4 ? 30 : 8), C.berry, [0, 0, 0]);
+      s.add(gloss, taper(pts.map(([a, b]): V3 => [a, b, z + 0.17]), [0.13, 0.13], 10, l.length > 4 ? 30 : 8), '#ffe9a8');
+      for (const e of [pts[0], pts[pts.length - 1]]) s.add(gloss, ball(0.25, 12, 8), C.berry, e).add(gloss, ball(0.13, 10, 6), '#ffe9a8', [e[0], e[1], z + 0.17]);
     }
     const x = x0 + 0.33 * size;
-    s.add(gloss, cyl(0.07, 0.07, 0.7, 8), C.white, [x, y + 0.1, z]);
-    s.add(stuff.choc, cyl(0.03, 0.03, 0.24, 6), C.licorice, [x, y + 0.5 + size * 1.25 + 0.2, z]);
-    digits.push([x, y + 0.5 + size * 1.25 + 0.22, z]);
+    s.add(gloss, cyl(0.09, 0.09, 1.3, 8), C.white, [x, y + 0.4, z]);
+    s.add(stuff.choc, cyl(0.035, 0.035, 0.24, 6), C.licorice, [x, y + 1.2 + size * 1.2 + 0.2, z]);
+    digits.push([x, y + 1.2 + size * 1.2 + 0.22, z]);
   });
   // Danish flags, because it's somebody's birthday every day of the year
   for (let i = 0; i < 7; i++) {
@@ -256,12 +259,13 @@ export function flags(s: Sweets, at: V3, w: number, stick: number, rot: V3): voi
 /** Eighteen almond rings on top of each other, with icing, flags and a cracker. About 4 wide each way, 10.4 high. */
 export function kransekage(s: Sweets, n = 17): void {
   const { stuff, rng } = s;
+  const fine = s.q > 0.7 ? 1 : 0.6;
   s.add(stuff.paper, turned([[0, 0.02], [4.3, 0.02], [4.35, 0.08], [0, 0.12]], 56), C.white);
   const lace = [...Array(34).keys()].map((i) => new THREE.Matrix4().makeScale(0.45, 0.07, 0.45).setPosition(Math.cos((i / 34) * TAU) * 4.35, 0.05, Math.sin((i / 34) * TAU) * 4.35));
   s.add(stuff.paper, copies(cyl(1, 1, 1, 12), lace), C.white);
   let y = 0.1;
-  const brown = new THREE.Color('#c98a44');
-  const pale = new THREE.Color('#efc381');
+  const brown = new THREE.Color('#b87430');
+  const pale = new THREE.Color('#e9b56c');
   for (let i = 0; i < n; i++) {
     const t = i / (n - 1);
     const R = lerp(3.35, 0.5, t);
@@ -269,7 +273,7 @@ export function kransekage(s: Sweets, n = 17): void {
     y += r * 0.9;
     const [x, z] = [rng.range(-0.05, 0.05), rng.range(-0.05, 0.05)];
     const y0 = y;
-    s.add(stuff.bake, ring(R, r, Math.round(lerp(76, 26, t)), 14).rotateX(Math.PI / 2), (_x, py, _z, out) => out.copy(brown).lerp(pale, 0.35 + 0.65 * THREE.MathUtils.smoothstep(Math.abs(py - y0), 0, r)), [x, y, z], [rng.range(-0.012, 0.012), rng.range(0, 6), rng.range(-0.012, 0.012)]);
+    s.add(stuff.bake, ring(R, r, Math.round(lerp(76, 26, t) * fine), s.q > 0.7 ? 14 : 8).rotateX(Math.PI / 2), (_x, py, _z, out) => out.copy(brown).lerp(pale, 0.35 + 0.65 * THREE.MathUtils.smoothstep(Math.abs(py - y0), 0, r)), [x, y, z], [rng.range(-0.012, 0.012), rng.range(0, 6), rng.range(-0.012, 0.012)]);
     // icing: up and down, all the way round
     const m = Math.max(9, Math.round((TAU * R) / 0.42));
     const line = (u: number, out: THREE.Vector3) => {
@@ -282,20 +286,25 @@ export function kransekage(s: Sweets, n = 17): void {
     const q = new THREE.Vector3();
     const d = new THREE.Vector3();
     const e = new THREE.Vector3();
-    const steps = m * 14;
+    const steps = m * (s.q > 0.7 ? 11 : 5);
+    let last = -1;
     s.add(
       stuff.glaze,
       sheet(
-        5,
+        s.q > 0.7 ? 5 : 3,
         steps,
         (u, v, out) => {
-          line(v, p);
-          line(v + 0.2 / steps, q);
-          d.subVectors(q, p).normalize();
-          const a = v * TAU;
-          e.set(Math.cos(a), 0.2, Math.sin(a)).normalize();
-          q.crossVectors(d, e).normalize();
-          out.copy(p).addScaledVector(q, Math.cos(u * TAU) * 0.058).addScaledVector(e, Math.sin(u * TAU) * 0.058);
+          // the points round the icing come one after the other: the line itself is only worked out once for them
+          if (v !== last) {
+            last = v;
+            line(v, p);
+            line(v + 0.2 / steps, q);
+            d.subVectors(q, p).normalize();
+            const a = v * TAU;
+            e.set(Math.cos(a), 0.2, Math.sin(a)).normalize();
+            q.crossVectors(d, e).normalize();
+          }
+          out.copy(p).addScaledVector(q, Math.cos(u * TAU) * 0.044).addScaledVector(e, Math.sin(u * TAU) * 0.044);
         },
         { wrap: true, flip: true },
       ),
@@ -315,7 +324,7 @@ export function kransekage(s: Sweets, n = 17): void {
 }
 
 /** A cracker lying along x: 3.4 long, 0.9 high. */
-export function knallert(s: Sweets, color: string, k = 1): void {
+function knallert(s: Sweets, color: string, k = 1): void {
   const { gloss, stuff } = s;
   const gold = s.ctx.mats.get('gold');
   s.add(gloss, cyl(0.42 * k, 0.42 * k, 1.5 * k, 28).rotateZ(Math.PI / 2), color, [0, 0.42 * k, 0]);
@@ -332,7 +341,7 @@ export function knallert(s: Sweets, color: string, k = 1): void {
 
 // ───────────────────────────── the rainbow ─────────────────────────────
 
-/** Six ropes of sour candy in a bow over the road (across x). 22 high; there's room for a car park under it. */
+/** Six ropes of sour candy in a bow from −z to +z (a road along x goes under it). 22 high; there's room for a car park under it. */
 export function regnbue(s: Sweets): void {
   const mat = s.ctx.mats.get('sugar', 2.2, { bump: 1.6, tint: 0.35 });
   const colors: [string, string][] = [[C.berry, '#ff8095'], ['#ff8b3d', '#ffc48f'], [C.lemon, '#fff0ac'], ['#45b985', '#b2ecd0'], [C.sky, '#b9e4fb'], ['#9468d2', '#dac6f5']];
@@ -342,32 +351,34 @@ export function regnbue(s: Sweets): void {
       const a = (k / 12) * (Math.PI + 0.24) - 0.12;
       return [0, Math.sin(a) * r, Math.cos(a) * r];
     });
-    const parts = twist(pts, 0.69, { colors: 2, repeat: 2, turns: 9 + i, lobes: 4, dent: 0.17, rings: 190, sides: 24 });
+    const parts = twist(pts, 0.69, { colors: 2, repeat: 2, turns: 9 + i, lobes: 4, dent: 0.17, rings: s.q > 0.7 ? 190 : 104, sides: s.q > 0.7 ? 24 : 16 });
     parts.forEach((g, k) => s.add(mat, g, c[k]));
   });
 }
 
-let cloudShape: THREE.BufferGeometry | null = null;
+const cloudShape: [THREE.BufferGeometry | null, THREE.BufferGeometry | null] = [null, null];
 /** A cloud of cotton candy: 11 long, 5 high, its foot at y = 0. */
 export function sky(s: Sweets, color = '#ffffff'): void {
-  if (!cloudShape) {
-    const c = new Clay([-6.2, -0.4, -3.6], [6.2, 5.8, 3.6], 0.3);
+  const fine = s.q > 0.7 ? 1 : 0;
+  if (!cloudShape[fine]) {
+    const c = new Clay([-6.2, -0.4, -3.6], [6.2, 5.8, 3.6], fine ? 0.3 : 0.44);
     const balls: [number, number, number, number][] = [[0, 2.4, 0, 2.4], [-2.6, 1.7, 0.3, 1.7], [2.7, 1.8, -0.2, 1.8], [-4.4, 1.1, -0.1, 1.1], [4.5, 1.1, 0.3, 1.15], [1.2, 3.6, 0.4, 1.6], [-1.3, 3.2, -0.6, 1.5], [0.8, 1.5, 1.6, 1.4], [-1.4, 1.4, 1.5, 1.3], [1.5, 1.4, -1.6, 1.4], [-2.2, 1.3, -1.4, 1.2], [3.4, 1.0, 1.2, 0.9]];
     for (const [x, y, z, r] of balls) c.ball(x, y, z, r, '#ffffff', 0.55);
-    cloudShape = c.skin();
+    cloudShape[fine] = c.skin();
   }
-  s.add(s.stuff.fluff, cloudShape.clone(), color);
+  s.add(s.stuff.fluff, cloudShape[fine]!, color);
 }
 
 // ───────────────────────────── the cake-man ─────────────────────────────
 
-let man: THREE.BufferGeometry | null = null;
+const men: [THREE.BufferGeometry | null, THREE.BufferGeometry | null] = [null, null];
 
 /** A kagemand: every Danish child gets one on its birthday. Stands facing +z (lay him down!): 13.6 high, 5.2 wide each way, 1.6 thick. */
 export function kagemand(s: Sweets): void {
   const { stuff, gloss, rng } = s;
-  if (!man) {
-    const c = new Clay([-6.4, -0.6, -2], [6.4, 14.4, 2], 0.24);
+  const fine = s.q > 0.5 ? 1 : 0;
+  if (!men[fine]) {
+    const c = new Clay([-6.4, -0.6, -2], [6.4, 14.4, 2], fine ? 0.24 : 0.4);
     const B = C.bake;
     c.egg([0, 11.2, 0], [2.45, 2.5, 1.5], B, 0);
     c.egg([0, 6.3, 0], [2.75, 3.4, 1.65], B, 0.9);
@@ -375,10 +386,10 @@ export function kagemand(s: Sweets): void {
       c.limb([x * 1.7, 8.3, 0], [x * 4.6, 7.2 + x * 1.2, 0], 1.3, 1.15, B, 0.7);
       c.limb([x * 1.25, 4.0, 0], [x * 2.1, 1.0, 0], 1.5, 1.4, B, 0.7);
     }
-    man = c.skin();
+    men[fine] = c.skin();
   }
   const thin: V3 = [1, 1, 0.6];
-  s.add(stuff.bake, man.clone(), '#d9974c', [0, 0, 0], [0, 0, 0], thin);
+  s.add(stuff.bake, men[fine]!, '#dfa05a', [0, 0, 0], [0, 0, 0], thin);
   // pink icing on his tummy with a wavy edge
   const w = rng.range(0, 6);
   const wavy = (rx: number, ry: number, k: number) =>
@@ -387,31 +398,31 @@ export function kagemand(s: Sweets): void {
       const q = (1 + 0.07 * Math.sin(a * 5 + w) + 0.05 * Math.sin(a * 9 + w)) * (1 - (1 - v) ** 1.2);
       const [x, y] = [Math.cos(a) * rx * q, Math.sin(a) * ry * q];
       out.set(x, y, k + 0.86 * Math.sqrt(Math.max(0, 1 - (x / 2.9) ** 2 - (y / 3.6) ** 2)) + (v > 0.92 ? -0.12 : 0));
-    }, { wrap: true });
-  s.add(stuff.glaze, wavy(2.05, 2.55, 0.26), '#f08fb0', [0, 6.4, 0]);
-  s.strew(gloss, s.krymmel(0.09, 0.3), 70, [C.white, C.lemon, C.sky, C.berry], () => {
+    }, { wrap: true, flip: true });
+  s.add(stuff.glaze, wavy(2.05, 2.55, 0.44), '#ee7fa4', [0, 6.4, 0]);
+  s.strew(gloss, s.krymmel(0.09, 0.3), fine ? 70 : 22, [C.white, C.lemon, C.sky, C.berry], () => {
     const a = rng.range(0, TAU);
     const q = Math.sqrt(rng.next()) * 0.85;
     const [x, y] = [Math.cos(a) * 2.05 * q, Math.sin(a) * 2.55 * q];
-    return [[x, 6.4 + y, 0.3 + 0.86 * Math.sqrt(1 - (x / 2.9) ** 2 - (y / 3.6) ** 2)], [x * 0.2, y * 0.15, 1]];
+    return [[x, 6.4 + y, 0.48 + 0.86 * Math.sqrt(1 - (x / 2.9) ** 2 - (y / 3.6) ** 2)], [x * 0.2, y * 0.15, 1]];
   });
   const fz = (x: number, y: number) => 0.9 * Math.sqrt(Math.max(0, 1 - (x / 2.45) ** 2 - ((y - 11.2) / 2.5) ** 2));
   // three boiled sweets for buttons
-  [C.lemon, C.sky, C.berry].forEach((c, i) => s.add(gloss, ball(0.42, 18, 12), c, [0, 7.9 - i * 1.5, 1.16], [0, 0, 0], [1, 1, 0.6]));
+  [C.lemon, C.sky, C.berry].forEach((c, i) => s.add(gloss, ball(0.42, fine ? 18 : 10, fine ? 12 : 7), c, [0, 7.9 - i * 1.5, 1.34], [0, 0, 0], [1, 1, 0.6]));
   // the face: liquorice eyes, a red smile, pink cheeks, and hair of liquorice laces
   for (const x of [-1, 1]) {
-    s.add(gloss, ball(0.34, 16, 12), C.licorice, [x * 0.82, 11.65, fz(0.82, 11.65)], [0, 0, 0], [1, 1.2, 0.5]);
+    s.add(gloss, ball(0.34, fine ? 16 : 9, fine ? 12 : 7), C.licorice, [x * 0.82, 11.65, fz(0.82, 11.65)], [0, 0, 0], [1, 1.2, 0.5]);
     s.add(gloss, ball(0.09, 8, 6), '#ffffff', [x * 0.82 - 0.1, 11.8, fz(0.82, 11.8) + 0.17]);
-    s.add(stuff.powder, ball(0.42, 16, 8), '#f59bb0', [x * 1.45, 10.75, fz(1.45, 10.75) - 0.04], [0, 0, 0], [1, 0.8, 0.2]);
+    s.add(stuff.powder, ball(0.42, fine ? 16 : 10, fine ? 8 : 5), '#f59bb0', [x * 1.45, 10.75, fz(1.45, 10.75) - 0.04], [0, 0, 0], [1, 0.8, 0.2]);
   }
   const smile: V3[] = [-1.05, -0.55, 0, 0.55, 1.05].map((x) => [x, 10.25 + x * x * 0.36, fz(x, 10.25 + x * x * 0.36) + 0.05]);
-  s.add(gloss, taper(smile, [0.08, 0.14, 0.14, 0.14, 0.08], 10, 22), C.berry);
+  s.add(gloss, taper(smile, [0.08, 0.14, 0.14, 0.14, 0.08], fine ? 10 : 6, fine ? 22 : 12), C.berry);
   for (let i = 0; i < 9; i++) {
     const x = -1.75 + i * 0.44;
     const y = 11.2 + 2.5 * Math.sqrt(1 - (x / 2.45) ** 2);
     const pts: V3[] = [[x * 0.9, y - 0.75, 0.75]];
     for (let k = 1; k <= 5; k++) pts.push([x + Math.sin(k * 2.2 + i) * 0.22, y - 0.55 + k * 0.28, 0.62 - k * 0.1]);
-    s.add(gloss, taper(pts, [0.11, 0.11, 0.09], 8, 18), C.licorice);
+    s.add(gloss, taper(pts, [0.11, 0.11, 0.09], fine ? 8 : 5, fine ? 18 : 9), C.licorice);
   }
   // everybody knows where he gets cut first …
   for (let i = 0; i < 8; i++) {
@@ -462,16 +473,17 @@ export function slikskovl(s: Sweets): void {
 /** A toothbrush as tall as a house, stuck in the icing by its handle, with toothpaste on. 11 high. */
 export function tandborste(s: Sweets): void {
   const { gloss, stuff } = s;
-  s.add(gloss, taper([[0, -0.6, 0], [0, 2, 0.1], [0, 4.5, 0], [0, 6.4, -0.12], [0, 7.6, 0]], [0.62, 0.72, 0.6, 0.34, 0.36], 22, 40), C.sky, [0, 0, 0], [0, 0, 0], [1, 1, 0.75]);
-  s.add(stuff.powder, taper([[0, 1.0, 0.44], [0, 2.4, 0.56], [0, 4.0, 0.44]], [0.12, 0.34, 0.12], 14, 24), C.white, [0, 0, 0], [0, 0, 0], [1, 1, 1]);
-  s.add(gloss, box(1.25, 3.5, 0.5, 0.25, 4), C.sky, [0, 9.2, 0]);
+  const fine = s.q > 0.7;
+  s.add(gloss, taper([[0, -0.6, 0], [0, 2, 0.1], [0, 4.5, 0], [0, 6.4, -0.12], [0, 7.6, 0]], [0.62, 0.72, 0.6, 0.34, 0.36], fine ? 22 : 12, fine ? 40 : 18), C.sky, [0, 0, 0], [0, 0, 0], [1, 1, 0.75]);
+  s.add(stuff.powder, taper([[0, 1.0, 0.44], [0, 2.4, 0.56], [0, 4.0, 0.44]], [0.12, 0.34, 0.12], fine ? 14 : 8, fine ? 24 : 12), C.white, [0, 0, 0], [0, 0, 0], [1, 1, 1]);
+  s.add(gloss, box(1.25, 3.5, 0.5, 0.25, fine ? 4 : 2), C.sky, [0, 9.2, 0]);
   const tufts: THREE.Matrix4[][] = [[], []];
   for (let j = 0; j < 9; j++)
     for (let i = 0; i < 4; i++) tufts[(i + j) % 5 === 0 || j === 0 || j === 8 ? 1 : 0].push(new THREE.Matrix4().makeRotationX(Math.PI / 2).setPosition((i - 1.5) * 0.28, 7.75 + j * 0.36, 0.72));
-  const tuft = turned([[0.11, -0.5], [0.12, 0], [0.16, 0.5], [0, 0.52]], 9);
+  const tuft = turned([[0.11, -0.5], [0.12, 0], [0.16, 0.5], [0, 0.52]], fine ? 9 : 5);
   s.add(stuff.powder, copies(tuft, tufts[0]), '#fffdf8').add(stuff.powder, copies(tuft, tufts[1]), '#8fd0f2');
   const paste: V3[] = [[0, 7.7, 1.42], [0.12, 8.3, 1.55], [-0.08, 9.1, 1.5], [0.1, 9.9, 1.56], [0.0, 10.7, 1.5], [0.1, 11.0, 1.95]];
-  const parts = twist(paste, (t) => 0.42 * Math.min(1, 0.6 + t * 3) * (t > 0.86 ? Math.max(0.03, (1 - t) / 0.14) ** 0.7 : 1), { colors: 3, repeat: 2, turns: 1.1, rings: 60, sides: 30 });
+  const parts = twist(paste, (t) => 0.42 * Math.min(1, 0.6 + t * 3) * (t > 0.86 ? Math.max(0.03, (1 - t) / 0.14) ** 0.7 : 1), { colors: 3, repeat: 2, turns: 1.1, rings: fine ? 60 : 32, sides: fine ? 30 : 16 });
   parts.forEach((g, i) => s.add(stuff.glaze, g, [C.white, '#e23a55', '#6cc3ef'][i]));
 }
 
@@ -488,8 +500,8 @@ export function vaffelis(s: Sweets): void {
   s.add(
     s.stuff.cream,
     sheet(
-      96,
-      40,
+      s.q > 0.5 ? 96 : 54,
+      s.q > 0.5 ? 40 : 20,
       (u, v, out) => {
         const a = u * TAU;
         const y = v * 1.35;
@@ -514,8 +526,8 @@ export function iskugle(s: Sweets): void {
   s.add(
     s.stuff.cream,
     sheet(
-      72,
-      26,
+      s.q > 0.5 ? 72 : 46,
+      s.q > 0.5 ? 26 : 15,
       (u, v, out) => {
         const a = u * TAU;
         const f = v * Math.PI * 0.56;

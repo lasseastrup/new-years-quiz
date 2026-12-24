@@ -159,24 +159,38 @@ export class Spray {
   private readonly life: Float32Array;
   private readonly size: Float32Array;
   private next = 0;
+  /** Drawn (as nothing) for the first moments, so the first splash doesn't have to wait for its shader. */
+  private warm = 0.6;
 
   constructor(
     private readonly n: number,
     private readonly floor: (x: number, z: number) => number,
-    color = '#a8e6f2',
   ) {
     this.p = new Float32Array(n * 3);
     this.v = new Float32Array(n * 3);
     this.life = new Float32Array(n);
     this.size = new Float32Array(n);
-    const m = new THREE.MeshStandardMaterial({ color, roughness: 0.04, transparent: true, opacity: 0.66, emissive: '#ffe2c4', emissiveIntensity: 0.3 });
-    this.mesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), m, n);
+    const m = new THREE.MeshStandardMaterial({ color: '#7fd6ee', roughness: 0.12, transparent: true, depthWrite: false });
+    m.onBeforeCompile = (s) => {
+      // clear in the middle, with a bright edge and a glint: water, not pebbles
+      s.fragmentShader = s.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `vec3 dn = normalize(normal);
+        float edge = 1.0 - clamp(dot(dn, normalize(vViewPosition)), 0.0, 1.0);
+        float glint = smoothstep(0.9, 0.97, dot(dn, normalize(vec3(-0.45, 0.6, 0.66))));
+        outgoingLight = mix(outgoingLight + vec3(0.02, 0.09, 0.12), vec3(0.96, 0.97, 0.98), smoothstep(0.1, 1.0, edge) * 0.72);
+        outgoingLight = mix(outgoingLight, vec3(1.35), glint);
+        diffuseColor.a = max(0.5 + 0.36 * smoothstep(0.1, 0.9, edge), glint);
+        #include <opaque_fragment>`,
+      );
+    };
+    m.customProgramCacheKey = () => 'drops';
+    this.mesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), m, n);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 3;
     this.mesh.userData.noShadow = true;
     for (let i = 0; i < n; i++) this.mesh.setMatrixAt(i, NOWHERE);
-    this.mesh.visible = false;
   }
 
   drop(x: number, y: number, z: number, vx: number, vy: number, vz: number, size: number): void {
@@ -194,7 +208,7 @@ export class Spray {
       const a = (i / n) * Math.PI * 2 + Math.random() * 0.5;
       const k = 0.55 + Math.random() * 0.6;
       const [s, c] = [Math.sin(a), Math.cos(a)];
-      this.drop(at.x + s * r, at.y + 0.1, at.z + c * r, s * out * k, up * (0.5 + Math.random() * 0.7), c * out * k, size * (0.5 + Math.random() * 0.8));
+      this.drop(at.x + s * r, at.y + 0.1, at.z + c * r, s * out * k, up * (0.5 + Math.random() * 0.7), c * out * k, size * (0.35 + Math.random() ** 2 * 1.25));
     }
   }
 
@@ -224,7 +238,8 @@ export class Spray {
       mesh.setMatrixAt(i, m4.compose(at.set(p[j], p[j + 1], p[j + 2]), q, sc.set(s, s * long, s)));
     }
     if (any || mesh.visible) mesh.instanceMatrix.needsUpdate = true;
-    mesh.visible = any;
+    this.warm -= dt;
+    mesh.visible = any || this.warm > 0;
   }
 }
 
@@ -235,6 +250,23 @@ const at = new THREE.Vector3();
 const sc = new THREE.Vector3();
 const q = new THREE.Quaternion();
 const m4 = new THREE.Matrix4();
+
+// ───────────────────────────── what things are made of ─────────────────────────────
+
+/** The materials of this world. Every size and every kind is a shader of its own, so everybody shares these few. */
+export const stuff = (mats: Mats) => ({
+  matte: mats.get('matte'),
+  gloss: mats.get('gloss'),
+  cloth: mats.get('cloth', 0.45),
+  wood: mats.get('wood', 1.5),
+  varnish: mats.get('varnish', 1.3),
+  bark: mats.get('bark', 1.4, { bump: 0.5, tint: 0.35 }),
+  stone: mats.get('stone', 2.4),
+  glow: mats.get('glow'),
+  // (these two run on the same shader as `matte`)
+  gold: mats.get('gold', 1, { wrap: 0.03 }),
+  skin: mats.get('wax', 1, { wrap: 0.03 }),
+});
 
 // ───────────────────────────── thin things ─────────────────────────────
 
@@ -265,23 +297,30 @@ export function thin(mats: Mats, sun: THREE.Vector3, color: THREE.ColorRepresent
 
 // ───────────────────────────── the sand ─────────────────────────────
 
+/** Where grass grows on the island: above 0 = a meadow. (The sand's shader asks the same question.) */
+export const meadow = (x: number, z: number) => Math.sin(x * 0.047 + 1) * Math.cos(z * 0.055 - 0.4) + 0.45 * Math.sin(x * 0.11 - z * 0.083 + 2.1);
+
 /**
  * The beach: soft ripples from the wind, grains of all colours, and dark, shiny
  * sand at the water's edge with sunlight dancing on the bottom of the sea.
+ * `userData.green` = how much of the `meadow` is overgrown (0 around a court, 1 on the island).
  */
 export function wetSand(mats: Mats, level: number, o: SurfaceOpts = {}): THREE.Material {
-  const m = mats.dress(new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.94, specularIntensity: 0.5 }), { grain: 'none', world: true, rimK: 0, wrap: 0.02, ...o });
+  const m = mats.dress(new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.94, specularIntensity: 0.5 }), { grain: 'none', world: true, rimK: 0, wrap: 0.05, ...o });
   const inner = m.onBeforeCompile;
+  const green = { value: 0 };
+  m.userData.green = green;
   m.onBeforeCompile = (s, r) => {
     inner.call(m, s, r);
     s.uniforms.uWind = wind.uWind;
+    s.uniforms.uGreen = green;
     const L = level.toFixed(3);
     s.fragmentShader = s.fragmentShader
       .replace(
         'void main() {',
-        /* glsl */ `uniform vec4 uWind;
+        /* glsl */ `uniform vec4 uWind; uniform float uGreen;
         ${MAT_NOISE}
-        float wWet = 0.0; float wFilm = 0.0; float wPix = 0.0;
+        float wGrass = 0.0; float wWet = 0.0; float wFilm = 0.0; float wPix = 0.0;
         float wRidge(vec2 p) { return 1.0 - abs(mNoise3(vec3(p, uWind.x * 0.22)) * 2.0 - 1.0); }
         // how high the sand lies: lumps, and here and there ripples from the wind
         float wLie(vec2 p) {
@@ -290,7 +329,7 @@ export function wetSand(mats: Mats, level: number, o: SurfaceOpts = {}): THREE.M
           float k = 1.0 - smoothstep(0.16, 0.5, wPix * 2.3 / 3.1416);
           float rip = sin(p.x * 0.9 + p.y * 2.1 + warp * 1.6);
           rip = 0.5 + 0.5 * rip; rip *= rip;
-          return mNoise(p * 0.55) * 0.34 + mNoise(p * 1.6 + 4.0) * 0.12 * k + rip * 0.05 * patch_ * k;
+          return mNoise(p * 0.3) * 0.12 + mNoise(p * 0.8) * 0.045 + mNoise(p * 1.9 + 4.0) * 0.03 * k + rip * 0.07 * patch_ * k;
         }
         void main() {`,
       )
@@ -312,6 +351,17 @@ export function wetSand(mats: Mats, level: number, o: SurfaceOpts = {}): THREE.M
             vec2 c = vec2(mHash(id + 3.3), mHash(id + 8.8)) * 0.7 + 0.15;
             float d = smoothstep(0.11, 0.06, length(fract(p * 2.6) - c)) * fine(5.0);
             diffuseColor.rgb = mix(diffuseColor.rgb, h > 0.95 ? vec3(0.95, 0.86, 0.78) : h > 0.91 ? vec3(0.42, 0.25, 0.2) : vec3(0.8, 0.42, 0.33), d * 0.75);
+          }
+          if (uGreen > 0.0) {
+            // meadows: thick in the middle, single tufts at the edge
+            float e = sin(p.x * 0.047 + 1.0) * cos(p.y * 0.055 - 0.4) + 0.45 * sin(p.x * 0.11 - p.y * 0.083 + 2.1);
+            e += (mNoise(p * 0.23) - 0.5) * 0.9 + (mNoise(p * 1.1 + 3.0) - 0.5) * 0.5 + (nz(vec3(p * 4.0, 2.0), 4.0) - 0.5) * 0.5;
+            wGrass = smoothstep(-0.1, 0.16, e) * smoothstep(${L} + 1.1, ${L} + 1.6, vSP.y + (n - 0.5) * 0.4) * uGreen;
+            float bl = nz(vec3(p * 6.5, 1.0), 6.5) * 0.38 + nz(vec3(p.x * 17.0, p.y * 14.0, 5.0), 17.0) * 0.36 + nz(vec3(p * 33.0, 9.0), 33.0) * 0.26;
+            vec3 gc = mix(vec3(0.035, 0.1, 0.02), vec3(0.2, 0.36, 0.06), smoothstep(0.2, 0.75, bl));
+            gc = mix(gc, vec3(0.36, 0.34, 0.09), smoothstep(0.42, 0.85, mNoise(p * 0.31 + 8.0)) * 0.45);
+            gc *= 0.82 + 0.36 * mNoise(p * 0.12 + 5.0);
+            diffuseColor.rgb = mix(diffuseColor.rgb * mix(1.0, 0.8, smoothstep(-0.5, 0.0, e) * uGreen * step(${L} + 1.1, vSP.y)), gc, wGrass);
           }
           wWet = 1.0 - smoothstep(${L} + 0.2 + n * 0.12, ${L} + 0.36 + n * 0.34, vSP.y);
           wFilm = 1.0 - smoothstep(sea + 0.03 + n * 0.05, sea + 0.17 + n * 0.12, vSP.y);
@@ -337,7 +387,7 @@ export function wetSand(mats: Mats, level: number, o: SurfaceOpts = {}): THREE.M
           vec2 p = vSP.xz; float e = 0.05 + wPix * 0.7;
           float h0 = wLie(p);
           vec3 tilt = vec3(h0 - wLie(p + vec2(e, 0.0)), 0.0, h0 - wLie(p + vec2(0.0, e))) / e;
-          normal = normalize(normal + (viewMatrix * vec4(tilt, 0.0)).xyz * 0.85 * (1.0 - max(wWet * 0.7, wFilm)));
+          normal = normalize(normal + (viewMatrix * vec4(tilt, 0.0)).xyz * 0.85 * (1.0 - max(wWet * 0.7, wFilm)) * (1.0 - wGrass * 0.75));
         }
         #include <clearcoat_normal_fragment_begin>`,
       );

@@ -7,7 +7,7 @@ import { canvasTex, merge } from '../kit.ts';
 import { Eye, FurTube } from './creature.ts';
 import { Build, box, type Mats } from './kit.ts';
 import type { Resident } from './resident.ts';
-import { Lumps, Puffs, Shape, SNOW, cushion, lumpGeo, winter } from './skov-snow.ts';
+import { Lumps, Puffs, Shape, SNOW, cushion, lumpGeo, warmed, winter } from './skov-snow.ts';
 import { limb, sprig } from './skov-trees.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -21,15 +21,15 @@ import { limb, sprig } from './skov-trees.ts';
 //  legs stretched out in front of him. About 11 units high, 14 wide.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const MID = '#b7b3b8';
-const DARK = '#827d8c';
-const LIGHT = '#efe9e0';
+const MID = '#ece8ec';
+const DARK = '#bfb9c8';
+const LIGHT = '#fffaf2';
 const SKIN = '#d79a8c';
 const SORE = '#d8655a';
 const HORN = '#ecd9ac';
 const MOUTH = '#3a1016';
 
-const FUR: FurOpts = { length: 1.1, density: 11.5, droop: new THREE.Vector3(0, -0.72, 0.06), rim: '#bcd0ff', rimK: 0.42, clumps: 0.8, roughness: 0.85 };
+const FUR: FurOpts = { length: 1.1, density: 11.5, droop: new THREE.Vector3(0, -0.72, 0.06), rim: '#bcd0ff', rimK: 0.5, clumps: 0.8, roughness: 0.85 };
 
 const sm = THREE.MathUtils.smoothstep;
 const { lerp } = THREE.MathUtils;
@@ -276,7 +276,8 @@ const CALM: Mood = { lean: 0, jaw: 0.1, ears: 1.15, brow: 0, slant: 0.1, eyes: 0
 const T = { down: 0.2, scoop: 0.42, press: 0.64, up: 0.92, wait: 1.16, go: 1.26, hit: 2.0, end: 3.0 };
 /** Where he holds the snowball: in his lap, over his head. */
 const LAP: V3 = [0, 2.75, 5.5];
-const OVER: V3 = [0, 8.1, 3.1];
+/** On his forehead rather than above it: any higher and the scoreboard would hide it. */
+const OVER: V3 = [0, 6.45, 6.2];
 const R = 1.62;
 
 export class Troll implements Resident {
@@ -321,9 +322,11 @@ export class Troll implements Resident {
     const long = FUR;
     this.root.add(new Fur(s.hips, { ...long, length: 0.85 }).root);
     this.torso.position.set(0, 2.4, -0.4);
-    this.torso.add(new Fur(s.torso, long).root);
+    const body = new Fur(s.torso, long);
+    this.torso.add(body.root);
     this.root.add(this.torso);
-    this.head.add(new Fur(s.head, { ...long, length: 0.8, density: 12, droop: new THREE.Vector3(0, -0.6, 0.12) }).root);
+    const face = new Fur(s.head, { ...long, length: 0.8, density: 12, droop: new THREE.Vector3(0, -0.6, 0.12) });
+    this.head.add(face.root);
     this.torso.add(this.head);
 
     const gullet = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 12), new THREE.MeshStandardMaterial({ color: MOUTH, roughness: 0.6 }));
@@ -372,18 +375,22 @@ export class Troll implements Resident {
     const ivory = new THREE.Color(HORN);
     const ringed = (x: number, y: number, z: number, out: THREE.Color) => out.copy(ivory).multiplyScalar(0.72 + 0.28 * sm(y, 1.9, 3.2) + 0.09 * Math.sin((y + Math.abs(x) * 0.4 + z * 0.2) * 24));
     for (const x of [-1, 1]) hb.add(bone, taper([[x * 1.5, 1.85, 0.2], [x * 1.78, 2.6, 0.25], [x * 2.2, 3.08, 0.45], [x * 2.18, 3.5, 0.7]], [0.42, 0.36, 0.22, 0.05], 12, 16), ringed);
-    for (const m of hb.into(this.head)) m.castShadow = true;
+    hb.into(this.head);
     const tb = new Build();
     for (const x of [-1, 1]) tb.add(bone, taper([[x * 1.0, -0.62, 1.92], [x * 1.08, -0.15, 2.12], [x * 1.1, 0.34, 2.16]], [0.25, 0.22, 0.09], 10, 8), HORN);
     tb.into(this.jaw);
 
     this.wool(mats);
     this.litter(snow);
+    // the big shapes throw the shadow; drawing every tooth and eyelid once more from the moon would be a waste
+    this.torso.traverse((o) => {
+      if (o !== face.skin && o !== body.skin) o.userData.noCast = true;
+    });
 
-    this.ball = new THREE.Mesh(lumpGeo(3, 0.07), snow);
+    this.ball = new THREE.Mesh(warmed(lumpGeo(7, 0.07), 0.3), snow);
     this.ball.castShadow = true;
     this.ball.visible = false;
-    this.mound = new THREE.Mesh(cushion(2.3, 0.9, 2.3, { seed: 4, rings: 7, seg: 26, lumps: 1.8 }), snow);
+    this.mound = new THREE.Mesh(warmed(cushion(2.3, 0.9, 2.3, { seed: 4, rings: 7, seg: 26, lumps: 1.8 }), 0.22), snow);
     this.mound.visible = false;
     this.lumps = new Lumps(40, snow);
     this.root.add(this.ball, this.mound, this.puffs.mesh, this.lumps.mesh);
@@ -437,7 +444,6 @@ export class Troll implements Resident {
     knot.translate(0.35, 0.72, 4.1);
     const wear = (parent: THREE.Object3D, ...g: THREE.BufferGeometry[]) => {
       const mesh = new THREE.Mesh(merge(...g), m);
-      mesh.castShadow = true;
       parent.add(mesh);
     };
     wear(this.torso, around, knot);
@@ -565,11 +571,12 @@ export class Troll implements Resident {
       r = R;
       const w = sm(t, T.up, T.up + 0.08);
       c[0] = Math.sin(t * 30) * 0.12 * w;
-      c[1] = lerp(LAP[1], OVER[1], k) + w * Math.sin((t - T.up) * 9) * 0.25;
-      c[2] = lerp(LAP[2], OVER[2], k) + Math.sin(k * Math.PI) * 0.9 - w * 0.7 * (t - T.up) * 4;
+      c[1] = lerp(LAP[1], OVER[1], k) + w * Math.sin((t - T.up) * 9) * 0.2;
+      c[2] = lerp(LAP[2], OVER[2], k) + Math.sin(k * Math.PI) * 1.6;
       for (const [i, x] of [-1, 1].entries()) grips[i] = this.hold(x, c, r * (1 - k * 0.12), k);
-      m.lean = lerp(0.05, -0.12, k);
-      m.duck = 0.9 * k;
+      // he shrinks under it and peeps out from below …
+      m.lean = lerp(0.05, 0.1, k);
+      m.duck = 1.9 * k;
       m.brow = 0.7 * k;
       m.eyes = 1;
       m.jaw = 0.25 + 0.35 * w;
@@ -580,14 +587,14 @@ export class Troll implements Resident {
       r = R;
       if (t < T.go) {
         c[1] = OVER[1] + 0.35 * Math.sin(k * Math.PI);
-        c[2] = lerp(OVER[2] - 0.7, OVER[2] + 2.6, k * k);
+        c[2] = lerp(OVER[2], OVER[2] + 1.8, k * k);
         for (const [i, x] of [-1, 1].entries()) grips[i] = this.hold(x, c, r * 0.88, 1);
       } else {
         // a high arc through the air
         const q = Math.min(1, (t - T.go) / (T.hit - T.go));
         c[0] = to.x * q;
         c[1] = lerp(OVER[1], to.y + R * 0.7, q) + 4 * 3.3 * q * (1 - q);
-        c[2] = lerp(OVER[2] + 2.6, to.z, q);
+        c[2] = lerp(OVER[2] + 1.8, to.z, q);
         const follow = sm(t, T.go, T.go + 0.3);
         for (const [i, x] of [-1, 1].entries()) grips[i] = { p: [x * lerp(2.2, 4.3, follow) + to.x * 0.08, lerp(7.6, 4.3, follow), lerp(6.2, 6.6, follow)], f: [x * 0.25, lerp(0.8, 0.05, follow), 1], n: [0, -1, 0.5] };
         if (this.trail <= 0 && q < 1) {
@@ -595,7 +602,8 @@ export class Troll implements Resident {
           this.puffs.emit({ at: tA.set(c[0] + (Math.random() - 0.5) * 1.4, c[1] + (Math.random() - 0.5) * 1.4, c[2] + (Math.random() - 0.5)), size: 0.5 + Math.random() * 0.4, grow: 2.2, life: 0.75, alpha: 0.45, fall: 1.5 });
         }
       }
-      m.lean = 0.24;
+      // … and shoots up again as he lets go
+      m.lean = 0.2;
       m.jaw = 0.75;
       m.brow = 0.55;
       m.eyes = 1;
@@ -681,8 +689,8 @@ export class Troll implements Resident {
     }
     if (this.habit === 'blow') {
       // cold fingers
-      for (const [k, q] of [-1, 1].entries()) grips[k] = { p: [q * (0.95 + Math.sin(a * 16) * 0.18), 3.5, 7.0 + q * Math.sin(a * 16) * 0.2], f: [-q * 0.2, 1, 0.2], n: [-q, 0, 0] };
-      Object.assign(m, { jaw: 0.3, brow: 0.2, nod: 0.12, eyes: 0.5 });
+      for (const [k, q] of [-1, 1].entries()) grips[k] = { p: [q * (1.75 + Math.sin(a * 14) * 0.12), 2.75 + q * Math.sin(a * 14) * 0.12, 6.7], f: [-q, 0.35 + q * 0.12, 0.05], n: [0, 0.3, -1] };
+      Object.assign(m, { jaw: 0.3, brow: 0.2, nod: 0.1, eyes: 0.6 });
       if (Math.floor(a * 7) !== Math.floor((a - dt) * 7)) this.puffs.emit({ at: this.mouth(tA), vel: tB.set((Math.random() - 0.5) * 2, -0.5, 3.4), size: 0.35, grow: 2.6, life: 0.8, alpha: 0.35, fall: -1 });
       return 9;
     }

@@ -4,10 +4,11 @@ import { NOISE3 } from '../../engine/gfx/fur.ts';
 import { surface } from '../../engine/gfx/surface.ts';
 import { FONT_FUN } from '../../engine/textures.ts';
 import { ease } from '../../engine/util.ts';
-import { ball, cone, cyl, dome, pill, ring, turned, type V3 } from '../../figures/shapes.ts';
+import { ball, cyl, dome, ring, turned, type V3 } from '../../figures/shapes.ts';
 import { canvasTex } from '../kit.ts';
 import { Eye } from './creature.ts';
-import { Build, box, fade, stripes, type Mats } from './kit.ts';
+import { Build, type Mats } from './kit.ts';
+import { partyHat } from './maane-kit.ts';
 import type { Resident } from './resident.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -229,6 +230,72 @@ class Mouth {
   }
 }
 
+/** A party blower: a paper tube that shoots out when he blows, and rolls itself up again. Runs along +x, rolls upwards. */
+class Blower {
+  readonly mesh: THREE.Mesh;
+  /** 0 = rolled up, 1 = all the way out. */
+  out = 0;
+  static readonly LONG = 2.15;
+  private readonly rings = 48;
+  private readonly sides = 8;
+
+  constructor(mat: THREE.Material) {
+    const { rings, sides } = this;
+    const n = (rings + 1) * (sides + 1);
+    const col = new Float32Array(n * 3);
+    const idx: number[] = [];
+    for (let i = 0, q = 0; i <= rings; i++) {
+      tmpC.set(i < 4 ? '#ffe2a8' : ['#ff2f7f', '#ffc21f'][Math.floor(i / 5) % 2]);
+      for (let j = 0; j <= sides; j++, q++) {
+        col.set([tmpC.r, tmpC.g, tmpC.b], q * 3);
+        if (i < rings && j < sides) idx.push(q, q + 1, q + sides + 1, q + 1, q + sides + 2, q + sides + 1);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    g.setIndex(idx);
+    this.mesh = new THREE.Mesh(g, mat);
+    this.mesh.frustumCulled = false;
+    this.mesh.userData.noCast = true;
+    this.mesh.visible = false;
+  }
+
+  update(t: number): void {
+    const { rings, sides, out } = this;
+    const pos = this.mesh.geometry.attributes.position as THREE.BufferAttribute;
+    const nor = this.mesh.geometry.attributes.normal as THREE.BufferAttribute;
+    const ds = Blower.LONG / rings;
+    // (the tip always keeps a little curl)
+    const straight = 0.16 + (Blower.LONG - 0.42) * out;
+    const PAPER = 0.045 / Math.PI;
+    let roll = Math.sqrt(0.0025 + (Blower.LONG - straight) * PAPER);
+    let [x, y, a] = [0, 0, 0];
+    for (let i = 0, q = 0; i <= rings; i++) {
+      const s = i * ds;
+      // full of air as far as it has come out, flat where it's still rolled up
+      const air = 1 - smooth(s, straight - 0.12, straight + 0.06);
+      const w = s < 0.14 ? 0.08 : lerp(0.2, 0.17, air);
+      const h = s < 0.14 ? 0.08 : lerp(0.016, 0.125, air);
+      for (let j = 0; j <= sides; j++, q++) {
+        const e = (j / sides) * Math.PI * 2;
+        const [u, z] = [Math.cos(e), Math.sin(e)];
+        pos.setXYZ(q, x - Math.sin(a) * u * h, y + Math.cos(a) * u * h, z * w);
+        const l = Math.hypot(u / h, z / w);
+        nor.setXYZ(q, (-Math.sin(a) * u) / h / l, (Math.cos(a) * u) / h / l, z / w / l);
+      }
+      if (s > straight) {
+        a += ds / roll;
+        roll = Math.sqrt(Math.max(0.0016, roll * roll - ds * PAPER));
+      } else a = Math.sin(t * 34 - s * 5) * 0.09 * out * s;
+      x += Math.cos(a) * ds;
+      y += Math.sin(a) * ds;
+    }
+    pos.needsUpdate = nor.needsUpdate = true;
+  }
+}
+
 // ───────────────────────────── the beam ─────────────────────────────
 
 interface BeamUniforms extends Record<string, THREE.IUniform> {
@@ -258,6 +325,8 @@ class Beam {
     uR0: { value: 0.8 },
     uR1: { value: 2.8 },
     uFill: { value: 0 },
+    /** 1 = a lamp that is simply on: no rings, and it fades out before it gets to the ground. */
+    uCalm: { value: 0 },
     uPower: { value: 0 },
     uFront: { value: 1 },
     uColor: { value: BEAM.clone() },
@@ -267,7 +336,11 @@ class Beam {
   private disc: THREE.Mesh;
   private dust: THREE.Points;
 
-  constructor(private reach: number) {
+  constructor(
+    private reach: number,
+    /** The ground (in Zorp's space), where the light has to lie on hills. */
+    floor?: (x: number, z: number) => number,
+  ) {
     const tube = new THREE.CylinderGeometry(1, 1, 1, 56, 24, true);
     tube.translate(0, 0.5, 0);
     const shell = (k: number) =>
@@ -277,18 +350,20 @@ class Beam {
           ...LIGHT,
           uniforms: { ...this.u, uK: { value: k } },
           vertexShader: /* glsl */ `
-            uniform vec3 uA; uniform vec3 uB; uniform float uR0; uniform float uR1; uniform float uK;
+            uniform vec3 uA; uniform vec3 uB; uniform float uR0; uniform float uR1; uniform float uK; uniform float uFill;
             varying vec3 vN; varying vec3 vV; varying vec3 vP; varying float vL;
             void main() {
-              vec3 f = vec3(position.x, 0.0, position.z) * uK;
-              vec3 a = uA + f * uR0; vec3 b = uB + f * uR1;
+              vec3 f = vec3(position.x, 0.0, position.z);
+              // (while he takes aim, the inner cone is only a thin, straight line)
+              float line = step(uK, 0.9) * (1.0 - uFill);
+              vec3 a = uA + f * mix(uR0 * uK, 0.1, line); vec3 b = uB + f * mix(uR1 * uK, 0.1, line);
               vec3 n = cross(b - a, vec3(-position.z, 0.0, position.x));
               vec4 mv = modelViewMatrix * vec4(mix(a, b, position.y), 1.0);
               vN = normalMatrix * n; vV = -mv.xyz; vP = position; vL = length(uB - uA);
               gl_Position = projectionMatrix * mv;
             }`,
           fragmentShader: /* glsl */ `
-            uniform float uTime; uniform float uFill; uniform float uPower; uniform float uFront; uniform float uK; uniform vec3 uColor;
+            uniform float uTime; uniform float uFill; uniform float uCalm; uniform float uPower; uniform float uFront; uniform float uK; uniform vec3 uColor;
             varying vec3 vN; varying vec3 vV; varying vec3 vP; varying float vL;
             ${NOISE3}
             void main() {
@@ -296,15 +371,17 @@ class Beam {
               float edge = abs(dot(normalize(vN), normalize(vV)));
               // soft at the sides, as if it had volume
               float soft = smoothstep(0.02, 0.85, edge);
+              // (but a hoop is brightest where one looks along it)
+              float hoop = 0.4 + 0.6 * smoothstep(0.75, 0.1, edge) * smoothstep(0.0, 0.08, edge);
               float y = h * vL;
               // broad rings run down it, fine lines stand still
-              float run = pow(0.5 + 0.5 * cos((y * 0.62 - uTime * 2.6) * 6.2832), 9.0);
+              float run = pow(max(0.5 + 0.5 * cos((y * 0.62 - uTime * 2.6) * 6.2832), 0.0), mix(26.0, 9.0, uFill)) * (1.0 - 0.75 * uCalm);
               float wy = fwidth(y);
               float lines = mix(0.5, 0.5 + 0.5 * cos(y * 6.2832 * 3.2 + uTime * 9.0), 1.0 - smoothstep(0.08, 0.3, wy));
               float rays = mNoise3(vec3(vP.xz * 5.0, uTime * 0.9)) * 0.6 + mNoise3(vec3(vP.xz * 13.0, h * 1.5 - uTime * 2.0)) * 0.4;
               float body = (0.2 + 0.5 * smoothstep(0.35, 0.75, rays)) * (0.72 + 0.28 * lines);
-              float a = mix(run * 0.9, body + run * 0.55, uFill) * soft;
-              a *= mix(1.5, 0.75, h) * smoothstep(0.0, 0.03, h) * (1.0 - smoothstep(0.93, 1.0, h));
+              float a = mix(uK < 0.9 ? 0.75 : run * hoop * 1.5, (body + run * 0.55) * soft, uFill);
+              a *= mix(1.5, 0.75, h) * smoothstep(0.0, 0.03, h) * (1.0 - smoothstep(mix(0.93, 0.3, uCalm), 1.0, h));
               a *= 1.0 - smoothstep(uFront - 0.06, uFront, h);
               float hot = 1.0 - uK;
               vec3 c = mix(uColor, vec3(0.9, 1.0, 0.97), hot * 0.75 + run * 0.25);
@@ -320,8 +397,14 @@ class Beam {
     }
 
     // the light on the floor: a ring that closes, a bright pool, and a wave that runs out from it
+    const pool = new THREE.PlaneGeometry(2, 2, floor ? 40 : 1, floor ? 40 : 1).rotateX(-Math.PI / 2);
+    if (floor) {
+      const p = pool.attributes.position as THREE.BufferAttribute;
+      const k = this.reach * 2.4;
+      for (let i = 0; i < p.count; i++) p.setY(i, floor(p.getX(i) * k, p.getZ(i) * k) / k);
+    }
     this.disc = new THREE.Mesh(
-      new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2),
+      pool,
       new THREE.ShaderMaterial({
         ...LIGHT,
         polygonOffset: true,
@@ -333,23 +416,26 @@ class Beam {
           varying vec2 vQ; uniform float uTime; uniform float uAim; uniform float uAge; uniform float uFill; uniform float uPower; uniform vec3 uColor;
           ${NOISE3}
           void main() {
-            float r = length(vQ); float a = atan(vQ.y, vQ.x);
+            float r = length(vQ); float a = atan(vQ.y, vQ.x + 1e-6);
             float w = max(fwidth(r), 0.004);
             // taking aim: a broken ring that turns and closes
             float R = mix(2.1, 0.32, uAim * uAim);
             float dash = smoothstep(0.42, 0.5, abs(fract(a / 6.2832 * 12.0 + uTime * 0.5) - 0.5) + 0.12);
-            float ring = exp(-pow((r - R) / (0.035 + w), 2.0)) * (0.35 + 0.65 * dash) + exp(-abs(r - R) * 9.0) * 0.16;
+            float off = (r - R) / (0.035 + w);
+            float ring = exp(-off * off) * (0.35 + 0.65 * dash) + exp(-abs(r - R) * 9.0) * 0.16;
             float dot0 = exp(-r * r * 60.0) * 1.6;
             vec3 c = uColor * (ring * 1.7 + dot0) * step(0.001, uAim) * (1.0 - uFill) * smoothstep(0.0, 0.12, uAim);
             // the pool of light
             float n = mNoise3(vec3(vQ * 5.0, uTime * 1.6)) * 0.5 + mNoise3(vec3(vQ * 12.0, uTime * 2.4)) * 0.5;
             float in1 = 1.0 - smoothstep(0.94, 1.04, r);
-            float waves = pow(0.5 + 0.5 * cos((r * 3.4 + uTime * 2.4) * 6.2832), 5.0);
-            float pool = in1 * (0.5 + 0.5 * exp(-r * r * 3.0) + 0.45 * n + 0.35 * waves) + exp(-pow((r - 0.99) / 0.05, 2.0)) * 1.1 + exp(-max(r - 1.0, 0.0) * 5.0) * 0.22 * (1.0 - in1);
-            c += mix(uColor, vec3(0.85, 1.0, 0.95), 0.35 * exp(-r * r * 4.0)) * pool * uFill * uPower * 0.62;
+            float waves = pow(max(0.5 + 0.5 * cos((r * 3.4 + uTime * 2.4) * 6.2832), 0.0), 5.0);
+            float rim = (r - 0.99) / 0.05;
+            float pool = in1 * (0.5 + 0.5 * exp(-r * r * 3.0) + 0.45 * n + 0.35 * waves) + exp(-rim * rim) * 1.1 + exp(-max(r - 1.0, 0.0) * 5.0) * 0.22 * (1.0 - in1);
+            c += mix(uColor, vec3(0.85, 1.0, 0.95), 0.35 * exp(-r * r * 4.0)) * pool * uFill * uPower * 0.4;
             // the wave
             float W = 1.0 + 1.6 * (1.0 - exp(-uAge * 3.6));
-            c += uColor * exp(-pow((r - W) / 0.11, 2.0)) * exp(-uAge * 4.2) * 1.5;
+            float front = (r - W) / 0.11;
+            c += uColor * exp(-front * front) * exp(-uAge * 4.2) * 1.5;
             gl_FragColor = vec4(c * (1.0 - smoothstep(2.1, 2.4, r)), 1.0);
           }`,
       }),
@@ -448,13 +534,15 @@ export function clearGlass(o: { color?: string; body?: number; edge?: number; sh
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWN; uniform vec3 uTint; uniform vec3 uShine;').replace(
       '#include <opaque_fragment>',
       `{
-        float f = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.6);
+        float f = pow(max(1.0 - abs(dot(normalize(vViewPosition), normal)), 0.0), 2.6);
         float a = mix(${(o.body ?? 0.05).toFixed(3)}, ${(o.edge ?? 0.5).toFixed(3)}, f);
         vec3 wn = normalize(vWN);
         vec3 sx = normalize(cross(vec3(0.0, 1.0, 0.0), uShine)); vec3 sy = cross(uShine, sx);
         vec2 q = vec2(dot(wn, sx), dot(wn, sy)) / vec2(0.16, 0.3);
         float win = smoothstep(1.0, 0.8, pow(abs(q.x), 3.0) + pow(abs(q.y), 3.0)) * step(0.0, dot(wn, uShine)) * (0.55 + 0.45 * q.y);
-        gl_FragColor = vec4(totalDiffuse * a + min(totalSpecular, vec3(4.0)) + uTint * (f * 0.34 + win * 0.2), a);
+        // (faint reflections all over would only lie like a haze on what's inside)
+        vec3 sp = min(totalSpecular, vec3(4.0)); sp *= mix(smoothstep(0.0, 0.34, max(sp.r, max(sp.g, sp.b))), 1.0, f);
+        gl_FragColor = vec4(clamp(totalDiffuse * a + sp + uTint * (f * 0.34 + win * 0.2), vec3(0.0), vec3(60.0)), a);
       }`,
     );
   };
@@ -467,7 +555,7 @@ export function clearGlass(o: { color?: string; body?: number; edge?: number; sh
 
 const BULBS = 30;
 /** The middle of the saucer over the ground when he's just looking. */
-const HOVER = 3.5;
+const HOVER = 2.4;
 
 export class Zorp implements Resident {
   readonly root = new THREE.Group();
@@ -485,6 +573,10 @@ export class Zorp implements Resident {
   private bends: Bends;
   private hands: THREE.Mesh[] = [];
   private mouth: Mouth;
+  private blower: Blower;
+  /** How long ago he began to blow, and how long until he does it again. */
+  private toot = 99;
+  private patience = 4;
   private beam: Beam;
   private button = new THREE.Group();
   private t = Math.random() * 10;
@@ -501,12 +593,15 @@ export class Zorp implements Resident {
   private wonder = 0;
   private blow: { to: THREE.Vector3; over: THREE.Vector3; from: THREE.Vector3; t: number; hit: boolean; onHit: () => void; done: () => void } | null = null;
 
-  constructor(
-    mats: Mats,
-    /** How high he hovers. */
-    private hover = HOVER,
-  ) {
-    this.at.y = hover;
+  /** How high he hovers. */
+  private readonly hover: number;
+  /** The light is always on (as a landmark one can see from far away): how wide it is on the ground. */
+  private readonly still: number;
+
+  constructor(mats: Mats, o: { hover?: number; still?: number; floor?: (x: number, z: number) => number } = {}) {
+    this.hover = o.hover ?? HOVER;
+    this.still = o.still ?? 0;
+    this.at.y = this.hover;
     this.root.add(this.ship);
     this.buildShip(mats);
     const s = shapes();
@@ -516,6 +611,10 @@ export class Zorp implements Resident {
     this.guy.add(new THREE.Mesh(s.body, skin));
     this.mouth = new Mouth(1.32);
     this.guy.add(this.mouth.mesh);
+    this.blower = new Blower(mats.get('gloss'));
+    this.blower.mesh.position.set(0.02, 1.27, faceAt(0, 1.27) - 0.04);
+    this.blower.mesh.quaternion.setFromUnitVectors(tmpA.set(1, 0, 0), TOOT);
+    this.guy.add(this.blower.mesh);
     // three stalks and two arms
     const stalk = { r: (t: number) => lerp(0.27, 0.17, Math.min(1, t * 1.4)), color: (t: number) => (t > 0.55 ? '#9be04c' : GREEN) };
     const arm = { r: (t: number) => lerp(0.24, 0.17, t), color: () => GREEN };
@@ -534,7 +633,7 @@ export class Zorp implements Resident {
       this.hands.push(h);
       this.ship.add(h);
     }
-    this.beam = new Beam(this.reach);
+    this.beam = new Beam(this.still || this.reach, o.floor);
     this.root.add(this.beam.root);
 
     // the lights round the edge
@@ -552,6 +651,7 @@ export class Zorp implements Resident {
     lamp.material.side = THREE.DoubleSide;
     lamp.userData.noShadow = true;
     this.ship.add(lamp);
+    for (const o of [this.button, ...this.hands, ...this.eyes.map((e) => e.root)]) o.traverse((m) => (m.userData.noCast = true));
     this.update(0.016);
   }
 
@@ -610,9 +710,8 @@ export class Zorp implements Resident {
     }
     // indoors: a floor, a soft seat, and the desk with the controls
     const gloss = mats.get('gloss');
-    const cloth = mats.get('cloth');
     b.add(gloss, cyl(3.4, 3.4, 0.1, 48), '#2b2160', [0, 1.02, 0]);
-    b.add(cloth, turned([[0, 0], [2.0, 0], [2.25, 0.3], [2.2, 0.75], [1.9, 0.92], [1.5, 0.8], [0, 0.7]], 40), stripes(['#ff6fae', '#ff93c3'], 0.42, 'x'), [0, 0.7, -0.5]);
+    b.add(mats.get('matte'), turned([[0, 0], [2.0, 0], [2.25, 0.3], [2.2, 0.75], [1.9, 0.92], [1.5, 0.8], [0, 0.7]], 40), '#ff7fb6', [0, 0.7, -0.5]);
     b.add(gloss, new THREE.TorusGeometry(2.42, 0.42, 14, 40, Math.PI * 0.86).rotateX(Math.PI / 2), '#e9e2ff', [0, 1.0, 0.1], [0, -Math.PI * 0.07, 0], [1, 1.1, 1]);
     const glowM = mats.get('glow');
     const lights = ['#ff5d8f', '#ffd166', '#4dffc4', '#5db8ff', '#ff9a3c'];
@@ -627,7 +726,8 @@ export class Zorp implements Resident {
       b.add(gold, cyl(0.07, 0.06, 0.55, 10), '#ffe2a8', [s * 1.62, 1.65, 1.85], [0.25, 0, -s * 0.2]);
       b.add(gloss, ball(0.19, 16, 12), '#ff4d6d', [s * 1.68, 1.92, 1.92]);
     }
-    b.into(this.ship);
+    // (what's under the glass doesn't: nobody would see it, and every shadow is one more thing to draw)
+    for (const m of b.into(this.ship)) m.userData.noCast = m.material !== pearl;
     // the big red button in the middle (he knows he shouldn't)
     const r = new Build();
     r.add(gloss, turned([[0.52, 0], [0.5, 0.1], [0.42, 0.13]], 24), '#ffd21e');
@@ -661,6 +761,7 @@ export class Zorp implements Resident {
     const arc = 0.36;
     const sign = new THREE.Mesh(new THREE.CylinderGeometry(6.66, 6.6, 0.6, 14, 1, true, -arc / 2, arc), new THREE.MeshStandardMaterial({ map: plate, roughness: 0.4, emissive: '#ffffff', emissiveMap: plate, emissiveIntensity: 0.12 }));
     sign.position.y = 0.08;
+    sign.userData.noCast = true;
     this.ship.add(sign);
   }
 
@@ -691,13 +792,23 @@ export class Zorp implements Resident {
     const { u } = this.beam;
     if (!s) {
       this.at.copy(rest);
-      u.uPower.value = 0;
+      u.uPower.value = this.still ? 0.2 + 0.03 * Math.sin(this.t * 1.7) : 0;
+      if (this.still) {
+        u.uFill.value = 1;
+        u.uCalm.value = 1;
+        u.uFront.value = 1.2;
+        u.uR0.value = 1.45;
+        u.uR1.value = this.still;
+        u.uB.value.set(0, 0, 0);
+        u.uA.value.set(0, -1.4, 0).applyQuaternion(this.ship.quaternion).add(this.ship.position);
+      }
       this.beam.update(dt, 0);
       return;
     }
     s.t += dt;
     const t = s.t;
     let aim = 0;
+    u.uCalm.value = 0;
     if (t < SLIDE) {
       const k = ease.inOutCubic(t / SLIDE);
       this.at.lerpVectors(s.from, s.over, k);
@@ -736,13 +847,15 @@ export class Zorp implements Resident {
       const off = smooth(t, HOLD - 0.12, HOLD + 0.16);
       u.uFill.value = 1;
       u.uFront.value = 1.2;
-      u.uPower.value = (0.62 + 1.1 * Math.exp(-k * 10) + 0.05 * Math.sin(k * 40)) * (1 - off);
+      u.uPower.value = (0.42 + 0.6 * Math.exp(-k * 10) + 0.04 * Math.sin(k * 40)) * (1 - off);
       u.uR0.value = 1.45 * (1 - off * 0.8);
       u.uR1.value = this.reach * (1 + 0.16 * Math.exp(-k * 7) * Math.cos(k * 30)) * Math.min(1, 0.45 + k * 12) * (1 - off * 0.85);
     }
     this.beam.update(dt, aim);
     if (t >= HOME) {
       this.blow = null;
+      // that went well! (he thinks)
+      this.patience = 0.25;
       s.done();
     }
   }
@@ -768,7 +881,7 @@ export class Zorp implements Resident {
     const jerk = tmpV2.subVectors(this.push, this.speed).multiplyScalar(1 - Math.exp(-dt * 9));
     this.speed.add(jerk);
     const lean = s ? clamp(s.t / SLIDE, 0, 1) * (1 - clamp((s.t - HOLD) / 0.5, 0, 1)) : 0;
-    tmpE.set(0.13 + Math.sin(t * 0.9) * 0.035 + clamp(this.speed.z * 0.016, -0.4, 0.4), Math.sin(t * 0.31) * 0.1, clamp(-this.speed.x * 0.02, -0.45, 0.45) - clamp(look.x * 0.006, -0.07, 0.07) + Math.sin(t * 0.77) * 0.04);
+    tmpE.set((this.still ? 0.36 : 0.13) + Math.sin(t * 0.9) * 0.035 + clamp(this.speed.z * 0.016, -0.4, 0.4), Math.sin(t * 0.31) * 0.1, clamp(-this.speed.x * 0.02, -0.45, 0.45) - clamp(look.x * 0.006, -0.07, 0.07) + Math.sin(t * 0.77) * 0.04);
     this.ship.quaternion.setFromEuler(tmpE);
     if (s && lean > 0) {
       // the belly turns towards the target
@@ -784,15 +897,18 @@ export class Zorp implements Resident {
     for (let i = 0; i < BULBS; i++) {
       const a = (i / BULBS) * Math.PI * 2;
       const run = Math.pow(0.5 + 0.5 * Math.sin(a * 3 - t * 2.6 * fast), 4);
-      tmpC.set(s ? '#4dffc4' : RUN[i % RUN.length]).multiplyScalar(0.35 + run * (s ? 3.4 : 2.3) + power * 1.2);
+      tmpC.set(s ? '#4dffc4' : RUN[i % RUN.length]).multiplyScalar(0.55 + run * (s ? 3.2 : 2.4) + power * 1.2);
       this.bulbs.setColorAt(i, tmpC);
     }
     this.bulbs.instanceColor!.needsUpdate = true;
     this.lamp.color.copy(BEAM).multiplyScalar(0.85 + 0.2 * Math.sin(t * 2.2) + this.beam.u.uPower.value * 1.6);
     const k = this.root.scale.x;
-    this.light.intensity = (46 + 8 * Math.sin(t * 2.2) + power * 95 + this.beam.u.uPower.value * 40) * k * k;
+    // (the light travels ahead of the beam: the floor shouldn't be brightest where nothing is going to happen)
+    const ahead = s ? smooth(s.t, SLIDE * 0.5, HIT) * (1 - smooth(s.t, HOLD, HOLD + 0.4)) : 0;
+    this.light.intensity = (46 + 8 * Math.sin(t * 2.2) - ahead * 14 + power * 28) * k * k;
     tmpA.set(0, -3.1, 0.6).applyQuaternion(this.ship.quaternion).add(this.at);
-    if (power > 0 && s) tmpA.lerp(tmpB.copy(s.to).setY(s.to.y + 3.4), Math.min(1, power));
+    if (this.still && !s) tmpA.set(0, 4.5, 0);
+    if (s) tmpA.lerp(tmpB.copy(s.to).setY(s.to.y + 3.6), ahead);
     this.light.position.copy(this.root.localToWorld(tmpA));
 
     this.ride(dt, look, jerk, w);
@@ -805,6 +921,25 @@ export class Zorp implements Resident {
     // everything on board is seen from the saucer
     const inv = tmpM.copy(this.ship.matrix).invert();
     const see = tmpL.copy(look).applyMatrix4(inv);
+    // his own party blower surprises him every time
+    this.toot += dt;
+    this.patience -= dt * (0.4 + w);
+    if (s) this.toot = 99;
+    else if (this.patience < 0) {
+      this.toot = 0;
+      this.patience = 8 + Math.random() * 9;
+    }
+    const T = this.toot;
+    const tooting = T < 2.3;
+    const paper = this.blower;
+    if (tooting || paper.mesh.visible) {
+      paper.out = smooth(T, 0.3, 0.44) * (1 - smooth(T, 1.0, 1.3)) + 0.8 * smooth(T, 1.5, 1.62) * (1 - smooth(T, 1.85, 2.1));
+      paper.mesh.scale.setScalar(Math.max(0.01, smooth(T, 0.05, 0.2) * (1 - smooth(T, 2.12, 2.28))));
+      paper.mesh.visible = tooting;
+      paper.update(t);
+      const tip = tmpA.copy(TOOT).multiplyScalar(0.3 + Blower.LONG * paper.out).add(paper.mesh.position).applyMatrix4(this.guy.matrix);
+      see.lerp(tip, 0.8 * smooth(T, 0.2, 0.4) * (1 - smooth(T, 1.9, 2.3)));
+    }
     const from = tmpA.set(0, 3.2, 0.6);
     const dx = see.x - from.x;
     const dy = see.y - from.y;
@@ -818,7 +953,7 @@ export class Zorp implements Resident {
     this.hopV += (-this.hop * 130 - this.hopV * 7 - clamp(jerk.y * 0.6, -3, 3)) * Math.min(dt, 0.033);
     this.hop += this.hopV * Math.min(dt, 0.033);
     const breath = Math.sin(t * 2.1) * 0.012;
-    const q = clamp(this.hop, -0.3, 0.3);
+    const q = clamp(this.hop, -0.3, 0.3) + (tooting ? 0.07 * smooth(T, 0, 0.25) - 0.13 * paper.out : 0);
     this.guy.scale.set(1 - q * 0.5 - breath, 1 + q + breath * 1.6, 1 - q * 0.5 - breath);
     this.guy.rotation.set(this.pitch, this.yaw, -this.yaw * 0.12 + Math.sin(t * 1.3) * 0.03, 'YXZ');
     this.guy.updateMatrix();
@@ -857,6 +992,7 @@ export class Zorp implements Resident {
     this.wonder = Math.max(0, this.wonder - dt);
     const m = this.mouth;
     if (s && !s.hit) [m.wide, m.tall, m.smile] = [1.12, 0.24, 0.36];
+    else if (tooting) [m.wide, m.tall, m.smile] = [0.2, 0.17, 0.02];
     else if (this.wonder > 0) [m.wide, m.tall, m.smile] = [0.42, 0.34, 0.02];
     else if (Math.sin(t * 0.5) > 0.72) [m.wide, m.tall, m.smile] = [0.34, 0.2, 0.03];
     else [m.wide, m.tall, m.smile] = [0.85 + w * 0.2, 0.05 + w * 0.1, 0.24 + w * 0.12];
@@ -898,10 +1034,9 @@ const STALKS: { from: V3; to: V3; roll: number }[] = [
 function hat(mats: Mats, r: number): THREE.Group {
   const g = new THREE.Group();
   const b = new Build();
-  const cloth = mats.get('gloss');
-  b.add(cloth, cone(0.4, 0.98, 28), (x, y, z, c) => c.set(Math.sin(Math.atan2(z, x) * 1 + y * 13) > 0 ? '#ff3d8b' : '#ffd23f'), [0, 0.49, 0]);
-  b.add(mats.get('cloth'), ball(0.15, 12, 9), '#ffffff', [0, 1.0, 0]);
-  b.add(mats.get('cloth'), ring(0.39, 0.06, 28, 8), '#ffffff', [0, 0.03, 0], [Math.PI / 2, 0, 0]);
+  const gloss = mats.get('gloss');
+  partyHat(b, gloss, [0, 0, 0], 0.4, 0.98, ['#ff3d8b', '#ffd23f']);
+  b.add(gloss, ring(0.39, 0.06, 28, 8), '#ffffff', [0, 0.03, 0], [Math.PI / 2, 0, 0]);
   b.into(g);
   g.position.set(0.1, r * 0.93, -0.06);
   g.rotation.set(-0.15, 0, -0.26);
@@ -909,6 +1044,8 @@ function hat(mats: Mats, r: number): THREE.Group {
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
+/** Which way he blows: a little to the side, or nobody in front of him would see it. */
+const TOOT = new THREE.Vector3(0.74, 0.42, 0.56).normalize();
 const DOWN = new THREE.Vector3(0, -1, 0);
 const tmpA = new THREE.Vector3();
 const tmpB = new THREE.Vector3();
@@ -922,4 +1059,3 @@ const tmpE = new THREE.Euler();
 const tmpM = new THREE.Matrix4();
 const tmpC = new THREE.Color();
 const tmpC2 = new THREE.Color();
-void [box, fade, pill];

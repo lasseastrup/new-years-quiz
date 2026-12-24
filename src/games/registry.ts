@@ -11,7 +11,7 @@ import type { GameCell } from './common.ts';
 import { HuntGame } from './hunt/hunt.ts';
 import { RaceGame } from './race/race.ts';
 import { BowlGame } from './big/bowl.ts';
-import { DuelGame } from './versus/duel.ts';
+import { DuelGame } from './big/duel.ts';
 import { PaintGame } from './big/paint.ts';
 import { ThrowGame } from './big/throw.ts';
 

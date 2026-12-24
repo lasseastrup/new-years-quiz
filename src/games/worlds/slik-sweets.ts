@@ -2,12 +2,12 @@ import * as THREE from 'three';
 import { Clay } from '../../engine/gfx/clay.ts';
 import { ball, cyl, pill, plate, ring, star, taper, turned, type Paint, type V3 } from '../../figures/shapes.ts';
 import type { Rng } from '../kit.ts';
-import { box, type Build, type Ctx } from './kit.ts';
-import { C, Outline, Stuff, copies, drips, glazeCap, join, layer, rosette, rounded, sheet, split, twist } from './slik-stuff.ts';
+import { box, type Ctx } from './kit.ts';
+import { C, Outline, Stuff, type Heap, copies, drips, glazeCap, join, layer, rosette, rounded, sheet, split, twist } from './slik-stuff.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  The sweets. Every one is made in its own small space (standing on y = 0)
-//  and goes into a Build, wherever that points at the moment: one of them on
+//  and goes into a Heap, wherever that points at the moment: one of them on
 //  the stage, or a hundred of them along the race track.
 //
 //  Most of them are Danish: flødeboller (marshmallow domes in chocolate),
@@ -22,7 +22,8 @@ const TAU = Math.PI * 2;
 export const KRYMMEL = [C.white, C.lemon, C.sky, C.berry, '#6fcf9f'];
 
 let bitten: [THREE.BufferGeometry, THREE.BufferGeometry] | null = null;
-let candyfloss: THREE.BufferGeometry | null = null;
+/** Made once per evening: coarse and fine. */
+const candyfloss: [THREE.BufferGeometry | null, THREE.BufferGeometry | null] = [null, null];
 
 /** The outline of a flødebolle: how wide it is at a height. */
 const domeR = (y: number) => {
@@ -37,9 +38,9 @@ export class Sweets {
 
   constructor(
     readonly ctx: Ctx,
-    public b: Build,
+    public b: Heap,
     /** How finely things are made: 1 = to stand next to the court, less = to drive past. */
-    private q = 1,
+    readonly q = 1,
   ) {
     this.stuff = Stuff.of(ctx);
     this.gloss = ctx.mats.get('gloss');
@@ -58,7 +59,7 @@ export class Sweets {
     return this;
   }
 
-  /** Like Build.add, but a paint function sees the sweet's own space. */
+  /** Like Heap.add, but a paint function sees the sweet's own space. */
   add(mat: THREE.Material, g: THREE.BufferGeometry, paint: Paint, pos: V3 = [0, 0, 0], rot: V3 = [0, 0, 0], scale: V3 | number = 1): this {
     if (typeof paint === 'function') {
       const inv = this.b.base.clone().invert();
@@ -144,7 +145,7 @@ export class Sweets {
   bitten(): this {
     const { stuff } = this;
     if (!bitten) {
-      const c = new Clay([-1.9, 0.1, -1.9], [1.9, 3.75, 1.9], 0.075);
+      const c = new Clay([-1.9, 0.1, -1.9], [1.9, 3.75, 1.9], 0.09);
       const outer = (x: number, y: number, z: number) => Math.max(0.22 - y, (Math.hypot(x, z) - domeR(Math.min(3.49, y))) * 0.8 + Math.max(0, y - 3.49));
       c.shape([-1.7, 0.2, -1.7], [1.7, 3.55, 1.7], C.choc, 0, outer);
       const foam = '#fff4e4';
@@ -162,8 +163,8 @@ export class Sweets {
     }
     const [foam, shell] = bitten;
     this.add(stuff.bake, turned([[0, 0], [1.6, 0], [1.72, 0.06], [1.72, 0.17], [1.6, 0.24], [0, 0.24]], 40), '#e0a761');
-    this.add(stuff.choc, shell.clone(), C.choc);
-    this.add(stuff.cream, foam.clone(), '#fff4e4');
+    this.add(stuff.choc, shell, C.choc);
+    this.add(stuff.cream, foam, '#fff4e4');
     return this;
   }
 
@@ -171,7 +172,9 @@ export class Sweets {
   romkugle(colors: readonly string[] = ['#2c140a', '#4a2412', '#6b3a1e']): this {
     const { rng } = this;
     this.add(this.stuff.choc, ball(0.97, this.seg(26), this.seg(18)), '#3a1b0d', [0, 0.95, 0]);
-    return this.strew(this.stuff.choc, this.krymmel(0.05, 0.22), Math.round(420 * this.q), colors, () => {
+    // from far away fewer and bigger ones look the same
+    const small = this.q > 0.7 ? this.krymmel(0.05, 0.22) : this.krymmel(0.08, 0.32);
+    return this.strew(this.stuff.choc, small, Math.round((this.q > 0.7 ? 420 : 160) * this.q), colors, () => {
       const v = new THREE.Vector3(rng.range(-1, 1), rng.range(-1, 1), rng.range(-1, 1)).normalize();
       return v.y < -0.9 ? null : [[v.x * 0.99, 0.95 + v.y * 0.99, v.z * 0.99], [v.x, v.y, v.z]];
     });
@@ -190,7 +193,7 @@ export class Sweets {
       const w = this.rng.range(0, 9);
       const foot = sheet(
         this.seg(84),
-        5,
+        this.q > 0.5 ? 5 : 3,
         (u, v, out) => {
           const a = u * TAU;
           const bump = 0.04 * Math.sin(a * 31 + w) + 0.035 * Math.sin(a * 19 + w * 2);
@@ -402,20 +405,20 @@ export class Sweets {
   }
 
   /** The disc of a swirl lollipop, `h` above the ground (only for `many()`: its pattern is measured from the origin). */
-  swirlDisc(h: number, r: number, arms = 3): this {
+  swirlDisc(h: number, r: number, arms = 3, color = '#ffffff'): this {
     const g = turned([[0, -0.3], [r * 0.78, -0.3], [r * 0.93, -0.22], [r, -0.08], [r, 0.08], [r * 0.93, 0.22], [r * 0.78, 0.3], [0, 0.3]], this.seg(52)).rotateX(Math.PI / 2);
-    return this.add(this.stuff.swirl(h, r, arms), g, '#ffffff', [0, h, 0]);
+    return this.add(this.stuff.swirl(h, r, arms), g, color, [0, h, 0]);
   }
 
   /** A gumdrop of jelly with sugar on. Radius 1, 1.25 high (only for `many()`: the light is measured from the origin). */
   gumdrop(milk = 1): this {
-    const m = this.stuff.jelly(`drop${milk}`, { blobs: [[[0, 0.3, 0], [1.06, 1.0, 1.06]]], deep: 1.5, milk, sugar: 0.85, grain: 13, rough: 0.35 });
+    const m = this.stuff.jelly(`drop${milk}`, { blobs: [[[0, 0.3, 0], [1.06, 1.0, 1.06]]], deep: 0.62, milk, sugar: 0.85, grain: 13, rough: 0.35 });
     return this.add(m, turned([[0, 0], [0.86, 0], [0.98, 0.08], [1.0, 0.22], [0.93, 0.55], [0.8, 0.86], [0.6, 1.1], [0.32, 1.23], [0, 1.27]], this.seg(34)), '#ffffff');
   }
 
   /** A wine gum, lying down (only for `many()`). About 1 each way. */
   vingummi(kind: 'oval' | 'rombe' | 'ring'): this {
-    const m = this.stuff.jelly(`gum-${kind}`, { blobs: [[[0, 0.3, 0], [kind === 'oval' ? 0.9 : 1.02, 0.42, 0.72]]], deep: 0.95, milk: 1.1, rough: 0.3 });
+    const m = this.stuff.jelly(`gum-${kind}`, { blobs: [[[0, 0.3, 0], [kind === 'oval' ? 0.9 : 1.02, 0.42, 0.72]]], deep: 0.5, milk: 1.1, rough: 0.3 });
     if (kind === 'ring') return this.add(m, ring(0.66, 0.3, this.seg(30), this.seg(14)).rotateX(Math.PI / 2), '#ffffff', [0, 0.28, 0]);
     const g = plate(
       (s) => {
@@ -438,7 +441,7 @@ export class Sweets {
 
   /** A raspberry: a heap of tiny balls (only for `many()`). Radius 0.5. */
   hindbaer(): this {
-    const m = this.stuff.jelly('baer', { blobs: [[[0, 0.5, 0], [0.5, 0.56, 0.5]]], deep: 0.8, milk: 1.2, rough: 0.35 });
+    const m = this.stuff.jelly('baer', { blobs: [[[0, 0.5, 0], [0.5, 0.56, 0.5]]], deep: 0.4, milk: 1.2, rough: 0.35 });
     const at: THREE.Matrix4[] = [];
     for (let j = 0; j < 5; j++) {
       const y = 0.16 + j * 0.185;
@@ -449,12 +452,13 @@ export class Sweets {
         at.push(new THREE.Matrix4().makeScale(0.155, 0.155, 0.155).setPosition(Math.cos(a) * (n === 1 ? 0 : r), y, Math.sin(a) * (n === 1 ? 0 : r)));
       }
     }
-    return this.add(m, copies(new THREE.IcosahedronGeometry(1, this.q > 0.7 ? 2 : 1), at), '#ffffff');
+    return this.add(m, copies(new THREE.IcosahedronGeometry(1, this.q > 0.7 ? 2 : this.q > 0.5 ? 1 : 0), at), '#ffffff');
   }
 
   /** A swirl of whipped cream. Radius 1, 1.35 high. */
   top(color: string = C.cream, h = 1.35): this {
-    return this.add(this.stuff.cream, rosette(h, 7, 0.55, this.seg(48), this.seg(15)), color);
+    // seven ridges want at least three points each, or it turns into a cone
+    return this.add(this.stuff.cream, rosette(h, 7, 0.3, Math.max(21, this.seg(56)), this.seg(13)), color);
   }
 
   /** A cupcake in its paper. 1.5 wide each way, 3.6 high. */
@@ -471,20 +475,26 @@ export class Sweets {
       paper,
     );
     this.add(stuff.crumb, turned([[1.3, 1.25], [1.42, 1.45], [1.36, 1.66], [0, 1.9]], this.seg(30)), '#a86a35');
-    this.add(stuff.cream, rosette(1.75, 6, 1.1, this.seg(56), this.seg(22)), cream, [0, 1.5, 0], [0, 0, 0], [1.28, 1, 1.28]);
+    this.add(stuff.cream, rosette(1.75, 7, 0.8, this.seg(56), this.seg(20)), cream, [0, 1.5, 0], [0, 0, 0], [1.28, 1, 1.28]);
     return this;
   }
 
   /** Cotton candy on a paper cone: a tree. 5.6 high, 2 wide each way. */
   candyfloss(): this {
-    if (!candyfloss) {
-      const c = new Clay([-2.5, 1.2, -2.4], [2.5, 6.2, 2.4], 0.17);
-      c.egg([0, 3.7, 0], [1.75, 1.75, 1.7], '#ffffff', 0);
-      const balls: V3[] = [[1.05, 3.0, 0.4], [-1.1, 3.2, 0.3], [0.2, 2.8, 1.0], [-0.3, 3.1, -1.1], [0.8, 4.4, -0.5], [-0.7, 4.6, 0.4], [0.35, 5.0, 0.3], [0.9, 3.9, 0.9], [-0.9, 3.9, -0.7]];
-      balls.forEach(([x, y, z], i) => c.ball(x, y, z, 0.72 + (i % 3) * 0.12, i % 2 ? '#ffffff' : '#fdf0f2', 0.45));
-      candyfloss = c.skin();
+    const fine = this.q > 0.55 ? 1 : 0;
+    if (!candyfloss[fine]) {
+      const c = new Clay([-2.5, 1.2, -2.5], [2.5, 6.4, 2.5], fine ? 0.2 : 0.4);
+      c.egg([0, 3.75, 0], [1.6, 1.7, 1.6], '#ffffff', 0);
+      // puffs all over it, smaller towards the top
+      for (let i = 0; i < 22; i++) {
+        const y = 1 - (i / 21) * 1.75;
+        const a = i * 2.4;
+        const r = Math.sqrt(Math.max(0, 1 - y * y));
+        c.ball(Math.cos(a) * r * 1.5, 3.7 + y * 1.55, Math.sin(a) * r * 1.5, 0.62 + 0.16 * Math.sin(i * 1.7), i % 3 ? '#ffffff' : '#f3e4ea', 0.35);
+      }
+      candyfloss[fine] = c.skin();
     }
-    this.add(this.stuff.fluff, candyfloss.clone(), '#ffffff');
+    this.add(this.stuff.fluff, candyfloss[fine]!, '#ffffff');
     return this.add(this.stuff.paper, cyl(0.1, 0.62, 2.7, this.seg(18), true), C.white, [0, 1.35, 0]);
   }
 

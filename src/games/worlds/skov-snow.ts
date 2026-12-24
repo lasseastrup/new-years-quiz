@@ -17,7 +17,25 @@ export const SNOW_SHADE = '#c3d0ee';
 
 /** The lanterns, all together, flicker a little: one number for the whole forest. */
 export const lampFlicker = { value: 1 };
-const WARM = { value: new THREE.Color('#ffa04a') };
+/** Candlelight. Yellower than a candle really is: on snow that is blue from the moon, orange turns pink. */
+export const CANDLE = '#ffc06a';
+const WARM = { value: new THREE.Color(CANDLE) };
+/** The brightest candlelight the plan can hold. */
+export const PLAN_LIGHT = 4;
+
+/** The snow seen from straight above (a landscape has one, see skov-forest.ts): red = candlelight, green = the moon's shadows, blue = the dark right under things. */
+export interface PlanUniforms {
+  uPlan: { value: THREE.Texture };
+  /** Its corner, and 1 / its width. */
+  uBox: { value: THREE.Vector4 };
+}
+
+/** An empty one: no lanterns, no shadows. */
+export function blankPlan(): PlanUniforms {
+  const t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
+  t.needsUpdate = true;
+  return { uPlan: { value: t }, uBox: { value: new THREE.Vector4() } };
+}
 
 export interface WinterOpts {
   /**
@@ -27,13 +45,17 @@ export interface WinterOpts {
    * where it is, and how strong).
    */
   lit: 'points' | 'lamp';
-  /** The ground: snow all over, with ripples from the wind. */
-  ground?: boolean;
+  /** The ground: snow all over, with ripples from the wind, and what the plan says about light and shade. */
+  ground?: PlanUniforms;
+  /** Snow settles by itself on what faces up (for things whose paint knows nothing about snow, like logs). */
+  settles?: boolean;
   /** Leans in the wind: how much, one unit above its foot. */
   sway?: number;
   twoSided?: boolean;
   /** How much it glitters (1 = as snow on a cold night). */
   glitter?: number;
+  /** How bright it is when it's so far away that the night has swallowed it (1 = like the snow on the hills). */
+  far?: number;
 }
 
 /** Everything with snow on it. */
@@ -46,11 +68,12 @@ export function winter(o: WinterOpts): THREE.MeshStandardMaterial {
     s.uniforms.uWind = wind.uWind;
     s.uniforms.uFlick = lampFlicker;
     s.uniforms.uWarm = WARM;
+    if (o.ground) Object.assign(s.uniforms, o.ground);
     s.vertexShader = s.vertexShader
       .replace(
         '#include <common>',
         `#include <common>
-        varying vec3 vWP; varying vec3 vLit;
+        varying vec3 vWP; varying vec3 vLit; varying float vUp; varying float vDim;
         uniform vec4 uWind; uniform float uFlick; uniform vec3 uWarm;
         attribute ${o.lit === 'lamp' ? 'vec4 lamp' : 'vec3 lit'};`,
       )
@@ -80,14 +103,18 @@ export function winter(o: WinterOpts): THREE.MeshStandardMaterial {
             w_ = instanceMatrix * w_;
           #endif
           vWP = (modelMatrix * w_).xyz;
+          vec3 wn = objectNormal;
+          #ifdef USE_INSTANCING
+            // the instances are stretched: a normal goes the other way round
+            mat3 im = mat3(instanceMatrix); wn /= vec3(dot(im[0], im[0]), dot(im[1], im[1]), dot(im[2], im[2])); wn = im * wn;
+          #endif
+          wn = normalize(mat3(modelMatrix) * wn); vUp = wn.y;
+          // how much moonlight a tree gets is written in its colour (for logs it is a colour)
+          vDim = 1.0;
+          ${o.settles ? '' : '#ifdef USE_INSTANCING_COLOR\n vDim = max(instanceColor.r, 0.05);\n #endif'}
           ${
             o.lit === 'lamp'
-              ? `vec3 wn = objectNormal;
-          #ifdef USE_INSTANCING
-            wn = mat3(instanceMatrix) * wn;
-          #endif
-          wn = normalize(mat3(modelMatrix) * wn);
-          vec3 to = lamp.xyz - vWP; float r2 = dot(to, to);
+              ? `vec3 to = lamp.xyz - vWP; float r2 = dot(to, to);
           vLit = uWarm * lamp.w * (0.3 + 0.7 * max(dot(wn, to * inversesqrt(max(r2, 1e-4))), 0.0)) / (1.0 + r2 * 0.075) * uFlick;`
               : 'vLit = lit * uFlick;'
           }
@@ -97,7 +124,8 @@ export function winter(o: WinterOpts): THREE.MeshStandardMaterial {
       .replace(
         '#include <common>',
         `#include <common>
-        varying vec3 vWP; varying vec3 vLit; uniform vec4 uWind;
+        varying vec3 vWP; varying vec3 vLit; varying float vUp; varying float vDim; uniform vec4 uWind;
+        ${ground ? 'uniform sampler2D uPlan; uniform vec4 uBox; uniform float uFlick; uniform vec3 uWarm; float gFar = 0.0;' : ''}
         ${MAT_NOISE}
         ${NOISE3}
         ${BUMP}
@@ -125,15 +153,23 @@ export function winter(o: WinterOpts): THREE.MeshStandardMaterial {
         gMott = n3(2.1, 0.0) * 0.55 + n3(6.7, 3.0) * 0.45;
         ${
           ground
-            ? 'diffuseColor.rgb *= 0.6 + 0.06 * gMott;'
+            ? `vec3 plan = texture2D(uPlan, (vWP.xz - uBox.xy) * uBox.z).rgb;
+        diffuseColor.rgb *= (0.6 + 0.06 * gMott) * (1.0 - 0.5 * plan.b);
+        // near the action the shadows are real; the painted ones take over where the shadow map ends
+        gFar = plan.g;
+        #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+          { vec2 c = vDirectionalShadowCoord[0].xy / vDirectionalShadowCoord[0].w; c = min(c, 1.0 - c); gFar *= 1.0 - smoothstep(0.0, 0.07, min(c.x, c.y)); }
+        #endif`
             : `{
           // between a white corner and a dark one the snow ends in a ragged line, not in a smear
-          vec3 cS = vec3(0.79, 0.855, 0.973); vec3 d = diffuseColor.rgb;
-          float t = clamp((min(d.r, min(d.g, d.b)) - 0.05) / 0.72, 0.0, 1.0);
+          vec3 cS = vec3(0.79, 0.855, 0.973); vec3 d = diffuseColor.rgb / vDim;
+          // (snow is bluish: light paint that isn't is stone, or the bark of a birch)
+          float t = clamp((min(d.r, min(d.g, d.b)) - 0.05) / 0.72, 0.0, 1.0) * smoothstep(1.02, 1.13, d.b / max(d.r, 0.001));
           float w = 0.06 + 0.3 * smoothstep(0.02, 0.3, gPx);
           gSnow = smoothstep(0.42 - w, 0.42 + w, t + (gMott - 0.5) * 0.5);
+          ${o.settles ? 'float lies = smoothstep(0.58, 0.72, vUp + (gMott - 0.5) * 0.5); gSnow = max(gSnow, lies); t = max(t, lies);' : ''}
           vec3 under = max(vec3(0.0), (d - cS * t) / max(0.35, 1.0 - t));
-          diffuseColor.rgb = mix(under * (0.3 + 0.7 * gMott + 0.9 * n3(15.0, 7.0) * n3(5.0, 1.0)), cS * mix(0.34, 0.72, smoothstep(0.3, 1.0, t)) * (0.95 + 0.1 * gMott), gSnow);
+          diffuseColor.rgb = mix(under * (0.3 + 0.7 * gMott + 0.9 * n3(15.0, 7.0) * n3(5.0, 1.0)), cS * mix(0.34, 0.72, smoothstep(0.3, 1.0, t)) * (0.95 + 0.1 * gMott), gSnow) * vDim;
         }`
         }`,
       )
@@ -150,9 +186,11 @@ export function winter(o: WinterOpts): THREE.MeshStandardMaterial {
           normal = sBump(-vViewPosition, normal, hh, 1.0);
         }`,
       )
+      .replace('#include <lights_fragment_begin>', ground ? THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= 1.0 - 0.9 * gFar;') : '#include <lights_fragment_begin>')
       .replace(
         '#include <opaque_fragment>',
         `{
+          vec3 candle = vLit${ground ? ` + uWarm * plan.r * plan.r * ${n(PLAN_LIGHT)} * uFlick` : ''};
           float fr = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0);
           vec3 snowLight = vec3(0.012, 0.022, 0.06);
           #if NUM_DIR_LIGHTS > 0
@@ -171,13 +209,24 @@ export function winter(o: WinterOpts): THREE.MeshStandardMaterial {
               outgoingLight += (0.35 * vec3(lum) + reflectedLight.directDiffuse) * g * want * ${n(9 * (o.glitter ?? 1))};
             }
           #endif
-          outgoingLight += diffuseColor.rgb * (vLit + snowLight * gSnow);
+          outgoingLight += diffuseColor.rgb * (candle + snowLight * gSnow);
+          // where the candles shine, the blue of the night gives way: gold, not pink
+          float gold = 1.0 - exp(-1.5 * candle.r);
+          outgoingLight *= vec3(1.0, 1.0 - 0.05 * gold, 1.0 - 0.52 * gold);
           outgoingLight += mix(vec3(0.02, 0.045, 0.075), vec3(0.035, 0.05, 0.1), gSnow) * fr;
         }
         #include <opaque_fragment>`,
+      )
+      .replace(
+        '#include <fog_fragment>',
+        // the mist between the nearest trees is bright; the hills behind it sink into the night, or they would glow against the sky
+        `#ifdef USE_FOG
+          vec3 air = mix(fogColor, vec3(0.0095, 0.027, 0.135) * ${n(o.far ?? 1)}, smoothstep(80.0, 270.0, vFogDepth));
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, air, 1.0 - exp(-fogDensity * fogDensity * vFogDepth * vFogDepth));
+        #endif`,
       );
   };
-  m.customProgramCacheKey = () => `winter|${o.lit}|${ground ? 1 : 0}|${n(o.sway ?? 0)}|${n(o.glitter ?? 1)}`;
+  m.customProgramCacheKey = () => `winter|${o.lit}|${ground ? 1 : 0}|${o.settles ? 1 : 0}|${n(o.sway ?? 0)}|${n(o.glitter ?? 1)}|${n(o.far ?? 1)}`;
   return m;
 }
 
@@ -311,20 +360,6 @@ export function cushion(rx: number, h: number, rz = rx, o: { seed?: number; ring
   return s.geometry();
 }
 
-/** Snow on top of something round (a stone, a log): a copy of its upper side, lifted off and rounded at the edge. */
-export function capOf(g: THREE.BufferGeometry, thick: number, from = 0.25): THREE.BufferGeometry {
-  const c = g.clone();
-  const p = c.attributes.position as THREE.BufferAttribute;
-  const n = c.attributes.normal as THREE.BufferAttribute;
-  for (let i = 0; i < p.count; i++) {
-    const k = THREE.MathUtils.smoothstep(n.getY(i), from, from + 0.42);
-    const out = thick * (k > 0 ? 0.35 * Math.sqrt(k) : -0.6);
-    p.setXYZ(i, p.getX(i) + n.getX(i) * out, p.getY(i) + n.getY(i) * out + thick * 0.75 * k, p.getZ(i) + n.getZ(i) * out);
-  }
-  c.computeVertexNormals();
-  return c;
-}
-
 // ───────────────────────────── things that always face the viewer ─────────────────────────────
 
 /** Many small squares that turn to every camera. `n` of them, with the attributes given per piece. */
@@ -376,6 +411,8 @@ export class Snowfall {
             float s = max(real, px * 1.5);
             vec3 e = abs(p - mid) / uBox * 2.0;
             vA = smoothstep(1.2, 3.5, d) * (1.0 - smoothstep(0.75, 1.0, max(e.x, max(e.y, e.z)))) * min(1.0, real * real / (s * s) * 1.6) * 0.75;
+            // far off they are only a shimmer: bright dots in front of the hills would pass for stars
+            vA *= 1.0 - 0.72 * smoothstep(9.0, 30.0, d);
             vQ = position.xy * 2.0;
             mv.xy += position.xy * s * 2.0;
             gl_Position = projectionMatrix * mv;
@@ -631,7 +668,7 @@ export class Lumps {
   private floor = 0;
 
   constructor(n: number, mat: THREE.Material) {
-    this.mesh = new THREE.InstancedMesh(lumpGeo(2, 0.16), mat, n);
+    this.mesh = new THREE.InstancedMesh(warmed(lumpGeo(2, 0.16), 0.3), mat, n);
     this.mesh.frustumCulled = false;
     this.mesh.visible = false;
     for (let i = 0; i < n; i++) {
@@ -705,6 +742,60 @@ export function lumpGeo(detail = 1, rough = 0.22): THREE.BufferGeometry {
     }
   }
   return g;
+}
+
+/** For snow that flies through the air: it has a little of the candles' light with it, wherever it goes. */
+export function warmed(g: THREE.BufferGeometry, k: number): THREE.BufferGeometry {
+  const c = WARM.value;
+  const lit = new Float32Array(g.attributes.position.count * 3);
+  for (let i = 0; i < lit.length; i += 3) lit.set([c.r * k, c.g * k, c.b * k], i);
+  return g.setAttribute('lit', new THREE.BufferAttribute(lit, 3));
+}
+
+/** A stone that the ice has rolled round. */
+export function pebble(rng: Rng, flat = 0.75, detail = 2, rough = 0.3): THREE.BufferGeometry {
+  const g = lumpGeo(detail, rough);
+  g.rotateY(rng.range(0, 6.28));
+  g.rotateX(rng.range(-0.5, 0.5));
+  return g.scale(rng.range(0.85, 1.1), flat * rng.range(0.85, 1.1), rng.range(0.8, 1.05));
+}
+
+/** A piece of something: its shape and its paint (none = it has colours already). */
+export interface Piece {
+  geo: THREE.BufferGeometry;
+  paint?: (p: THREE.Vector3, n: THREE.Vector3, c: THREE.Color) => void;
+}
+
+/** Paint for the snow on top. */
+export const white = (_p: THREE.Vector3, _n: THREE.Vector3, c: THREE.Color) => void c.set(SNOW);
+
+/** Several pieces become one, each with its own paint. */
+export function fuse(list: Piece[]): THREE.BufferGeometry {
+  const all = list.map(({ geo, paint }) => {
+    const g = geo.index ? geo.toNonIndexed() : geo;
+    if (paint) {
+      const [p, n] = [new THREE.Vector3(), new THREE.Vector3()];
+      const c = new THREE.Color();
+      const col = new Float32Array(g.attributes.position.count * 3);
+      for (let i = 0; i < g.attributes.position.count; i++) {
+        paint(p.fromBufferAttribute(g.attributes.position as THREE.BufferAttribute, i), n.fromBufferAttribute(g.attributes.normal as THREE.BufferAttribute, i), c);
+        c.toArray(col, i * 3);
+      }
+      g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    }
+    return g;
+  });
+  const out = new THREE.BufferGeometry();
+  for (const name of ['position', 'normal', 'color']) {
+    const a = new Float32Array(all.reduce((n, g) => n + g.attributes.position.count, 0) * 3);
+    let i = 0;
+    for (const g of all) {
+      a.set(g.attributes[name].array, i);
+      i += g.attributes[name].count * 3;
+    }
+    out.setAttribute(name, new THREE.BufferAttribute(a, 3));
+  }
+  return out;
 }
 
 const tM = new THREE.Matrix4();

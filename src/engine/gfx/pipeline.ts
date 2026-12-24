@@ -61,6 +61,10 @@ export interface PipeView {
   camera: THREE.PerspectiveCamera;
   rect: PartRect;
   fx: ViewFx;
+  /** Lies on top of another view: its part is wiped clean first. */
+  over?: boolean;
+  /** How far away its subject is, if that's different from the others' (depth of field). */
+  focus?: number;
 }
 
 /** Colour grading: the mood of a world. */
@@ -84,6 +88,10 @@ export const DEFAULT_GRADE: Grade = {
   vignette: 0.32,
   grain: 0.025,
 };
+
+// A single broken point (0/0, or a glint too bright for the picture's numbers) grows into a black blot
+// when the picture is blurred. So nothing leaves a material without having been put back in order.
+THREE.ShaderChunk.opaque_fragment += '\n  gl_FragColor.rgb = clamp(gl_FragColor.rgb, vec3(0.0), vec3(60.0));\n';
 
 const HALF = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false };
 const BLOOM_LEVELS = 6;
@@ -350,6 +358,7 @@ export class Pipeline {
       t.scissor.copy(t.viewport);
       t.scissorTest = true;
       r.setRenderTarget(t);
+      if (v.over) r.clear(true, true, false);
       r.render(scene, v.camera);
       if (this.shadowPerView) r.shadowMap.needsUpdate = true;
     }
@@ -497,6 +506,7 @@ export class Pipeline {
     for (const v of views) {
       u.uRect.value.set(v.rect.x, v.rect.y, v.rect.w, v.rect.h);
       u.uClip.value.set(v.camera.near, v.camera.far);
+      u.uFocus.value.x = v.focus ?? this.dof.focus;
       this.draw(this.dofMat, this.dofT, v.rect);
     }
     return true;

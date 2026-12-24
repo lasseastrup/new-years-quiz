@@ -4,6 +4,17 @@ import type { StageView } from '../../engine/stage.ts';
 import { disposeObject } from '../../engine/textures.ts';
 import { StylePass } from './style.ts';
 
+/** A small picture with its own camera, on top of the big one (a close-up of somebody's eyes …). */
+export interface Inset {
+  cam: THREE.PerspectiveCamera;
+  /** Where it is: 0–1 from the bottom left. */
+  rect: PartRect;
+  fx: ViewFx;
+  on: boolean;
+}
+
+const NOWHERE: PartRect = { x: 0, y: 0, w: 0, h: 0 };
+
 /**
  * The picture of a game: a modern 3D scene, which the style pass then turns
  * into 1980, 1989 … or leaves alone. Old looks also show fewer pictures per
@@ -34,6 +45,8 @@ export class ArcadeView implements StageView {
   solo = 0;
   /** Called right before a camera draws the scene. */
   beforeRender: ((cam: THREE.PerspectiveCamera, index: number) => void) | null = null;
+  /** Small pictures on top (see addInset). Their camera numbers come after the ordinary ones. */
+  readonly insets: Inset[] = [];
   private target: THREE.WebGLRenderTarget | null = null;
   private views: PipeView[] = [];
   private mixed: ViewFx[] = [];
@@ -55,6 +68,15 @@ export class ArcadeView implements StageView {
     }
     this.cam = this.cams[0];
     this.pipe.beforeView = (i, cam) => this.beforeRender?.(cam, i);
+  }
+
+  /** `focus` = how far away its subject is (the big picture's depth of field doesn't fit a close-up). */
+  addInset(focus: number): Inset {
+    const cam = new THREE.PerspectiveCamera(12, 2.4, 0.1, this.cam.far);
+    const o: Inset = { cam, rect: { x: 0, y: 0, w: 0, h: 0 }, fx: new ViewFx(), on: false };
+    this.insets.push(o);
+    this.views.push({ camera: cam, rect: { x: 0, y: 0, w: 0, h: 0 }, fx: o.fx, over: true, focus });
+    return o;
   }
 
   private makeTarget(): THREE.WebGLRenderTarget {
@@ -82,10 +104,12 @@ export class ArcadeView implements StageView {
     this.since += dt;
     this.fx.decay(dt);
     if (this.count > 1) for (const f of this.own) f.decay(dt);
+    for (const o of this.insets) o.fx.decay(dt);
   }
 
   /** The part of the picture (0–1, from the bottom left) that a camera draws into. */
   rect(i: number): PartRect {
+    if (i >= this.count) return this.insets[i - this.count].on ? this.insets[i - this.count].rect : NOWHERE;
     if (this.count === 1) return { x: 0, y: 0, w: 1, h: 1 };
     const k = THREE.MathUtils.clamp(this.split, 0, 1);
     // the solo camera shrinks from the whole screen to its part; the others grow in from the edges
@@ -112,7 +136,7 @@ export class ArcadeView implements StageView {
     this.pipe.exposure = this.exposure;
     this.views.forEach((v, i) => {
       Object.assign(v.rect, this.rect(i));
-      this.mix(i);
+      if (i < this.count) this.mix(i);
     });
     this.target ??= this.makeTarget();
     if (!this.drawn || this.fps === 0 || this.since >= 1 / this.fps) {
@@ -137,7 +161,7 @@ export class ArcadeView implements StageView {
 
   /** The same point in the picture itself (0–1, from the bottom left), for the spotlights. */
   inPicture(p: THREE.Vector3, out = new THREE.Vector3(), i = 0): { x: number; y: number } {
-    out.copy(p).project(this.cams[i]);
+    out.copy(p).project(i < this.count ? this.cams[i] : this.insets[i - this.count].cam);
     const r = this.rect(i);
     return { x: r.x + ((out.x + 1) / 2) * r.w, y: r.y + ((out.y + 1) / 2) * r.h };
   }

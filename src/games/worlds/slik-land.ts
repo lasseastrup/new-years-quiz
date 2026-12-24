@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { MAT_NOISE } from '../../engine/gfx/materials.ts';
 import type { Ctx, Mats } from './kit.ts';
-import { C, Outline, Stuff, after, drips, glazeCap, layer, more } from './slik-stuff.ts';
+import { C, Outline, Stuff, after, drips, glazeCap, layer, more, sheet, smooth } from './slik-stuff.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  The lie of the land in Slikland. Everything stands on icing: mint, with
@@ -17,7 +17,14 @@ const { smoothstep, clamp, lerp } = THREE.MathUtils;
 /** Half the court's size: the feathered rings follow its edge. */
 const COURT = [12.35, 6.65] as const;
 
-/** Icing on the ground. `rings`: feathered rings around the court instead of poured pools. */
+/** How high the chocolate stands between the hills of the landscape. */
+export const SEA = -2.1;
+
+/**
+ * Icing on the ground. `rings`: feathered rings around the court instead of
+ * poured pools. `userData.sea.value` is the height of the chocolate: along its
+ * shore runs a thick lip of custard (put it far down when there's none).
+ */
 export function icing(mats: Mats, rings = false): THREE.MeshPhysicalMaterial {
   const m = mats.dress(new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.55, clearcoat: 0.6, clearcoatRoughness: 0.22 }), { world: true, rimK: 0.04, wrap: 0.02 });
   const c = (hex: string) => {
@@ -50,8 +57,13 @@ export function icing(mats: Mats, rings = false): THREE.MeshPhysicalMaterial {
       if (q.x < 0.0) s = a.x; else if (q.y < 0.0) s = b.x + R * 1.5708 + b.y - a.y; else s = b.x + R * atan(q.x, q.y);
       return vec2(d, s);
     }`;
+  const sea = (m.userData.sea = { value: SEA });
   return more(m, `icing${rings}`, (s) => {
-    s.fragmentShader = after(s.fragmentShader, 'common', `${MAT_NOISE}\n${krymmel}\n${rings ? court : pools}\nfloat iShine = 0.0;`);
+    s.uniforms.uSea = sea;
+    // a road lies only a hand's breadth above the ground, and on a steep slope the ground's big triangles would stick
+    // up through it. So when it's decided what hides what, the ground counts as lying a little lower than it's drawn.
+    if (!rings) s.vertexShader = after(s.vertexShader, 'project_vertex', '{ float over = max(1.5, cameraPosition.y - (modelMatrix * vec4(transformed, 1.0)).y); gl_Position.z = projectionMatrix[2][2] * mvPosition.z + projectionMatrix[3][2] / (1.0 + 0.05 / over); }');
+    s.fragmentShader = after(s.fragmentShader, 'common', `${MAT_NOISE}\n${krymmel}\n${rings ? court : pools}\nuniform float uSea; float iShine = 0.0; vec2 iTilt = vec2(0.0); float iLip = 0.0;`);
     s.fragmentShader = after(
       s.fragmentShader,
       'color_fragment',
@@ -65,55 +77,71 @@ export function icing(mats: Mats, rings = false): THREE.MeshPhysicalMaterial {
           float k = d / 0.92; float n = floor(k); float f = abs(fract(k) - 0.5);
           float w = fwidth(k) + 0.02;
           float line = smoothstep(0.17 + w, 0.17 - w, f) * step(0.0, n) * step(n, 6.0) * (1.0 - smoothstep(0.5, 1.4, w));
-          vec3 col = mod(n, 2.0) < 0.5 ? ${c('#fff3e2')} : ${c('#ee7fa4')};
+          vec3 col = mod(n, 2.0) < 0.5 ? ${c('#fff3e2')} : ${c('#e76a94')};
           float big = mNoise(p * 0.13) * 0.6 + mNoise(p * 0.37 + 5.0) * 0.4;
           diffuseColor.rgb *= 0.9 + 0.2 * big;
           diffuseColor.rgb = mix(diffuseColor.rgb, col, line * 0.92);
-          sH = line * 0.05 + big * 0.35;
+          sH = big * 0.35;
           iShine = 0.55 + 0.45 * line;
         }`
         : /* glsl */ `{
           vec2 p = vSP.xz; float px = max(fwidth(p.x), fwidth(p.y));
           float v = pour(p); float e = 0.3;
-          float g = max(length(vec2(pour(p + vec2(e, 0.0)) - v, pour(p + vec2(0.0, e)) - v)) / e, 0.012);
-          float pink = (v - 0.565) / g; float cream = (0.4 - v) / g;
+          vec2 gv = vec2(pour(p + vec2(e, 0.0)) - v, pour(p + vec2(0.0, e)) - v) / e; float g = max(length(gv), 0.012);
+          float far = smoothstep(45.0, 130.0, length(vViewPosition));
+          float pink = (v - 0.585) / g; float cream = (0.36 - 0.05 * far - v) / g;
           // nothing is poured where the ground is chocolate
           float wet = smoothstep(0.3, 0.12, diffuseColor.g);
+          float shore = vSP.y - uSea + (mNoise(p * 0.45) - 0.5) * 0.3;
+          wet = max(wet, smoothstep(1.3, 1.0, shore));
           pink -= wet * 30.0; cream -= wet * 30.0;
-          float w = px * 0.7 + 0.02;
+          // how much of the slope across the edge one pixel covers
+          vec2 gn = gv / g; float w = 0.5 * (abs(dot(gn, dFdx(p))) + abs(dot(gn, dFdy(p)))) + 0.015;
           float inP = smoothstep(-w, w, pink); float inC = smoothstep(-w, w, cream);
           float d = max(pink, cream);
-          vec3 lit = diffuseColor.rgb / max(0.72, diffuseColor.g) ;
-          float shade = clamp(diffuseColor.g / 0.62, 0.35, 1.12);
+          float shade = clamp(diffuseColor.g / 0.62, 0.3, 1.1);
           float big = mNoise(p * 0.13) * 0.6 + mNoise(p * 0.37 + 5.0) * 0.4;
           diffuseColor.rgb *= 0.88 + 0.24 * big;
           // the light can't get in under the thick edge
           diffuseColor.rgb *= 1.0 - 0.42 * exp(-max(0.0, -d) * 1.9) * (1.0 - max(inP, inC)) * (1.0 - smoothstep(0.2, 1.4, px));
-          diffuseColor.rgb = mix(diffuseColor.rgb, ${c('#f08fb0')} * shade * (0.92 + 0.16 * big), inP);
-          diffuseColor.rgb = mix(diffuseColor.rgb, ${c('#fbe8cf')} * shade, inC);
+          float away = smoothstep(70.0, 230.0, length(vViewPosition)) * 0.35;
+          diffuseColor.rgb = mix(diffuseColor.rgb, ${c('#ec7ba1')} * shade * (0.92 + 0.16 * big), inP * (1.0 - away));
+          diffuseColor.rgb = mix(diffuseColor.rgb, ${c('#f8dfb4')} * shade, inC * (1.0 - away));
           vec4 k = sprinkles(p, 0.85);
           diffuseColor.rgb = mix(diffuseColor.rgb, k.rgb * shade, k.a * smoothstep(0.7, 1.2, pink));
-          float t = clamp(d / 1.1, 0.0, 1.0);
-          sH = sqrt(1.0 - (1.0 - t) * (1.0 - t)) * 0.42 + big * 0.5 + k.a * 0.05 * inP;
+          // the edge is round like that of something poured: how much higher it is at one side of the pixel than at
+          // the other (worked out, not measured between pixels: that would leave teeth, and far away crawling dots)
+          float q0 = 1.0 - clamp((d - w) / 1.1, 0.0, 1.0); float q1 = 1.0 - clamp((d + w) / 1.1, 0.0, 1.0);
+          float slope = min(1.7, 0.23 * (sqrt(1.0 - q1 * q1) - sqrt(1.0 - q0 * q0)) / w);
+          iTilt = gn * (pink > cream ? 1.0 : -1.0) * slope * (1.0 - smoothstep(0.3, 1.2, w));
+          sH = big * 0.5;
           iShine = max(inP, inC * 0.7);
+          // the lip: from the chocolate up to about 0.9 higher, round across
+          float lw = fwidth(shore) + 0.03; float lip = smoothstep(0.92 + lw, 0.92 - lw, shore);
+          iLip = lip * (shore - 0.42) / 0.5;
+          diffuseColor.rgb *= 1.0 - 0.35 * smoothstep(1.5, 0.92, shore) * (1.0 - lip);
+          diffuseColor.rgb = mix(diffuseColor.rgb, ${c('#f7dcae')} * (0.82 + 0.18 * smoothstep(-0.05, 0.5, shore)), lip);
+          iShine = max(iShine, lip);
         }`,
     );
-    s.fragmentShader = after(s.fragmentShader, 'normal_fragment_maps', '{ float px = max(fwidth(vSP.x), fwidth(vSP.z)); normal = sBump(-vViewPosition, normal, sH, 1.0 - smoothstep(0.12, 0.6, px)); }');
-    s.fragmentShader = after(s.fragmentShader, 'roughnessmap_fragment', 'roughnessFactor = mix(0.62, 0.3, iShine);');
-    s.fragmentShader = after(s.fragmentShader, 'lights_physical_fragment', 'material.clearcoat *= 0.25 + 0.75 * iShine;');
+    s.fragmentShader = after(s.fragmentShader, 'normal_fragment_maps', '{ float px = max(fwidth(vSP.x), fwidth(vSP.z)); normal = sBump(-vViewPosition, normal, sH, 1.0 - smoothstep(0.12, 0.6, px)); normal = normalize(normal - (viewMatrix * vec4(iTilt.x, 0.0, iTilt.y, 0.0)).xyz); vec2 downhill = normalize(vSW.xz + vec2(1e-4)); normal = normalize(normal + (viewMatrix * vec4(downhill.x, 0.0, downhill.y, 0.0)).xyz * -iLip * 1.1 * (1.0 - smoothstep(0.1, 0.6, px))); }');
+    // far away it's dull: otherwise whole hillsides turn into one white sun glint
+    s.fragmentShader = after(s.fragmentShader, 'roughnessmap_fragment', 'float iNear = 1.0 - smoothstep(50.0, 150.0, length(vViewPosition)); roughnessFactor = mix(0.7, 0.3, iShine * iNear);');
+    s.fragmentShader = after(s.fragmentShader, 'lights_physical_fragment', 'material.clearcoat *= (0.25 + 0.75 * iShine) * iNear;');
   });
 }
 
 // ───────────────────────────── the river ─────────────────────────────
 
 /** A line through the land: x, z, how high the chocolate stands, half its width. */
-export class River {
+class River {
   private readonly n: number;
   readonly x: Float32Array;
   readonly z: Float32Array;
   readonly y: Float32Array;
   readonly half: Float32Array;
   readonly len: number;
+  private readonly rough: Float32Array;
 
   constructor(points: [number, number, number, number][]) {
     const curve = new THREE.CatmullRomCurve3(points.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
@@ -121,6 +149,7 @@ export class River {
     this.len = curve.getLength();
     this.n = Math.round(this.len / 0.9);
     const n1 = this.n + 1;
+    this.rough = new Float32Array(Math.floor(this.n / 12) + 2);
     this.x = new Float32Array(n1);
     this.z = new Float32Array(n1);
     this.y = new Float32Array(n1);
@@ -140,17 +169,31 @@ export class River {
 
   /** The nearest place on the river: how far its edge is (negative = in it), and how high it stands there. */
   near(x: number, z: number): { d: number; y: number } {
+    // every point of the land asks this, often twice
+    if (x === this.asked[0] && z === this.asked[1]) return this.answer;
+    this.asked = [x, z];
+    const { rough } = this;
+    const off = (i: number) => (this.x[i] - x) ** 2 + (this.z[i] - z) ** 2;
+    let near = 1e9;
+    for (let q = 0; q < rough.length; q++) near = Math.min(near, (rough[q] = off(Math.min(q * 12, this.n))));
+    // the points lie 0.9 apart: only around some of the rough ones can there be a nearer one
+    const within = (Math.sqrt(near) + 6) ** 2;
     let best = 1e9;
     let k = 0;
-    for (let i = 0; i <= this.n; i += 3) {
-      const d = (this.x[i] - x) ** 2 + (this.z[i] - z) ** 2;
-      if (d < best) {
-        best = d;
-        k = i;
+    for (let q = 0; q < rough.length; q++) {
+      if (rough[q] > within) continue;
+      for (let i = Math.max(0, q * 12 - 6); i <= Math.min(this.n, q * 12 + 6); i += 3) {
+        const d = off(i);
+        if (d < best) {
+          best = d;
+          k = i;
+        }
       }
     }
-    return { d: Math.sqrt(best) - this.half[k], y: this.y[k] };
+    return (this.answer = { d: Math.sqrt(best) - this.half[k], y: this.y[k] });
   }
+  private asked: [number, number] = [NaN, NaN];
+  private answer = { d: 0, y: 0 };
 
   /** A point at t (0–1) along it, `side` across it (−1 … 1 = from bank to bank). */
   at(t: number, side = 0): THREE.Vector3 {
@@ -160,6 +203,40 @@ export class River {
     const l = Math.hypot(dx, dz) || 1;
     const o = side * this.half[i];
     return new THREE.Vector3(this.x[i] - (dz / l) * o, this.y[i], this.z[i] + (dx / l) * o);
+  }
+
+  /** A thick rim of cream along one bank (−1 or 1), tucked under the land on the outside and hanging into the chocolate. */
+  bank(side: number, land: (x: number, z: number) => number): THREE.BufferGeometry {
+    const rows = this.n * 2;
+    // how far out from the edge, how high over the chocolate
+    const shape: [number, number][] = [[2.1, 0], [1.6, 0.5], [1.0, 0.74], [0.4, 0.78], [-0.1, 0.62], [-0.38, 0.32], [-0.46, 0.02], [-0.42, -0.4]];
+    const m = shape.length - 1;
+    return sheet(
+      rows,
+      m * 2,
+      (u, v, out) => {
+        const f = u * this.n;
+        const i = clamp(Math.floor(f), 0, this.n - 1);
+        const k = f - i;
+        const a = clamp(i - 1, 0, this.n);
+        const b = clamp(i + 2, 0, this.n);
+        const dx = this.x[b] - this.x[a];
+        const dz = this.z[b] - this.z[a];
+        const l = Math.hypot(dx, dz) || 1;
+        const w = f * 0.9;
+        const wob = 0.34 * Math.sin(w * 0.52 + side) + 0.22 * Math.sin(w * 1.13 + side * 2) + 0.12 * Math.sin(w * 2.3);
+        const j = v * m;
+        const q = Math.min(m - 1, Math.floor(j));
+        const e = smoothstep(j - q, 0, 1) * 0.35 + (j - q) * 0.65;
+        const off = lerp(shape[q][0], shape[q + 1][0], e) + wob * (1 - v * 0.2);
+        const o = side * (lerp(this.half[i], this.half[i + 1], k) + off);
+        const x = lerp(this.x[i], this.x[i + 1], k) - (dz / l) * o;
+        const z = lerp(this.z[i], this.z[i + 1], k) + (dx / l) * o;
+        const y = lerp(this.y[i], this.y[i + 1], k) + lerp(shape[q][1], shape[q + 1][1], e);
+        out.set(x, v < 0.001 ? land(x, z) - 0.25 : v < 0.16 ? Math.max(y, land(x, z) - 0.04) : y, z);
+      },
+      { flip: side < 0 },
+    );
   }
 
   ribbon(mat: THREE.Material): THREE.Mesh {
@@ -190,34 +267,82 @@ export class River {
   }
 }
 
+// ───────────────────────────── the landscape ─────────────────────────────
+
+/** The brook that runs from the birthday cake to the lake on the other side (it has to keep 20 away from the race track). */
+const brook = new River([
+  [-46, 2, 0, 3.4],
+  [-34, 13, 0, 4.2],
+  [-16, 24, 0, 5.6],
+  [5, 27, 0, 6],
+  [28, 24, 0, 6.6],
+  [46, 17, 0, 8],
+  [62, 13, 0, 10],
+]);
+/** x, z, radius. */
+const LAKES: readonly [number, number, number][] = [
+  [67, 13, 15],
+  [10, -46, 15],
+  [-80, 4, 7],
+];
+
+/** Rolling hills of icing, with a brook and a few lakes of chocolate in them. */
+export function hills(x: number, z: number): number {
+  const a = Math.sin(x * 0.021 + 1.3) * Math.cos(z * 0.017 - 0.4);
+  const b = Math.sin(x * 0.053 + z * 0.041) * 0.5 + Math.cos(x * 0.031 - z * 0.067) * 0.5;
+  const r = Math.hypot(x, z);
+  let y = 1.5 + a * 3.2 + b * 1.7 + smoothstep(r, 120, 230) * (5 + 6 * Math.sin(x * 0.033 + 2) * Math.cos(z * 0.029));
+  // low country at the foot of the cake
+  if (r < 130) {
+    let d = brook.near(x, z).d;
+    for (const [lx, lz, lr] of LAKES) d = Math.min(d, Math.hypot(x - lx, z - lz) - lr);
+    d += Math.sin(x * 0.27 + z * 0.13) * 0.9 + Math.sin(z * 0.31 - x * 0.11) * 0.7;
+    y = lerp(SEA - 2.4, Math.max(y, SEA + 1.7), smoothstep(d, -2.5, 9));
+  }
+  // the birthday cake needs a level place
+  return lerp(0.9, y, smoothstep(Math.hypot(x + 56, z + 2), 12.5, 19));
+}
+
+/** Chocolate in every hollow of the landscape. */
+export function sea(ctx: Ctx): THREE.Mesh {
+  const g = new THREE.PlaneGeometry(2, 2, 24, 24).rotateX(-Math.PI / 2).scale(ctx.extent + 120, 1, ctx.extent + 120).translate(0, SEA, 0);
+  const p = g.attributes.position;
+  const uv = g.attributes.uv as THREE.BufferAttribute;
+  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i), p.getZ(i));
+  const m = new THREE.Mesh(g, Stuff.of(ctx).flow(0.7, '#754420', true));
+  m.name = 'sea';
+  m.userData.noCast = true;
+  return m;
+}
+
 // ───────────────────────────── around the court ─────────────────────────────
 
 /** How far below the court the land around it lies. */
-export const STEP = 1.9;
+const STEP = 1.9;
 
 export const stageRiver = new River([
-  [-74, 18, -2.7, 4],
-  [-50, 0, -2.8, 3.8],
-  [-33, -14, -2.9, 3.6],
-  [-19, -24, -3.1, 3.4],
-  [-4, -30, -3.4, 3.3],
-  [9, -34, -3.8, 3.3],
-  [19, -42, -4.8, 3.4],
-  [19, -54, -6.0, 3.6],
-  [6, -66, -7.2, 3.8],
-  [-5, -80, -8.2, 4.2],
-  [2, -98, -8.8, 4.8],
-  [22, -116, -9.0, 5.4],
-  [30, -140, -9.0, 6],
-  [14, -170, -9.0, 7],
-  [30, -230, -9.0, 9],
+  [-96, -6, -2.6, 5],
+  [-66, -19, -2.7, 5],
+  [-46, -26.5, -2.8, 4.8],
+  [-31, -30, -2.9, 4.6],
+  [-18, -33, -3.0, 4.6],
+  [-5, -36, -3.2, 4.5],
+  [7, -39, -3.6, 4.4],
+  [16.5, -45, -4.4, 4.4],
+  [19, -55, -5.6, 4.6],
+  [9, -66, -6.8, 4.8],
+  [-6, -77, -7.8, 5],
+  [-6, -94, -8.5, 5.4],
+  [12, -108, -8.9, 6],
+  // here it disappears behind a hill of ice cream
+  [38, -122, -9.0, 6],
 ]);
 
 /** The top of the cake the court lies on. */
 export const topEdge = new Outline(
   [
-    [-17.4, -7.2], [-14.6, -9.5], [-8, -9.3], [0, -9.7], [8, -9.35], [14.8, -9.6], [17.5, -7],
-    [17.9, 0], [17.4, 8], [18.1, 17], [17.2, 27], [13, 31.5], [0, 32.4], [-13, 31.6], [-17.3, 27], [-18, 17], [-17.3, 8], [-18, 0],
+    [-8, -9.3], [0, -9.7], [8, -9.35], [14.5, -9.8], [20.5, -10.6], [24.4, -7.6], [23.8, -2.4], [19.6, 1.8], [17.6, 8],
+    [18.1, 17], [17.2, 27], [13, 31.5], [0, 32.4], [-13, 31.6], [-17.3, 27], [-18, 17], [-17.4, 9], [-19.6, 2.6], [-24, -1.6], [-24.6, -7.2], [-20.8, -10.5], [-14.5, -9.8],
   ],
   0.24,
 );
@@ -225,7 +350,7 @@ export const topEdge = new Outline(
 const wave = (x: number, z: number) => Math.sin(x * 0.083 + 1.3) * Math.cos(z * 0.071 - 0.4) * 0.6 + Math.sin(x * 0.19 + z * 0.13) * 0.25 + Math.cos(x * 0.11 - z * 0.23) * 0.2;
 
 /** The land around the court (without the cake it stands on). */
-export function stageLand(x: number, z: number): number {
+function stageLand(x: number, z: number): number {
   // the valley in the middle falls away from the viewer; its sides rise
   let y = -STEP - 5.8 * smoothstep(-z, 20, 78);
   const side = Math.abs(x + 2) - 20;
@@ -235,16 +360,22 @@ export function stageLand(x: number, z: number): number {
   const r = Math.hypot(x, z + 10);
   y += smoothstep(r, 130, 300) ** 2 * 46;
   // flat where the big things stand
-  const near = smoothstep(r, 16, 26);
-  y = lerp(-STEP, y, z > -13 ? near : smoothstep(-z, 17, 26));
+  y = lerp(-STEP, y, smoothstep(Math.max(Math.abs(x) - 27, -z - 18, z - 34), 0, 9));
   const s = stageRiver.near(x, z);
   const bank = smoothstep(s.d, 0.2, 11);
   y = lerp(s.y + 0.5, y, bank);
-  return y - (1 - smoothstep(s.d, -1.3, 0.35)) * 1.5;
+  // level where the big things stand
+  for (const [fx, fz, fr, fy] of FLAT) y = lerp(fy, y, smoothstep(Math.hypot(x - fx, z - fz), fr, fr + 5));
+  return y - (1 - smoothstep(s.d, 0.1, 1.2)) * 1.7;
 }
+/** x, z, radius, height. */
+const FLAT: readonly [number, number, number, number][] = [
+  [-35, -44.5, 7.6, -3.1],
+  [-14, -45, 4, -3.3],
+];
 
 /** Final height of the ground on the stage: the cake, or the land. */
-export const stageGround = (x: number, z: number): number => (Math.abs(x) < 17.2 && z > -9.2 && z < 31 ? 0 : topEdge.distance(x, z) < -0.2 ? 0 : stageLand(x, z));
+export const stageGround = (x: number, z: number): number => (Math.abs(x) < 17 && z > -9 && z < 31 ? 0 : topEdge.distance(x, z) < -0.2 ? 0 : stageLand(x, z));
 
 /** Something that keeps the sun off the ground: where, how wide, how high, how dark. */
 export interface Shade {
@@ -255,59 +386,85 @@ export interface Shade {
   k?: number;
 }
 
+/** How dark it is at a place: along each shadow, from the foot of the thing to where its top's shadow falls, and close around it. */
+function darkness(shades: readonly Shade[], sun: THREE.Vector3): (x: number, z: number) => number {
+  const list = shades.map((q) => {
+    const lx = (-sun.x / sun.y) * q.h;
+    const lz = (-sun.z / sun.y) * q.h;
+    const l = Math.hypot(lx, lz);
+    // a circle around all of it, to get past most of them quickly
+    return { ...q, k: q.k ?? 1, lx, lz, ll: l * l || 1, mx: q.x + lx / 2, mz: q.z + lz / 2, room: (l / 2 + q.r * 1.35 + 1.8) ** 2 };
+  });
+  return (x, z) => {
+    let dark = 0;
+    for (const q of list) {
+      if ((x - q.mx) ** 2 + (z - q.mz) ** 2 > q.room) continue;
+      const dx = x - q.x;
+      const dz = z - q.z;
+      const t = clamp((dx * q.lx + dz * q.lz) / q.ll, 0, 1);
+      const d = Math.hypot(dx - q.lx * t, dz - q.lz * t);
+      dark = Math.max(dark, (1 - smoothstep(d, q.r * 0.75, q.r * 1.25 + 0.5 + t * 1.2)) * (0.5 - 0.12 * t) * q.k);
+      dark = Math.max(dark, (1 - smoothstep(Math.hypot(dx, dz), q.r * 0.9, q.r * 1.35 + 0.4)) * 0.55 * q.k);
+    }
+    return dark;
+  };
+}
+
+/** Paint the shadows of big things on the world's own ground (in the landscape). */
+export function paintShades(ctx: Ctx, shades: readonly Shade[]): void {
+  const g = (ctx.root.getObjectByName('ground') as THREE.Mesh | undefined)?.geometry;
+  if (!g || !shades.length) return;
+  const dark = darkness(shades, Stuff.of(ctx).sun);
+  const p = g.attributes.position;
+  const c = g.attributes.color as THREE.BufferAttribute;
+  for (let i = 0; i < p.count; i++) {
+    const d = dark(p.getX(i), p.getZ(i));
+    if (d > 0) c.setXYZ(i, c.getX(i) * (1 - d), c.getY(i) * (1 - d), c.getZ(i) * (1 - d * 0.65));
+  }
+}
+
 /** The land as one fine mesh (the world's own is too coarse for river banks). Far things get their shadows painted on it. */
-export function layStage(ctx: Ctx, shades: Shade[]): void {
+export function layStage(ctx: Ctx, shades: Shade[], add: (mat: THREE.Material, g: THREE.BufferGeometry, color: string) => void): void {
   const stuff = Stuff.of(ctx);
   // the world's own ground isn't needed
-  const old = ctx.root.getObjectByName('ground');
+  const old = ctx.root.getObjectByName('ground') as THREE.Mesh | undefined;
   if (old) old.visible = false;
+  const mat = (old?.material as THREE.Material | undefined) ?? icing(ctx.mats);
+  (mat.userData.sea as { value: number }).value = -1000;
 
   const n = 300;
   const far = (v: number) => Math.sign(v) * (0.23 * Math.abs(v) + 0.77 * v ** 4) * 330;
   const g = new THREE.PlaneGeometry(2, 2, n, n).rotateX(-Math.PI / 2);
   const p = g.attributes.position as THREE.BufferAttribute;
   const col = new Float32Array(p.count * 3);
-  const mint = new THREE.Color('#86d3b3');
-  const pale = new THREE.Color('#b7ead3');
-  const farC = new THREE.Color('#a9dfd6');
+  const mint = new THREE.Color('#6ecaa6');
+  const pale = new THREE.Color('#9adfc3');
+  const farC = new THREE.Color('#68c1ab');
   const choc = new THREE.Color('#5b2f17');
   const c = new THREE.Color();
-  const sx = stuff.sun.x / stuff.sun.y;
-  const sz = stuff.sun.z / stuff.sun.y;
+  const shade = darkness(shades, stuff.sun);
   for (let i = 0; i < p.count; i++) {
     const x = far(p.getX(i));
     const z = far(p.getZ(i)) - 14;
     const y = stageLand(x, z);
     p.setXYZ(i, x, y, z);
     c.copy(mint).lerp(pale, clamp(0.35 + wave(x * 0.7, z * 0.7) * 0.6, 0, 1)).lerp(farC, smoothstep(-z, 60, 170) * 0.8);
-    // the bank is smeared with chocolate
-    const s = stageRiver.near(x, z);
-    c.lerp(choc, 1 - smoothstep(s.d + Math.sin(x * 1.7 + z * 1.3) * 0.18, 0.15, 0.75));
+    // the bed under the river
+    c.lerp(choc, 1 - smoothstep(stageRiver.near(x, z).d, 0.2, 0.9));
     // shadows of far things (near the court the shadows are real)
-    let dark = 0;
-    for (const q of shades) {
-      const dx = x - q.x;
-      const dz = z - q.z;
-      if (Math.abs(dx) + Math.abs(dz) > q.r * 3 + q.h * 3) continue;
-      // along the shadow: from the foot to where the top's shadow falls
-      const lx = -sx * q.h;
-      const lz = -sz * q.h;
-      const t = clamp((dx * lx + dz * lz) / (lx * lx + lz * lz), 0, 1);
-      const d = Math.hypot(dx - lx * t, dz - lz * t);
-      dark = Math.max(dark, (1 - smoothstep(d, q.r * 0.75, q.r * 1.25 + 0.5 + t * 1.2)) * (0.5 - 0.12 * t) * (q.k ?? 1));
-      dark = Math.max(dark, (1 - smoothstep(Math.hypot(dx, dz), q.r * 0.9, q.r * 1.35 + 0.4)) * 0.55 * (q.k ?? 1));
-    }
+    const dark = shade(x, z);
     c.multiplyScalar(1 - dark);
     c.b *= 1 + dark * 0.35;
     col.set([c.r, c.g, c.b], i * 3);
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  g.computeVertexNormals();
-  const land = new THREE.Mesh(g, icing(ctx.mats));
+  smooth(g);
+  const land = new THREE.Mesh(g, mat);
   land.name = 'land';
   land.userData.noCast = true;
   ctx.add(land);
-  ctx.add(stageRiver.ribbon(stuff.flow(1, '#5a2c14')));
+  ctx.add(stageRiver.ribbon(stuff.flow(1, '#754420')));
+  for (const side of [-1, 1]) add(stuff.glaze, stageRiver.bank(side, stageLand), '#f7dcae');
 }
 
 /** The cake under the court: sponge, cream and jam, and mint icing that has run down over the edge. */
@@ -315,10 +472,10 @@ export function cakeTop(ctx: Ctx, add: (mat: THREE.Material, g: THREE.BufferGeom
   const stuff = Stuff.of(ctx);
   const run = drips(ctx.rng, topEdge.len, { every: 2.7, least: 0.45, long: [0.5, 1.9], width: [0.34, 0.6] });
   const [rim, plate] = glazeCap(topEdge, 0, 0.26, run, { edge: 0.5, step: 0.2, inner: 1.3 });
-  add(stuff.glaze, rim, '#8ed8b8');
+  add(stuff.glaze, rim, '#7fd3b1');
   const g = plate;
   const col = new Float32Array(g.attributes.position.count * 3);
-  const c = new THREE.Color('#8ed8b8');
+  const c = new THREE.Color('#7fd3b1');
   for (let i = 0; i < col.length; i += 3) col.set([c.r, c.g, c.b], i);
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const top = new THREE.Mesh(g, icing(ctx.mats, true));

@@ -18,7 +18,13 @@ export function landHeight(x: number, z: number): number {
 }
 
 /** The pond in the valley behind the court. */
-export const POND = { x: -13.5, z: -37, rx: 11.5, rz: 8.2, y: -6.1 };
+export const POND = { x: -13.5, z: -37, rx: 11.5, rz: 8.2, y: -4.7 };
+
+/** Where the ground around a court is trodden flat: at the campfire, the cottage and the oak. */
+export const CAMP = { x: -19, z: -14, r: 6.2, y: 0 };
+export const HOUSE = { x: 21, z: -31, r: 7, y: -2.6 };
+export const TREE = { x: -31, z: -28, r: 6, y: -2.6 };
+const FLAT = [CAMP, HOUSE, TREE];
 
 /** How far a point is from the flat hilltop with the court (and the place where Børge sits). */
 function off(x: number, z: number): number {
@@ -35,11 +41,12 @@ export function stageGround(x: number, z: number, base: number): number {
   if (d <= 0) return 0;
   const behind = sm(-z, -10, 14);
   let y = base * 0.55 * sm(d, 0, 26);
-  y -= 6.4 * sm(d, 0, 21) * behind;
+  y -= 5 * sm(d, 0, 13) * behind;
   // the wooded slope on the other side, and shoulders to the left and right
   y += 19 * sm(-z, 46, 118);
   y += 9 * sm(Math.abs(x), 30, 78) * (0.4 + 0.6 * behind);
   y += 3 * sm(z, 26, 60);
+  for (const f of FLAT) y = THREE.MathUtils.lerp(f.y, y, sm(Math.hypot(x - f.x, z - f.z), f.r, f.r * 1.9));
   // the pond lies flat
   const p = Math.hypot((x - POND.x) / POND.rx, (z - POND.z) / POND.rz);
   return THREE.MathUtils.lerp(POND.y - 0.12, y, sm(p, 0.92, 1.75));
@@ -48,7 +55,8 @@ export function stageGround(x: number, z: number, base: number): number {
 /** What the wind and the shovels have left around a court: a bank along its edge, drifts further out. Nothing on the court itself. */
 export function stageDrift(x: number, z: number): number {
   const out = Math.hypot(Math.max(0, Math.abs(x) - 13.6), Math.max(0, -7.9 - z, z - 9));
-  if (out <= 0) return 0;
+  // right in front of the court only a breath of a ripple: that's the caption's place, but nobody likes a bare floor
+  if (out <= 0) return z > 7 ? 0.1 * hills(x * 0.5, z * 0.9 + 3) * sm(z, 7, 8.2) : 0;
   const p = Math.hypot((x - POND.x) / POND.rx, (z - POND.z) / POND.rz);
   // shovelled aside: a lumpy bank; Børge has sat down in the middle of it
   const seat = sm(Math.hypot(x / 7.6, (z + 14) / 8.5), 0.86, 1.12);
@@ -56,5 +64,7 @@ export function stageDrift(x: number, z: number): number {
   const wide = (hills(x * 0.16 + 2, z * 0.2 + 5) * 0.9 + hills(x * 0.43, z * 0.5) * 0.3) * sm(out, 1, 7);
   // press marks round Børge: the snow bulges out beside him
   const rim = Math.exp(-(((Math.hypot(x / 7.6, (z + 14) / 8.5) - 1.12) / 0.16) ** 2)) * 0.75 * sm(-z, 9, 12);
-  return (bank + wide * (0.35 + 0.65 * seat) + rim) * sm(p, 0.95, 1.3);
+  let y = (bank + wide * (0.35 + 0.65 * seat) + rim) * sm(p, 0.95, 1.3);
+  for (const f of FLAT) y *= 0.12 + 0.88 * sm(Math.hypot(x - f.x, z - f.z), f.r * 0.75, f.r * 1.25);
+  return y;
 }

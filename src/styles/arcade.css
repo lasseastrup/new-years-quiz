@@ -3,7 +3,7 @@
 .ar-bar { position: absolute; top: 14px; left: 50%; translate: -50% 0; display: flex; align-items: stretch; gap: 14px; transform: translateY(-190px); transition: transform .6s cubic-bezier(.2, 1.2, .4, 1); }
 .ar.on .ar-bar { transform: none; }
 .ar-team {
-  width: 640px; height: 112px; display: flex; align-items: center; gap: 18px; padding: 0 22px 0 10px; border-radius: 30px;
+  position: relative; width: 640px; height: 112px; display: flex; align-items: center; gap: 18px; padding: 0 22px 0 10px; border-radius: 30px;
   background: linear-gradient(90deg, color-mix(in srgb, var(--team) 88%, #fff), color-mix(in srgb, var(--team) 62%, #1b0b3c)); border: 5px solid #fff; box-shadow: 0 10px 0 rgba(0, 0, 0, .28);
 }
 .ar-team.adults { flex-direction: row-reverse; padding: 0 10px 0 22px; background: linear-gradient(270deg, color-mix(in srgb, var(--team) 88%, #fff), color-mix(in srgb, var(--team) 62%, #1b0b3c)); text-align: right; }

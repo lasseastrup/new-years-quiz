@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { clearGlass } from '../engine/gfx/materials.ts';
 import type { ExtraId, HairId, HatId } from './looks.ts';
 import { Bag, ball, cone, cyl, dome, pill, plate, ring, star, taper, turned, type Paint } from './shapes.ts';
 
@@ -245,10 +246,7 @@ export function addHat(bag: Bag, hat: HatId, team: string, mat: MatFor): Moving[
       for (const s of [-1, 1]) bag.add(cyl(0.12, 0.12, 0.09, 18), '#dfe5f2', [s * 0.57, 0, 0], [0, 0, Math.PI / 2]);
       bag.add(cyl(0.012, 0.012, 0.26, 6), '#dfe5f2', [0.6, 0.22, 0], [0, 0, -0.12], 1, 'metal');
       bag.add(ball(0.04, 10, 8), '#ff4b5c', [0.616, 0.36, 0], [0, 0, 0], 1, 'glow');
-      const glass = new THREE.Mesh(
-        new THREE.SphereGeometry(0.565, 36, 24),
-        new THREE.MeshPhysicalMaterial({ color: '#cfe9ff', transparent: true, opacity: 0.2, roughness: 0.03, metalness: 0, clearcoat: 1, envMapIntensity: 2.2, depthWrite: false }),
-      );
+      const glass = new THREE.Mesh(new THREE.SphereGeometry(0.565, 40, 26), clearGlass());
       glass.renderOrder = 3;
       glass.userData.noShadow = true;
       moving.push({ obj: glass, update: () => {} });

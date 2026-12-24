@@ -33,7 +33,13 @@ export const AO_FRAG = /* glsl */ `
     float d = texture2D(tDepth, uRect.xy + q * uRect.zw).r;
     return uClip.x * uClip.y / (uClip.y - d * (uClip.y - uClip.x));
   }
+  // this picture is half as big, so its points lie right between four of the depths: go to the middle of one of them
+  vec2 snap(vec2 q) {
+    vec2 size = vec2(textureSize(tDepth, 0));
+    return ((floor((uRect.xy + q * uRect.zw) * size - 0.25) + 0.5) / size - uRect.xy) / uRect.zw;
+  }
   vec3 pos(vec2 q) {
+    q = snap(q);
     float z = dist(q);
     return vec3((q * 2.0 - 1.0) / uProj * z, -z);
   }
@@ -112,7 +118,7 @@ export const RAYS_FRAG = /* glsl */ `
     for (int i = 0; i < 10; i++) {
       vec2 inside = step(vec2(0.0), q) * step(q, vec2(1.0));
       vec2 uv = uRect.xy + clamp(q, 0.002, 0.998) * uRect.zw;
-      vec3 c = min(texture2D(tColor, uv).rgb, vec3(6.0));
+      vec3 c = clamp(texture2D(tColor, uv).rgb, vec3(0.0), vec3(6.0));
       if (uFirst > 0.5) {
         float sky = step(0.99999, texture2D(tDepth, uv).r);
         float l = dot(c, vec3(0.3, 0.55, 0.15));
@@ -145,7 +151,7 @@ export const DOF_FRAG = /* glsl */ `
   void main() {
     vec2 uv = uRect.xy + vUv * uRect.zw;
     float c0 = coc(uv);
-    vec3 sum = min(texture2D(tColor, uv).rgb, vec3(12.0));
+    vec3 sum = clamp(texture2D(tColor, uv).rgb, vec3(0.0), vec3(12.0));
     float w = 1.0;
     vec2 lo = uRect.xy + uTexel;
     vec2 hi = uRect.xy + uRect.zw - uTexel;
@@ -156,7 +162,7 @@ export const DOF_FRAG = /* glsl */ `
       float c = coc(s);
       // a sharp neighbour must not leak into the blur
       float wi = smoothstep(k * 0.8 - 0.2, k * 0.8 + 0.1, c) + 0.001;
-      sum += min(texture2D(tColor, s).rgb, vec3(12.0)) * wi;
+      sum += clamp(texture2D(tColor, s).rgb, vec3(0.0), vec3(12.0)) * wi;
       w += wi;
     }
     gl_FragColor = vec4(sum / w, c0);

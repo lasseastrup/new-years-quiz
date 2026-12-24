@@ -185,6 +185,7 @@ export abstract class BigGame extends ArcadeGame {
 
   /** A ring of dust along the ground. */
   protected dust(at: THREE.Vector3, r: number, color = '#e9d9c4', n = 34): void {
+    this.smoke.floor = at.y;
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2;
       const v = 3 + Math.random() * 4;

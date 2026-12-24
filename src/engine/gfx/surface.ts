@@ -47,7 +47,10 @@ export const BUMP = /* glsl */ `
     vec3 r1 = cross(sy, n); vec3 r2 = cross(n, sx);
     float det = dot(sx, r1);
     vec3 g = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
-    return normalize(abs(det) * n - k * g);
+    // on the very edge of a triangle there may be nothing to measure (0/0 would leave a hole in the picture)
+    vec3 b = abs(det) * n - k * g;
+    float l = dot(b, b);
+    return l > 1e-26 ? b * inversesqrt(l) : n;
   }
 `;
 

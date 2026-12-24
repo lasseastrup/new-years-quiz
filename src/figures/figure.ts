@@ -203,7 +203,7 @@ export class Figure {
     addExtra(hb, look.extra, hair);
     skull.add(...hb.build(mat));
 
-    this.face = faceTexture(look.face, look.extra, skin);
+    this.face = faceTexture(look.face, look.extra);
     showMood(this.face, 'neutral');
     this.texs.push(this.face);
     const phi = 1.12;
@@ -594,7 +594,7 @@ export class Figure {
     }
     this.blinkT -= dt;
     if (this.blinkT < 0) this.blinkT = 1.8 + Math.random() * 3.4;
-    const canBlink = this.mood_ === 'neutral' || this.mood_ === 'sad' || this.mood_ === 'angry' || this.mood_ === 'wow';
+    const canBlink = this.mood_ === 'neutral' || this.mood_ === 'sad' || this.mood_ === 'angry' || this.mood_ === 'wow' || this.mood_ === 'stern' || this.mood_ === 'smug';
     const m: Mood = this.blinkT < 0.11 && canBlink ? 'blink' : this.mood_;
     if (m !== this.shown) {
       this.shown = m;

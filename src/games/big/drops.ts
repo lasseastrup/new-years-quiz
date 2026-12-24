@@ -31,7 +31,7 @@ export class Drops {
     /** A drop has landed. `tag` is what it was thrown with. */
     private landed: (x: number, z: number, size: number, tag: number) => void = () => {},
   ) {
-    this.mesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), mat, max);
+    this.mesh = new THREE.InstancedMesh(blob(), mat, max);
     this.mesh.frustumCulled = false;
     this.mesh.castShadow = true;
     this.m.makeScale(0, 0, 0);
@@ -89,3 +89,15 @@ export class Drops {
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
+
+/** Not quite round: a lump of something thick. */
+function blob(): THREE.BufferGeometry {
+  const g = new THREE.IcosahedronGeometry(1, 3);
+  const p = g.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < p.count; i++) {
+    const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
+    const r = 1 + 0.17 * Math.sin(3.1 * x + 1) * Math.cos(2.7 * z + 0.4) + 0.12 * Math.sin(4.7 * z + 2.2 * x) + 0.1 * Math.sin(5 * x * z + 3 * y);
+    p.setXYZ(i, x * r, y * (1 + (r - 1) * 0.5), z * r);
+  }
+  return g;
+}

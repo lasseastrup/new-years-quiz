@@ -41,7 +41,8 @@ export class Wave {
             float v = q.y;
             float z = mix(edge(x), uBack, pow(v, 1.7));
             float d = edge(x) - z;                       // how far behind the front line
-            float crest = exp(-pow((d - 0.75 - uPow * 0.35) / (0.55 + uPow * 0.35), 2.0));
+            float c = (d - 0.75 - uPow * 0.35) / (0.55 + uPow * 0.35);
+            float crest = exp(-c * c);
             float body = smoothstep(0.0, 0.5, d) * (0.1 + 0.5 * uPow * smoothstep(0.0, 6.0, d));
             float y = crest * uPow * (1.15 + 0.25 * sin(x * 0.9 + uWT * 2.0)) + body + 0.05 * uThin * sin(x * 1.7 + z * 2.1 + uWT * 3.0) * smoothstep(0.4, 1.4, d);
             // the crest leans forward

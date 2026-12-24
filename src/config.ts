@@ -76,6 +76,8 @@ export const CONFIG = {
     paintBrush: { kids: 1.15, adults: 1.0 },
     /** Lynduellen: ekstra sekunder, der lægges oven i holdets reaktionstid. */
     duelHandicap: { kids: 0, adults: 0.15 },
+    /** Lynduellen: hvor mange sekunder ringen er grøn, når man skal kaste sig ind foran sin makker. */
+    duelRescue: { kids: 0.6, adults: 0.42 },
     /** Keglekampen: bander langs banen, så kuglen ikke kan ryge i rendestenen. */
     bowlBumpers: { kids: true, adults: false },
     /** Keglekampen: hvor hurtigt sigtepilen svinger frem og tilbage (1 = normal). Mindre = lettere at ramme. */
@@ -109,7 +111,9 @@ export const CONFIG = {
     /** Farvekampen: spilletid i sekunder. */
     paintSeconds: 75,
     /** Lynduellen: så mange runder skal et hold vinde. */
-    duelToWin: 3,
+    duelToWin: 4,
+    /** Lynduellen: så mange gange må man redde sin makker i hver duel. */
+    duelRescues: 2,
     /** Keglekampen: kast pr. hold (alle ti kegler står klar til hvert kast). */
     bowlRolls: 4,
     /** Keglekampen: spilletid i sekunder. */

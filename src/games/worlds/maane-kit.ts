@@ -1,10 +1,11 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { NOISE3 } from '../../engine/gfx/fur.ts';
-import { BUMP } from '../../engine/gfx/surface.ts';
 import { FONT_FUN } from '../../engine/textures.ts';
 import { ball, taper, type V3 } from '../../figures/shapes.ts';
 import type { Rng } from '../kit.ts';
 import type { Build, Ctx } from './kit.ts';
+import { SLOPE3, moonRock } from './maane-ground.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  What everything on the Moon shares: one picture with all the signs, one
@@ -17,14 +18,66 @@ export interface MoonKit {
   fairy: Fairy;
   crystal: THREE.Material;
   foil: THREE.Material;
+  rock: THREE.Material;
+  /** Rock that's still hot. */
+  ember: THREE.Material;
+  pile: Pile;
 }
 
 const kits = new WeakMap<Ctx, MoonKit>();
 
 export function moonKit(ctx: Ctx): MoonKit {
   let k = kits.get(ctx);
-  if (!k) kits.set(ctx, (k = { signs: new Signs(), fairy: new Fairy(), crystal: crystalMaterial(), foil: foilMaterial() }));
+  if (!k) kits.set(ctx, (k = { signs: new Signs(), fairy: new Fairy(), crystal: crystalMaterial(), foil: foilMaterial(), rock: moonRock(), ember: moonRock(true), pile: new Pile() }));
   return k;
+}
+
+// ───────────────────────────── one heap ─────────────────────────────
+
+/** Everything that stands still ends up in one mesh per material, whatever it belongs to. */
+class Pile {
+  private near = new Map<THREE.Material, THREE.BufferGeometry[]>();
+  private far = new Map<THREE.Material, THREE.BufferGeometry[]>();
+
+  take(b: Build, g: THREE.Object3D, far: boolean): void {
+    g.updateMatrixWorld(true);
+    const into = far ? this.far : this.near;
+    for (const m of b.into(new THREE.Group())) {
+      m.geometry.applyMatrix4(g.matrixWorld);
+      const mat = m.material as THREE.Material;
+      const list = into.get(mat);
+      if (list) list.push(m.geometry);
+      else into.set(mat, [m.geometry]);
+    }
+  }
+
+  build(ctx: Ctx): void {
+    for (const [parts, far] of [[this.near, false], [this.far, true]] as const) {
+      for (const [mat, list] of parts) {
+        const m = new THREE.Mesh(list.length === 1 ? list[0] : mergeGeometries(list), mat);
+        if (list.length > 1) for (const x of list) x.dispose();
+        m.userData.noCast = far;
+        ctx.add(m);
+      }
+      parts.clear();
+    }
+  }
+}
+
+/**
+ * A finished thing goes to its place: it's melted together with everything
+ * else, so a hundred things cost no more to draw than one. `far`: too far
+ * away for real shadows.
+ */
+export function settle(ctx: Ctx, b: Build, g: THREE.Object3D, far = false): void {
+  moonKit(ctx).pile.take(b, g, far);
+}
+
+/** When everything stands where it should. */
+export function finish(ctx: Ctx): void {
+  const k = moonKit(ctx);
+  k.pile.build(ctx);
+  k.fairy.build(ctx);
 }
 
 // ───────────────────────────── signs ─────────────────────────────
@@ -38,6 +91,7 @@ export class Signs {
   private x = 0;
   private y = 0;
   private row = 0;
+  private drawn = new Map<string, [number, number, number, number]>();
 
   constructor(private size = 1024) {
     const canvas = document.createElement('canvas');
@@ -50,8 +104,19 @@ export class Signs {
     this.mat.name = 'signs';
   }
 
-  /** A flat plate (w × h units, facing +z) with a drawing on it, `px` pixels per unit. */
-  plate(w: number, h: number, draw: Draw, px = 110): THREE.BufferGeometry {
+  /** A flat plate (w × h units, facing +z) with a drawing on it, `px` pixels per unit. The same `key` again = the same picture. */
+  plate(w: number, h: number, draw: Draw, px = 110, key = ''): THREE.BufferGeometry {
+    const S = this.size;
+    const old = key ? this.drawn.get(key) : undefined;
+    const [x, y, W, H] = old ?? this.paint(w, h, draw, px);
+    if (key) this.drawn.set(key, [x, y, W, H]);
+    const g = new THREE.PlaneGeometry(w, h);
+    const uv = g.attributes.uv as THREE.BufferAttribute;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (x + uv.getX(i) * W) / S, 1 - (y + (1 - uv.getY(i)) * H) / S);
+    return g;
+  }
+
+  private paint(w: number, h: number, draw: Draw, px: number): [number, number, number, number] {
     const S = this.size;
     const W = Math.min(S - 4, Math.round(w * px));
     const H = Math.round(h * px);
@@ -61,7 +126,10 @@ export class Signs {
       this.row = 0;
     }
     // (a full picture would be a mistake in the building of the world: better an old sign than none)
-    if (this.y + H + 4 > S) this.y = 0;
+    if (this.y + H + 4 > S) {
+      if (import.meta.env.DEV) console.warn('Månen: there is no more room for signs');
+      this.y = 0;
+    }
     const [x, y] = [this.x + 2, this.y + 2];
     this.x += W + 4;
     this.row = Math.max(this.row, H + 4);
@@ -73,10 +141,7 @@ export class Signs {
     c.translate(x, y);
     draw(c, W, H);
     c.restore();
-    const g = new THREE.PlaneGeometry(w, h);
-    const uv = g.attributes.uv as THREE.BufferAttribute;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, (x + uv.getX(i) * W) / S, 1 - (y + (1 - uv.getY(i)) * H) / S);
-    return g;
+    return [x, y, W, H];
   }
 }
 
@@ -126,7 +191,8 @@ export class Fairy {
     this.how.push(size, Math.random(), blink);
   }
 
-  build(ctx: Ctx): void {
+  /** `parent`: for lamps on something that moves (their places are then its own). */
+  build(ctx: Ctx, parent: THREE.Object3D = ctx.root): void {
     if (!this.pos.length) return;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
@@ -163,14 +229,14 @@ export class Fairy {
             if (r > 1.0) discard;
             float core = smoothstep(0.36, 0.24, r) * (1.0 - vSoft);
             float halo = pow(1.0 - r, 2.4) * 0.5;
-            gl_FragColor = vec4(vC * (core * 2.0 + halo) + vec3(0.6) * core * core * dot(vC, vec3(0.33)), 1.0);
+            gl_FragColor = vec4(vC * (core * 1.7 + halo * 0.8) + vec3(0.5) * core * core * dot(vC, vec3(0.33)), 1.0);
           }`,
       }),
     );
     m.frustumCulled = false;
     m.renderOrder = 6;
     m.onBeforeRender = (r) => r.getCurrentViewport(u.uView.value);
-    ctx.add(m);
+    parent.add(m);
     ctx.animate((_dt, t) => (u.uTime.value = t));
   }
 }
@@ -183,6 +249,16 @@ export function sag(a: THREE.Vector3, b: THREE.Vector3, drop: number, n: number)
     p.y -= drop * 4 * t * (1 - t);
     return p;
   });
+}
+
+/** A pointed party hat in stripes (its foot is at `at`). */
+export function partyHat(b: Build, mat: THREE.Material, at: V3, r: number, h: number, colors: string[], rot: V3 = [0, 0, 0]): void {
+  const n = 6;
+  const old = b.base.clone();
+  b.base.multiply(new THREE.Matrix4().compose(new THREE.Vector3(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), new THREE.Vector3(1, 1, 1)));
+  for (let i = 0; i < n; i++) b.add(mat, new THREE.CylinderGeometry(r * (1 - (i + 1) / n) + 0.004, r * (1 - i / n) + 0.004, h / n, 20, 1, true), colors[i % colors.length], [0, ((i + 0.5) * h) / n, 0]);
+  b.add(mat, ball(r * 0.3, 10, 8), '#ffffff', [0, h, 0]);
+  b.base.copy(old);
 }
 
 const PARTY = ['#ff4d6d', '#ffd23f', '#3fd0c9', '#ff8c42', '#9b6bff', '#7bd66a'];
@@ -250,7 +326,7 @@ function crystalMaterial(): THREE.Material {
         vec3 q = vCP * 2.6 - (vec4(normalize(vViewPosition), 0.0) * viewMatrix).xyz * 0.5;
         float n = mNoise3(q) * 0.6 + mNoise3(q * 2.7) * 0.4;
         float deep = smoothstep(0.25, 0.8, n);
-        outgoingLight = outgoingLight * 0.55 + diffuseColor.rgb * (0.16 + 0.95 * deep * deep + 0.55 * f * f);
+        outgoingLight = outgoingLight * 0.42 + diffuseColor.rgb * (0.1 + 0.62 * deep * deep + 0.3 * f * f);
       }
       #include <opaque_fragment>`,
     );
@@ -260,21 +336,21 @@ function crystalMaterial(): THREE.Material {
   return m;
 }
 
-/** Crinkled gold foil. */
+/** Crinkled gold foil: flat facets with sharp folds between them. */
 function foilMaterial(): THREE.Material {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.22, metalness: 1 });
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.2, metalness: 1 });
   m.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCP = position;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vCP;\n${NOISE3}\n${BUMP}\nfloat fold(vec3 p) { return abs(mNoise3(p) - 0.5) * 2.0; }`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vCP;\n${SLOPE3}\nvec3 fold(vec3 p, float f) { vec4 n = noiseD3(p * f); return n.yzw * f * sign(n.x - 0.5); }`)
       .replace(
         '#include <normal_fragment_maps>',
         `#include <normal_fragment_maps>
         {
           float w = max(fwidth(vCP.x), max(fwidth(vCP.y), fwidth(vCP.z)));
-          float k1 = 1.0 - smoothstep(0.2, 0.7, w * 2.2); float k2 = 1.0 - smoothstep(0.2, 0.7, w * 5.5);
-          float h = fold(vCP * 1.1) + fold(vCP * 2.3 + 7.0) * 0.5 * k1 + fold(vCP * 5.6 + 3.0) * 0.22 * k2;
-          normal = sBump(-vViewPosition, normal, h, 0.34);
+          vec3 g = fold(vCP, 1.15) + fold(vCP + 7.0, 2.6) * 0.4 * (1.0 - smoothstep(0.15, 0.5, w * 2.6)) + fold(vCP + 3.0, 6.1) * 0.14 * (1.0 - smoothstep(0.15, 0.5, w * 6.1));
+          g = (viewMatrix * vec4(g, 0.0)).xyz;
+          normal = normalize(normal - (g - normal * dot(g, normal)) * 0.36);
         }`,
       );
   };

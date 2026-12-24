@@ -11,9 +11,10 @@ export type SfxName =
   | 'whoosh' | 'pop' | 'boom' | 'crackle' | 'launch' | 'fanfare' | 'drumroll' | 'coin' | 'stamp'
   | 'thud' | 'perfect' | 'beep' | 'error' | 'sparkle' | 'shatter' | 'join' | 'swoosh-up' | 'tada' | 'bell'
   | 'whistle' | 'bump' | 'kick' | 'freeze' | 'cheer' | 'pin' | 'roll' | 'choo' | 'paper' | 'pump' | 'squeak' | 'shutter'
-  | 'splash' | 'squish' | 'wave' | 'meow' | 'growl' | 'boing' | 'zap' | 'hum' | 'slap' | 'crunch' | 'gong';
+  | 'splash' | 'squish' | 'wave' | 'meow' | 'growl' | 'boing' | 'zap' | 'hum' | 'slap' | 'crunch' | 'gong'
+  | 'heart' | 'splat' | 'svup' | 'clack' | 'cluck' | 'quack' | 'oink' | 'croak' | 'phone' | 'whip';
 
-export type TrackName = 'lounge' | 'groove' | 'synthwave' | 'chiptune' | 'tension' | 'finale' | 'disko';
+export type TrackName = 'lounge' | 'groove' | 'synthwave' | 'chiptune' | 'tension' | 'finale' | 'disko' | 'duel';
 
 /** The music's intensity (see AudioEngine.setIntensity) in scenes that don't set their own. */
 export const DEFAULT_INTENSITY = 0.6;
@@ -619,6 +620,62 @@ export class AudioEngine {
         // a foot in dry snow
         for (let i = 0; i < 4; i++) this.noise(t + i * 0.022 + Math.random() * 0.01, 0.035, 0.26 * v, out, { type: 'bandpass', freq: (1500 + Math.random() * 1500) * p, q: 1.3, attack: 0.003 });
         this.osc('sine', 120 * p, t, 0.06, 0.16 * v, out, { slideTo: 70 * p });
+        break;
+      case 'heart':
+        // du-dum
+        for (const [d, k] of [[0, 1], [0.17, 0.7]] as const) {
+          this.osc('sine', 78 * p, t + d, 0.16, 0.75 * k * v, out, { slideTo: 38 * p, attack: 0.006 });
+          this.noise(t + d, 0.05, 0.12 * k * v, out, { type: 'lowpass', freq: 220 * p, attack: 0.004 });
+        }
+        break;
+      case 'splat':
+        // a cake in the face
+        this.osc('sine', 300 * p, t, 0.14, 0.5 * v, out, { slideTo: 62 * p });
+        this.noise(t, 0.2, 0.7 * v, out, { type: 'lowpass', freq: 2600 * p, freqTo: 260 * p, q: 1.2, attack: 0.001 });
+        for (let i = 0; i < 5; i++) this.noise(t + 0.05 + i * 0.05 + Math.random() * 0.03, 0.05, 0.22 * v, out, { type: 'bandpass', freq: (500 + Math.random() * 700) * p, freqTo: (1500 + Math.random() * 900) * p, q: 5, attack: 0.008 });
+        break;
+      case 'svup':
+        // a rubber plunger gets hold of something
+        this.noise(t, 0.09, 0.5 * v, out, { type: 'bandpass', freq: 300 * p, freqTo: 1500 * p, q: 3, attack: 0.03 });
+        this.osc('sine', 170 * p, t + 0.05, 0.09, 0.6 * v, out, { slideTo: 760 * p, attack: 0.01 });
+        this.noise(t + 0.13, 0.03, 0.5 * v, out, { type: 'highpass', freq: 1200 * p, attack: 0.001 });
+        break;
+      case 'clack':
+        // a sign that flips over
+        for (const [d, k] of [[0, 1], [0.045, 0.55]] as const) {
+          this.noise(t + d, 0.022, 0.5 * k * v, out, { type: 'bandpass', freq: 2300 * p, q: 1.2, attack: 0.001 });
+          this.osc('square', 760 * p, t + d, 0.018, 0.16 * k * v, out, { slideTo: 380 * p });
+        }
+        break;
+      case 'cluck':
+        for (const [d, f, to, len] of [[0, 640, 480, 0.06], [0.11, 660, 490, 0.06], [0.23, 600, 1050, 0.2]] as const) this.osc('sawtooth', f * p, t + d, len, 0.3 * v, out, { slideTo: to * p, attack: 0.008, filter: 1500 * p, q: 6 });
+        break;
+      case 'quack':
+        for (const d of [0, 0.17]) {
+          this.osc('sawtooth', 330 * p, t + d, 0.13, 0.4 * v, out, { slideTo: 235 * p, attack: 0.006, filter: 1250 * p, q: 9 });
+          this.osc('square', 165 * p, t + d, 0.12, 0.08 * v, out, { slideTo: 120 * p, filter: 900 * p });
+        }
+        break;
+      case 'oink':
+        for (const d of [0, 0.2]) {
+          this.osc('sawtooth', 210 * p, t + d, 0.15, 0.32 * v, out, { slideTo: 150 * p, attack: 0.02, filter: 700 * p, q: 7 });
+          this.noise(t + d, 0.14, 0.16 * v, out, { type: 'bandpass', freq: 900 * p, freqTo: 500 * p, q: 3, attack: 0.02 });
+        }
+        break;
+      case 'croak':
+        for (let i = 0; i < 9; i++) this.osc('square', (150 + i * 6) * p, t + i * 0.034, 0.024, 0.2 * v, out, { filter: (600 + i * 60) * p, q: 6 });
+        break;
+      case 'phone':
+        // somebody has got a message
+        this.osc('sine', 1318 * p, t, 0.35, 0.24 * v, out, { attack: 0.002 });
+        this.osc('sine', 2637 * p, t, 0.2, 0.06 * v, out, { attack: 0.002 });
+        this.osc('sine', 1760 * p, t + 0.13, 0.5, 0.24 * v, out, { attack: 0.002 });
+        this.osc('sawtooth', 145 * p, t, 0.34, 0.07 * v, out, { filter: 400 });
+        break;
+      case 'whip':
+        this.noise(t, 0.16, 0.24 * v, out, { type: 'bandpass', freq: 700 * p, freqTo: 5200 * p, q: 2, attack: 0.1 });
+        this.noise(t + 0.15, 0.05, 0.95 * v, out, { type: 'highpass', freq: 1900 * p, attack: 0.0008 });
+        this.osc('triangle', 1300 * p, t + 0.15, 0.06, 0.24 * v, out, { slideTo: 200 * p });
         break;
       case 'gong':
         for (const [k, vol] of [[1, 0.34], [1.48, 0.2], [2.03, 0.18], [2.74, 0.12], [3.62, 0.08], [5.1, 0.05]] as const) this.osc('sine', 98 * k * p, t, 3 / Math.sqrt(k), vol * v, out, { slideTo: 96 * k * p, attack: 0.006 });
@@ -1837,7 +1894,77 @@ const DISKO = {
 const STRINGS: Patch = { wave: 'sawtooth', vol: 0.036, attack: 0.05, release: 0.2, detune: 12, cutoff: 3600, sweep: 1.3 };
 const WAH: Patch = { wave: 'square', vol: 0.038, attack: 0.002, release: 0.05, plucked: true, cutoff: 1500, sweep: 3, q: 6 };
 
+// a showdown: a lonely whistle over a guitar … and the horses come when it gets serious
+const DUEL = {
+  A: [[50, 53, 57], [50, 53, 57], [46, 50, 53], [45, 49, 52], [50, 53, 57], [53, 57, 60], [45, 49, 52], [50, 53, 57]],
+  B: [[46, 50, 53], [53, 57, 60], [43, 46, 50], [50, 53, 57], [46, 50, 53], [48, 52, 55], [45, 49, 52], [45, 49, 52]],
+  whistleA: line(
+    'a4 -  d5 -  -  -  -  -  e5 -  f5 -  -  -  e5 d5',
+    'a4 -  -  -  -  -  -  -  .  .  .  .  .  .  .  .',
+    'a#4 - d5 -  -  -  -  -  f5 -  g5 -  -  -  f5 d5',
+    'e5 -  -  -  -  -  -  -  -  -  .  .  .  .  .  .',
+    'a5 -  -  -  g5 -  f5 -  e5 -  -  -  d5 -  -  -',
+    'f5 -  -  -  e5 -  c5 -  -  -  -  -  .  .  .  .',
+    'c#5 - -  -  e5 -  -  -  g5 -  -  -  f5 -  e5 -',
+    'd5 -  -  -  -  -  -  -  -  -  .  .  .  .  .  .',
+  ),
+  whistleB: line(
+    'd5 -  -  -  f5 -  -  -  a#5 - -  -  a5 -  f5 -',
+    'a5 -  -  -  -  -  -  -  g5 -  f5 -  e5 -  f5 -',
+    'g5 -  -  -  -  -  d5 -  -  -  a#4 - d5 -  g5 -',
+    'f5 -  -  -  -  -  -  -  e5 -  d5 -  -  -  -  -',
+    'a#5 - -  -  -  -  a5 -  g5 -  f5 -  -  -  d5 -',
+    'g5 -  -  -  -  -  e5 -  c5 -  -  -  e5 -  g5 -',
+    'a5 -  -  -  -  -  -  -  g5 -  -  -  e5 -  -  -',
+    'c#5 - -  -  -  -  -  -  e5 -  -  -  a5 -  -  -',
+  ),
+  // two trumpets that have ridden far
+  trumpet: line(
+    '.  .  .  .  .  .  .  .  .  .  .  .  d5 d5 d5 .',
+    'f5 -  -  .  c5 .  .  .  .  .  .  .  c5 c5 c5 .',
+    'd5 -  -  .  g4 .  .  .  .  .  .  .  a4 a4 a4 .',
+    'd5 -  -  .  .  .  .  .  .  .  .  .  .  .  .  .',
+    '.  .  .  .  .  .  .  .  .  .  .  .  f5 f5 f5 .',
+    'e5 -  -  .  c5 .  .  .  .  .  .  .  c5 d5 e5 .',
+    'c#5 - -  -  -  -  .  .  e5 -  -  -  -  -  .  .',
+    'a5 -  -  -  -  -  -  -  -  -  -  -  .  .  .  .',
+  ),
+};
+/** A guitar whose sound trembles. */
+const TWANG: Patch = { wave: 'sawtooth', vol: 0.085, attack: 0.002, release: 0.5, plucked: true, cutoff: 1500, sweep: 2.4, q: 2 };
+const LONELY: Patch = { wave: 'sine', vol: 0.1, attack: 0.045, release: 0.16 };
+
 const TRACKS: Record<TrackName, TrackSpec> = {
+  duel: {
+    bpm: 96,
+    verb: 1.5,
+    echo: 0.3,
+    gain: 1.3,
+    play(a, b) {
+      const { i, t, sd, lv, bar } = b;
+      const D = DUEL;
+      const [chord] = chordsAt(b, D.A, D.B);
+      const fill = escalate(a, b, 0.8);
+      // a bell far away, and the guitar: dum … da-dum
+      if (bar % 4 === 0 && i === 0) a.lead(t, 50, sd * 16, 1.1, GLASS);
+      if (i === 0 || i === 6 || i === 8 || i === 14) a.lead(t, chord[0] - (i === 6 ? 0 : 12), sd * 3, i === 0 ? 1.1 : 0.75, TWANG);
+      if (i === 4 || i === 12) a.stab(t, chord.map((n) => n + 12), sd * 2.4, 0.42, TWANG);
+      if (i === 0) a.pad(t, chord.map((n) => n + 12), sd * 16, 0.35 + 0.35 * lv, 700 + 700 * lv);
+      if (lv >= 0.25) at(b.B ? D.whistleB : D.whistleA, b, (n, len) => {
+        a.lead(t, n + 12, len * sd, 0.75 * amt(lv, 0.25), LONELY);
+        a.lead(t + 0.012, n + 12.06, len * sd, 0.3 * amt(lv, 0.25), LONELY);
+      });
+      // horses
+      if (lv >= 0.5 && !fill && i % 4 !== 1) {
+        const k = amt(lv, 0.5);
+        a.wood(t, (i % 4 === 0 ? 0.75 : 0.4) * k, i % 8 < 4 ? 900 : 760);
+        a.snare(t, (i % 4 === 0 ? 0.2 : 0.11) * k);
+      }
+      if (lv >= 0.4 && (i === 0 || i === 8)) a.kick(t, 0.6);
+      if (lv >= 0.4 && i % 4 !== 1) a.bass(t, chord[0] - 12 + (i % 4 === 3 ? 7 : 0), sd * 0.9, 0.55, 'triangle');
+      if (lv >= 0.75) at(D.trumpet, b, (n, len) => a.stab(t, [n, n - 3], len * sd, 0.9, BRASS));
+    },
+  },
   disko: {
     bpm: 118,
     verb: 0.9,

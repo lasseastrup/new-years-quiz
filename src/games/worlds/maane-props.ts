@@ -2,11 +2,10 @@ import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Clay } from '../../engine/gfx/clay.ts';
 import { ball, cone, cyl, plate, taper, turned, type Paint, type V3 } from '../../figures/shapes.ts';
-import { canvasTex, type Placement, type Rng } from '../kit.ts';
+import { canvasTex, type Placement } from '../kit.ts';
 import { Build, box, fade, stripes, type Ctx } from './kit.ts';
 import { rod } from './maane-craft.ts';
-import { regolith } from './maane-ground.ts';
-import { board, crystal, moonKit, sag } from './maane-kit.ts';
+import { board, crystal, moonKit, partyHat, sag, settle } from './maane-kit.ts';
 import { clearGlass } from './zorp.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -32,7 +31,14 @@ export interface Spot {
 }
 
 /** A group on the ground, with a Build and the tools for things in it. */
-function stand(ctx: Ctx, at: Spot): { g: THREE.Group; b: Build; lamp: (p: V3, color: string, size: number, power?: number, blink?: number) => void } {
+export interface Stand {
+  g: THREE.Group;
+  b: Build;
+  lamp: (p: V3, color: string, size: number, power?: number, blink?: number) => void;
+  /** Everything has been built: put it in its place. */
+  settle: () => void;
+}
+export function stand(ctx: Ctx, at: Spot): Stand {
   const g = new THREE.Group();
   g.position.set(at.x, ctx.heightAt(at.x, at.z), at.z);
   g.rotation.y = at.rot ?? 0;
@@ -40,67 +46,27 @@ function stand(ctx: Ctx, at: Spot): { g: THREE.Group; b: Build; lamp: (p: V3, co
   ctx.add(g);
   g.updateMatrixWorld(true);
   const { fairy } = moonKit(ctx);
-  return { g, b: new Build(), lamp: (p, color, size, power = 1.6, blink = 1) => fairy.add(g.localToWorld(v(...p)), color, size * g.scale.x, power, blink) };
-}
-
-// ───────────────────────────── GODT NYTÅR ─────────────────────────────
-
-const FONT: Record<string, string[]> = {
-  G: ['01110', '10001', '10000', '10111', '10001', '10001', '01110'],
-  O: ['01110', '10001', '10001', '10001', '10001', '10001', '01110'],
-  D: ['11110', '10001', '10001', '10001', '10001', '10001', '11110'],
-  T: ['11111', '00100', '00100', '00100', '00100', '00100', '00100'],
-  N: ['10001', '11001', '10101', '10101', '10011', '10001', '10001'],
-  Y: ['10001', '10001', '01010', '00100', '00100', '00100', '00100'],
-  Å: ['00100', '01010', '00100', '01110', '10001', '10001', '11111', '10001', '10001'],
-  R: ['11110', '10001', '10001', '11110', '10100', '10010', '10001'],
-};
-
-/** Big letters made of lamps on a frame, like the ones on the roof of an old cinema. */
-export function lampSign(ctx: Ctx, at: Spot, text: string, pitch = 0.27, colors = ['#ffcf6a']): void {
-  const { g, b } = stand(ctx, at);
-  const { fairy } = moonKit(ctx);
-  const m = ctx.mats.get('matte');
-  const step = pitch * 5.35;
-  const w = text.length * step;
-  let word = 0;
-  [...text].forEach((ch, i) => {
-    const rows = FONT[ch];
-    if (!rows) {
-      word++;
-      return;
-    }
-    const x0 = i * step - w / 2 + pitch * 0.5;
-    // each letter stands on its own two legs, wherever the ground is
-    const mid = g.localToWorld(v(x0 + pitch * 2, 0, 0));
-    const y0 = ctx.heightAt(mid.x, mid.z) - g.position.y + 0.62;
-    rows.forEach((row, r) => {
-      [...row].forEach((on, c) => {
-        if (on !== '1') return;
-        const p = v(x0 + c * pitch, y0 + (rows.length - 1 - r) * pitch, 0);
-        b.add(m, new THREE.BoxGeometry(pitch * 0.94, pitch * 0.94, 0.07), '#c22f3e', [p.x, p.y, -0.08]);
-        fairy.add(g.localToWorld(p.clone().setZ(0.03)), colors[word % colors.length], pitch * 0.8 * g.scale.x, 1.9);
-      });
-    });
-    for (const c of [0.6, 3.4]) b.add(m, rod([x0 + c * pitch, y0 - 1.4, -0.16], [x0 + c * pitch, y0 + 6 * pitch, -0.16], 0.045, 5), '#41444f');
-    for (const c of [0.6, 3.4]) b.add(m, rod([x0 + c * pitch, y0 + 4 * pitch, -0.16], [x0 + c * pitch, y0 - 1.2, -1.2], 0.035, 5), '#41444f');
-    for (const y of [0.9, 4.6]) b.add(m, rod([x0 - pitch * 0.5, y0 + y * pitch, -0.14], [x0 + pitch * 4.5, y0 + y * pitch, -0.14], 0.035, 5), '#41444f');
-  });
-  b.into(g);
+  const b = new Build();
+  return { g, b, lamp: (p, color, size, power = 1.6, blink = 1) => fairy.add(g.localToWorld(v(...p)), color, size * g.scale.x, power, blink), settle: () => settle(ctx, b, g) };
 }
 
 // ───────────────────────────── the snowman ─────────────────────────────
 
+export interface SnowmanLook {
+  hat: 'top' | 'party' | 'none';
+  scarf: [string, string];
+  sparkler?: boolean;
+}
+
 /** A snowman of moon dust. He's careful: he wears safety goggles on New Year's Eve. */
-export function snowman(ctx: Ctx, at: Spot): void {
+export function snowman(ctx: Ctx, at: Spot, look: SnowmanLook = { hat: 'top', scarf: [RED, '#fff6ea'], sparkler: true }): void {
   const { g, b, lamp } = stand(ctx, at);
   const { mats } = ctx;
-  const dust = mats.get('sand', 1, { bump: 1.6 });
+  const dust = moonKit(ctx).rock;
   const gloss = mats.get('gloss');
   const matte = mats.get('matte');
-  const knit = mats.get('knit', 0.8);
   const lump = (r: number, y: number, k: number) => {
-    const s = new THREE.SphereGeometry(r, 36, 26);
+    const s = new THREE.SphereGeometry(r, 26, 18);
     const p = s.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < p.count; i++) {
       const [x, q, z] = [p.getX(i), p.getY(i), p.getZ(i)];
@@ -112,38 +78,45 @@ export function snowman(ctx: Ctx, at: Spot): void {
   };
   lump(0.98, 0.78, 0);
   lump(0.72, 1.98, 1);
-  lump(0.55, 2.86, 2);
+  lump(0.55, 2.94, 2);
   // pebbles for buttons and a smile, a carrot, goggles
   const pebble = (x: number, y: number, z: number, r: number) => b.add(matte, new THREE.IcosahedronGeometry(r, 1), '#26252c', [x, y, z], [x * 9, y * 7, 0], [1, 1, 0.7]);
   for (const [y, z] of [[1.62, 0.7], [1.98, 0.75], [2.3, 0.62]]) pebble(0, y, z - 0.03, 0.08);
   for (let i = 0; i < 6; i++) {
     const a = (i / 5 - 0.5) * 1.5;
-    pebble(Math.sin(a) * 0.3, 2.68 - Math.cos(a) * 0.12, 0.47 - Math.abs(a) * 0.05, 0.045);
+    pebble(Math.sin(a) * 0.27, 2.83 - Math.cos(a) * 0.13, 0.53 - Math.abs(a) * 0.045, 0.05);
   }
-  b.add(gloss, cone(0.09, 0.58, 12), '#ff7a1f', [0.02, 2.84, 0.78], [Math.PI / 2 + 0.08, 0, 0.05]);
-  for (const s of [-1, 1]) pebble(s * 0.19, 3.0, 0.5, 0.07);
-  b.add(gloss, new THREE.TorusGeometry(0.57, 0.055, 8, 36), '#1f6fff', [0, 2.99, 0], [Math.PI / 2, 0, 0], [1, 0.97, 1]);
-  for (const s of [-1, 1]) b.add(gloss, new THREE.TorusGeometry(0.19, 0.045, 10, 24), '#1f6fff', [s * 0.21, 3.0, 0.54], [-0.08, s * 0.36, 0], [1.1, 0.95, 1]);
+  b.add(gloss, cone(0.09, 0.58, 12), '#ff7a1f', [0.02, 2.93, 0.78], [Math.PI / 2 + 0.08, 0, 0.05]);
+  for (const s of [-1, 1]) pebble(s * 0.2, 3.09, 0.48, 0.075);
+  b.add(gloss, new THREE.TorusGeometry(0.57, 0.055, 6, 28), '#1f6fff', [0, 3.08, 0], [Math.PI / 2, 0, 0], [1, 0.97, 1]);
+  for (const s of [-1, 1]) b.add(gloss, new THREE.TorusGeometry(0.19, 0.045, 7, 18), '#1f6fff', [s * 0.21, 3.09, 0.54], [-0.08, s * 0.36, 0], [1.1, 0.95, 1]);
   // scarf
-  b.add(knit, new THREE.TorusGeometry(0.5, 0.15, 12, 32), (x, _y, z, c) => c.set(Math.sin(Math.atan2(z, x) * 9) > 0 ? RED : '#fff6ea'), [0, 2.44, 0], [Math.PI / 2 + 0.06, 0, 0], [1, 1, 0.85]);
-  b.add(knit, box(0.3, 1.05, 0.12, 0.05, 3), stripes([RED, '#fff6ea'], 0.18), [0.32, 1.92, 0.7], [-0.16, 0.2, 0.12]);
-  // his hat, and arms of old antennas; one of them holds a sparkler
-  const hat = v(-0.08, 3.32, -0.02);
-  b.at([hat.x, hat.y, hat.z], [0, 0, 0.16]);
-  b.add(gloss, turned([[0.66, 0], [0.66, 0.05], [0.42, 0.07], [0.4, 0.66], [0, 0.68]], 28), '#1e1c28');
-  b.add(gloss, turned([[0.43, 0.08], [0.43, 0.22]], 28), ORANGE);
+  for (let i = 0; i < 18; i++) b.add(matte, new THREE.TorusGeometry(0.5, 0.14, 8, 2, Math.PI / 9), look.scarf[i % 2], [0, 2.4, 0], [Math.PI / 2 + 0.06, 0, (i * Math.PI) / 9], [1, 1, 0.8]);
+  b.at([0.34, 1.86, 0.72], [-0.16, 0.2, 0.12]);
+  for (let i = 0; i < 6; i++) b.add(matte, box(0.3, 0.185, 0.11, 0.045, 1), look.scarf[i % 2], [0, 0.42 - i * 0.17, 0]);
   b.at();
-  const metal = mats.get('metal', 1);
+  // his hat, and arms of old antennas; one of them holds a sparkler
+  const hat = v(-0.08, 3.4, -0.02);
+  b.at([hat.x, hat.y, hat.z], [0, 0, 0.16]);
+  if (look.hat === 'top') {
+    b.add(gloss, turned([[0.66, 0], [0.66, 0.05], [0.42, 0.07], [0.4, 0.66], [0, 0.68]], 28), '#1e1c28');
+    b.add(gloss, turned([[0.43, 0.08], [0.43, 0.22]], 28), ORANGE);
+  } else if (look.hat === 'party') {
+    partyHat(b, gloss, [0, 0, 0], 0.36, 0.95, [look.scarf[0], '#ffd23f']);
+  }
+  b.at();
   const arm = (s: number, up: V3) => {
-    b.add(metal, rod([s * 0.6, 2.05, 0], up, 0.04, 6), '#c9ccd6');
-    for (const [dx, dy] of [[0.18, 0.12], [0.02, 0.24], [0.24, -0.04]]) b.add(metal, rod(up, [up[0] + s * dx, up[1] + dy, up[2] + 0.04], 0.028, 5), '#c9ccd6');
+    b.add(gloss, rod([s * 0.6, 2.05, 0], up, 0.04, 6), '#c9ccd6');
+    for (const [dx, dy] of [[0.18, 0.12], [0.02, 0.24], [0.24, -0.04]]) b.add(gloss, rod(up, [up[0] + s * dx, up[1] + dy, up[2] + 0.04], 0.028, 5), '#c9ccd6');
   };
   arm(-1, [-1.38, 2.5, 0.3]);
   arm(1, [1.4, 2.72, 0.3]);
-  b.add(matte, rod([1.42, 2.6, 0.32], [1.68, 3.62, 0.5], 0.018, 5), '#8d8f98');
-  b.into(g);
-  lamp([1.7, 3.68, 0.52], '#ffd9a0', 0.34, 3, 0);
-  sparkler(ctx, g.localToWorld(v(1.7, 3.68, 0.52)), 0.75 * g.scale.x);
+  if (look.sparkler) {
+    b.add(matte, rod([1.42, 2.6, 0.32], [1.68, 3.62, 0.5], 0.018, 5), '#8d8f98');
+    lamp([1.7, 3.68, 0.52], '#ffd9a0', 0.24, 2.4, 0);
+    sparkler(ctx, g.localToWorld(v(1.7, 3.68, 0.52)), 0.75 * g.scale.x);
+  }
+  settle(ctx, b, g);
   ctx.solid(at.x, at.z, 1.1 * g.scale.x, 3.4 * g.scale.x);
 }
 
@@ -223,7 +196,7 @@ let suit: THREE.BufferGeometry | null = null;
 function sunbather(): THREE.BufferGeometry {
   if (suit) return suit;
   const W = '#f6f4ee';
-  const c = new Clay([-1.3, 0.2, -1.5], [1.3, 2.9, 2.0], 0.062);
+  const c = new Clay([-1.3, 0.2, -1.5], [1.3, 2.9, 2.0], 0.075);
   c.egg([0, 1.15, -0.35], [0.5, 0.42, 0.62], W, 0, [-0.75, 0, 0]);
   c.egg([0, 0.86, 0.12], [0.46, 0.36, 0.4], W, 0.2);
   for (const s of [-1, 1]) {
@@ -249,7 +222,6 @@ export function holiday(ctx: Ctx, at: Spot): void {
   const { g, b, lamp } = stand(ctx, at);
   const { mats } = ctx;
   const wood = mats.get('wood', 0.7);
-  const cloth = mats.get('cloth');
   const gloss = mats.get('gloss');
   const matte = mats.get('matte');
   const gold = mats.get('gold');
@@ -260,9 +232,9 @@ export function holiday(ctx: Ctx, at: Spot): void {
     b.add(wood, rod([s * 0.78, 0.5, 0.25], [s * 0.78, 1.02, -0.2], 0.05), W);
   }
   for (const [y, z] of [[2.12, -1.32], [0.84, 1.58], [0.16, 0.62], [0.1, -0.86]]) b.add(wood, rod([-0.84, y, z], [0.84, y, z], 0.06), W);
-  sling(b, cloth, [[0, 2.14, -1.36], [0, 1.1, -0.72], [0, 0.55, -0.02], [0, 0.6, 0.8], [0, 0.86, 1.6]], 1.36, [TEAL, '#f7fff9'], 9);
+  sling(b, matte, [[0, 2.14, -1.36], [0, 1.1, -0.72], [0, 0.55, -0.02], [0, 0.6, 0.8], [0, 0.86, 1.6]], 1.36, [TEAL, '#f7fff9'], 9);
   // who's in it
-  b.add(mats.get('cloth'), sunbather().clone(), (_x, _y, _z, c) => c.set('#f6f4ee'));
+  b.add(matte, sunbather().clone(), suitPaint(sunbather()));
   b.add(gloss, new THREE.TorusGeometry(0.34, 0.07, 10, 28), ORANGE, [0, 1.62, -0.86], [0.85, 0, 0]);
   b.add(gloss, ball(0.47, 28, 20), '#f6f4ee', [0, 1.97, -1.05]);
   b.add(gold, ball(0.42, 28, 20), '#ffb84a', [0, 2.02, -0.94], [0, 0, 0], [0.96, 0.8, 0.94]);
@@ -289,28 +261,27 @@ export function holiday(ctx: Ctx, at: Spot): void {
       }
       if (side < 0) p.index!.array.reverse();
       p.computeVertexNormals();
-      b.add(cloth, p, (x, y, z, c) => {
+      b.add(side < 0 ? mats.get('glow') : matte, p, (x, _y, z, c) => {
         c.set(i % 2 ? '#fff4e2' : ORANGE);
+        if (side < 0) c.multiplyScalar(0.36);
         for (const [bx, bz, br] of [[0.5, 1.3, 0.34], [-1.2, 0.5, 0.24], [1.6, -0.2, 0.2]]) c.lerp(new THREE.Color('#2a1c18'), 1 - THREE.MathUtils.smoothstep(Math.hypot(x - at0.x - bx, z - at0.z - bz), br * 0.5, br * 1.5));
-        void y;
       });
     }
     b.add(matte, rod([0, 3.7, 0], [Math.sin(a0) * 1.5, 4.0, Math.cos(a0) * 1.5], 0.02, 4), '#8d8f98');
   }
   // … and the one that got stuck
-  b.add(mats.get('stone', 1), rock(3, 0.9), fade('#2b2024', '#574a4a', 4.4, 5.2), [-0.35, 4.72, 0.35], [0.4, 0.8, 0.2], 0.52);
+  b.add(moonKit(ctx).ember, rock(3), fade('#1d1618', '#453a3b', 4.4, 5.2), [-0.35, 4.72, 0.35], [0.4, 0.8, 0.2], 0.52);
   b.at();
   const hot = g.localToWorld(v(0.75 + 0.02, 4.6, -0.05));
-  moonKit(ctx).fairy.add(hot, '#ff6a1f', 1.5 * g.scale.x, 1.5, 3);
+  moonKit(ctx).fairy.add(hot, '#ff6a1f', 1.2 * g.scale.x, 0.7, 3);
   lamp([0.95, 4.42, 0.1], '#ff8a3a', 0.2, 2.4, 1);
   // sun cream (one needs a lot of it here), a beach ball, a small table with a lamp
   const cream = moonKit(ctx).signs.plate(0.42, 0.5, board('#ff8430', '#ffffff', [[0.24, 'SOL'], [0.2, 'FAKTOR'], [0.3, '5000']]), 150);
   b.add(gloss, box(0.46, 0.78, 0.26, 0.1, 3), ORANGE, [-1.45, 0.4, 0.95], [0, 0.5, 0]);
   b.add(gloss, cyl(0.14, 0.12, 0.2, 14), '#fff6ea', [-1.45, 0.87, 0.95]);
   b.add(moonKit(ctx).signs.mat, cream, '#ffffff', [-1.45 + Math.sin(0.5) * 0.14, 0.42, 0.95 + Math.cos(0.5) * 0.14], [0, 0.5, 0]);
-  const beach = new THREE.SphereGeometry(0.46, 30, 18);
-  b.add(gloss, beach, (x, _y, z, c) => c.set([RED, '#fffaf0', '#2f8fe0', '#fffaf0', '#ffd23f', '#fffaf0'][(((Math.floor((Math.atan2(z - 1.5, x + 0.55) / Math.PI) * 3) % 6) + 6) % 6)]), [-0.55, 0.45, 2.55 - 1.05], [0, 0, 0]);
-  b.into(g);
+  for (let i = 0; i < 6; i++) b.add(gloss, new THREE.SphereGeometry(0.46, 7, 18, (i * Math.PI) / 3, Math.PI / 3), [RED, '#fffaf0', '#2f8fe0', '#fffaf0', '#ffd23f', '#fffaf0'][i], [-0.55, 0.45, 1.5], [0.5, 0, 0.35]);
+  settle(ctx, b, g);
   ctx.solid(at.x, at.z, 1.7 * g.scale.x, 2.2);
 }
 const at0 = { x: 1.15 - 0.55, z: -0.75 + 0.3 };
@@ -319,13 +290,12 @@ const at0 = { x: 1.15 - 0.55, z: -0.75 + 0.3 };
 export function partyTable(ctx: Ctx, at: Spot): void {
   const { g, b, lamp } = stand(ctx, at);
   const { mats } = ctx;
-  const cloth = mats.get('cloth');
   const gloss = mats.get('gloss');
   const matte = mats.get('matte');
   const wax = mats.get('wax');
   const gold = mats.get('gold');
   // a round table with a cloth that falls in folds
-  const c0 = new THREE.CylinderGeometry(1.25, 1.42, 1.5, 72, 6, true);
+  const c0 = new THREE.CylinderGeometry(1.25, 1.42, 1.5, 66, 4, true);
   const p = c0.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i < p.count; i++) {
     const a = Math.atan2(p.getZ(i), p.getX(i));
@@ -335,22 +305,22 @@ export function partyTable(ctx: Ctx, at: Spot): void {
     p.setZ(i, p.getZ(i) * w);
   }
   c0.computeVertexNormals();
-  b.add(cloth, c0, fade('#e9dfd2', '#fffaf0', 0, 1), [0, 0.78, 0]);
-  b.add(cloth, turned([[0, 1.55], [1.2, 1.55], [1.25, 1.52]], 64), '#fffaf0');
-  b.add(cloth, new THREE.CylinderGeometry(1.445, 1.455, 0.1, 72, 1, true), RED, [0, 0.16, 0]);
+  b.add(matte, c0, fade('#e9dfd2', '#fffaf0', 0, 1), [0, 0.78, 0]);
+  b.add(matte, turned([[0, 1.55], [1.2, 1.55], [1.25, 1.52]], 64), '#fffaf0');
+  b.add(matte, new THREE.CylinderGeometry(1.445, 1.455, 0.1, 66, 1, true), RED, [0, 0.16, 0]);
   // the cake
   b.add(gold, turned([[0.62, 1.58], [0.66, 1.62], [0, 1.6]], 32), GOLD, [-0.3, 0, 0]);
   for (let i = 0; i < 9; i++) {
     const r = 0.5 - i * 0.048;
     const y = 1.7 + i * 0.155;
-    b.add(wax, new THREE.TorusGeometry(r, 0.088, 10, 32), i % 2 ? '#dba45c' : '#e4b26c', [-0.3, y, 0], [Math.PI / 2, 0, 0]);
+    b.add(wax, new THREE.TorusGeometry(r, 0.088, 8, 26), i % 2 ? '#dba45c' : '#e4b26c', [-0.3, y, 0], [Math.PI / 2, 0, 0]);
     // icing that swings up and down round every ring
     const z: V3[] = [];
     for (let k = 0; k <= 30; k++) {
       const a = (k / 30) * Math.PI * 2;
       z.push([-0.3 + Math.cos(a) * (r + 0.078), y + 0.055 * Math.sin(a * 9), Math.sin(a) * (r + 0.078)]);
     }
-    b.add(gloss, taper(z, [0.017, 0.017], 4, 90), '#ffffff');
+    b.add(gloss, taper(z, [0.017, 0.017], 3, 56), '#ffffff');
   }
   b.add(wax, ball(0.11, 12, 9), '#e4b26c', [-0.3, 3.08, 0]);
   for (let i = 0; i < 7; i++) {
@@ -366,7 +336,7 @@ export function partyTable(ctx: Ctx, at: Spot): void {
     b.at();
   }
   // champagne on ice, two glasses, a candle
-  b.add(mats.get('metal', 0.6), turned([[0.26, 1.56], [0.33, 2.0], [0.36, 2.02], [0.3, 1.98], [0, 1.9]], 28), '#dfe3ec', [0.62, 0, -0.25]);
+  b.add(mats.get('metal'), turned([[0.26, 1.56], [0.33, 2.0], [0.36, 2.02], [0.3, 1.98], [0, 1.9]], 28), '#dfe3ec', [0.62, 0, -0.25]);
   b.at([0.62, 1.8, -0.25], [0.1, 0, -0.3]);
   b.add(gloss, turned([[0.16, 0], [0.17, 0.5], [0.13, 0.72], [0.065, 0.88], [0.06, 1.1]], 20), '#1f5a34');
   b.add(gold, turned([[0.075, 0.86], [0.072, 1.12], [0.09, 1.16], [0, 1.2]], 18), GOLD);
@@ -378,7 +348,7 @@ export function partyTable(ctx: Ctx, at: Spot): void {
   b.add(gold, turned([[0.13, 1.56], [0.05, 1.62], [0.06, 1.86]], 16), GOLD, [0.0, 0, 0.88]);
   b.add(wax, cyl(0.05, 0.045, 0.42, 12), RED, [0, 2.06, 0.88]);
   lamp([0, 2.36, 0.88], '#ffb040', 0.17, 2.6, 1);
-  b.into(g);
+  settle(ctx, b, g);
   ctx.solid(at.x, at.z, 1.4 * g.scale.x, 2);
 }
 
@@ -408,34 +378,37 @@ export function letterBox(ctx: Ctx, at: Spot): void {
   // a parcel that was too big
   b.add(matte, box(0.95, 0.62, 0.72, 0.04, 2), '#c79a62', [0.95, 0.32, 0.55], [0, 0.4, 0]);
   b.add(matte, box(0.97, 0.63, 0.13, 0.02, 1), RED, [0.95, 0.325, 0.55], [0, 0.4, 0]);
-  b.into(g);
+  settle(ctx, b, g);
   ctx.solid(at.x, at.z, 0.7 * g.scale.x, 3);
 }
 
-/** Which way to what one misses most. `arrows`: text, colour, direction (radians, 0 = towards +x), up or down. */
-export function signpost(ctx: Ctx, at: Spot, arrows: { text: string; bg: string; ink: string; rot: number; tip?: number }[]): void {
+/** Which way to what one misses most. An arrow has a name and (smaller) how far it is; it points to the right, or to the `left`, and up (`tip`). */
+export function signpost(ctx: Ctx, at: Spot, arrows: { text: [string, string?]; bg: string; ink: string; rot?: number; tip?: number; left?: boolean }[]): void {
   const { g, b, lamp } = stand(ctx, at);
   const { signs } = moonKit(ctx);
   const { mats } = ctx;
   const wood = mats.get('wood', 0.7);
-  const top = 1.55 + arrows.length * 0.74;
-  b.add(wood, cyl(0.15, 0.12, top + 1, 12), '#a8713d', [0, top / 2 - 0.3, 0]);
+  const H = 0.98;
+  const step = H + 0.1;
+  const top = 1.25 + arrows.length * step;
+  b.add(wood, cyl(0.16, 0.13, top + 1, 12), '#a8713d', [0, top / 2 - 0.3, 0]);
   b.add(mats.get('gold'), ball(0.2, 16, 12), GOLD, [0, top + 0.28, 0]);
   lamp([0, top + 0.32, 0], '#ffcf7a', 0.4, 0.9, 1);
   arrows.forEach((a, i) => {
-    const y = top - 0.2 - i * 0.74;
-    const L = 3.05;
-    const H = 0.62;
+    const y = top - 0.35 - i * step;
+    const L = 3.3;
+    const s = a.left ? -1 : 1;
     // the arrow sits off to one side of the post, and points there
-    b.at([0, y, 0], [0, a.rot, a.tip ?? 0]);
-    b.add(wood, plate((s) => { s.moveTo(-0.55, -H / 2); s.lineTo(L - 0.55, -H / 2); s.lineTo(L - 0.1, 0); s.lineTo(L - 0.55, H / 2); s.lineTo(-0.55, H / 2); s.lineTo(-0.38, 0); s.closePath(); }, 0.1, 0.03), a.bg, [0, 0, 0.2]);
-    const face = board(a.bg, a.ink, [[0.72, a.text]]);
-    b.add(signs.mat, signs.plate(L - 0.62, H * 0.86, face, 125), '#ffffff', [L / 2 - 0.75 + 0.02, 0, 0.292]);
+    b.at([0, y, 0], [0, a.rot ?? 0, (a.tip ?? 0) * s]);
+    const line: [number, number][] = [[-0.6, -H / 2], [L - 0.7, -H / 2], [L - 0.1, 0], [L - 0.7, H / 2], [-0.6, H / 2], [-0.36, 0]];
+    b.add(wood, plate((q) => { for (const [k, [x, z]] of (s > 0 ? line : line.map(([x, z]): [number, number] => [-x, z]).reverse()).entries()) if (k) q.lineTo(x, z); else q.moveTo(x, z); q.closePath(); }, 0.1, 0.03), a.bg, [0, 0, 0.2]);
+    const lines: [number, string][] = a.text[1] ? [[0.5, a.text[0]], [0.3, a.text[1]]] : [[0.62, a.text[0]]];
+    b.add(signs.mat, signs.plate(L - 1.02, H * 0.92, board(a.bg, a.ink, lines), 105), '#ffffff', [s * (L / 2 - 0.52), 0, 0.292]);
     b.at();
   });
   // stones round the foot
-  for (let i = 0; i < 6; i++) b.add(mats.get('stone', 2), rock(i % 3, 0.8), fade('#6d6b70', '#aaa6a2', 0, 0.35), [Math.cos(i * 1.05) * 0.42, 0.08, Math.sin(i * 1.05) * 0.42], [0, i, 0], 0.24);
-  b.into(g);
+  for (let i = 0; i < 6; i++) b.add(moonKit(ctx).rock, rock(i % 3, 2), fade('#6d6b70', '#aaa6a2', 0, 0.35), [Math.cos(i * 1.05) * 0.42, 0.08, Math.sin(i * 1.05) * 0.42], [0, i, 0], 0.24);
+  settle(ctx, b, g);
   ctx.solid(at.x, at.z, 0.6 * g.scale.x, 4);
 }
 
@@ -444,7 +417,7 @@ let hung: THREE.BufferGeometry | null = null;
 function emptySuit(): THREE.BufferGeometry {
   if (hung) return hung;
   const W = '#f6f4ee';
-  const c = new Clay([-1.0, -2.75, -0.5], [1.0, 0.15, 0.55], 0.062);
+  const c = new Clay([-1.0, -2.75, -0.5], [1.0, 0.15, 0.55], 0.075);
   c.egg([0, -0.75, 0], [0.5, 0.66, 0.26], W, 0);
   for (const s of [-1, 1]) {
     c.limb([s * 0.4, -0.3, 0], [s * 0.68, -1.0, 0.04], 0.19, 0.17, W, 0.12);
@@ -468,16 +441,16 @@ function emptySuit(): THREE.BufferGeometry {
 export function washing(ctx: Ctx, at: Spot, len = 7.2): void {
   const { g, b } = stand(ctx, at);
   const { mats } = ctx;
-  const metal = mats.get('metal', 1);
-  const knit = mats.get('knit', 0.8);
-  const cloth = mats.get('cloth');
-  const wood = mats.get('wood', 0.5);
+  const gloss = mats.get('gloss');
+  // (no weave: it would be finer than the pixels)
+  const matte = mats.get('matte');
+  const wood = mats.get('wood', 0.7);
   const H = 3.3;
   const ends = [-1, 1].map((s) => {
     const w = g.localToWorld(v((s * len) / 2, 0, 0));
     const y = ctx.heightAt(w.x, w.z) - g.position.y;
-    b.add(metal, rod([(s * len) / 2, y - 0.6, 0], [(s * len) / 2, H, 0], 0.085, 10), '#c9ccd6');
-    b.add(metal, rod([(s * len) / 2, H - 0.05, -0.55], [(s * len) / 2, H - 0.05, 0.55], 0.06, 8), '#c9ccd6');
+    b.add(gloss, rod([(s * len) / 2, y - 0.6, 0], [(s * len) / 2, H, 0], 0.085, 10), '#c9ccd6');
+    b.add(gloss, rod([(s * len) / 2, H - 0.05, -0.55], [(s * len) / 2, H - 0.05, 0.55], 0.06, 8), '#c9ccd6');
     return v((s * len) / 2, H, 0.4);
   });
   const line = (z: number) => sag(ends[0].clone().setZ(z), ends[1].clone().setZ(z), 0.22, 24);
@@ -490,34 +463,39 @@ export function washing(ctx: Ctx, at: Spot, len = 7.2): void {
     fill(q);
     const o = new THREE.Group();
     o.position.set(x, yAt(x), 0.4);
-    q.into(o);
     g.add(o);
     for (const p of pegs) peg(x + p);
+    if (!ctx.stage) {
+      settle(ctx, q, o);
+      return;
+    }
+    for (const m of q.into(o)) m.userData.noCast = true;
     swing.push({ m: o, k });
   };
-  hang(-len * 0.31, (q) => void q.add(cloth, emptySuit().clone(), suitPaint(emptySuit())), [-0.36, 0.36], 0);
+  hang(-len * 0.31, (q) => void q.add(mats.get('matte'), emptySuit().clone(), suitPaint(emptySuit())), [-0.36, 0.36], 0);
   // long johns with a flap at the back
   hang(-len * 0.075, (q) => {
     const legs = plate((s) => { s.moveTo(-0.44, 0); s.lineTo(0.44, 0); s.lineTo(0.46, -0.6); s.lineTo(0.5, -1.75); s.lineTo(0.17, -1.78); s.lineTo(0.03, -0.8); s.lineTo(-0.03, -0.8); s.lineTo(-0.17, -1.78); s.lineTo(-0.5, -1.75); s.lineTo(-0.46, -0.6); s.closePath(); }, 0.08, 0.06);
-    q.add(cloth, cut(legs, 0.11), stripes(['#ffffff', '#f06a78'], 0.13));
-    q.add(cloth, box(0.42, 0.34, 0.06, 0.03, 2), '#ffffff', [0, -0.46, 0.13]);
-    for (const x of [-0.15, 0.15]) q.add(mats.get('gloss'), ball(0.035, 8, 6), '#2b2d38', [x, -0.34, 0.17]);
+    bands(legs, [...Array(13).keys()].map((i) => -0.07 - i * 0.135)).forEach((g, i) => q.add(matte, g, i % 2 ? '#f06a78' : '#ffffff'));
+    q.add(matte, box(0.42, 0.34, 0.06, 0.03, 2), '#ffffff', [0, -0.46, 0.13]);
+    for (const x of [-0.15, 0.15]) q.add(matte, ball(0.04, 8, 6), '#2b2d38', [x, -0.34, 0.17]);
   }, [-0.34, 0.34], 1);
   // the jumper everybody's aunt has knitted
   hang(len * 0.165, (q) => {
     const j = plate((s) => { s.moveTo(-0.2, -0.02); s.quadraticCurveTo(0, -0.16, 0.2, -0.02); s.lineTo(0.52, -0.06); s.lineTo(1.05, -0.95); s.lineTo(0.78, -1.1); s.lineTo(0.5, -0.66); s.lineTo(0.52, -1.42); s.lineTo(-0.52, -1.42); s.lineTo(-0.5, -0.66); s.lineTo(-0.78, -1.1); s.lineTo(-1.05, -0.95); s.lineTo(-0.52, -0.06); s.closePath(); }, 0.1, 0.07);
-    q.add(knit, cut(j, 0.09), (_x, y, _z, c) => c.set(y < -1.3 || (y < -0.4 && y > -0.52) || (y < -0.82 && y > -0.94) ? '#fff6ea' : '#1f8a5a'));
-    for (let i = -2; i <= 2; i++) q.add(cloth, cone(0.09, 0.2, 5), RED, [i * 0.19, -0.67, 0.12], [0, 0, 0], [1, 1, 0.3]);
+    bands(j, [-0.4, -0.52, -0.82, -0.94, -1.3]).forEach((g, i) => q.add(matte, g, i % 2 ? '#fff6ea' : '#1f8a5a'));
+    for (let i = -2; i <= 2; i++) q.add(matte, cone(0.09, 0.2, 5), RED, [i * 0.19, -0.67, 0.12], [0, 0, 0], [1, 1, 0.3]);
   }, [-0.42, 0.42], 2);
   for (const [i, x] of [0.345, 0.43].entries()) {
     hang(len * x, (q) => {
       const s1 = plate((s) => { s.moveTo(-0.13, 0); s.lineTo(0.13, 0); s.lineTo(0.13, -0.52); s.quadraticCurveTo(0.15, -0.62, 0.34, -0.68); s.quadraticCurveTo(0.42, -0.86, 0.22, -0.88); s.lineTo(-0.02, -0.84); s.quadraticCurveTo(-0.15, -0.8, -0.13, -0.52); s.closePath(); }, 0.07, 0.05);
-      q.add(knit, cut(s1, 0.07), i ? stripes(['#ffc93c', '#3a56c9'], 0.11) : (_x, y, _z, c) => c.set(y > -0.14 ? '#fff6ea' : y < -0.7 ? '#fff6ea' : RED));
+      if (i) bands(s1, [...Array(7).keys()].map((k) => -0.08 - k * 0.115)).forEach((g, k) => q.add(matte, g, k % 2 ? '#3a56c9' : '#ffc93c'));
+      else bands(s1, [-0.14, -0.7]).forEach((g, k) => q.add(matte, g, k === 1 ? RED : '#fff6ea'));
     }, [0], 3 + i);
   }
-  b.into(g);
+  settle(ctx, b, g);
   // a very small wind of its own (nobody can explain it)
-  ctx.animate((_dt, t) => {
+  if (swing.length) ctx.animate((_dt, t) => {
     for (const s of swing) s.m.rotation.set(Math.sin(t * 0.9 + s.k * 1.7) * 0.07, Math.sin(t * 0.6 + s.k) * 0.09, Math.sin(t * 0.75 + s.k * 2.3) * 0.025);
   });
   for (const s of [-1, 1]) {
@@ -535,45 +513,39 @@ function suitPaint(geo: THREE.BufferGeometry): Paint {
     c.setRGB(c0.getX(k), c0.getY(k), c0.getZ(k));
   };
 }
-/** Cut a flat shape into bands, so stripes painted on its corners get sharp edges. */
-function cut(g: THREE.BufferGeometry, step: number): THREE.BufferGeometry {
-  let tris: number[][] = [];
-  const src = g.index ? g.toNonIndexed() : g;
-  const p = src.attributes.position;
-  const n = src.attributes.normal;
-  for (let i = 0; i < p.count; i += 3) tris.push([0, 1, 2].flatMap((k) => [p.getX(i + k), p.getY(i + k), p.getZ(i + k), n.getX(i + k), n.getY(i + k), n.getZ(i + k)]));
-  // halve the longest side until every piece is small
-  for (let round = 0; round < 12; round++) {
-    const next: number[][] = [];
-    let more = false;
-    for (const t of tris) {
-      const at = (k: number) => t.slice(k * 6, k * 6 + 6);
-      const P = [at(0), at(1), at(2)];
-      const L = [0, 1, 2].map((k) => Math.hypot(P[k][0] - P[(k + 1) % 3][0], P[k][1] - P[(k + 1) % 3][1], P[k][2] - P[(k + 1) % 3][2]));
-      const m = L.indexOf(Math.max(...L));
-      if (L[m] <= step) {
-        next.push(t);
-        continue;
-      }
-      more = true;
-      const [a, b, c] = [P[m], P[(m + 1) % 3], P[(m + 2) % 3]];
-      const h = a.map((x, k) => (x + b[k]) / 2);
-      next.push([...a, ...h, ...c], [...h, ...b, ...c]);
+/** Cut a shape into bands at some heights (from the top down), so stripes get sharp edges. One piece for every band. */
+function bands(geo: THREE.BufferGeometry, cuts: number[]): THREE.BufferGeometry[] {
+  const g = geo.index ? geo.toNonIndexed() : geo;
+  const [p, n] = [g.attributes.position, g.attributes.normal];
+  type P = number[];
+  const point = (i: number): P => [p.getX(i), p.getY(i), p.getZ(i), n.getX(i), n.getY(i), n.getZ(i)];
+  /** Keep what is on one side of a height. */
+  const clip = (poly: P[], y: number, side: number): P[] =>
+    poly.flatMap((a, i) => {
+      const b = poly[(i + 1) % poly.length];
+      const [da, db] = [(a[1] - y) * side, (b[1] - y) * side];
+      const out: P[] = da >= 0 ? [a] : [];
+      if (da * db < 0) out.push(a.map((x, k) => x + (b[k] - x) * (da / (da - db))));
+      return out;
+    });
+  const all = [Infinity, ...cuts, -Infinity];
+  return all.slice(1).map((lo, k) => {
+    const [pos, nor]: [number[], number[]] = [[], []];
+    for (let i = 0; i < p.count; i += 3) {
+      let poly = [point(i), point(i + 1), point(i + 2)];
+      if (all[k] !== Infinity) poly = clip(poly, all[k], -1);
+      if (lo !== -Infinity) poly = clip(poly, lo, 1);
+      for (let q = 1; q + 1 < poly.length; q++)
+        for (const c of [poly[0], poly[q], poly[q + 1]]) {
+          pos.push(c[0], c[1], c[2]);
+          nor.push(c[3], c[4], c[5]);
+        }
     }
-    tris = next;
-    if (!more) break;
-  }
-  const out = new THREE.BufferGeometry();
-  const all = tris.flat();
-  const pos: number[] = [];
-  const nor: number[] = [];
-  for (let i = 0; i < all.length; i += 6) {
-    pos.push(all[i], all[i + 1], all[i + 2]);
-    nor.push(all[i + 3], all[i + 4], all[i + 5]);
-  }
-  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  return out;
+    const out = new THREE.BufferGeometry();
+    out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    return out;
+  });
 }
 
 // ───────────────────────────── what the Moon is made of ─────────────────────────────
@@ -629,17 +601,16 @@ export function cheeseMine(ctx: Ctx, at: Spot, ground: THREE.Material): void {
   const { signs } = moonKit(ctx);
   const { mats } = ctx;
   const { crust, inside } = cheeseHill();
-  const shell = new THREE.Mesh(crust, ground);
   const soft = mats.get('wax');
-  const body = new THREE.Mesh(inside, soft);
-  g.add(shell, body);
+  g.add(new THREE.Mesh(crust, ground));
+  b.add(soft, inside.clone(), suitPaint(inside));
   const gloss = mats.get('gloss');
   const matte = mats.get('matte');
   const wood = mats.get('wood', 0.7);
-  const stone = mats.get('stone', 2);
+  const stone = moonKit(ctx).rock;
   // pieces of crust that fell off, and crumbs
-  for (const [x, z, s, r] of [[-3.3, 2.5, 0.62, 1], [-2.3, 3.35, 0.42, 2], [3.4, 2.2, 0.55, 3], [2.5, 3.2, 0.36, 4], [0.9, 3.75, 0.3, 5]]) b.add(stone, rock(r % 3, 0.8), fade('#6d6b70', '#aaa6a2', 0, 0.6), [x, s * 0.3, z], [r, r * 2, 0.3], [s, s * 0.42, s * 0.8]);
-  for (const [x, z, s] of [[-1.5, 3.0, 0.24], [0.2, 3.3, 0.17], [1.6, 2.9, 0.2], [-0.5, 3.8, 0.12], [2.0, 3.7, 0.13]]) b.add(soft, rock(1, 0.9), '#ffc53a', [x, s * 0.5, z], [x, z, 0], s);
+  for (const [x, z, s, r] of [[-3.3, 2.5, 0.62, 1], [-2.3, 3.35, 0.42, 2], [3.4, 2.2, 0.55, 3], [2.5, 3.2, 0.36, 4], [0.9, 3.75, 0.3, 5]]) b.add(stone, rock(r % 3, 3), fade('#6d6b70', '#aaa6a2', 0, 0.6), [x, s * 0.3, z], [r, r * 2, 0.3], [s, s * 0.42, s * 0.8]);
+  for (const [x, z, s] of [[-1.5, 3.0, 0.24], [0.2, 3.3, 0.17], [1.6, 2.9, 0.2], [-0.5, 3.8, 0.12], [2.0, 3.7, 0.13]]) b.add(soft, rock(1, 2), '#ffc53a', [x, s * 0.5, z], [x, z, 0], s);
   // the fence
   const R = 4.55;
   const posts: THREE.Vector3[] = [];
@@ -655,11 +626,11 @@ export function cheeseMine(ctx: Ctx, at: Spot, ground: THREE.Material): void {
   for (let i = 0; i < 7; i++) {
     if (i === 3) continue; // (the way in)
     const line = sag(posts[i].clone().add(v(0, 0.82, 0)), posts[i + 1].clone().add(v(0, 0.82, 0)), 0.16, 8);
-    b.add(mats.get('cloth'), taper(line.map((p): V3 => [p.x, p.y, p.z]), [0.045, 0.045], 6, 12), stripes([RED, '#fff6ea'], 0.24, 'x'));
+    b.add(mats.get('matte'), taper(line.map((p): V3 => [p.x, p.y, p.z]), [0.045, 0.045], 6, 12), stripes([RED, '#fff6ea'], 0.24, 'x'));
   }
   // the notice
-  const s0 = posts[2];
-  b.at([s0.x - 0.1, s0.y, s0.z + 0.15], [0, -0.35, 0]);
+  const s0 = posts[1];
+  b.at([s0.x + 0.25, s0.y, s0.z + 0.5], [0, -0.3, 0]);
   b.add(wood, box(0.14, 2.3, 0.12, 0.03, 1), '#c98d4e', [0, 0.95, -0.1]);
   b.add(wood, box(2.3, 1.3, 0.12, 0.06, 2), '#fff3d6', [0, 1.95, 0]);
   b.add(signs.mat, signs.plate(2.12, 1.12, board('#fff3d6', '#3a2a1a', [[0.34, 'ÆGTE OST'], [0.17, 'Spis kun lidt ad gangen.'], [0.17, 'Vi bor her.']]), 120), '#ffffff', [0, 1.95, 0.068]);
@@ -667,7 +638,7 @@ export function cheeseMine(ctx: Ctx, at: Spot, ground: THREE.Material): void {
   // the slicer, and the slice it's in the middle of
   b.at([1.75, 1.45, -0.75], [0.35, 0.3, -0.75]);
   b.add(gloss, turned([[0.05, 0], [0.13, 0.2], [0.11, 0.75], [0.14, 1.0], [0, 1.08]], 16), RED, [0, 0.55, 0]);
-  const metal = mats.get('metal', 1);
+  const metal = mats.get('metal');
   b.add(metal, taper([[0, 0.62, 0], [0, 0.1, 0], [-0.42, -0.02, 0], [-0.44, -0.6, 0]], [0.045, 0.04], 8, 16), '#dfe3ec');
   b.add(metal, taper([[0, 0.62, 0], [0, 0.1, 0], [0.42, -0.02, 0], [0.44, -0.6, 0]], [0.045, 0.04], 8, 16), '#dfe3ec');
   b.at();
@@ -702,65 +673,83 @@ export function cheeseMine(ctx: Ctx, at: Spot, ground: THREE.Material): void {
       b.add(matte, rod([e * 0.2, 0.42, 0.1], [e * 0.13, 0.42, 0.33], 0.05, 6), fur);
     }
     b.add(matte, taper([[0, 0.15, -0.4], [0.1, 0.1, -0.7], [0.35, 0.16, -0.9], [0.5, 0.4, -0.85]], [0.045, 0.02], 6, 12), '#ffb3c0');
-    if (food) b.add(soft, rock(0, 0.9), '#ffc53a', [0, 0.44, 0.42], [0.4, 0.2, 0], 0.15);
-    if (hat) b.add(gloss, cone(0.13, 0.32, 14), stripes([TEAL, '#fff6ea'], 0.09), [0, 1.42, 0.05]);
+    if (food) b.add(soft, rock(0, 2), '#ffc53a', [0, 0.44, 0.42], [0.4, 0.2, 0], 0.15);
+    if (hat) partyHat(b, gloss, [0, 1.25, 0.05], 0.15, 0.4, [TEAL, '#ffd23f']);
     b.at();
     helmets.at(p, [0, rot, 0], s);
     helmets.add(clear, ball(0.46, 24, 18), '#ffffff', [0, 0.8, 0.12]);
     helmets.at();
   };
   mouse([-1.42, -0.18, -0.35], 0.5, 0.95, '#cfcbd2', false, true);
-  mouse([1.05, -0.42, 1.15], -0.5, 0.9, '#a98e78', true, false);
-  mouse([-2.5, 0.0, 3.15], 2.2, 0.85, '#8f8c96', false, false);
+  const floor = (x: number, z: number): V3 => {
+    const p = g.localToWorld(v(x, 0, z));
+    return [x, (ctx.heightAt(p.x, p.z) - g.position.y) / g.scale.x, z];
+  };
+  mouse(floor(1.7, 2.75), -0.35, 0.95, '#a98e78', true, false);
+  mouse(floor(-0.35, 4.95), 2.6, 0.85, '#8f8c96', false, true);
   for (const m of helmets.into(g)) {
     (m.material as THREE.Material).vertexColors = false;
     m.renderOrder = 2;
   }
   // light in the biggest hole: somebody is at home
   lamp([0.5, 0.82, -1.75], '#ffb14a', 1.1, 0.55, 3);
-  b.into(g);
+  settle(ctx, b, g);
   ctx.solid(at.x, at.z, 4 * g.scale.x, 2);
 }
 
 // ───────────────────────────── stones and crystals ─────────────────────────────
 
-const rocks: THREE.BufferGeometry[] = [];
-/** A stone with flat sides and worn edges (three kinds; `k` picks one). Radius about 1. */
-export function rock(k: number, rough = 1): THREE.BufferGeometry {
-  if (!rocks[k]) {
-    const g = mergeVertices(new THREE.IcosahedronGeometry(1, 4).deleteAttribute('normal').deleteAttribute('uv'));
-    // cut by planes in fixed "random" directions
-    let s = 17 + k * 101;
-    const next = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-    const cuts = [...Array(13).keys()].map(() => ({ n: v(next() * 2 - 1, next() * 1.6 - 0.8, next() * 2 - 1).normalize(), d: 0.62 + next() * 0.3 }));
-    const p = g.attributes.position as THREE.BufferAttribute;
-    const q = new THREE.Vector3();
-    for (let i = 0; i < p.count; i++) {
-      q.fromBufferAttribute(p, i).normalize();
-      let r = 1.12;
-      for (const c of cuts) {
-        const a = q.dot(c.n);
-        if (a > 0.05) r = Math.min(r, c.d / a);
-      }
-      r *= 1 + 0.02 * Math.sin(q.x * 13 + k) * Math.sin(q.z * 11) * rough;
-      p.setXYZ(i, q.x * r, q.y * r, q.z * r);
+const rocks = new Map<string, THREE.BufferGeometry>();
+/** A stone with flat sides, worn edges and a few bites out of it (`k` picks one of many). Radius about 1; `detail` = how fine (4 for the big ones). */
+export function rock(k: number, detail = 3): THREE.BufferGeometry {
+  const key = `${k}|${detail}`;
+  const old = rocks.get(key);
+  if (old) return old.clone();
+  const g = mergeVertices(new THREE.IcosahedronGeometry(1, detail).deleteAttribute('normal').deleteAttribute('uv'));
+  // cut by planes in fixed "random" directions
+  let s = 17 + k * 101;
+  const next = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 5; i++) next();
+  const dir = (y: number) => v(next() * 2 - 1, next() * y * 2 - y, next() * 2 - 1).normalize();
+  const cuts = [...Array(9).keys()].map(() => ({ n: dir(0.8), d: 0.6 + next() * 0.32 }));
+  const bites = [...Array(3).keys()].map(() => ({ n: dir(0.7), w: 0.3 + next() * 0.28, d: 0.12 + next() * 0.14 }));
+  const p = g.attributes.position as THREE.BufferAttribute;
+  const q = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    q.fromBufferAttribute(p, i).normalize();
+    // (edges between two sides are rounded off a little: that's what the logarithm does)
+    let sum = Math.exp(-14 * 1.16);
+    for (const c of cuts) {
+      const a = q.dot(c.n);
+      if (a > 0.05) sum += Math.exp((-14 * c.d) / a);
     }
-    g.computeVertexNormals();
-    g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(p.count * 2), 2));
-    rocks[k] = g;
+    let r = -Math.log(sum) / 14;
+    for (const b of bites) r -= b.d * Math.exp(-((Math.acos(Math.min(1, q.dot(b.n))) / b.w) ** 2) * 1.6);
+    r *= 1 + 0.025 * Math.sin(q.x * 9 + k) * Math.sin(q.z * 8 + q.y * 7);
+    p.setXYZ(i, q.x * r, q.y * r, q.z * r);
   }
-  return rocks[k].clone();
+  g.computeVertexNormals();
+  g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(p.count * 2), 2));
+  rocks.set(key, g);
+  return g.clone();
 }
 
-/** Stones with dust on top, in many places. */
-export function stones(ctx: Ctx, places: Placement[], kinds = 3): void {
-  const m = ctx.mats.get('stone', 2.2, { bump: 0.7, tint: 0.5 });
+/** The colour of stones: dark underneath. */
+const STONE = fade('#4f4d54', '#a5a19b', -0.5, 0.8);
+
+/** Stones in many places, in a few shapes. `cast: false` for those too small to matter. */
+export function stones(ctx: Ctx, places: Placement[], o: { kinds?: number; first?: number; detail?: number; cast?: boolean } = {}): void {
+  const { kinds = 3, first = 0, detail = 4, cast = true } = o;
+  const { rng } = ctx;
   for (let k = 0; k < kinds; k++) {
     const mine = places.filter((_, i) => i % kinds === k);
     if (!mine.length) continue;
     const b = new Build();
-    b.add(m, rock(k), fade('#5c5a60', '#b3afa9', -0.5, 0.75), [0, 0.28, 0], [0, 0, 0], [1, 0.78, 1]);
-    ctx.add(b.many(mine, ctx.rng, ['#ffffff', '#e4e0dc', '#c9c7cc', '#f3ece2']));
+    b.add(moonKit(ctx).rock, rock(first + k, detail), STONE, [0, 0.28, 0], [0, 0, 0], [1, 0.8, 1]);
+    for (const p of mine) [p.sx, p.sy, p.sz] = [rng.range(0.8, 1.35), rng.range(0.6, 1.25), rng.range(0.8, 1.2)];
+    const g = b.many(mine, rng, ['#ffffff', '#dcd8d4', '#bab7bd', '#efe6da']);
+    for (const m of g.children) m.userData.noCast = !cast;
+    ctx.add(g);
   }
 }
 
@@ -780,19 +769,6 @@ export function crystals(ctx: Ctx, places: Placement[], color: 'teal' | 'pink', 
   }
   ctx.add(b.many(places, rng));
   for (const p of places) fairy.add(v(p.x, p.y + 0.7 * p.scale, p.z), light, 1.9 * p.scale, 0.42, 3);
-}
-
-/** Boxes people haven't unpacked yet. */
-export function crates(ctx: Ctx, places: Placement[], label: string, color: string): void {
-  const { signs } = moonKit(ctx);
-  const { mats } = ctx;
-  const b = new Build();
-  const gloss = mats.get('gloss');
-  b.add(gloss, box(1.7, 1.25, 1.25, 0.12, 3), color, [0, 0.62, 0]);
-  for (const x of [-0.62, 0.62]) b.add(mats.get('matte'), box(0.2, 1.3, 1.3, 0.05, 1), '#3a3c48', [x, 0.63, 0]);
-  const face = board('#fff6ea', '#22222a', [[0.62, label]]);
-  for (const s of [1, -1]) b.add(signs.mat, signs.plate(0.94, 0.42, face, 90), '#ffffff', [0, 0.7, s * 0.632], [0, s > 0 ? 0 : Math.PI, 0]);
-  ctx.add(b.many(places, ctx.rng));
 }
 
 // ───────────────────────────── tracks ─────────────────────────────
@@ -818,16 +794,16 @@ export function bootPrints(ctx: Ctx, walks: { path: [number, number][]; step?: n
       c.closePath();
     };
     c.filter = 'blur(1.5px)';
-    c.fillStyle = 'rgba(222,218,212,.55)';
-    sole(3.5);
+    c.fillStyle = 'rgba(165,161,156,.3)';
+    sole(4);
     c.fill();
-    c.fillStyle = 'rgba(38,38,46,.85)';
+    c.fillStyle = 'rgba(34,33,40,.7)';
     sole(0);
     c.fill();
     c.save();
     sole(-2);
     c.clip();
-    c.fillStyle = 'rgba(205,200,194,.85)';
+    c.fillStyle = 'rgba(122,118,117,.85)';
     for (let y = 8; y < h - 8; y += 9) c.fillRect(0, y, w, 4);
     c.restore();
   });
@@ -861,16 +837,16 @@ export function wheelTracks(ctx: Ctx, paths: [number, number][][], gauge = 1.45,
     64,
     (c, w, h) => {
       const g = c.createLinearGradient(0, 0, w, 0);
-      g.addColorStop(0, 'rgba(210,205,200,0)');
-      g.addColorStop(0.1, 'rgba(210,205,200,.5)');
-      g.addColorStop(0.2, 'rgba(52,52,60,.62)');
-      g.addColorStop(0.8, 'rgba(52,52,60,.62)');
-      g.addColorStop(0.9, 'rgba(210,205,200,.5)');
-      g.addColorStop(1, 'rgba(210,205,200,0)');
+      g.addColorStop(0, 'rgba(150,146,142,0)');
+      g.addColorStop(0.1, 'rgba(150,146,142,.2)');
+      g.addColorStop(0.2, 'rgba(38,38,45,.62)');
+      g.addColorStop(0.8, 'rgba(38,38,45,.62)');
+      g.addColorStop(0.9, 'rgba(150,146,142,.2)');
+      g.addColorStop(1, 'rgba(150,146,142,0)');
       c.fillStyle = g;
       c.fillRect(0, 0, w, h);
       // treads: arrows that point the way it went
-      c.strokeStyle = 'rgba(190,186,180,.75)';
+      c.strokeStyle = 'rgba(128,125,122,.7)';
       c.lineWidth = 6;
       for (const y of [-16, 16, 48, 80]) {
         c.beginPath();
@@ -923,5 +899,3 @@ export function wheelTracks(ctx: Ctx, paths: [number, number][][], gauge = 1.45,
   ctx.add(m);
 }
 
-export { regolith };
-export type { Rng };
