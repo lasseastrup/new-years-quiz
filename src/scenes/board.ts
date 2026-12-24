@@ -70,6 +70,8 @@ export abstract class BoardScene extends Scene {
   /** Something unexpected is going on (scenes/surprises/). */
   private surprise: Surprise | null = null;
   private skipArmed = 0;
+  /** How long the round is, as the banner says it. */
+  private saidLimit = 0;
 
   constructor(
     show: Show,
@@ -140,6 +142,7 @@ export abstract class BoardScene extends Scene {
     const res = this.used[p.key];
     await this.closeCell(cell, res);
     if (res) {
+      this.show.plan.field(this.def.id);
       await this.afterCell(cell);
       await this.surpriseThem();
       this.endTurn();
@@ -154,7 +157,7 @@ export abstract class BoardScene extends Scene {
   }
   /** A surprise is about to come: whatever Kurt is saying must be finished first. */
   protected get surpriseNext(): boolean {
-    return !this.allUsed && dueSurprise(this.show, this.def.id, this.played) !== null;
+    return !this.over && dueSurprise(this.show, this.def.id, this.played, this.limit / (this.cols * this.rows)) !== null;
   }
 
   /** `?surprise=…` in the address: play it as soon as the board is there. */
@@ -164,10 +167,10 @@ export abstract class BoardScene extends Scene {
 
   /** Between two turns: is it time for something unexpected? */
   protected async surpriseThem(): Promise<void> {
-    if (this.allUsed) return;
-    const plan = dueSurprise(this.show, this.def.id, this.played);
+    if (this.over) return;
+    const plan = dueSurprise(this.show, this.def.id, this.played, this.limit / (this.cols * this.rows));
     if (!plan) return;
-    spendSurprise(this.show, this.def.id, plan.id);
+    spendSurprise(this.show, this.def.id, plan.id, this.played);
     this.phase = 'surprise';
     this.quietTurn = false;
     const s = (this.surprise = plan.make(this.show, this.home()));
@@ -222,6 +225,15 @@ export abstract class BoardScene extends Scene {
     return true;
   }
 
+  /** The host may have made the round shorter (see timeplan.ts). */
+  private get limit(): number {
+    return this.show.plan.limit(this.def.id);
+  }
+  /** The round is over: every field has been played, or as many as there's time for. */
+  protected get over(): boolean {
+    return this.allUsed || this.played >= this.limit;
+  }
+
   /** The team that is behind starts (the kids if it's a tie). */
   protected firstTeam(): TeamId {
     const t = this.show.state.teams;
@@ -230,10 +242,11 @@ export abstract class BoardScene extends Scene {
 
   // ── turns ──
   protected startTurn(): void {
-    if (this.allUsed) {
+    if (this.over) {
       this.finishRound();
       return;
     }
+    this.show.plan.turn();
     this.phase = 'board';
     this.joker = false;
     this.show.state.set(this.k('turn'), this.turn);
@@ -250,7 +263,14 @@ export abstract class BoardScene extends Scene {
     this.show.hud.pulse(this.turn);
     if (this.quietTurn) this.quietTurn = false;
     else {
-      const line = this.turn === 'kids' ? pick([LINES.turnKids, LINES.turnKids2, LINES.turnKids3]) : pick([LINES.turnAdults, LINES.turnAdults2, LINES.turnAdults3]);
+      const kids = this.turn === 'kids';
+      const left = this.limit - this.played;
+      const line =
+        left === 1
+          ? kids ? LINES.lastFieldKids : LINES.lastFieldAdults
+          : left === 3 && this.show.state.firstTime(this.k('tre'))
+            ? LINES.threeFields
+            : pick(kids ? [LINES.turnKids, LINES.turnKids2, LINES.turnKids3] : [LINES.turnAdults, LINES.turnAdults2, LINES.turnAdults3]);
       void this.run(() => this.say(line, { bubble: false }));
     }
   }
@@ -311,8 +331,14 @@ export abstract class BoardScene extends Scene {
     if (this.joker && this.show.state.firstTime('joker')) void this.run(() => this.say(LINES.jokerOn, { bubble: false }));
   }
 
-  /** The joker's line in the turn banner: which button, or that it's on the table. */
-  protected jokerHint(): string {
+  /** What else the turn banner says: the joker (which button, or that it's on the table), and when the round is about to end. */
+  protected hints(): string {
+    this.saidLimit = this.limit;
+    const left = this.limit - this.played;
+    const few = left <= 3 || this.limit < this.cols * this.rows;
+    return `${this.jokerHint()}${few ? `<span class="turn-left ${left === 1 ? 'last' : ''}">🏁 ${left === 1 ? 'Sidste felt!' : `${left} felter igen`}</span>` : ''}`;
+  }
+  private jokerHint(): string {
     if (!this.show.state.teams[this.turn].jokers) return '';
     const key = `<span class="btn-dot" style="--c:${BTN_COLORS.X}">${esc(this.show.input.label(this.turn, 'X'))}</span>`;
     return `<span class="turn-joker ${this.joker ? 'on' : ''}">🃏 ${this.joker ? 'JOKER! Dobbelt op, hvis I vinder' : `Joker: ${key}`}</span>`;
@@ -366,6 +392,8 @@ export abstract class BoardScene extends Scene {
       this.nav.dx = this.nav.dy = 0;
       return;
     }
+    // the host has made the round shorter or longer
+    if (this.saidLimit !== this.limit) this.onTurn();
     // steer with stick / d-pad / keys, with auto-repeat
     const s = this.show.input.stick(this.turn);
     let dx = 0;
@@ -411,6 +439,10 @@ export abstract class BoardScene extends Scene {
         this.endArmed = 2;
         this.show.hud.toast('Tryk E igen for at afslutte runden nu', 2000);
       }
+      return true;
+    }
+    if (e.key === '+' || e.key === '-') {
+      this.show.plan.nudge(e.key === '+' ? 1 : -1);
       return true;
     }
     const dirs: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };

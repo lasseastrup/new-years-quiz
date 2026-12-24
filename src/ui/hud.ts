@@ -82,8 +82,13 @@ export class Hud {
   /** The newest toast and until when it shows (performance.now()), for the host's phone. */
   lastToast: { id: number; text: string; until: number } | null = null;
 
-  toast(html: string, ms = 1800): void {
+  /** A message on the TV (and the phone). One with a `key` takes the place of the last one with the same key. */
+  toast(html: string, ms = 1800, key = ''): void {
     const t = el('div', 'hud-toast', html);
+    if (key) {
+      this.toastBox.querySelector(`[data-key="${key}"]`)?.remove();
+      t.dataset.key = key;
+    }
     this.toastBox.appendChild(t);
     this.whisper(t.textContent ?? '', ms);
     window.setTimeout(() => t.classList.add('out'), ms);

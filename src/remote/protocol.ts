@@ -37,6 +37,22 @@ export interface ClockInfo {
   back?: string | null;
 }
 
+/** The time plan (src/engine/timeplan.ts). Clock times are the show's own: "23.10". */
+export interface PlanInfo {
+  /** When they are finished (before the countdown), if they go on like this. */
+  end: string;
+  /** Plenty of time, just enough, or too late. null = there's no hurry. */
+  mood: 'god' | 'lige' | 'sent' | null;
+  /** What the host can do about it. */
+  advice: string;
+  /** When each part begins ("ca. 21.05") or began ("20.14"; '' = it was skipped). */
+  starts: string[];
+  /** The round that's on: it ends when `limit` of its `all` fields have been played. */
+  round: { played: number; all: number; limit: number } | null;
+  /** It's getting late, and shorter rounds would help. */
+  fit: boolean;
+}
+
 export interface TeamInfo {
   name: string;
   emoji: string;
@@ -65,6 +81,8 @@ export interface RemoteState {
   clock: ClockInfo | null;
   /** It's soon midnight, and the show is somewhere else: how many seconds until it goes there by itself (null = it won't). */
   alarm: { left: number; jump: number | null } | null;
+  /** Will they be finished before midnight? */
+  plan: PlanInfo | null;
   /** The message that pops up on the TV right now, e.g. "🔇 Lyd slukket". */
   toast: { id: number; text: string } | null;
   speaking: boolean;
@@ -88,6 +106,10 @@ export type RemoteCmd =
   | { type: 'goto'; index: number }
   /** Midnight comes a second earlier or later. */
   | { type: 'clock'; delta: 1 | -1 }
+  /** The round that's on ends when so many fields have been played in all. */
+  | { type: 'fields'; total: number }
+  /** Make the rounds so short that they're finished before midnight. */
+  | { type: 'fit' }
   /** No, we'll stay here: don't go to midnight by itself. */
   | { type: 'stay' }
   /** End what SceneHostInfo.stop names: "next" twice quickly. */

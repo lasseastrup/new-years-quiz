@@ -572,12 +572,17 @@ export class Wand {
     await this.show.remote.extra({ type: 'faces', faces });
   }
 
+  /** There's a pause (or it's about to begin). */
+  get paused(): boolean {
+    return [this.act, this.coming, ...this.queue].some((q) => q?.id === 'pause');
+  }
+
   info(): WandInfo {
     const a = this.act;
     return {
       act: a ? { id: a.id, title: a.title, note: a.note || undefined, buttons: a.buttons, slider: a.slider } : null,
       waiting: this.queue.length + (this.starting ? 1 : 0),
-      paused: [a, this.coming, ...this.queue].some((q) => q?.id === 'pause'),
+      paused: this.paused,
       effects: [...this.effects.left.keys()],
       listening: this.pop.listening,
       live: !!this.show.remote.info?.live,

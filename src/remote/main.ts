@@ -168,6 +168,12 @@ app.addEventListener('click', (e) => {
     case 'stay':
       void send({ type: 'stay' });
       break;
+    case 'fields':
+      void send({ type: 'fields', total: Number(d.total) });
+      break;
+    case 'fit':
+      void send({ type: 'fit' });
+      break;
     case 'stop':
       void send({ type: 'stop' });
       break;

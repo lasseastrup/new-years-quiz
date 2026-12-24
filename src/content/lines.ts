@@ -56,6 +56,8 @@ export const LINES = {
   b1intro3: 'I skiftes til at vælge et felt. Begge hold spiller, og det hold, der vinder, får feltets point.',
   b1intro4: 'Og et eller andet sted på pladen gemmer der sig et DOBBELT OP-felt!',
   b1outro: 'Og det var runde et! Pladen er tom, og min processor koger. Men vent lige … jeg har en opdatering mere.',
+  /** … når runden er gjort kortere. */
+  b1short: 'Og det var runde et! Resten af felterne gemmer vi til næste år. Men vent lige … jeg har en opdatering mere.',
   b2intro1: 'Runde to! Nu i 3D – og pointene er skruet helt op!',
   b2intro2: 'De små spil er slut. Nu kommer de STORE spil! Og hvert felt foregår i sin helt egen verden.',
   b2intro3: 'Der er seks slags: Skattejagt, Racerløbet, Kastekampen, Farvekampen, Lynduellen og Keglekampen.',
@@ -70,6 +72,10 @@ export const LINES = {
   turnAdults: `${V}, det er jeres tur! Vælg et felt.`,
   turnAdults2: `Så er det ${V}! Hvilket felt skal det være?`,
   turnAdults3: `${V}! Hvad vælger I?`,
+  // Når runden er ved at være slut (værten kan gøre den kortere, se README)
+  threeFields: 'Så er der kun tre felter mere i den her runde. Vælg med omhu!',
+  lastFieldKids: `Sidste felt i runden! Og det er ${K}, der vælger.`,
+  lastFieldAdults: `Sidste felt i runden! Og det er ${V}, der vælger.`,
   double: 'DOBBELT OP! Det her felt giver dobbelt så mange point!',
   jokerOn: 'En joker! Hvis de vinder det her felt, får de dobbelt så mange point. Hvis …',
 

@@ -15,6 +15,7 @@ import { Photographer } from '../figures/portrait.ts';
 import { Curtain, type FieldLook } from '../ui/curtain.ts';
 import { Wand } from '../magi/wand.ts';
 import { Alarm } from '../ui/alarm.ts';
+import { TimePlan } from './timeplan.ts';
 
 /**
  * The show: owns the running order, routes host keys and controller presses
@@ -37,6 +38,8 @@ export class Show {
   readonly wand: Wand;
   /** Sees to it that nobody misses midnight. */
   readonly alarm: Alarm;
+  /** Knows when they'll be finished. */
+  readonly plan: TimePlan;
   index = -1;
   current: Scene | null = null;
   private last = performance.now();
@@ -60,6 +63,7 @@ export class Show {
     this.kurt = new Kurt(this);
     this.wand = new Wand(this);
     this.alarm = new Alarm(this);
+    this.plan = new TimePlan(this);
     this.remote = new Remote(this);
     this.stage.onFireworkSound = (name, vol, delay) =>
       this.audio.play(name, { vol: vol * CONFIG.audio.fireworksVolume, delay, pitch: rand(0.85, 1.15) });
@@ -111,6 +115,7 @@ export class Show {
           : `<b>Mellemrum</b> = start (fuld skærm)`}
         <br><b>H</b> = hjælp til værten
       </div>
+      <div class="host-start-time">⏱️ ${this.plan.forecast(saved)}</div>
       <div class="host-start-pads">Controllere fundet: <span id="pad-count">0</span></div>`;
     this.stage.hostLayer.appendChild(box);
     void this.remote.addQr(box);
@@ -166,10 +171,10 @@ export class Show {
   }
 
   private mount(def: SceneDef): void {
+    quality.enter(def.id);
     const scene = def.create(this);
     this.current = scene;
     this.failures = 0;
-    quality.settle();
     scene.root.dataset.scene = def.id;
     this.stage.sceneLayer.appendChild(scene.root);
     this.stage.setMode(scene.mode);
@@ -193,6 +198,7 @@ export class Show {
     this.state.sceneIndex = i;
     const def = this.scenes[i];
     this.state.part = def.id;
+    this.plan.part(def.id);
     this.state.save();
     this.mount(def);
     console.info(`▶ [${i}] ${def.id} – ${def.title}`);
@@ -272,7 +278,9 @@ export class Show {
     const still = this.wand.frozen;
     if (!still) this.guard('billedet', () => this.stage.render());
     this.guard('tryllestaven', () => this.wand.draw());
-    if (!still && (this.stage.mode === 'world' || this.stage.mode === 'game')) quality.frame(ms);
+    if (still) return;
+    if (this.stage.mode === 'world' || this.stage.mode === 'game') quality.frame(ms);
+    else if (this.stage.mode === 'off' && !this.stage.covered) quality.idle(ms);
   }
 
   /** Everything that happens in a frame, except drawing it. */
@@ -287,6 +295,7 @@ export class Show {
     this.guard('pointtavlen', () => this.hud.update(dt));
     this.guard('tæppet', () => this.curtain.update(dt));
     this.guard('vækkeuret', () => this.alarm.update());
+    this.guard('tidsplanen', () => this.plan.update());
   }
 
   /** The scene and its world, a little further. */
@@ -462,10 +471,12 @@ export class Show {
 
   private renderMenu(): void {
     if (!this.panel) return;
+    const plan = this.plan.info();
     const items = this.scenes
-      .map((s, i) => `<div class="hm-item ${i === this.menuIndex ? 'sel' : ''} ${i === this.index ? 'cur' : ''}">${i + 1}. ${esc(s.title)}</div>`)
+      .map((s, i) => `<div class="hm-item ${i === this.menuIndex ? 'sel' : ''} ${i === this.index ? 'cur' : ''}"><span>${i + 1}. ${esc(s.title)}</span><i>${plan?.starts[i] ?? ''}</i></div>`)
       .join('');
-    this.panel.innerHTML = `<h2>Gå til …</h2><div class="hm-list">${items}</div><p>↑↓ vælg · Enter = gå dertil · Esc = luk</p>`;
+    this.panel.innerHTML = `<h2>Gå til …</h2><div class="hm-list">${items}</div>
+      ${plan ? `<p class="hm-plan">⏱️ Færdig ca. kl. <b>${plan.end}</b>. ${esc(plan.advice)}</p>` : ''}<p>↑↓ vælg · Enter = gå dertil · Esc = luk</p>`;
     this.panel.querySelector('.sel')?.scrollIntoView({ block: 'nearest' });
   }
 
@@ -477,12 +488,16 @@ export class Show {
         <tr><td>← / Backspace / PageUp</td><td>Tilbage</td></tr>
         <tr><td>T</td><td>Spring Kurts replik over</td></tr>
         <tr><td>Næste to gange hurtigt</td><td>Stop et spil før tid (i spillene)</td></tr>
-        <tr><td>E to gange</td><td>Afslut en runde før tid (på spillepladen)</td></tr>
         <tr><td>Piletaster</td><td>Flyt markøren på spillepladen (Mellemrum = vælg)</td></tr>
+        <tr><td>− og +</td><td>Gør runden et felt kortere eller længere (på spillepladen)</td></tr>
+        <tr><td>E to gange</td><td>Afslut runden nu (på spillepladen)</td></tr>
         <tr><td>B</td><td>Ny bold (i Bumperbold, hvis bolden sidder fast)</td></tr>
+        <tr><td>D</td><td>Gem plakaten – og én gang til: alle aftenens billeder (fra Kurt-Prisen og frem)</td></tr>
         <tr><td>S</td><td>Prøv midnat om 15 sekunder (i nedtællingen)</td></tr>
+        <tr><td>− og +</td><td>Flyt midnat et sekund (i nedtællingen)</td></tr>
+        <tr><td>N eller Esc</td><td>Gå til nedtællingen, eller bliv (når vækkeuret ringer før midnat)</td></tr>
         <tr><td>P</td><td>Pointpanel (ret point, jokere, controller-holder)</td></tr>
-        <tr><td>G</td><td>Gå til en bestemt del af showet</td></tr>
+        <tr><td>G</td><td>Tidsplan, og gå til en bestemt del af showet</td></tr>
         <tr><td>M</td><td>Lyd til/fra</td></tr>
         <tr><td>Shift+F</td><td>Fuld skærm</td></tr>
       </table>
@@ -492,6 +507,7 @@ export class Show {
           <tr><td>${esc(CONFIG.teams.kids.name)}</td><td>1 2 3 4 = A B X Y · WASD = styr · Q = joker</td></tr>
           <tr><td>${esc(CONFIG.teams.adults.name)}</td><td>7 8 9 0 = A B X Y · IJKL = styr · U = joker</td></tr>
         </table>
+        <p>Grafik: ${esc(quality.report)}</p>
         <p>Esc = luk</p></div></div>`;
     this.mountPanel(panel, 'help');
   }

@@ -109,6 +109,12 @@ export const CONFIG = {
   },
 
   /**
+   * Tidsplanen: Så meget er klokken senest, når rulleteksterne er slut, og alle skal finde en stol.
+   * Telefonen og G-menuen siger til, hvis det ikke passer (hvor længe hver del varer, står i running-order.ts).
+   */
+  schedule: { doneBy: '23:45' },
+
+  /**
    * Overraskelser mellem felterne: reklamepause, strømsvigt, lykkehjulet … (false = slået fra).
    * Tekster og udfordringer: content/spil/kurve.ts. Aftenens rækkefølge: scenes/surprises/index.ts.
    */

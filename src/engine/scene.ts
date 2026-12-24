@@ -128,5 +128,9 @@ export abstract class Scene {
 export interface SceneDef {
   id: string;
   title: string;
+  /** How long it usually lasts, in seconds (for the time plan, see timeplan.ts). A round: its beginning and end, without the fields. */
+  secs?: number;
+  /** A round: from one field to the next. */
+  fieldSecs?: number;
   create: (show: Show) => Scene;
 }

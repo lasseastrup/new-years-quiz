@@ -285,7 +285,7 @@ export class Board2D extends BoardScene {
   protected async afterCell(): Promise<void> {
     if (this.ups >= UPS.length) return;
     // the last upgrade gets Kurt's full line before the round ends
-    await this.install(this.ups, this.allUsed || this.surpriseNext ? 'last' : 'normal');
+    await this.install(this.ups, this.over || this.surpriseNext ? 'last' : 'normal');
   }
 
   /**
@@ -433,7 +433,7 @@ export class Board2D extends BoardScene {
     this.turnEl.style.setProperty('--team', team.color);
     this.turnEl.innerHTML = `<b>${team.emoji} ${esc(team.name.toUpperCase())}S TUR</b>
       <div class="turn-row"><span>🎮 ${esc(this.show.state.holderName(t))} vælger med ✛ og
-      <span class="btn-dot" style="--c:${BTN_COLORS.A}">${esc(this.show.input.label(t, 'A'))}</span></span>${this.jokerHint()}</div>`;
+      <span class="btn-dot" style="--c:${BTN_COLORS.A}">${esc(this.show.input.label(t, 'A'))}</span></span>${this.hints()}</div>`;
     if (this.lastSel) this.tiles.get(this.lastSel)?.classList.remove('sel');
     this.lastSel = '';
     for (const e of this.tiles.values()) e.classList.toggle('joker', this.joker);
@@ -549,7 +549,7 @@ export class Board2D extends BoardScene {
     this.jb.appendChild(el('div', 'jb-title', `<div class="pop-in">RUNDE 1</div><div class="pop-in sub" style="animation-delay:.2s">SLUT! 🎉</div>`));
     a.play('tada');
     this.show.stage.fx.rain(240);
-    await this.say(LINES.b1outro);
+    await this.say(this.allUsed ? LINES.b1outro : LINES.b1short);
   }
 
   /** A field's rectangle in 1920×1080 frame pixels (works with the 3D tilt too). */

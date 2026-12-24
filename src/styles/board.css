@@ -228,6 +228,9 @@ body.jb-noshadow .hud-team, body.jb-noshadow .ht-score { box-shadow: none; text-
 .turn-row .turn-joker { padding: 1px 16px; border-radius: 999px; background: rgba(0, 0, 0, .28); }
 .turn-row .turn-joker.on { background: #ffd23f; color: #2a1206; font-weight: 700; animation: joker-pulse .8s ease-in-out infinite; }
 @keyframes joker-pulse { 0%, 100% { scale: 1; } 50% { scale: 1.06; } }
+/* the round is about to end */
+.turn-row .turn-left { padding: 1px 16px; border-radius: 999px; background: rgba(0, 0, 0, .28); }
+.turn-row .turn-left.last { background: #fff; color: #c2183a; font-weight: 700; animation: joker-pulse .8s ease-in-out infinite; }
 /* the card lies on the field they are pointing at */
 .jb-tile.sel.joker::after {
   content: '🃏'; position: absolute; right: 8px; top: 2px; z-index: 4; font: normal 74px/1 var(--emoji);

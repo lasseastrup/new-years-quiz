@@ -351,7 +351,7 @@ export class Board3D extends BoardScene {
     this.turnEl.style.setProperty('--team', team.color);
     this.turnEl.innerHTML = `<b>${team.emoji} ${esc(team.name.toUpperCase())}S TUR</b>
       <div class="turn-row"><span>🎮 ${esc(this.show.state.holderName(t))} vælger med ✛ og
-      <span class="btn-dot" style="--c:${BTN_COLORS.A}">${esc(this.show.input.label(t, 'A'))}</span></span>${this.jokerHint()}</div>`;
+      <span class="btn-dot" style="--c:${BTN_COLORS.A}">${esc(this.show.input.label(t, 'A'))}</span></span>${this.hints()}</div>`;
     this.show.kurt3d.eyeLook.set(t === 'kids' ? -0.7 : 0, -0.2);
   }
 
@@ -665,7 +665,7 @@ export class Board3D extends BoardScene {
     await this.momPays(cell);
     if (this.ups >= KAOS.length) return;
     // the last upgrade gets Kurt's full line before the round ends
-    await this.install(this.ups, this.allUsed || this.surpriseNext ? 'last' : 'normal');
+    await this.install(this.ups, this.over || this.surpriseNext ? 'last' : 'normal');
   }
 
   /**

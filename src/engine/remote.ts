@@ -99,6 +99,12 @@ export class Remote {
       case 'stay':
         this.show.alarm.stay();
         break;
+      case 'fields':
+        if (Number.isFinite(m.total)) this.show.plan.setLimit(m.total);
+        break;
+      case 'fit':
+        this.show.plan.fit();
+        break;
       case 'stop':
         // "next" twice quickly, like on the keyboard – only while that ends something
         if (this.show.panelOpen || !this.show.current?.hostInfo()?.stop) break;
@@ -149,6 +155,7 @@ export class Remote {
       fans: info?.fans ?? false,
       clock: info?.clock ?? null,
       alarm: show.alarm.info(),
+      plan: show.plan.info(),
       toast: toast && toast.until > performance.now() ? { id: toast.id, text: toast.text } : null,
       speaking: show.kurt.speaking,
       muted: show.audio.muted,
@@ -201,7 +208,7 @@ export class Remote {
   /** The QR code for the phone (start screen and help panel). Empty without the local server. */
   qrHtml(): string {
     if (!this.info) return '';
-    if (this.info.problem === 'host') return '<div class="remote-qr">📱 Vil du styre showet fra telefonen? Start det med <b>npm run dev</b>.</div>';
+    if (this.info.problem === 'host') return '<div class="remote-qr"><span>📱 Vil du styre showet fra telefonen? Start det med <b>npm run dev</b>.</span></div>';
     if (!this.info.url) return '<div class="remote-qr">📱 Computeren er ikke på et netværk, så telefonen kan ikke forbinde.</div>';
     const page = this.info.url.replace(/remote\.html#.*$/, 'remote');
     const alt = this.info.alt.length ? `<br><small>Virker den ikke: ${this.info.alt.map((u) => esc(u.replace(/remote\.html#.*$/, 'remote'))).join(' · ')}</small>` : '';

@@ -7,7 +7,7 @@ import type { RemoteState } from './protocol.ts';
 export const openSections = new Set<string>();
 
 export function styr(): Tab {
-  const root = box('tab', '<section class="alarm"></section><section class="alarmgo"></section><section class="teams"></section><section class="now"></section><section class="main"></section><section class="extra"></section><section class="more"></section>');
+  const root = box('tab', '<section class="alarm"></section><section class="alarmgo"></section><section class="teams"></section><section class="now"></section><section class="main"></section><section class="extra"></section><section class="time"></section><section class="more"></section>');
   return {
     root,
     update(s) {
@@ -17,6 +17,7 @@ export function styr(): Tab {
       put(get(root, '.now'), now(s));
       put(get(root, '.main'), s.panel ? '' : main(s));
       put(get(root, '.extra'), extra(s));
+      put(get(root, '.time'), time(s));
       put(get(root, '.more'), more(s));
       root.querySelector('.skip')?.classList.toggle('live', s.speaking);
     },
@@ -77,6 +78,21 @@ function extra(s: RemoteState): string {
   return `${time.length ? `<div class="row">${time.join('')}</div>` : ''}<div class="row">${b.join('')}</div>`;
 }
 
+/** Will they be finished before midnight? And how long is the round going to be? */
+function time(s: RemoteState): string {
+  const p = s.plan;
+  if (!p || s.alarm) return '';
+  const fields = (n: number) => (n === 1 ? '1 felt' : `${n} felter`);
+  const r = p.round;
+  const left = r ? r.limit - r.played : 0;
+  const step = r && left > 0
+    ? `<p class="lead">Runden slutter efter <b>${fields(left)}</b> mere${r.limit < r.all ? '' : ' (alle)'}.</p>
+      <div class="row"><button data-cmd="fields" data-total="${r.limit - 1}" ${left > 1 ? '' : 'disabled'}>− 1 felt</button><button data-cmd="fields" data-total="${r.limit + 1}" ${r.limit < r.all ? '' : 'disabled'}>+ 1 felt</button></div>`
+    : '';
+  const fit = p.fit ? '<button class="hot wide" data-cmd="fit">✂️ Gør runderne kortere, så det passer</button>' : '';
+  return `<div class="card plan ${p.mood ?? ''}"><h2>⏱️ Færdig ca. kl. ${p.end}</h2>${p.advice ? `<p>${esc(p.advice)}</p>` : ''}${fit}${step}</div>`;
+}
+
 function more(s: RemoteState): string {
   const open = (id: string) => (openSections.has(id) ? 'open' : '');
   const points = TEAMS.map((t) => {
@@ -92,9 +108,9 @@ function more(s: RemoteState): string {
     ? '<button class="warn wide" data-cmd="endRound" data-confirm="Afslut hele runden nu? Felterne, der er tilbage, springes over.">Afslut runden på spillepladen</button>'
     : '';
   const parts = s.parts
-    .map((p, i) => `<button class="part-item ${i === s.part.index ? 'cur' : ''}" data-cmd="goto" data-index="${i}" data-confirm="${esc(`Gå til “${p}”?`)}">${i + 1}. ${esc(p)}</button>`)
+    .map((p, i) => `<button class="part-item ${i === s.part.index ? 'cur' : ''}" data-cmd="goto" data-index="${i}" data-confirm="${esc(`Gå til “${p}”?`)}"><span>${i + 1}. ${esc(p)}</span><i>${s.plan?.starts[i] ?? ''}</i></button>`)
     .join('');
   return `<details data-sec="points" ${open('points')}><summary>Point, jokere og controller</summary>${points}</details>
-    <details data-sec="parts" ${open('parts')}><summary>Gå til en del af showet</summary>${end}<div class="parts">${parts}</div></details>`;
+    <details data-sec="parts" ${open('parts')}><summary>Tidsplan, og gå til en del af showet</summary>${end}<div class="parts">${parts}</div></details>`;
 }
 
