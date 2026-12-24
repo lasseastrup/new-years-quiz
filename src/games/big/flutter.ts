@@ -115,6 +115,28 @@ export class Flutter {
     this.mesh.instanceMatrix.needsUpdate = true;
   }
 
+  /** Somebody vacuums: what is near (x, z) slides over there and is gone. Returns how many it got. */
+  suck(x: number, z: number, r: number, dt: number): number {
+    let n = 0;
+    for (const f of this.list) {
+      if (f.life <= 0.01) continue;
+      const dx = x - f.pos.x;
+      const dz = z - f.pos.z;
+      const d = Math.hypot(dx, dz);
+      if (d > r || f.pos.y > this.groundAt(x, z) + 2.6) continue;
+      if (d < 0.45) {
+        f.life = 0.001;
+        n++;
+        continue;
+      }
+      const v = (2 + 12 * (1 - d / r)) * dt;
+      f.pos.x += (dx / d) * v;
+      f.pos.z += (dz / d) * v;
+      f.turn.y += dt * 9;
+    }
+    return n;
+  }
+
   /** Somebody runs past: what lies there is whirled up again. */
   stir(x: number, z: number, r: number, vx: number, vz: number): void {
     for (const f of this.list) {

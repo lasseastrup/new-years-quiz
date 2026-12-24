@@ -24,6 +24,9 @@ const MUSIC: Record<WorldId, TrackName> = { stue: 'groove', slik: 'disko', skov:
 const tmp = new THREE.Vector3();
 const tmp2 = new THREE.Vector3();
 
+/** Which world a big game is played in (`?world=` in the address wins, for tests). */
+export const worldOf = (cell: GameCell): WorldId => (new URLSearchParams(location.search).get('world') as WorldId | null) ?? cell.world ?? 'stue';
+
 export abstract class BigGame extends ArcadeGame {
   protected readonly ages: boolean = false;
   protected readonly music: TrackName | null;
@@ -39,7 +42,7 @@ export abstract class BigGame extends ArcadeGame {
 
   constructor(show: Show, cell: GameCell) {
     super(show, cell);
-    this.worldId = (new URLSearchParams(location.search).get('world') as WorldId | null) ?? cell.world ?? 'stue';
+    this.worldId = worldOf(cell);
     this.music = MUSIC[this.worldId];
   }
 
@@ -254,7 +257,7 @@ export abstract class BigGame extends ArcadeGame {
 }
 
 /** The spot where something is about to come down: a shadow that grows darker, with a red ring closing in. */
-function strikeMark(reach: number): THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial> {
+export function strikeMark(reach: number): THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial> {
   const m = new THREE.Mesh(
     new THREE.PlaneGeometry(reach * 3.4, reach * 3.4).rotateX(-Math.PI / 2),
     new THREE.ShaderMaterial({

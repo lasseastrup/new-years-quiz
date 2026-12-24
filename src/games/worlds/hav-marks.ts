@@ -491,7 +491,8 @@ export function duck(bag: Bag, h: Hero): void {
 // ───────────────────────────── the sandcastle ─────────────────────────────
 
 let castleSkin: THREE.BufferGeometry | null = null;
-function castleShape(): THREE.BufferGeometry {
+/** The castle itself, without its moat: 4.5 units wide and 3.4 high. Everybody shares this one, so clone it. */
+export function castleShape(): THREE.BufferGeometry {
   if (castleSkin) return castleSkin;
   const S = '#c9925a';
   const k = new Clay([-2.3, -0.4, -2.2], [2.3, 3.5, 2.2], 0.078);

@@ -8,30 +8,42 @@ import { MicroGame } from './arcade/micro.ts';
 import { PongGame } from './arcade/pong.ts';
 import { WormGame } from './arcade/worm.ts';
 import type { GameCell } from './common.ts';
+import { worldOf } from './big/big.ts';
 import { BowlGame } from './big/bowl.ts';
 import { DuelGame } from './big/duel.ts';
 import { HuntGame } from './big/hunt.ts';
 import { PaintGame } from './big/paint.ts';
 import { RaceGame } from './big/race.ts';
-import { ThrowGame } from './big/throw.ts';
+import { BalloonGame } from './big/throw-hav.ts';
+import { SnowballGame } from './big/throw-skov.ts';
+import { PillowGame } from './big/throw-stue.ts';
 
-type Maker = new (show: Show, cell: GameCell) => Scene;
+type Maker = (show: Show, cell: GameCell) => Scene;
+const scene =
+  (S: new (show: Show, cell: GameCell) => Scene): Maker =>
+  (show, cell) =>
+    new S(show, cell);
+/** What they throw at each other depends on where they are. */
+const throwing: Maker = (show, cell) => {
+  const w = worldOf(cell);
+  return new (w === 'hav' ? BalloonGame : w === 'skov' ? SnowballGame : PillowGame)(show, cell);
+};
 
 /** Every game: what the host's menu and phone call it, and the scene that plays it. */
-export const GAMES: Record<GameKind, { title: string; scene: Maker }> = {
-  pong: { title: 'Pong-krigen', scene: PongGame },
-  worm: { title: 'Ormefesten', scene: WormGame },
-  bomb: { title: 'Kanonslag', scene: BombGame },
-  micro: { title: 'Hurlumhej', scene: MicroGame },
-  dance: { title: 'Diskodysten', scene: DanceGame },
-  hunt: { title: 'Skattejagt', scene: HuntGame },
-  race: { title: 'Racerløbet', scene: RaceGame },
-  throw: { title: 'Kastekampen', scene: ThrowGame },
-  paint: { title: 'Farvekampen', scene: PaintGame },
-  duel: { title: 'Lynduellen', scene: DuelGame },
-  bowl: { title: 'Keglekampen', scene: BowlGame },
-  stack: { title: 'Kransekage-kampen', scene: StackGame },
-  mash: { title: 'Champagne-proppen', scene: MashGame },
+export const GAMES: Record<GameKind, { title: string; make: Maker }> = {
+  pong: { title: 'Pong-krigen', make: scene(PongGame) },
+  worm: { title: 'Ormefesten', make: scene(WormGame) },
+  bomb: { title: 'Kanonslag', make: scene(BombGame) },
+  micro: { title: 'Hurlumhej', make: scene(MicroGame) },
+  dance: { title: 'Diskodysten', make: scene(DanceGame) },
+  hunt: { title: 'Skattejagt', make: scene(HuntGame) },
+  race: { title: 'Racerløbet', make: scene(RaceGame) },
+  throw: { title: 'Kastekampen', make: throwing },
+  paint: { title: 'Farvekampen', make: scene(PaintGame) },
+  duel: { title: 'Lynduellen', make: scene(DuelGame) },
+  bowl: { title: 'Keglekampen', make: scene(BowlGame) },
+  stack: { title: 'Kransekage-kampen', make: scene(StackGame) },
+  mash: { title: 'Champagne-proppen', make: scene(MashGame) },
 };
 
 /** The scene for a game field on the board. */
@@ -40,6 +52,6 @@ export function gameScene(field: Field, cell: GameCell): SceneDef {
   return {
     id: field.world ? `${field.game}-${field.world}` : field.game,
     title: `Spil: ${g.title}`,
-    create: (s) => new g.scene(s, { ...cell, world: cell.world ?? field.world }),
+    create: (s) => g.make(s, { ...cell, world: cell.world ?? field.world }),
   };
 }

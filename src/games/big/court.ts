@@ -31,6 +31,8 @@ export interface Runner {
   flat: number;
   /** Seconds nobody can hit it. */
   safe: number;
+  /** Something has picked it up: the game moves the figure (and lets go with `drop`). */
+  carried: boolean;
   /** How far into a roll (0–1, −1 = none), and seconds until the next. */
   roll: number;
   rollDir: THREE.Vector3;
@@ -136,6 +138,7 @@ export abstract class CourtGame extends BigGame {
         forwards: false,
         flat: 0,
         safe: 0,
+        carried: false,
         roll: -1,
         rollDir: new THREE.Vector3(),
         rollCool: 0,
@@ -162,7 +165,7 @@ export abstract class CourtGame extends BigGame {
 
   /** Can it run, throw …? */
   protected able(r: Runner): boolean {
-    return r.down <= 0 && r.flat <= 0;
+    return r.down <= 0 && r.flat <= 0 && !r.carried;
   }
   protected rolling(r: Runner): boolean {
     return r.roll >= 0;
@@ -223,9 +226,29 @@ export abstract class CourtGame extends BigGame {
     r.p.fig.mood('dizzy', secs + 0.4);
   }
 
+  /** Picked up by something: from now on the game moves the figure. */
+  protected pickUp(r: Runner): void {
+    r.carried = true;
+    r.down = r.flat = 0;
+    r.roll = -1;
+    r.vel.set(0, 0, 0);
+    r.y = r.vy = 0;
+    r.p.fig.play(null);
+  }
+  /** Let go again: it's at (x, z), `y` above the ground. */
+  protected drop(r: Runner, x: number, z: number, y = 0, vy = 0): void {
+    r.carried = false;
+    r.pos.set(x, this.groundAt(x, z), z);
+    r.y = Math.max(0.01, y);
+    r.vy = vy;
+    r.p.fig.root.rotation.set(0, r.face, 0);
+    r.p.fig.body.scale.setScalar(1);
+    r.p.fig.body.visible = true;
+  }
+
   protected onStruck(p: Player, at: THREE.Vector3): void {
     const r = this.of(p);
-    if (r.flat > 0) return;
+    if (r.flat > 0 || r.carried) return;
     this.flatten(r);
     this.show.input.rumble(p.team, 1, 1, 400, p.slot);
     this.popAt(v0.copy(at).setY(at.y + 2.5), 'SPLAT!', 'bad');
@@ -297,7 +320,7 @@ export abstract class CourtGame extends BigGame {
       for (let j = i + 1; j < this.runners.length; j++) {
         const a = this.runners[i];
         const b = this.runners[j];
-        if (a.flat > 0 || b.flat > 0) continue;
+        if (a.flat > 0 || b.flat > 0 || a.carried || b.carried) continue;
         const dx = b.pos.x - a.pos.x;
         const dz = b.pos.z - a.pos.z;
         const d = Math.hypot(dx, dz) || 0.01;
@@ -312,6 +335,11 @@ export abstract class CourtGame extends BigGame {
       }
     }
     for (const r of this.runners) {
+      if (r.carried) {
+        r.stars.visible = false;
+        this.tagAt(r.p, v0.set(r.pos.x, r.pos.y + 3 * this.size, r.pos.z));
+        continue;
+      }
       this.confine(r);
       r.pos.y = this.groundAt(r.pos.x, r.pos.z);
       this.animateRunner(r, dt);
@@ -331,6 +359,7 @@ export abstract class CourtGame extends BigGame {
     r.flat = Math.max(0, r.flat - dt);
     r.safe = Math.max(0, r.safe - dt);
     r.rollCool = Math.max(0, r.rollCool - dt);
+    if (r.carried) return;
     const top = this.speedOf(r) * r.pace;
     if (r.roll >= 0) {
       r.roll += dt / ROLL;
@@ -431,6 +460,7 @@ export abstract class CourtGame extends BigGame {
       r.p.fig.body.scale.setScalar(1);
       r.p.fig.body.position.set(0, 0, 0);
       r.down = r.flat = r.y = r.vy = 0;
+      r.carried = false;
     }
   }
 

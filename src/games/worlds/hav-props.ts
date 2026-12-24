@@ -5,7 +5,7 @@ import { canvasTex, type Rng } from '../kit.ts';
 import { flame } from './fire.ts';
 import { box, dye, flock, Loom, own, Palms, soften, windy } from './hav-green.ts';
 import { stuff, thin, type Surf } from './hav-sea.ts';
-import { boulder, box as rounded, Build, type Ctx } from './kit.ts';
+import { boulder, box as rounded, Build, type Ctx, type Mats } from './kit.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  Everything that lies about on the beach. A prop is a function that builds
@@ -280,6 +280,11 @@ export class Bag {
       paper: thin(mats, sun, '#ffa24a', 1.05, {}, { roughness: 0.75 }),
       sign: mats.dress(new THREE.MeshStandardMaterial({ map: signTex, vertexColors: true, roughness: 0.72 }), { grain: 'wood', size: 1.5, tint: 0.16, bump: 0.05, rimK: 0.05 }),
     };
+  }
+
+  /** For a game that wants a few of these things on its court: build into `bag.b`, then `bag.b.into(...)`. */
+  static spare(mats: Mats, sun: THREE.Vector3, rng: Rng): Bag {
+    return new Bag({ mats, rng, stage: true, heightAt: () => 0 } as unknown as Ctx, sun, null as unknown as Surf);
   }
 
   /** Stand on the ground at a place, turned and scaled, while `fn` builds. */

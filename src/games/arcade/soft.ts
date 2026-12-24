@@ -69,22 +69,28 @@ const MEM_FRAG = /* glsl */ `
     gl_FragColor = v;
   }`;
 
-export class SoftGround {
-  readonly mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial>;
+/** What has happened to a ground of `w` × `h` units (its middle at 0, 0). */
+export class GroundMemory {
+  /** The picture, for a shader (it changes places with another one every frame, so keep the uniform, not the texture). */
+  readonly map: THREE.IUniform<THREE.Texture>;
+  /** Pixels. */
+  readonly width: number;
+  readonly height: number;
   private rt: THREE.WebGLRenderTarget[];
   private quad: FullScreenQuad;
   private mem: THREE.ShaderMaterial;
-  private u: Record<string, THREE.IUniform>;
   private queue: [number, number, number, number, number, number, number, number][] = [];
-  private nextRing = 0;
 
   constructor(
     private renderer: THREE.WebGLRenderer,
-    private o: SoftOpts,
+    w: number,
+    h: number,
+    /** Seconds until a track has filled up again. */
+    heal = 16,
+    res = 34,
   ) {
-    const res = o.res ?? 34;
-    const W = Math.round(Math.min(1400, o.w * res));
-    const H = Math.round(Math.min(1400, o.h * res));
+    const W = (this.width = Math.round(Math.min(1400, w * res)));
+    const H = (this.height = Math.round(Math.min(1400, h * res)));
     this.rt = [0, 1].map(() => new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }));
     this.mem = new THREE.ShaderMaterial({
       vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
@@ -94,18 +100,76 @@ export class SoftGround {
       blending: THREE.NoBlending,
       uniforms: {
         tPrev: { value: null },
-        uSize: { value: new THREE.Vector2(o.w, o.h) },
+        uSize: { value: new THREE.Vector2(w, h) },
         uDt: { value: 0 },
-        uHeal: { value: o.heal ?? 16 },
+        uHeal: { value: heal },
         uN: { value: 0 },
         uA: { value: Array.from({ length: SPLATS }, () => new THREE.Vector4()) },
         uB: { value: Array.from({ length: SPLATS }, () => new THREE.Vector4(1, 0, 0, 0)) },
       },
     });
     this.quad = new FullScreenQuad(this.mem);
+    this.map = { value: this.rt[0].texture };
+    // start with an untouched surface
+    const was = renderer.getRenderTarget();
+    const clear = renderer.getClearColor(new THREE.Color());
+    const alpha = renderer.getClearAlpha();
+    renderer.setClearColor(0, 0);
+    for (const t of this.rt) {
+      renderer.setRenderTarget(t);
+      renderer.clear(true, false, false);
+    }
+    renderer.setRenderTarget(was);
+    renderer.setClearColor(clear, alpha);
+  }
+
+  /** Something moves from one place to another: how wide (`r`) and deep (0–1) its track is, and what it leaves behind in green and blue (0–1). */
+  mark(x0: number, z0: number, x1: number, z1: number, r: number, deep: number, green = 0, blue = 0): void {
+    this.queue.push([x0, z0, x1, z1, r, deep, green, blue]);
+  }
+
+  update(dt: number): void {
+    const m = this.mem.uniforms;
+    const n = Math.min(SPLATS, this.queue.length);
+    for (let i = 0; i < n; i++) {
+      const s = this.queue[i];
+      (m.uA.value as THREE.Vector4[])[i].set(s[0], s[1], s[2], s[3]);
+      (m.uB.value as THREE.Vector4[])[i].set(s[4], s[5], s[6], s[7]);
+    }
+    this.queue.splice(0, n);
+    m.uN.value = n;
+    m.uDt.value = dt;
+    m.tPrev.value = this.rt[0].texture;
+    const was = this.renderer.getRenderTarget();
+    this.renderer.setRenderTarget(this.rt[1]);
+    this.quad.render(this.renderer);
+    this.renderer.setRenderTarget(was);
+    this.rt.reverse();
+    this.map.value = this.rt[0].texture;
+  }
+
+  dispose(): void {
+    for (const t of this.rt) t.dispose();
+    this.mem.dispose();
+    this.quad.dispose();
+  }
+}
+
+export class SoftGround {
+  readonly mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial>;
+  private memory: GroundMemory;
+  private u: Record<string, THREE.IUniform>;
+  private nextRing = 0;
+
+  constructor(
+    renderer: THREE.WebGLRenderer,
+    private o: SoftOpts,
+  ) {
+    this.memory = new GroundMemory(renderer, o.w, o.h, o.heal, o.res);
+    const { width: W, height: H } = this.memory;
     const depth = o.depth ?? 0.22;
     this.u = {
-      tMem: { value: this.rt[0].texture },
+      tMem: this.memory.map,
       uTexel: { value: new THREE.Vector2(1 / W, 1 / H) },
       uDepth: { value: depth },
       uSlope: { value: (depth * W) / o.w / 2 },
@@ -216,26 +280,15 @@ export class SoftGround {
     this.mesh.rotation.x = -Math.PI / 2;
     this.mesh.receiveShadow = true;
     this.mesh.userData.noCast = true;
-    // start with an untouched surface
-    const was = renderer.getRenderTarget();
-    const clear = renderer.getClearColor(new THREE.Color());
-    const alpha = renderer.getClearAlpha();
-    renderer.setClearColor(0, 0);
-    for (const t of this.rt) {
-      renderer.setRenderTarget(t);
-      renderer.clear(true, false, false);
-    }
-    renderer.setRenderTarget(was);
-    renderer.setClearColor(clear, alpha);
   }
 
   /** Press something into the ground, from one place to another. `deep` 0–1. */
   press(x0: number, z0: number, x1: number, z1: number, r: number, deep = 0.6): void {
-    this.queue.push([x0, z0, x1, z1, r, deep, 0, 0]);
+    this.memory.mark(x0, z0, x1, z1, r, deep);
   }
   /** Burn it away: everything along the line melts, glows and is black afterwards. */
   melt(x0: number, z0: number, x1: number, z1: number, r: number, heat = 1): void {
-    this.queue.push([x0, z0, x1, z1, r, 1, heat, 1]);
+    this.memory.mark(x0, z0, x1, z1, r, 1, heat, 1);
   }
   /** A ring of light that runs across the ground. */
   ring(x: number, z: number, color: THREE.ColorRepresentation, strength = 1): void {
@@ -258,23 +311,7 @@ export class SoftGround {
       r.z += dt;
       if (r.z > 2.4) r.w = 0;
     }
-    const m = this.mem.uniforms;
-    const n = Math.min(SPLATS, this.queue.length);
-    for (let i = 0; i < n; i++) {
-      const s = this.queue[i];
-      (m.uA.value as THREE.Vector4[])[i].set(s[0], s[1], s[2], s[3]);
-      (m.uB.value as THREE.Vector4[])[i].set(s[4], s[5], s[6], s[7]);
-    }
-    this.queue.splice(0, n);
-    m.uN.value = n;
-    m.uDt.value = dt;
-    m.tPrev.value = this.rt[0].texture;
-    const was = this.renderer.getRenderTarget();
-    this.renderer.setRenderTarget(this.rt[1]);
-    this.quad.render(this.renderer);
-    this.renderer.setRenderTarget(was);
-    this.rt.reverse();
-    this.u.tMem.value = this.rt[0].texture;
+    this.memory.update(dt);
   }
 
   /** One of the ground's own settings (those from `extra` too). */
@@ -283,9 +320,7 @@ export class SoftGround {
   }
 
   dispose(): void {
-    for (const t of this.rt) t.dispose();
-    this.mem.dispose();
-    this.quad.dispose();
+    this.memory.dispose();
     this.o.underMap?.dispose();
     this.mesh.geometry.dispose();
     this.mesh.material.dispose();

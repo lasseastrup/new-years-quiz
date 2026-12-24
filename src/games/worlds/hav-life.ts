@@ -4,7 +4,7 @@ import { ball, cone, cyl, pill, ring, taper, turned, type V3 } from '../../figur
 import { box, dye, flock, Loom, own, windy } from './hav-green.ts';
 import { drink, FESTIVE, santaHat, type Bag } from './hav-props.ts';
 import { stuff, type Surf } from './hav-sea.ts';
-import { Build, type Ctx } from './kit.ts';
+import { Build, type Ctx, type Mats } from './kit.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  Everybody else who's here tonight: gulls (one of them a thief), a crab with
@@ -119,9 +119,8 @@ export function thief(bag: Bag): void {
 
 // ───────────────────────────── a crab ─────────────────────────────
 
-/** A crab that has to be somewhere else: it runs sideways between `stops`, waits, waves its claws, runs on. */
-export function crab(ctx: Ctx, stops: [number, number][], color = '#f0442c', size = 1): void {
-  const { mats } = ctx;
+/** What a crab is made of: a body, two claws that wave (turn them about x) and two sets of legs that take turns. About a unit wide, looking towards +z. */
+export function crabBody(mats: Mats, color = '#f0442c'): { root: THREE.Group; claws: THREE.Group[]; legs: THREE.Group[] } {
   const shell = stuff(mats).gloss;
   const root = new THREE.Group();
   const body = new Build();
@@ -163,6 +162,12 @@ export function crab(ctx: Ctx, stops: [number, number][], color = '#f0442c', siz
     root.add(g);
     return g;
   });
+  return { root, claws, legs };
+}
+
+/** A crab that has to be somewhere else: it runs sideways between `stops`, waits, waves its claws, runs on. */
+export function crab(ctx: Ctx, stops: [number, number][], color = '#f0442c', size = 1): void {
+  const { root, claws, legs } = crabBody(ctx.mats, color);
   root.scale.setScalar(size);
   // (its body throws a shadow; nobody counts the legs)
   root.traverse((o) => void (o.userData.noCast = !ctx.stage || o.parent !== root));
