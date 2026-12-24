@@ -7,6 +7,7 @@ import { THROWS, type EffectId, type WandCmd, type WandInfo } from '../remote/pr
 import { Kurt3D } from '../engine/kurt3d.ts';
 import type { Act } from './act.ts';
 import { Card } from './act-card.ts';
+import { ClawMachine } from './act-claw.ts';
 import { News } from './act-news.ts';
 import { Replay } from './act-replay.ts';
 import { Sky } from './act-sky.ts';
@@ -132,7 +133,8 @@ export class Wand {
   }
 
   draw(): void {
-    if (this.thaw && !this.show.stage.covered) this.drawn++;
+    // (an act's own set has been drawn where the show was: that has to be drawn again afterwards)
+    if (this.thaw) this.drawn = this.show.stage.covered ? 0 : this.drawn + 1;
     this.act?.draw();
     this._front?.draw();
     this.watch.take();
@@ -164,6 +166,7 @@ export class Wand {
 
   /** The show goes to another scene: nothing of the old one must hang on to it. */
   sceneChange(): void {
+    for (const a of this.queue) a.end();
     this.queue = [];
     this.act?.end();
     this.act = null;
@@ -335,6 +338,9 @@ export class Wand {
         break;
       case 'clip':
         this.add(new Replay(this.show, String(m.media)));
+        break;
+      case 'lots':
+        this.add(new ClawMachine(this.show, String(m.text ?? '').trim().slice(0, 90), m.who, Array.isArray(m.among) ? m.among : []));
         break;
       case 'watch':
         this.watch.look(!!m.on);

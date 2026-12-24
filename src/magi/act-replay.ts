@@ -1,8 +1,8 @@
 import { MAGI, MAGI_TEKST as T } from '../content/magi.ts';
 import type { Show } from '../engine/show.ts';
-import { clamp, ease, el, esc, lerp, pick, rand } from '../engine/util.ts';
+import { clamp, el, esc, pick, rand } from '../engine/util.ts';
 import { kurtSvg } from '../ui/kurt.ts';
-import { Act } from './act.ts';
+import { TvAct } from './tv-act.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  REPLAY! Something funny has just happened in the living room, and the host has
@@ -20,9 +20,8 @@ const SLOW = 0.32;
 const FRAMES = 170;
 /** The first time, and slowly: no more of the clip than this (seconds). The host can see it all with the slider. */
 const LONGEST = 15;
-const STRIPES = ['#ff9f1c', '#ffd23f', '#ff4d8d', '#3d8bff', '#1a0d4a'];
 
-export class Replay extends Act {
+export class Replay extends TvAct {
   readonly title = `🎬 ${T.replay}`;
   private readonly video = document.createElement('video');
   private readonly back = document.createElement('canvas');
@@ -37,8 +36,6 @@ export class Replay extends Act {
   private broken = false;
   /** The host has taken over. */
   private mine = false;
-  /** … or has seen enough. */
-  private bye = false;
   private kept = false;
   private ready: Promise<void> | null = null;
   private filming = 0;
@@ -71,9 +68,7 @@ export class Replay extends Act {
     return !this.mine && !this.bye;
   }
   override onNext(): boolean {
-    if (this.bye || this.broken || !this.time) return false;
-    this.bye = true;
-    return true;
+    return !this.broken && super.onNext();
   }
   private get long(): number {
     const d = this.video.duration;
@@ -97,10 +92,7 @@ export class Replay extends Act {
 
     this.sound('horn', { vol: 0.5, pitch: 1.2 });
     s.aside(() => this.say(pick(MAGI.replay), { hold: 0 }));
-    await this.wipe(T.replay, () => {
-      this.layer.style.opacity = '1';
-      this.show.audio.setMusic(null, 0.2, true);
-    });
+    await this.wipe(T.replay, () => this.show.audio.setMusic(null, 0.2, true));
     // as it was
     this.run('play');
     this.film();
@@ -136,7 +128,7 @@ export class Replay extends Act {
     // the host runs the tape: until they've had enough
     if (this.mine) await s.pause(1e6, () => this.bye);
     this.show.audio.setMusic(null, 0.6, true);
-    await this.wipe('', () => (this.layer.style.background = 'none'), true);
+    await this.wipe('', () => {}, true);
   }
 
   /** Wait for something – unless the host takes over. */
@@ -259,44 +251,13 @@ export class Replay extends Act {
     if (!this.layer.classList.contains('wide')) this.back.getContext('2d')!.drawImage(mode === 'back' ? this.tape : video, 0, 0, 96, 54);
   }
 
-  /** Stripes across the whole picture; what's behind them is changed while nobody can see it. */
-  private async wipe(word: string, change: () => void, out = false): Promise<void> {
-    const w = this.html('rp-wipe', STRIPES.map((c) => `<i style="background:${c}"></i>`).join('') + `<b>${esc(word)}</b>`, this.layer.parentElement!);
-    const stripes = [...w.querySelectorAll('i')];
-    const text = w.querySelector('b')!;
-    let changed = false;
-    this.sound('whoosh', { pitch: 0.9 });
-    this.sound('whoosh', { pitch: 1.25, delay: 0.12 });
-    if (!out) this.sound('cymbal', { vol: 0.35, delay: 0.42 });
-    try {
-      await this.s.glide(1.25, (k) => {
-        stripes.forEach((s, i) => {
-          // the first half of the way in, stay for a moment, and out on the other side
-          const a = ease.inOutCubic(clamp((k * 1.25 - i * 0.055) / 0.42));
-          const b = ease.inOutCubic(clamp((k * 1.25 - 0.62 - (STRIPES.length - 1 - i) * 0.055) / 0.42));
-          s.style.setProperty('--x', `${(lerp(-150, -12, a) + b * 150).toFixed(2)}%`);
-        });
-        const t = clamp((k - 0.22) / 0.56);
-        text.style.setProperty('--x', `${((t - 0.5) ** 3 * 9000).toFixed(1)}px`);
-        text.style.setProperty('--s', String(0.92 + t * 0.12));
-        if (k > 0.5 && !changed) {
-          changed = true;
-          change();
-          if (out) this.layer.style.opacity = '0';
-        }
-      }, ease.linear);
-    } finally {
-      w.remove();
-    }
-  }
-
   protected override tidy(): void {
+    super.tidy();
     const { video } = this;
     if (this.filming) video.cancelVideoFrameCallback(this.filming);
     video.pause();
     video.removeAttribute('src');
     video.load();
     for (const f of this.reel) f.pic.close();
-    this.layer.parentElement?.querySelectorAll('.rp-wipe').forEach((w) => w.remove());
   }
 }

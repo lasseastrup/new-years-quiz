@@ -10,7 +10,7 @@ export type SfxName =
   | 'click' | 'type' | 'glitch' | 'boot' | 'install' | 'correct' | 'wrong' | 'buzz' | 'lock' | 'tick'
   | 'whoosh' | 'pop' | 'boom' | 'crackle' | 'sizzle' | 'launch' | 'fanfare' | 'drumroll' | 'coin' | 'stamp'
   | 'thud' | 'perfect' | 'beep' | 'error' | 'sparkle' | 'shatter' | 'join' | 'swoosh-up' | 'tada' | 'bell'
-  | 'whistle' | 'bump' | 'kick' | 'freeze' | 'cheer' | 'pin' | 'roll' | 'choo' | 'paper' | 'pump' | 'squeak' | 'shutter'
+  | 'whistle' | 'bump' | 'kick' | 'freeze' | 'cheer' | 'pin' | 'roll' | 'choo' | 'paper' | 'crane' | 'pump' | 'squeak' | 'shutter'
   | 'splash' | 'squish' | 'wave' | 'meow' | 'growl' | 'boing' | 'zap' | 'hum' | 'slap' | 'crunch' | 'gong'
   | 'heart' | 'splat' | 'svup' | 'clack' | 'cluck' | 'quack' | 'oink' | 'croak' | 'phone' | 'whip'
   | 'horn' | 'hooter' | 'ooh' | 'clunk' | 'snore' | 'crowd' | 'drum' | 'cymbal' | 'braam' | 'riser'
@@ -662,6 +662,12 @@ export class AudioEngine {
         this.noise(t, 0.07, 0.3 * v, out, { type: 'bandpass', freq: 2600 * p, freqTo: 5200 * p, q: 0.8, attack: 0.012 });
         this.noise(t + 0.075, 0.05, 0.34 * v, out, { type: 'highpass', freq: 3200 * p, attack: 0.002 });
         this.osc('triangle', 190 * p, t + 0.075, 0.05, 0.14 * v, out, { slideTo: 90 * p });
+        break;
+      case 'crane':
+        // an electric motor with worn cogs (a quarter of a second of it: play it again as long as it turns)
+        this.osc('sawtooth', 82 * p, t, 0.27, 0.075 * v, out, { slideTo: 90 * p, filter: 700, q: 3, attack: 0.04 });
+        this.osc('square', 247 * p, t, 0.26, 0.022 * v, out, { slideTo: 262 * p, filter: 1500, attack: 0.05 });
+        for (let i = 0; i < 4; i++) this.noise(t + i * 0.062, 0.018, 0.09 * v, out, { type: 'bandpass', freq: (1900 + (i % 2) * 700) * p, q: 7, attack: 0.002 });
         break;
       case 'pump':
         // the handle goes down, and the air goes out through the hose

@@ -96,6 +96,19 @@ body > .magi-room { left: 0; top: 0; }
 .rp-low div { flex: 1; height: 16px; border-radius: 8px; background: rgba(255, 255, 255, .3); overflow: hidden; }
 .rp-low div i { display: block; height: 100%; width: calc(var(--k) * 100%); border-radius: 8px; background: var(--yellow); }
 .rp-low span { font-variant-numeric: tabular-nums; min-width: 150px; text-align: right; }
-.rp-wipe { position: absolute; inset: 0; }
-.rp-wipe i { position: absolute; top: -20%; bottom: -20%; left: 0; width: 125%; transform: translateX(var(--x)) skewX(-20deg); }
-.rp-wipe b { position: absolute; left: 0; right: 0; top: 360px; text-align: center; font: 700 330px/1 var(--fun); color: #fff; -webkit-text-stroke: 34px #1a0d4a; paint-order: stroke; transform: translateX(var(--x)) skewX(-12deg) scale(var(--s)); filter: drop-shadow(0 16px 0 rgba(0, 0, 0, .3)); }
+.tv-wipe { position: absolute; inset: 0; }
+.tv-wipe i { position: absolute; top: -20%; bottom: -20%; left: 0; width: 125%; transform: translateX(var(--x)) skewX(-20deg); }
+.tv-wipe b { position: absolute; left: 0; right: 0; top: 360px; text-align: center; font: 700 330px/1 var(--fun); color: #fff; -webkit-text-stroke: 34px #1a0d4a; paint-order: stroke; transform: translateX(var(--x)) skewX(-12deg) scale(var(--s)); filter: drop-shadow(0 16px 0 rgba(0, 0, 0, .3)); }
+
+/* ── the claw machine ── */
+.act-claw { overflow: hidden; }
+.cl-ask { position: absolute; left: 0; right: 0; top: 40px; margin: 0 auto; width: fit-content; max-width: 1500px; padding: 26px 70px 30px; text-align: center; color: #3b0b55; background: #fff6df; border-radius: 34px; box-shadow: 0 0 0 10px #ffc04a, 0 18px 0 10px rgba(20, 4, 40, .45); font: 700 78px/1.06 var(--fun); transform: translateY(-340px) rotate(-3deg); transition: transform .7s cubic-bezier(.3, 1.5, .5, 1); }
+.cl-ask.on { transform: rotate(-1deg); }
+.cl-ask::before, .cl-ask::after { content: ''; position: absolute; top: 50%; width: 52px; height: 52px; margin-top: -26px; border-radius: 50%; background: #2a0f55; }
+.cl-ask::before { left: -36px; }
+.cl-ask::after { right: -36px; }
+.cl-tag { position: absolute; left: 0; top: 0; padding: 10px 30px 12px; border-radius: 40px; background: var(--c); color: #fff; font: 700 58px/1 var(--fun); white-space: nowrap; box-shadow: 0 0 0 7px #fff, 0 12px 0 5px rgba(20, 4, 40, .4); opacity: 0; transition: opacity .18s; }
+.cl-tag.on { opacity: 1; }
+.cl-name { position: absolute; left: 80px; bottom: 210px; font: 700 300px/1 var(--fun); color: #fff; -webkit-text-stroke: 42px var(--c); paint-order: stroke; white-space: nowrap; transform-origin: 0 100%; animation: cl-name .75s cubic-bezier(.2, 1.9, .4, 1) both; filter: drop-shadow(0 16px 0 rgba(20, 4, 40, .5)); }
+.cl-name.out { animation: none; transition: transform .4s cubic-bezier(.5, 0, .9, .4); transform: translateX(-1900px) rotate(-14deg); }
+@keyframes cl-name { from { transform: scale(.1) rotate(-30deg); opacity: 0; } to { transform: scale(1) rotate(-5deg); opacity: 1; } }

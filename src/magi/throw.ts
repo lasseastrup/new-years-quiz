@@ -628,7 +628,8 @@ function sockShape(): Bag {
   return bag;
 }
 
-function duckShape(): Bag {
+/** A rubber duck, looking at you (+z). About 2 units tall. */
+export function duckShape(): Bag {
   const bag = new Bag();
   const yellow: Paint = (_x, y, _z, c) => c.set('#ffcf1a').lerp(new THREE.Color('#ff9d0a'), clamp(-y * 0.8 + 0.1) * 0.6);
   bag.add(ball(0.72, 28, 20), yellow, [0, 0, -0.08], [0, 0, 0], [0.95, 0.8, 1.15], 'skin');

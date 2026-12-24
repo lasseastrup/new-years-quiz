@@ -342,6 +342,11 @@ export const MAGI_TEKST = {
   replayBack: 'BAGLÆNS',
   replayBad: '🎬 Computeren kan ikke afspille klippet. Prøv på telefonen: Indstillinger → Kamera → Formater → Mest kompatibel – og film igen.',
   lots: 'KURTS HELT ÆRLIGE LODTRÆKNING',
+  lotsWord: 'LODTRÆKNING',
+  /** På gribekranens skilt, foran på den og over lugen. */
+  lotsSign: ['KURTS 100 % ÆRLIGE* GRIBEKRAN', '*cirka'],
+  lotsFront: '1 TUR = 1 OFFER',
+  lotsOut: 'UDGANG',
   museum: 'KURTS MUSEUM FOR MODERNE KUNST',
   statue: 'Lav en statue:',
   statueWho: 'Hele holdet skal være med!',
