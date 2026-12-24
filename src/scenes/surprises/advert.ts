@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CONFIG, type TeamId } from '../../config.ts';
 import { KURVE, KURVE_TEKST as T, VOKSENSNAK } from '../../content/spil/kurve.ts';
+import { fair } from '../../engine/fair.ts';
 import { BTN_COLORS, type PadEvent } from '../../engine/input.ts';
 import { TEAM_IDS, type Member } from '../../engine/state.ts';
 import { clamp, ease, el, esc, rand, shuffle } from '../../engine/util.ts';
@@ -430,7 +431,7 @@ export class Advert extends Surprise {
     if (this.live === 'go') {
       if (this.first || this.late?.team === team) return;
       // whoever is used to controllers gives the others a blink of an eye
-      const slow = CONFIG.fairness.duelHandicap[team];
+      const slow = fair.slow(team);
       if (slow > 0 && !this.late) this.late = { team, t: slow };
       else this.first = team;
       return;

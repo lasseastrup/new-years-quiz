@@ -11,6 +11,19 @@ export interface StopInfo {
   confirm: string;
 }
 
+/** The little help in the games (src/engine/fair.ts). */
+export interface FairInfo {
+  /** How much the children get in the next game: 1 = as in config.ts, 0 = nobody gets any, −1 = the grown-ups do. */
+  k: number;
+  /** The host has turned it up (1) or down (−1). */
+  own: -1 | 0 | 1;
+  /** It follows the score. */
+  follows: boolean;
+  /** Can it be turned further down, and up? */
+  less: boolean;
+  more: boolean;
+}
+
 /** What a scene can tell the host's phone (see Scene.hostInfo). */
 export interface SceneHostInfo {
   /** Whose turn it is to pick a field. */
@@ -88,6 +101,8 @@ export interface RemoteState {
   alarm: { left: number; jump: number | null } | null;
   /** Will they be finished before midnight? */
   plan: PlanInfo | null;
+  /** Who gets a little help in the next game? (null = that would give the score away) */
+  fair: FairInfo | null;
   /** The message that pops up on the TV right now, e.g. "🔇 Lyd slukket". */
   toast: { id: number; text: string } | null;
   speaking: boolean;
@@ -110,6 +125,8 @@ export type RemoteCmd =
   | { type: 'pass'; team: TeamId }
   /** The controllers are on the wrong teams: they can be moved on the next rule card. */
   | { type: 'pads' }
+  /** A bit more help for the children in the games, or a bit less. */
+  | { type: 'fair'; delta: 1 | -1 }
   | { type: 'goto'; index: number }
   /** Midnight comes a second earlier or later. */
   | { type: 'clock'; delta: 1 | -1 }

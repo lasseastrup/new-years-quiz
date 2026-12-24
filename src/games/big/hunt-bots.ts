@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CONFIG } from '../../config.ts';
+import { fair } from '../../engine/fair.ts';
 import type { Btn } from '../../engine/input.ts';
 import { otherTeam } from '../../engine/state.ts';
 import { wayOut, type Guest } from './hunt-events.ts';
@@ -236,7 +237,7 @@ export class HuntBots {
     const d = flat(best.pos, f.pos);
     if (best !== m.loot || m.guessT <= 0) {
       m.guessT = 3 + Math.random() * 4;
-      const sure = CONFIG.fairness.huntCompass[f.team] ? 0.24 : 0.42;
+      const sure = fair.has('huntCompass', f.team) ? 0.24 : 0.42;
       const off = d < 6 || best.waits > CONFIG.games.huntHintEvery ? 0 : d * sure;
       const a = Math.random() * Math.PI * 2;
       m.guess.set(best.pos.x + Math.cos(a) * off, 0, best.pos.z + Math.sin(a) * off);

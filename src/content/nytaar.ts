@@ -184,6 +184,8 @@ export const TAL_ALTID: [string, string][] = [
   ['1', 'robot, der græd en lille smule'],
   ['0', 'controllere smadret (håber vi)'],
 ];
+/** … og til allersidst: i så mange spil fik nogen en smule hjælp (se fairness i config.ts). */
+export const TAL_HJALP = 'gange hjalp Kurt lidt til (ssh!)';
 
 /** Står kun på skærmen. */
 export const NYTAAR_TEKST = {

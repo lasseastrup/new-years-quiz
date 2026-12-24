@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CONFIG } from '../../config.ts';
-import { NYTAAR_TEKST as T, TAL, TAL_ALTID, type Tavle } from '../../content/nytaar.ts';
+import { NYTAAR_TEKST as T, TAL, TAL_ALTID, TAL_HJALP, type Tavle } from '../../content/nytaar.ts';
+import { fair } from '../../engine/fair.ts';
 import { FONT_HEAD, fontsReady } from '../../engine/fonts.ts';
 import type { Show } from '../../engine/show.ts';
 import { allMembers } from '../../engine/state.ts';
@@ -142,8 +143,10 @@ function rule(g: Pen, x: number, y: number, w: number): void {
 function numbers(show: Show): [string, string][] {
   const { state } = show;
   const list = TAL.map(([s, text]) => [allMembers().reduce((n, m) => n + state.stat(m, s), 0), text] as const).filter(([n]) => n > 1);
-  const rows = list.slice(0, 6 - TAL_ALTID.length).map(([n, text]): [string, string] => [formatPoints(n), text]);
-  return [...rows, ...TAL_ALTID].slice(0, 6);
+  const helped = fair.times(state);
+  const last: [string, string][] = helped > 1 ? [...TAL_ALTID, [`${helped}`, TAL_HJALP]] : TAL_ALTID;
+  const rows = list.slice(0, 6 - last.length).map(([n, text]): [string, string] => [formatPoints(n), text]);
+  return [...rows, ...last].slice(0, 6);
 }
 
 /** One of the credits' banners. (Load `bannerFonts()` first.) */

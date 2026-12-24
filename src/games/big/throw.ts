@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CONFIG } from '../../config.ts';
 import { KAST, KAST_TEKST } from '../../content/spil/kast.ts';
+import { fair } from '../../engine/fair.ts';
 import { pick } from '../../engine/util.ts';
 import type { ArcadeSpec, Player } from '../arcade/arcade.ts';
 import { Trail } from '../arcade/trail.ts';
@@ -271,7 +272,7 @@ export abstract class ThrowGame extends CourtGame {
     a.swing = 1;
     const mega = a.mega;
     a.mega = false;
-    a.reload = CONFIG.fairness.throwReload[r.p.team] * (mega ? 1.5 : 1);
+    a.reload = fair.of('throwReload', r.p.team) * (mega ? 1.5 : 1);
     const n = a.triple > 0 ? 3 : 1;
     if (a.triple > 0) a.triple--;
     const from = v0.set(r.pos.x + Math.sin(r.face) * 0.9, r.pos.y + 2.5, r.pos.z + Math.cos(r.face) * 0.9);
@@ -360,7 +361,7 @@ export abstract class ThrowGame extends CourtGame {
   private meet(s: Shot): boolean {
     for (const o of this.runners) {
       if (o.p.team === s.by.p.team || o.carried) continue;
-      const reach = (0.62 * CONFIG.fairness.throwHitbox[o.p.team] + 0.5 * s.size) * (o.down > 0 ? 0.6 : 1);
+      const reach = (0.62 * fair.of('throwHitbox', o.p.team) + 0.5 * s.size) * (o.down > 0 ? 0.6 : 1);
       const d = Math.hypot(o.pos.x - s.pos.x, o.pos.z - s.pos.z);
       const top = o.pos.y + o.y + (o.flat > 0 ? 0.3 : o.down > 0 ? 1 : this.rolling(o) ? 2.2 : 3.3);
       if (d > reach || s.pos.y - 0.4 * s.size > top) continue;

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { CONFIG, type TeamId } from '../../config.ts';
+import type { TeamId } from '../../config.ts';
+import { fair } from '../../engine/fair.ts';
 import { type Ball, type Blow, type Bomb, BOMB_FALL, BOTTLE_HALF, CHANCE, type Cork, DRIFT_AT, DRIFT_BOOST, type Giant, GIANT_SECS, GIFT_LATS, GRAVITY, HELP, type Item, ITEMS, JOB, type JobShot, Kart, LINK, type Link, otherSide, PAD_HALF, type Puddle, type Push, type RaceOpts, SIDES, SPURT, TOP, type Trap, TURN } from './race-rules.ts';
 import type { RaceWorld, Track } from './race-track.ts';
 
@@ -201,14 +202,13 @@ export class Race {
 
   /** How fast it wants to go: a little faster for whoever is behind. */
   private topSpeed(k: Kart): number {
-    const F = CONFIG.fairness;
-    let v = TOP * F.raceSpeed[k.team];
+    let v = TOP * fair.of('raceSpeed', k.team);
     const mine = this.rear(k.team);
     const theirs = this.rear(otherSide(k.team));
     // what counts is the last kart against the others' last kart
     const gap = (k === mine ? Math.min(this.goal, theirs.dist) : this.order[0].dist) - k.dist;
     // (and somebody very far behind gets still more: a minute alone at the back is no fun)
-    v *= 1 + F.raceCatchUp[k.team] * (clamp(gap / 45, 0, 1) + HELP.far * clamp((gap - 28) / 60, 0, 1));
+    v *= 1 + fair.of('raceCatchUp', k.team) * (clamp(gap / 45, 0, 1) + HELP.far * clamp((gap - 28) / 60, 0, 1));
     // whoever leads has the wind against them
     v *= 1 - 0.08 * clamp((-gap - 4) / 40, 0, 1);
     // whoever never drifts misses a lot of turbos, and may not even know: a little of it comes by itself
@@ -242,7 +242,7 @@ export class Race {
 
   /** How firmly the helping hand holds: everybody a little, the kids' setting, and whoever keeps hitting the barrier a little more. */
   private help(k: Kart): number {
-    return 1 - (1 - HELP.hand) * (1 - CONFIG.fairness.raceAssist[k.team]) * (1 - k.aid);
+    return 1 - (1 - HELP.hand) * (1 - fair.of('raceAssist', k.team)) * (1 - k.aid);
   }
 
   /** Where the helping hand would turn the wheel. */
@@ -676,7 +676,7 @@ export class Race {
     const behind = clamp((this.order[0].dist - k.dist) / 75, 0, 1);
     // the last kart of the team that's behind needs it most
     const counts = k === this.rear(k.team) ? clamp((this.rear(otherSide(k.team)).dist - k.dist) / 50, -0.3, 1) : 0;
-    return clamp(((k.place - 1) / 3) * 0.45 + behind * 0.4 + counts * 0.35 + (CONFIG.fairness.raceCatchUp[k.team] - 0.06) * 0.8, 0, 1);
+    return clamp(((k.place - 1) / 3) * 0.45 + behind * 0.4 + counts * 0.35 + (fair.of('raceCatchUp', k.team) - 0.06) * 0.8, 0, 1);
   }
 
   private draw(k: Kart): Item {

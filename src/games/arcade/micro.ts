@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { TeamId } from '../../config.ts';
 import { HURLUM, LYNSPIL, TALE_TITEL } from '../../content/spil/hurlumhej.ts';
 import type { SfxName } from '../../engine/audio.ts';
+import { fair } from '../../engine/fair.ts';
 import type { Btn } from '../../engine/input.ts';
 import { Kurt3D } from '../../engine/kurt3d.ts';
 import { enableShadows } from '../../engine/gfx/light.ts';
@@ -176,6 +177,9 @@ export class MicroGame extends ArcadeGame implements Ctx {
 
   kid(s: Stand): boolean {
     return s.p.team === 'kids';
+  }
+  help(s: Stand): number {
+    return fair.help(s.p.team);
   }
   sfx(name: SfxName, o?: { vol?: number; pitch?: number; delay?: number }): void {
     this.sound(name, o);
@@ -562,7 +566,7 @@ export class MicroGame extends ArcadeGame implements Ctx {
   private bossBot(s: Stand): void {
     const b = this.boss;
     if (b.t < 0.45 + s.bot * 0.7 || b.t > b.D) return;
-    const good = s.bot > (this.kid(s) ? 0.16 : 0.12);
+    const good = s.bot > 0.14;
     if (b.real) s.flick = good ? b.dir : (b.dir + 1) % 4;
     else if (!good) s.flick = b.dir;
   }

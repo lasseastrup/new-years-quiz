@@ -2,6 +2,7 @@ import '../../styles/big-hunt.css';
 import * as THREE from 'three';
 import { CONFIG, type TeamId } from '../../config.ts';
 import { SKAT, SKAT_TEKST } from '../../content/spil/skat.ts';
+import { fair } from '../../engine/fair.ts';
 import { enableShadows } from '../../engine/gfx/light.ts';
 import { quality } from '../../engine/gfx/quality.ts';
 import type { Btn } from '../../engine/input.ts';
@@ -237,7 +238,7 @@ export class HuntGame extends BigGame {
       if (this.worldId === 'maane') this.guest = new Saucer(r, this.field, this.sim, this.visitor);
       else if (this.worldId === 'skov') this.guest = new Snowballs(r, this.field, this.sim, this.visitor);
       // (little feet are quieter, and somebody at the keyboard has no half stick)
-      else if (room) this.guest = new Nap(r, this.field, this.sim, this.visitor, (f) => (f.team === 'kids' ? 0.8 : 1) * (!f.p.bot && this.show.input.kind(f.team, f.p.slot) === 'keyboard' ? 0.5 : 1));
+      else if (room) this.guest = new Nap(r, this.field, this.sim, this.visitor, (f) => (1 - 0.2 * fair.help(f.team)) * (!f.p.bot && this.show.input.kind(f.team, f.p.slot) === 'keyboard' ? 0.5 : 1));
       if (this.guest) scene.add(this.guest.ring.mesh, ...(this.guest.marks ?? []));
     }
     if (room) this.rails = new Rails(land.root, this.field, this.sim, this.train);
@@ -1125,7 +1126,7 @@ export class HuntGame extends BigGame {
       for (const g of this.folks) if (g !== f && g.mode !== 'knock') names.push({ player: g.p, at: v0.copy(g.pos).setY(g.pos.y + (g.hold === 'solo' ? 5.9 : 4.4)).clone(), far: g.pos.distanceTo(c.pos) });
       this.hud_[i] = {
         heat: playing && buried && f.hold === 'none' ? f.heat : -1,
-        lead: CONFIG.fairness.huntCompass[f.team] ? turnTo(f.lead, c.facing) : null,
+        lead: fair.has('huntCompass', f.team) ? turnTo(f.lead, c.facing) : null,
         tip: playing ? tipFor(f, this.known) : null,
         marks: playing ? marksFor(f, this.known) : [],
         names,

@@ -68,6 +68,8 @@ export interface Ctx {
   /** 0–3: which row of the board. */
   readonly hard: number;
   kid(s: Stand): boolean;
+  /** How much help this team gets (0 = none, 1 = what the children normally get, see engine/fair.ts). */
+  help(s: Stand): number;
   yes(s: Stand): void;
   no(s: Stand): void;
   /** Add something to a stand (with shadows). */
@@ -397,7 +399,7 @@ function hop(c: Ctx): Run {
           const k = clamp((t - strike + 1.4) / 1.4);
           f.play(null);
           f.pose({ y: -0.05 - 0.09 * k + Math.sin(t * 26) * 0.012 * k, rx: 0.12 + 0.18 * k, a0: [0.5 + k * 0.5, 0.25], a1: [0.5 + k * 0.5, 0.25], hx: -0.25 }, damp(12, dt));
-          if (t > strike + 0.45 + (c.kid(s) ? 0.12 : 0)) {
+          if (t > strike + 0.45 + 0.12 * c.help(s)) {
             c.pop(s, 'FOR SENT!', 'bad');
             c.no(s);
             f.play('sad');
@@ -409,7 +411,7 @@ function hop(c: Ctx): Run {
       s.t = c.t;
       const d = c.t - strike;
       c.sfx('swoosh-up', { vol: 0.5, pitch: 1.1 + s.i * 0.05 });
-      if (d > -0.16 - (c.kid(s) ? 0.06 : 0)) c.yes(s);
+      if (d > -0.16 - 0.06 * c.help(s)) c.yes(s);
       else {
         c.pop(s, 'FOR TIDLIGT!', 'bad');
         c.no(s);
@@ -566,7 +568,7 @@ function pust(c: Ctx): Run {
       fl.traverse((o) => ((o as THREE.Mesh).castShadow = false));
       return fl;
     });
-    return { flames, need: Math.max(5, Math.round(c.T * (c.kid(s) ? 2.25 : 2.75))), out: 0 };
+    return { flames, need: Math.max(5, Math.round(c.T * (2.75 - 0.5 * c.help(s)))), out: 0 };
   });
   return {
     tick(dt) {
@@ -1065,7 +1067,7 @@ function spis(c: Ctx): Run {
   const S = c.stands.map((s) => {
     c.put(s, tableCloth(c, 1.55, high, s.p.color), 0, TOP, z0);
     const tower = c.put(s, kransekage(c, N), 0, TOP + high, z0);
-    return { rings: tower.userData.rings as THREE.Object3D[], need: Math.max(6, Math.round(c.T * (c.kid(s) ? 2.1 : 2.6))), eaten: 0 };
+    return { rings: tower.userData.rings as THREE.Object3D[], need: Math.max(6, Math.round(c.T * (2.6 - 0.5 * c.help(s)))), eaten: 0 };
   });
   c.screen((g, w, h) => {
     g.fillStyle = '#ffe9c2';
@@ -1373,7 +1375,7 @@ function skaenk(c: Ctx): Run {
     const line = rand(0.52, 0.86);
     const r = R0 + (R1 - R0) * line + 0.03;
     // the green band is where to stop
-    const tol = kid ? 0.1 : 0.075;
+    const tol = 0.075 + 0.025 * c.help(s);
     const wide = (u: number) => R0 + (R1 - R0) * u + 0.02;
     const band = c.put(s, mesh(lathe([[wide(line - tol), -tol * H], [wide(line + tol), tol * H]], 48), zone), gx, y0 + line * H, gz);
     band.castShadow = false;
@@ -1497,7 +1499,7 @@ function balancer(c: Ctx): Run {
         const f = s.p.fig;
         if (!q.fall) {
           // an upside-down pendulum: s.v = how much it leans, s.w = how fast
-          const g = (2.6 + c.speed * 1.5) * (c.kid(s) ? 0.85 : 1);
+          const g = (2.6 + c.speed * 1.5) * (1 - 0.15 * c.help(s));
           s.w += (g * s.v + s.p.move.x * 5.6) * dt;
           if (s.ok === 0 && c.t > q.gust) {
             q.gust = c.t + rand(0.9, 1.7) / c.speed;
@@ -1612,7 +1614,7 @@ function loeb(c: Ctx): Run {
     s.p.fig.root.position.y = TOP + 0.13;
     // 1 = far behind, 0 = got you
     s.v = 0.62;
-    return { ball, roll, rate: (c.kid(s) ? 2.7 : 3.35) * Math.pow(c.speed, 0.5), step: 0, flat: 0, z: far };
+    return { ball, roll, rate: (3.35 - 0.65 * c.help(s)) * Math.pow(c.speed, 0.5), step: 0, flat: 0, z: far };
   });
   c.screen((g, w, h) => {
     g.fillStyle = '#79c8ff';
@@ -1738,7 +1740,7 @@ function stille(c: Ctx): Run {
     s.p.fig.root.position.x = s.x + from;
     s.p.fig.root.rotation.y = 1.15;
     s.v = 0;
-    return { prize, walk: s.i * 1.3, still: 0, need: c.T * (c.kid(s) ? 0.4 : 0.46), took: 0 };
+    return { prize, walk: s.i * 1.3, still: 0, need: c.T * (0.46 - 0.06 * c.help(s)), took: 0 };
   });
   let eye = 1;
   let open = false;
@@ -1779,7 +1781,7 @@ function stille(c: Ctx): Run {
         const f = s.p.fig;
         const go = s.ok === 0 && s.p.a;
         if (go) {
-          if (open && c.t - opened > (c.kid(s) ? 0.3 : 0.2)) {
+          if (open && c.t - opened > 0.2 + 0.1 * c.help(s)) {
             c.no(s);
             c.pop(s, 'SET!', 'bad');
             s.t = c.t;
@@ -1835,7 +1837,7 @@ function hamr(c: Ctx): Run {
   const [tx, tz] = [1.35, -0.35];
   const y0 = TOP + 0.75;
   const gap = 0.56;
-  const zone = (s: Stand) => N - (c.kid(s) ? 3 : 2);
+  const zone = (s: Stand) => N - (c.help(s) > 0.5 ? 3 : 2);
   const period = 1.35 / Math.pow(c.speed, 0.8);
   const S = c.stands.map((s) => {
     c.put(s, group(mesh(box(1.15, N * gap + 0.75, 0.34, 0.12), c.mat('#2a1b5e', 0.4), 0, (N * gap) / 2 + 0.2, 0), mesh(box(1.3, 0.24, 0.5, 0.1), gold, 0, N * gap + 0.5, 0)), tx, y0 - 0.35, tz);

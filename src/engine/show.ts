@@ -1,6 +1,7 @@
 import { CONFIG, type TeamId } from '../config.ts';
 import { Album } from './album.ts';
 import { AudioEngine } from './audio.ts';
+import { fair } from './fair.ts';
 import { Input, type PadNews, type Slot } from './input.ts';
 import { Stage } from './stage.ts';
 import { GameState, TEAM_IDS } from './state.ts';
@@ -198,6 +199,7 @@ export class Show {
 
   private mount(def: SceneDef): void {
     quality.enter(def.id);
+    fair.weigh(this.state, !!this.sub || def.id === 'bumper');
     const scene = def.create(this);
     this.current = scene;
     this.failures = 0;

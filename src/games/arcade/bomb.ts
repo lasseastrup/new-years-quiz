@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { CONFIG } from '../../config.ts';
 import { KANON, KANON_BOX } from '../../content/spil/kanonslag.ts';
+import { fair } from '../../engine/fair.ts';
 import type { Btn } from '../../engine/input.ts';
 import { Kurt3D } from '../../engine/kurt3d.ts';
 import { otherTeam } from '../../engine/state.ts';
@@ -282,7 +283,7 @@ export class BombGame extends ArcadeGame {
       bubble.userData.noShadow = true;
       bubble.renderOrder = 4;
       bubble.visible = false;
-      const m: Man = { p, x: this.xOf(c), z: this.zOf(r), vx: 0, vz: 0, alive: true, gone: 0, safe: 0, max: 1, range: 2, speed: p.team === 'kids' ? 5.9 : 5.5, kick: this.row === 3, shield: false, mega: false, hiccup: 0, bubble, step: 0, foot: 1, path: [], thinkT: 0, home: r * C + c, drop: 1 };
+      const m: Man = { p, x: this.xOf(c), z: this.zOf(r), vx: 0, vz: 0, alive: true, gone: 0, safe: 0, max: 1, range: 2, speed: 5.5 + 0.4 * fair.help(p.team), kick: this.row === 3, shield: false, mega: false, hiccup: 0, bubble, step: 0, foot: 1, path: [], thinkT: 0, home: r * C + c, drop: 1 };
       p.fig.root.scale.setScalar(SIZE);
       p.fig.shadow.visible = false;
       this.field.add(p.fig.root, bubble);
@@ -876,8 +877,8 @@ export class BombGame extends ArcadeGame {
       const r = this.rowOf(m.z);
       const i = r * this.C + c;
       if (this.flame[i] <= 0) continue;
-      // a small mercy at the edges, a bit bigger for the kids
-      const near = m.p.team === 'kids' ? 0.76 : 0.86;
+      // a small mercy at the edges, a bit bigger for whoever is being helped
+      const near = 0.86 - 0.1 * fair.help(m.p.team);
       if (Math.abs(m.x - this.xOf(c)) > near || Math.abs(m.z - this.zOf(r)) > near) continue;
       this.hit(m, this.flameBy[i], false);
     }
@@ -944,7 +945,7 @@ export class BombGame extends ArcadeGame {
     m.z = this.zOf(r);
     m.alive = true;
     m.drop = 0;
-    m.safe = m.p.team === 'kids' ? 2.8 : 2.3;
+    m.safe = 2.3 + 0.5 * fair.help(m.p.team);
     const f = m.p.fig;
     this.field.add(f.root);
     f.root.visible = true;

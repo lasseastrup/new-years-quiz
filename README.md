@@ -182,9 +182,9 @@ Wi-Fi, and nothing goes over the internet.
 ### 🎬 Styr
 
 A big **Næste** button, back, skip a line, pause, and the [time plan](#will-we-make-it-to-midnight).
-Below that: points, jokers, passing the controller, and jumping to any part. While a game is running,
-Næste is locked, so two quick taps can't end it by accident; a stop button asks first. Now and then
-Kurt whispers something that only shows on the phone.
+Below that: points, jokers, passing the controller, [who gets a little help](#fair-play), and jumping to
+any part. While a game is running, Næste is locked, so two quick taps can't end it by accident; a stop
+button asks first. Now and then Kurt whispers something that only shows on the phone.
 
 **⏸️ Pause** is a break with a show of its own: Kurt tucks himself up in his armchair and mumbles in his
 sleep while robot vacuum cleaners tidy up. The phone has buttons for vacuum cleaners, jokes and calling
@@ -434,6 +434,12 @@ Most used settings in `src/config.ts`:
 
 ### Fair play
 
+The kids get a little help in every game, and Kurt watches the score. If the kids run away with it, their
+help shrinks from field to field, and far enough ahead it's the parents who get it. If the kids fall far
+behind, they get more. So the evening stays close for longer, and Kurt keeps quiet about it. On your phone,
+under *Styr → Fair play*, you can see who is being helped and give it a nudge. With `followScore: false` the
+kids get exactly this much all evening:
+
 | Game | Kids | Parents |
 | --- | --- | --- |
 | Pong-krigen | Bats 12 % longer | |
@@ -453,8 +459,8 @@ On top of that, whoever is behind gets a discreet hand in most games, an extra j
 free in the shop.
 
 The numbers for round 2 and the finale are under `fairness` in `src/config.ts`. They're set for children who
-are a bit slower than the grown-ups. If yours are just as good, start with Kastekampen (`throwReload` and
-`throwHitbox`): at equal skill the kids land about three hits for every two they take.
+are a bit slower than the grown-ups. To feel the difference, add `?help=0` (nobody gets any), `?help=1` (as
+in the table) or `?help=-1` (the parents get it) to the address.
 
 ### Picture quality
 

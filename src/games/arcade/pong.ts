@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { CONFIG, type TeamId } from '../../config.ts';
 import { PONG, PONG_BOX } from '../../content/spil/pong.ts';
+import { fair } from '../../engine/fair.ts';
 import type { Btn } from '../../engine/input.ts';
 import { Kurt3D } from '../../engine/kurt3d.ts';
 import { TEAM_IDS, otherTeam } from '../../engine/state.ts';
@@ -196,8 +197,7 @@ export class PongGame extends ArcadeGame {
       const two = this.perTeam === 2;
       const side = p.team === 'kids' ? -1 : 1;
       const front = two && p.slot === 1;
-      const fair = p.team === 'kids' ? 1.12 : 1;
-      const base = (two ? (front ? 1.25 : 1.6) : 1.75) * fair;
+      const base = (two ? (front ? 1.25 : 1.6) : 1.75) * (1 + 0.12 * fair.help(p.team));
       const near = side * (front ? 2.8 : two ? 9.2 : 7.6);
       const far = side * (front ? 6.8 : 11.2);
       const group = new THREE.Group();

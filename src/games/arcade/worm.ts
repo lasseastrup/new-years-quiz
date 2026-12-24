@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { TeamId } from '../../config.ts';
 import { ORME, ORME_BOX } from '../../content/spil/orme.ts';
+import { fair } from '../../engine/fair.ts';
 import type { Btn } from '../../engine/input.ts';
 import { Kurt3D } from '../../engine/kurt3d.ts';
 import { TEAM_IDS } from '../../engine/state.ts';
@@ -94,7 +95,7 @@ export class WormGame extends ArcadeGame {
   private bollT = 9;
   private feedT = 0;
   private scoreT = 0;
-  private fork: { root: THREE.Group; cake: THREE.Group; shade: THREE.Mesh<THREE.CircleGeometry, THREE.MeshBasicMaterial>; t: number; x: number; z: number; hit: boolean } | null = null;
+  private fork: { root: THREE.Group; cake: THREE.Group; shade: THREE.Mesh<THREE.CircleGeometry, THREE.MeshBasicMaterial>; t: number; x: number; z: number; who?: Worm; hit: boolean } | null = null;
   private forkT = 9;
   private kurt: Kurt3D | null = null;
   private tex = new Map<string, THREE.Texture>();
@@ -411,13 +412,20 @@ export class WormGame extends ArcadeGame {
     return `${this.score[team]}`;
   }
 
+  /** Only crumbs against a giant: then what one needs against giants lands a bit closer to them, and a bit more often. */
+  private get tiny(): TeamId | null {
+    const { kids, adults } = this.score;
+    if (Math.abs(kids - adults) < 40) return null;
+    return kids * 2 < adults ? 'kids' : adults * 2 < kids ? 'adults' : null;
+  }
+
   private move(w: Worm, dt: number): void {
     if (!w.alive) {
       w.gone -= dt;
       if (w.gone <= 0) this.spawn(w);
       return;
     }
-    const kid = w.team === 'kids';
+    const help = w.team ? fair.help(w.team) : 0;
     w.safe -= dt;
     w.chili -= dt;
     w.magnet -= dt;
@@ -432,10 +440,10 @@ export class WormGame extends ArcadeGame {
     } else this.steerKurt(w, dt);
     const hot = w.chili > 0;
     w.boost = boost || hot;
-    const turn = (w.p ? (kid ? 5.4 : 4.7) : 2.6) * (w.boost ? 0.82 : 1);
+    const turn = (w.p ? 4.7 + 0.7 * help : 2.6) * (w.boost ? 0.82 : 1);
     const d = Math.atan2(Math.sin(w.aim - w.a), Math.cos(w.aim - w.a));
     w.a += THREE.MathUtils.clamp(d, -turn * dt, turn * dt);
-    const v = (w.p ? (w.boost ? (hot ? 12.4 : 10.6) : kid ? 6.3 : 6) : 5) * dt;
+    const v = (w.p ? (w.boost ? (hot ? 12.4 : 10.6) : 6 + 0.3 * help) : 5) * dt;
     const [x0, z0] = [w.x, w.z];
     w.x += Math.sin(w.a) * v;
     w.z += Math.cos(w.a) * v;
@@ -719,17 +727,18 @@ export class WormGame extends ArcadeGame {
       for (const s of this.sweets) if (s.on) n++;
       if (n < 80) this.dropSweet((Math.random() * 2 - 1) * (W - 1), (Math.random() * 2 - 1) * (H - 1), 1, 0);
     }
+    const { tiny } = this;
     this.bollT -= dt;
     if (this.bollT <= 0) {
       this.bollT = 12 + Math.random() * 5;
-      this.addBox('boll');
+      this.addBox('boll', tiny);
       this.comment(ORME.boll);
     }
     if (this.row === 0) return;
     this.boxT -= dt;
     if (this.boxT <= 0 && this.boxes.length < 4) {
-      this.boxT = 5.5 + Math.random() * 2;
-      this.addBox(pick(['chili', 'magnet', 'saks', 'ghost', 'saks', 'chili'] as const));
+      this.boxT = (tiny ? 4 : 5.5) + Math.random() * 2;
+      this.addBox(pick(tiny ? (['chili', 'saks', 'saks'] as const) : (['chili', 'magnet', 'saks', 'ghost', 'saks', 'chili'] as const)), tiny);
     }
   }
 
@@ -759,13 +768,19 @@ export class WormGame extends ArcadeGame {
     return t;
   }
 
-  private addBox(kind: BoxKind): void {
+  private addBox(kind: BoxKind, to: TeamId | null): void {
     let x = 0;
     let z = 0;
+    let best = -Infinity;
     for (let i = 0; i < 12; i++) {
-      x = (Math.random() * 2 - 1) * (W - 3);
-      z = (Math.random() * 2 - 1) * (H - 2.4);
-      if (this.worms.every((w) => Math.hypot(w.x - x, w.z - z) > 4)) break;
+      const a = (Math.random() * 2 - 1) * (W - 3);
+      const b = (Math.random() * 2 - 1) * (H - 2.4);
+      const near = (list: Worm[]) => Math.min(30, ...list.filter((w) => w.alive).map((w) => Math.hypot(w.x - a, w.z - b)));
+      // not on top of anybody – and nearer to those who need it than to the others
+      const room = Math.min(4, near(this.worms));
+      const good = room * 10 + (to ? near(this.worms.filter((w) => w.team && w.team !== to)) - near(this.worms.filter((w) => w.team === to)) : 0);
+      if (good > best) [best, x, z] = [good, a, b];
+      if (!to && room >= 4) break;
     }
     const group = new THREE.Group();
     if (kind === 'boll') {
@@ -814,9 +829,12 @@ export class WormGame extends ArcadeGame {
     f.t += dt;
     const AIM = 2.1;
     if (f.t < AIM) {
-      // the shadow follows somebody for a while, then it stands still
-      const live = this.worms.filter((w) => w.alive && w.p);
-      const to = live[Math.floor(f.x * 7 + 50) % Math.max(1, live.length)];
+      // the shadow follows somebody for a while (the longest one looks the tastiest), then it stands still
+      if (!f.who?.alive) {
+        const live = this.worms.filter((w) => w.alive && w.p).sort((a, b) => b.len - a.len);
+        f.who = Math.random() < 0.65 ? live[0] : pick(live);
+      }
+      const to = f.who;
       if (to && f.t < AIM - 0.75) {
         f.x += (to.x + Math.sin(to.a) * 2.5 - f.x) * Math.min(1, dt * 2.6);
         f.z += (to.z + Math.cos(to.a) * 2.5 - f.z) * Math.min(1, dt * 2.6);

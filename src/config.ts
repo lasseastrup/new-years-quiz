@@ -42,6 +42,12 @@ export const CONFIG = {
 
   /** Alt der gør det fair mellem 4 børn (7–11 år) og 3 voksne. */
   fairness: {
+    /**
+     * Kurt holder øje med stillingen. true: fører børnene stort, får de mindre af den hjælp, der står herunder
+     * (og til sidst er det de voksne, der får den). Er børnene langt bagud, får de mere. Så er det spændende
+     * længere. false: altid præcis som herunder. Du kan også skrue op og ned på telefonen under Styr.
+     */
+    followScore: true,
     /** Så mange jokere har hvert hold fra start. En joker på et felt giver holdet dobbelt op, hvis det vinder. */
     jokers: 1,
     /** Holdet der er bagud med mindst så mange point får en ekstra joker, når en runde begynder. */

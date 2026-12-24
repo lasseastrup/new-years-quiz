@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CONFIG, type TeamId } from '../../config.ts';
 import { FARVE, FARVE_TEKST } from '../../content/spil/farve.ts';
+import { fair } from '../../engine/fair.ts';
 import { ease, el, esc, pick } from '../../engine/util.ts';
 import { TEAM_IDS, otherTeam } from '../../engine/state.ts';
 import type { ArcadeSpec, Player } from '../arcade/arcade.ts';
@@ -228,7 +229,7 @@ export class PaintGame extends CourtGame {
     const b = this.brushes.get(r)!;
     const on = this.floor2.at(r.pos.x, r.pos.z);
     const k = r.y > 0.05 ? 1 : on === r.p.team ? 1.2 : on === null ? 1 : on === 'ink' ? 0.55 : 0.64;
-    return this.topSpeed * CONFIG.fairness.paintSpeed[r.p.team] * k * (b.charge >= 0 ? 0.7 : 1) * (b.shoes > 0 ? 1.45 : 1);
+    return this.topSpeed * fair.of('paintSpeed', r.p.team) * k * (b.charge >= 0 ? 0.7 : 1) * (b.shoes > 0 ? 1.45 : 1);
   }
 
   protected tick(dt: number): void {
@@ -274,7 +275,7 @@ export class PaintGame extends CourtGame {
   private paint(r: Runner, dt: number): void {
     const b = this.brushes.get(r)!;
     const team = r.p.team;
-    const size = CONFIG.fairness.paintBrush[team];
+    const size = fair.of('paintBrush', team);
     b.reload = Math.max(0, b.reload - dt);
     b.swing = Math.max(0, b.swing - dt / 0.28);
     b.wide = Math.max(0, b.wide - dt);
@@ -385,7 +386,7 @@ export class PaintGame extends CourtGame {
       vel: new THREE.Vector3((Math.sin(face) * dist) / T, 0.5 * g * T - drop / T, (Math.cos(face) * dist) / T),
       by: r,
       size,
-      r: (mega ? 4.4 : 1.45 + k * 1.45) * CONFIG.fairness.paintBrush[r.p.team],
+      r: (mega ? 4.4 : 1.45 + k * 1.45) * fair.of('paintBrush', r.p.team),
       drip: 0,
       live: true,
     });
@@ -990,7 +991,7 @@ export class PaintGame extends CourtGame {
     b.botA -= dt;
     if (b.botA < 0) {
       p.a = true;
-      if (b.charge > 0.15 + (p.index % 2) * 0.55 || (b.charge < 0 && b.reload > 0)) {
+      if (b.charge > 0.15 + p.slot * 0.55 || (b.charge < 0 && b.reload > 0)) {
         p.a = false;
         b.botA = 0.7 + Math.random() * 1.4;
       }

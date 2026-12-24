@@ -3,6 +3,7 @@ import { CONFIG } from '../../config.ts';
 import { getPurchases } from '../../content/shop.ts';
 import { FINALE as F, FINALE_TEKST as T } from '../../content/spil/finale.ts';
 import type { Why } from '../../engine/album.ts';
+import { fair } from '../../engine/fair.ts';
 import { enableShadows } from '../../engine/gfx/light.ts';
 import { quality } from '../../engine/gfx/quality.ts';
 import type { Show } from '../../engine/show.ts';
@@ -216,8 +217,8 @@ export abstract class Match extends ArcadeGame {
     w.shadow.setRange(27);
     w.shadow.focus(new THREE.Vector3(0, 0, -2));
 
-    const f = CONFIG.fairness;
-    this.sim = new Sim({ speed: [f.podSpeed.kids, f.podSpeed.adults], aim: [f.shotAim.kids, f.shotAim.adults], goal: [f.goalWidth.kids, f.goalWidth.adults] });
+    const both = (key: 'podSpeed' | 'shotAim' | 'goalWidth'): [number, number] => [fair.of(key, 'kids'), fair.of(key, 'adults')];
+    this.sim = new Sim({ speed: both('podSpeed'), aim: both('shotAim'), goal: both('goalWidth') });
     const bought = getPurchases(this.show.state);
     const ids = TEAM_IDS.map((t) => bought[t].map((p) => p.id as string));
     const kits = ids.map((l) => this.kitOf(l)) as [Kit, Kit];
@@ -231,7 +232,7 @@ export abstract class Match extends ArcadeGame {
     this.sim.cars.forEach((c, i) => this.pitch.dress(i, this.pitch.trimOf(kits[c.team], c.slot, ids[c.team].includes('hat'))));
     this.guests = new Guests(scene, mats, this.pitch.rink, this.show.state.get('boss.done', false) && !kits.some((k) => k.kede));
     this.squad = new Squad(this.show.state, this.players, scene);
-    this.minds = this.sim.cars.map((c) => new Bot(c, this.sim, c.team ? 0.62 : 0.52));
+    this.minds = this.sim.cars.map((c) => new Bot(c, this.sim, 0.57));
     this.takeSeats();
     enableShadows(this.pitch.rink.deck);
     enableShadows(this.stadium.root);

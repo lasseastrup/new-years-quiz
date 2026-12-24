@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { TeamId } from '../../config.ts';
 import { DANS, DANS_ORD } from '../../content/spil/dans.ts';
+import { fair } from '../../engine/fair.ts';
 import type { Btn } from '../../engine/input.ts';
 import { Kurt3D } from '../../engine/kurt3d.ts';
 import { TEAM_IDS } from '../../engine/state.ts';
@@ -484,8 +485,8 @@ export class DanceGame extends ArcadeGame {
   }
 
   private phrase(team: TeamId, far: number, n: number): string {
-    // the kids' are easier, and it gets harder the further we get
-    const lv = (team === 'kids' ? 0 : 0.85) + this.row * 0.34 + far * 0.95 - (n === 0 ? 0.7 : 0);
+    // the kids' are easier (as long as they need it), and it gets harder the further we get
+    const lv = 0.15 + 0.7 * (1 - fair.help(team)) + this.row * 0.34 + far * 0.95 - (n === 0 ? 0.7 : 0);
     const r = lv + (Math.random() - 0.5) * 0.7;
     let s = pick(r < 0.7 ? EASY : r < 1.75 ? MIDDLE : HARD);
     const swap = (a: string, b: string) => (s = s.replace(/./g, (c) => (c === a ? b : c === b ? a : c)));
@@ -501,14 +502,13 @@ export class DanceGame extends ArcadeGame {
 
   private put(t: Track, at: number, s: string, star: boolean): void {
     const made: Note[] = [];
-    const kid = t.p.team === 'kids';
     for (let i = 0; i < s.length; i++) {
       const dir = WAYS.indexOf(s[i]);
       if (dir < 0) continue;
       let len = 0;
       while (s[i + 1 + len] === '=') len++;
       const wild = Math.random();
-      made.push({ b: at + i / 2, dir, len: len ? len / 2 : 0, kind: star ? 'star' : 'tap', st: 0, worth: 0, slip: wild < (kid ? 0.13 : 0.09) ? 99 : (Math.random() + Math.random() - 1) * (kid ? 0.15 : 0.12) });
+      made.push({ b: at + i / 2, dir, len: len ? len / 2 : 0, kind: star ? 'star' : 'tap', st: 0, worth: 0, slip: wild < 0.11 ? 99 : (Math.random() + Math.random() - 1) * 0.135 });
     }
     for (const n of made) n.worth = (WORTH / made.length) * (star ? 2 : 1);
     if (this.row === 3 && !star && Math.random() < 0.75) {
@@ -570,7 +570,8 @@ export class DanceGame extends ArcadeGame {
   }
 
   private windows(t: Track): [number, number, number] {
-    return t.p.team === 'kids' ? [0.075, 0.14, 0.215] : [0.055, 0.105, 0.165];
+    const h = fair.help(t.p.team);
+    return [0.057 + 0.015 * h, 0.108 + 0.027 * h, Math.min(0.23, 0.168 + 0.04 * h)];
   }
 
   /** Somebody pressed: which arrow did they mean? */
@@ -686,7 +687,7 @@ export class DanceGame extends ArcadeGame {
     const had = t.combo;
     t.combo = 0;
     // one mistake costs a step, not everything
-    t.run = Math.max(0, Math.min(t.run, 5) - (t.p.team === 'kids' ? 1.1 : 1.7));
+    t.run = Math.max(0, Math.min(t.run, 5) - (1.7 - 0.6 * fair.help(t.p.team)));
     t.shownMult = this.mult(t);
     this.word(t, 'forbi');
     t.trip = 0.4;

@@ -171,6 +171,9 @@ app.addEventListener('click', (e) => {
     case 'pads':
       void send({ type: 'pads' });
       break;
+    case 'fair':
+      void send({ type: 'fair', delta: Number(d.delta) > 0 ? 1 : -1 });
+      break;
     case 'goto':
       void send({ type: 'goto', index: Number(d.index) });
       break;

@@ -1,5 +1,6 @@
 import { CONFIG, type TeamId } from '../config.ts';
 import { REMOTE_KEYS, type RemoteCmd, type RemoteExtra, type RemoteState, type ServerMsg, type TeamInfo } from '../remote/protocol.ts';
+import { fair } from './fair.ts';
 import { newYear } from './newyear.ts';
 import { TEAM_IDS } from './state.ts';
 import type { Show } from './show.ts';
@@ -97,6 +98,9 @@ export class Remote {
       case 'pads':
         this.show.mixPads();
         break;
+      case 'fair':
+        fair.tap(state, m.delta > 0 ? 1 : -1);
+        break;
       case 'goto':
         if (Number.isInteger(m.index) && m.index >= 0 && m.index < this.show.scenes.length) {
           this.show.closePanel();
@@ -168,6 +172,7 @@ export class Remote {
       clock: info?.clock ?? null,
       alarm: show.alarm.info(),
       plan: show.plan.info(),
+      fair: info?.secret ? null : fair.info(show.state),
       toast: toast && toast.until > performance.now() ? { id: toast.id, text: toast.text } : null,
       speaking: show.kurt.speaking,
       muted: show.audio.muted,

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { CONFIG, type TeamId } from '../../config.ts';
 import { KEGLE, KEGLE_TEKST } from '../../content/spil/kegle.ts';
 import type { Why } from '../../engine/album.ts';
+import { fair } from '../../engine/fair.ts';
 import { enableShadows } from '../../engine/gfx/light.ts';
 import { TEAM_IDS } from '../../engine/state.ts';
 import { clamp, ease, el, esc, pick } from '../../engine/util.ts';
@@ -214,7 +215,7 @@ export class BowlGame extends BigGame {
     const { mats } = this.land;
     const side = team === 'kids' ? -1 : 1;
     const color = CONFIG.teams[team].color;
-    this.plant(buildLane(this.place, mats, side, color, CONFIG.fairness.bowlBumpers[team]));
+    this.plant(buildLane(this.place, mats, side, color, fair.has('bowlBumpers', team)));
     const ball = new THREE.Group();
     const skin = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), ballMaterial(this.place === 'slik' ? 'mint' : this.place === 'skov' ? 'snow' : 'disco', { uTeam: { value: new THREE.Color(color) }, uGlow: { value: this.place === 'maane' ? 0.2 : 0.6 } }));
     ball.add(skin);
@@ -505,7 +506,7 @@ export class BowlGame extends BigGame {
   /** At the top: a marker swings, and the one who pushes presses in the green. */
   private aim(l: Lane, dt: number): void {
     const [push, ride] = l.who;
-    l.power += dt * 0.62 * CONFIG.fairness.bowlAimSpeed[l.team];
+    l.power += dt * 0.62 * fair.of('bowlAimSpeed', l.team);
     const k = Math.abs(((l.power % 1) + 1) % 1 * 2 - 1); // 0 – 1 – 0
     l.ui.mark.style.left = `${(k * 100).toFixed(1)}%`;
     l.u = clamp(l.u + push.move.x * 3 * dt + ride.move.x * 1.5 * dt, -1.4, 1.4);
@@ -676,7 +677,7 @@ export class BowlGame extends BigGame {
     const edge = BED - 0.1;
     if (!l.gutter && Math.abs(b.pos.x) > edge - 0.35 && b.pos.z > DECK_END + 0.4) {
       const s = Math.sign(b.pos.x);
-      if (CONFIG.fairness.bowlBumpers[l.team]) {
+      if (fair.has('bowlBumpers', l.team)) {
         b.pos.x = s * (edge - 0.35);
         if (b.v.x * s > 0) {
           b.v.x *= -0.6;
@@ -730,7 +731,7 @@ export class BowlGame extends BigGame {
 
   private spare(l: Lane, dt: number): void {
     const [push] = l.who;
-    const x = Math.sin(l.t * 2.2 * CONFIG.fairness.bowlAimSpeed[l.team] + l.side) * (BED - 0.45);
+    const x = Math.sin(l.t * 2.2 * fair.of('bowlAimSpeed', l.team) + l.side) * (BED - 0.45);
     if (l.shot < 0) {
       l.arrow.position.set(l.side * SIDE + x, DECK_Y + 0.05, 4);
       const press = push.a && !l.wasA && l.t > 0.2;
@@ -1209,7 +1210,7 @@ export class BowlGame extends BigGame {
     p.move.x = p.move.y = 0;
     if (l.state === 'aim' && l.who[0] === p) {
       const k = Math.abs(((l.power % 1) + 1) % 1 * 2 - 1);
-      if (l.t > l.botAim && Math.abs(k - 0.5) < 0.09 + (p.index % 2) * 0.05) p.a = true;
+      if (l.t > l.botAim && Math.abs(k - 0.5) < 0.115) p.a = true;
       return;
     }
     if (l.state === 'spare' && l.who[0] === p && l.shot < 0 && l.t > l.botAim) {

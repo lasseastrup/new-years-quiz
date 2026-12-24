@@ -105,6 +105,20 @@ function time(s: RemoteState): string {
   return `<div class="card plan ${p.mood ?? ''}"><h2>⏱️ Færdig ca. kl. ${p.end}</h2>${p.advice ? `<p>${esc(p.advice)}</p>` : ''}${fit}${step}</div>`;
 }
 
+/** Kurt's secret: who gets a little help in the games. */
+function fairPlay(s: RemoteState, open: string): string {
+  if (!s.fair) return '';
+  const { k, own, follows, less, more } = s.fair;
+  const n = Math.abs(k);
+  const who = esc(s.teams[k > 0 ? 'kids' : 'adults'].name);
+  const how = n < 0.2 ? 'Ingen får hjælp' : `${who} får ${n < 0.65 ? 'lidt hjælp' : n < 1.25 ? 'hjælp' : 'ekstra hjælp'}`;
+  const kids = esc(s.teams.kids.name);
+  const mine = own ? ` <b>Du har selv skruet ${own > 0 ? 'op' : 'ned'}.</b>` : '';
+  return `<details data-sec="fair" ${open}><summary>Fair play: ${how}</summary>
+      <p class="lead">${follows ? 'Kurt skruer selv op og ned efter stillingen, så det er spændende længst muligt. Men du kan give et skub.' : 'Er det for let eller for svært for nogen? Så skru lidt her.'} Det gælder fra næste spil, og Kurt siger det ikke til nogen.${mine}</p>
+      <div class="row"><button data-cmd="fair" data-delta="-1" ${less ? '' : 'disabled'}>− ${kids}: mindre hjælp</button><button data-cmd="fair" data-delta="1" ${more ? '' : 'disabled'}>+ ${kids}: mere hjælp</button></div></details>`;
+}
+
 function more(s: RemoteState): string {
   const open = (id: string) => (openSections.has(id) ? 'open' : '');
   const points = TEAMS.map((t) => {
@@ -122,7 +136,7 @@ function more(s: RemoteState): string {
   const parts = s.parts
     .map((p, i) => `<button class="part-item ${i === s.part.index ? 'cur' : ''}" data-cmd="goto" data-index="${i}" data-confirm="${esc(`Gå til ”${p}”?`)}"><span>${i + 1}. ${esc(p)}</span><i>${s.plan?.starts[i] ?? ''}</i></button>`)
     .join('');
-  return `<details data-sec="points" ${open('points')}><summary>Point, jokere og controller</summary>${points}<button class="wide" data-cmd="pads">🎮 Controllerne er byttet om</button></details>
+  return `<details data-sec="points" ${open('points')}><summary>Point, jokere og controller</summary>${points}<button class="wide" data-cmd="pads">🎮 Controllerne er byttet om</button></details>${fairPlay(s, open('fair'))}
     <details data-sec="parts" ${open('parts')}><summary>Tidsplan, og gå til en del af showet</summary>${end}<div class="parts">${parts}</div></details>`;
 }
 

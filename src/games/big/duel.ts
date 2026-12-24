@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { CONFIG, type TeamId } from '../../config.ts';
 import { DUEL, DUEL_TEKST as T } from '../../content/spil/duel.ts';
 import type { SfxName, TrackName } from '../../engine/audio.ts';
+import { fair } from '../../engine/fair.ts';
 import { enableShadows } from '../../engine/gfx/light.ts';
 import { BTN_COLORS, type Btn } from '../../engine/input.ts';
 import { TEAM_IDS, otherTeam } from '../../engine/state.ts';
@@ -99,6 +100,10 @@ interface Round {
   /** The last thing on the sign was a word that wasn't NU. */
   word: boolean;
   out: Verdict | null;
+  /** The children are behind (> 0) or ahead (< 0): so much more help for them, or less. */
+  tilt: number;
+  /** Seconds put on top of each team's reaction. */
+  slow: Record<TeamId, number>;
 }
 
 interface Flight {
@@ -478,6 +483,8 @@ export class DuelGame extends BigGame {
       return { front: l[Math.min(i, l.length - 1)], back: l.length > 1 ? l[1 - i] : null };
     };
     const [k, g] = [of('kids', a), of('adults', b)];
+    // (slow fingers aren't slow once, but every time: without this it ends 0–4)
+    const tilt = (this.score.adults - this.score.kids) * 0.4;
     const r: Round = {
       n,
       kind,
@@ -494,6 +501,8 @@ export class DuelGame extends BigGame {
       want: null,
       word: false,
       out: null,
+      tilt,
+      slow: { kids: fair.slow('kids', tilt), adults: fair.slow('adults', tilt) },
     };
     this.r = r;
     this.lens(null);
@@ -502,8 +511,7 @@ export class DuelGame extends BigGame {
     r.stage = 'wait';
     for (const f of this.fighters) {
       f.teased = 0;
-      const kid = f.p.team === 'kids';
-      f.bot = { early: Math.random() < 0.09 ? this.time + rand(1, 4) : Infinity, react: kid ? rand(0.24, 0.52) : rand(0.18, 0.36), wrong: Math.random() < 0.14, dark: 5 + (Math.random() + Math.random() - 1) * 1.5, tease: this.time + rand(1, 4), save: 0 };
+      f.bot = { early: Math.random() < 0.09 ? this.time + rand(1, 4) : Infinity, react: rand(0.2, 0.44), wrong: Math.random() < 0.14, dark: 5 + (Math.random() + Math.random() - 1) * 1.5, tease: this.time + rand(1, 4), save: 0 };
     }
     void this.run(() => this.tension(r));
     await this.until(() => r.out !== null);
@@ -898,7 +906,7 @@ export class DuelGame extends BigGame {
     const list = r.duel.filter((f) => f.p.team === t);
     if (!list.every((f) => r.press.has(f))) return Infinity;
     const worst = Math.max(...list.map((f) => (r.kind === 'moerke' ? Math.abs(r.press.get(f)! - 5) : r.press.get(f)!)));
-    return worst + CONFIG.fairness.duelHandicap[t];
+    return worst + r.slow[t];
   }
 
   private judge(r: Round): Verdict | null {
@@ -909,8 +917,8 @@ export class DuelGame extends BigGame {
     } else {
       if (a === Infinity && b === Infinity) return now > 4 ? { how: 'slow' } : null;
       // the slower team may still get there, if it has less to be added
-      if (a === Infinity && now + CONFIG.fairness.duelHandicap.kids <= b) return null;
-      if (b === Infinity && now + CONFIG.fairness.duelHandicap.adults <= a) return null;
+      if (a === Infinity && now + r.slow.kids <= b) return null;
+      if (b === Infinity && now + r.slow.adults <= a) return null;
     }
     if (a === b || Math.abs(a - b) < 0.013) return a === Infinity ? { how: 'slow' } : { how: 'tie' };
     return { how: 'hit', winner: a < b ? 'kids' : 'adults' };
@@ -1101,7 +1109,7 @@ export class DuelGame extends BigGame {
       this.sound('drumroll', { vol: 0.5 });
       await this.rest(1.1);
       if (this.phase !== 'play') return;
-      const best = this.result(r, winner) - CONFIG.fairness.duelHandicap[winner];
+      const best = this.result(r, winner) - r.slow[winner];
       quick = best < 0.3 ? DUEL.dark1 : best > 2 ? DUEL.dark2 : null;
       this.sound('gong', { vol: 0.8 });
     } else {
@@ -1258,7 +1266,7 @@ export class DuelGame extends BigGame {
   // ───────────────────────────── the rescue ─────────────────────────────
 
   private openRescue(diver: Fighter, target: Fighter, secs: number): void {
-    const green = CONFIG.fairness.duelRescue[diver.p.team];
+    const green = fair.of('duelRescue', diver.p.team, this.r?.tilt);
     const root = el('div', `du-ring ${diver.p.team}`, `<svg viewBox="-100 -100 200 200"><circle class="goal" r="58"/><circle class="close" r="58"/></svg>${this.button(diver)}<b>${T.rescue} ${esc(target.p.name.toUpperCase())}!</b><span>${esc(diver.p.name)}</span>`);
     root.style.setProperty('--team', diver.p.color);
     this.layer.appendChild(root);
@@ -1676,7 +1684,7 @@ export class DuelGame extends BigGame {
       if (!r) continue;
       const list = r.duel.filter((f) => f.p.team === t);
       const n = (x: number) => x.toFixed(2).replace('.', ',');
-      const extra = CONFIG.fairness.duelHandicap[t];
+      const extra = r.slow[t];
       d.classList.toggle('best', t === winner);
       d.innerHTML = list
         .map((f) => {

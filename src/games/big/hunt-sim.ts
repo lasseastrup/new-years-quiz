@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { CONFIG, type TeamId } from '../../config.ts';
+import type { TeamId } from '../../config.ts';
+import { fair } from '../../engine/fair.ts';
 import type { Btn } from '../../engine/input.ts';
 import { TEAM_IDS, otherTeam } from '../../engine/state.ts';
 import { CHEST_H, type Hoard, type Loot, type LootKind } from './hunt-chests.ts';
@@ -156,7 +157,7 @@ export class HuntSim {
     return f - (f - this.field.ground(x, z) < 0.05 ? this.digs.depth(x, z) : 0);
   }
   speedOf(t: TeamId): number {
-    return CONFIG.fairness.huntSpeed[t];
+    return fair.of('huntSpeed', t);
   }
   /** The longer they fight over one, the lighter it gets: every tug-of-war has an end. */
   private light(l: Chest): number {
@@ -268,7 +269,7 @@ export class HuntSim {
   private dive(f: Folk): void {
     if (f.air && f.pos.y > this.floorAt(f.pos.x, f.pos.z, f.pos.y) + 2.2) return;
     let yaw = f.want.length() > 0.3 ? Math.atan2(f.want.x, f.want.z) : f.face;
-    const cone = CONFIG.fairness.huntCompass[f.team] ? 1.0 : 0.68;
+    const cone = fair.has('huntCompass', f.team) ? 1.0 : 0.68;
     let best = 9;
     let to = yaw;
     for (const r of this.folks) {
