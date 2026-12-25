@@ -432,11 +432,18 @@ export class DuelGame extends BigGame {
     }
   }
 
-  /** Wait for something – or until the game has been stopped. */
-  private until(ok: () => boolean): Promise<void> {
+  /**
+   * Wait for something – or until the game has been stopped.
+   * There's no clock in this game, so if we ever wait for something that never
+   * comes, everybody just sits there: after `most` seconds it goes on anyway.
+   */
+  private until(ok: () => boolean, most = 20): Promise<void> {
+    const end = this.time + most;
     return new Promise((done) => {
       const off = this.onFrame(() => {
-        if (this.phase === 'play' && !ok()) return;
+        const late = this.time >= end;
+        if (this.phase === 'play' && !late && !ok()) return;
+        if (late) console.warn('Lynduellen har ventet for længe på noget, og går videre');
         off();
         done();
       });
@@ -514,7 +521,8 @@ export class DuelGame extends BigGame {
       f.bot = { early: Math.random() < 0.09 ? this.time + rand(1, 4) : Infinity, react: rand(0.2, 0.44), wrong: Math.random() < 0.14, dark: 5 + (Math.random() + Math.random() - 1) * 1.5, tease: this.time + rand(1, 4), save: 0 };
     }
     void this.run(() => this.tension(r));
-    await this.until(() => r.out !== null);
+    // (before NU it can take half a minute with all the tricks)
+    await this.until(() => r.out !== null, 60);
     r.stage = 'done';
     if (r.out && this.phase === 'play') await this.finish(r, r.out);
     this.save?.root.remove();
@@ -1065,8 +1073,7 @@ export class DuelGame extends BigGame {
     this.showEyes(null);
     this.showTimes(r);
     const two = [r.front.kids, r.front.adults];
-    for (const f of two) if (f.arm < 0) f.arm = 0;
-    await this.until(() => two.every((f) => this.thrown(f)));
+    await this.letGo(two);
     if (this.phase !== 'play') return;
     const D = this.deck;
     this.look(v0.set(0, D + 2.9, 10.5), v1.set(0, D + 2.9, 0), 38, 0);
@@ -1117,8 +1124,7 @@ export class DuelGame extends BigGame {
       void this.tl.wait(0.35).then(() => this.showTimes(r, winner));
       if (best < 0.24) quick = DUEL.fast;
     }
-    for (const f of from) if (f.arm < 0) f.arm = 0;
-    await this.until(() => from.every((f) => this.thrown(f)));
+    await this.letGo(from);
     if (this.phase !== 'play') return;
     this.showEyes(null);
     for (const f of from) this.show.state.count(f.p.member, 'hits');
@@ -1840,21 +1846,31 @@ export class DuelGame extends BigGame {
   private thrown(f: Fighter): boolean {
     return f.arm >= (f.held === f.big ? 0.46 : 0.21);
   }
+  /** All of them throw. (An arm that has come to rest again starts over: otherwise we'd wait for it for ever.) */
+  private letGo(who: Fighter[]): Promise<void> {
+    return this.until(() => {
+      for (const f of who) if (f.arm < 0) f.arm = 0;
+      return who.every((f) => this.thrown(f));
+    });
+  }
 
   /** The arm with the thing in it: held ready, swung back, thrown – or into one's own face. */
   private carry(f: Fighter, dt: number): void {
     const { fig } = f.p;
     const arm = fig.arms[f.hand];
     const th = f.held;
+    const big = !!th && th === f.big;
+    const wind = big ? 0.32 : 0.13;
     if (f.arm >= 0) f.arm += dt;
+    // until it's decided they stand with the arm swung back. (In a round for all four the first one
+    // waits for the partner, and then they throw together.)
+    if (this.r?.stage === 'go') f.arm = Math.min(f.arm, wind);
     if (f.stunt.on || (!th && f.arm < 0)) return;
     const P = this.place;
-    const big = !!th && th === f.big;
     const inn = -f.side;
     const out = f.hand ? 1 : -1;
     // at rest: the pie on a flat hand, the cod by its tail, the plunger from the hip
     const [ax, az] = big ? [-0.4, 0.5] : P === 'stue' ? [-0.42, 0.82] : P === 'hav' ? [-2.25, 0.2] : [-0.32, 0.42];
-    const wind = big ? 0.32 : 0.13;
     const let_ = big ? 0.46 : 0.21;
     let [rx, rz] = [ax, az];
     let k = 0; // 0 = at rest, 1 = over the shoulder, 2 = let go

@@ -1293,12 +1293,16 @@ export abstract class ArcadeGame extends Scene {
 
   // ═════════════════════════════ input + host ═════════════════════════════
 
-  /** Two scripts can overlap: only the last one to finish ends "scripting". */
+  /**
+   * Two scripts can overlap: only the last one to finish ends "scripting".
+   * (Said both ways: when two finish in the same moment, the first one would otherwise
+   * switch it on again after the last one switched it off, and nobody could leave the game.)
+   */
   run(fn: () => Promise<void>): Promise<void> {
     this.scripts++;
     return super.run(fn).finally(() => {
       this.scripts--;
-      if (this.scripts > 0 && this.alive) this.scripting = true;
+      if (this.alive) this.scripting = this.scripts > 0;
     });
   }
 
