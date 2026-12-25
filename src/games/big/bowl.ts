@@ -192,7 +192,7 @@ const marker = (t: number): number => 1 - Math.abs(((t * SWEEP * 2) % 2) - 1);
 /** How far off a finger is (seconds): mostly a little, now and then a lot. */
 const slip = (): number => (Math.random() + Math.random() + Math.random() - 1.5) * 0.2;
 
-const SUB: Record<LanePlace, string> = { slik: 'Skumfiduserne ryster af skræk', skov: 'Nisserne har taget festhat på', maane: 'Kegler i kredsløb' };
+const SUB: Record<LanePlace, string> = { slik: 'Skumfiduserne ryster af skræk', skov: 'Pingviner i kjole og hvidt', maane: 'Kegler i kredsløb' };
 
 export class BowlGame extends BigGame {
   protected readonly kind = 'bowl';
@@ -698,7 +698,7 @@ export class BowlGame extends BigGame {
     l.where = 'run';
     l.leap = { from: p.fig.root.position.clone(), t: 0, flip: good };
     this.go(l, 'run');
-    l.ui.say(good ? KEGLE_TEKST.perfect : off > 0.36 ? KEGLE_TEKST.weak : '', good ? 'good' : 'dim', 0.75);
+    l.ui.say(good ? KEGLE_TEKST.perfect : off > 0.36 ? KEGLE_TEKST.weak : '', good ? 'good' : 'dim', 0.75, 'high');
     this.hear(good ? 'perfect' : 'whoosh', 0.6);
     this.hear('roll', 0.7, 0.9);
     p.fig.mood(good ? 'happy' : 'effort', 1);
@@ -717,7 +717,7 @@ export class BowlGame extends BigGame {
     // what's waiting down there
     if (!l.named && l.t > 0.85) {
       l.named = true;
-      l.ui.say(KEGLE_TEKST.racks[l.rack] ?? '', 'dim', 1.1);
+      l.ui.say(KEGLE_TEKST.racks[l.rack] ?? '', 'dim', 1.1, 'high');
     }
     const slope = (runY(l.z) - runY(l.z - 0.3)) / 0.3;
     l.v += (slope * PULL - l.v * 0.16) * dt;
@@ -808,7 +808,7 @@ export class BowlGame extends BigGame {
     this.hear('coin');
     this.hear('tada', 0.35, 1.3);
     this.bits.emit(at, { count: 40, colors: PARTY, size: [0.14, 0.26], life: [0.6, 1.1], spread: 7, vel: v1.set(0, 6, -l.v * 0.6), gravity: 14, drag: 1 });
-    l.ui.say(KEGLE_TEKST[kind], 'good', 1);
+    l.ui.say(KEGLE_TEKST[kind], 'good', 1, 'high');
     this.show.state.count(l.p.member, 'treasure');
     if (kind === 'big') {
       void this.tl.tween(0.45, (v) => (l.r = R * (1 + 0.62 * v)), ease.outBack);
@@ -863,7 +863,7 @@ export class BowlGame extends BigGame {
         l.gutter = true;
         b.r = Math.min(b.r, 0.95);
         if (l.hitT < 0) {
-          l.ui.say(KEGLE_TEKST.gutter, 'bad', 1.3, '', true);
+          l.ui.say(KEGLE_TEKST.gutter, 'bad', 1.3, 'low');
           this.remark(KEGLE.gutter);
           this.hear('thud', 0.7, 0.7);
         }
@@ -1004,7 +1004,7 @@ export class BowlGame extends BigGame {
     l.shown++;
     l.ui.fallen(l.shown);
     this.hear('pop', 0.3, 0.8 + l.shown * 0.09);
-    if (l.state === 'crash' || l.state === 'spare') l.ui.say(String(l.shown), '', 0.9, '', true);
+    if (l.state === 'crash' || l.state === 'spare') l.ui.say(String(l.shown), '', 0.9, 'low');
   }
 
   private count(l: Lane): void {
@@ -1017,7 +1017,7 @@ export class BowlGame extends BigGame {
     this.go(l, 'count');
     state.count(p.member, 'hits', down.length);
     if (all && l.shot >= 0) {
-      l.ui.say(KEGLE_TEKST.spare, 'strike', 1.2, `${pts} + 3`, true);
+      l.ui.say(KEGLE_TEKST.spare, 'strike', 1.2, 'low', `${pts} + 3`);
       this.give(l, pts + 3);
       this.hear('tada', 0.6);
       this.remark([KEGLE.spare1, KEGLE.spare2]);
@@ -1033,14 +1033,14 @@ export class BowlGame extends BigGame {
       p.fig.mood('happy', 2);
       if (twice) this.twice(l);
       else {
-        l.ui.say(KEGLE_TEKST.strike, 'strike', 1.2, `${pts} + 5`, true);
+        l.ui.say(KEGLE_TEKST.strike, 'strike', 1.2, 'low', `${pts} + 5`);
         this.hear('fanfare', 0.45);
         this.hear('cheer', 0.45);
         this.remark([KEGLE.strike1, KEGLE.strike2, KEGLE.strike3]);
       }
       state.count(p.member, 'strikes');
     } else if (!pts) {
-      l.ui.say(KEGLE_TEKST.none, 'bad', 1.1, '', true);
+      l.ui.say(KEGLE_TEKST.none, 'bad', 1.1, 'low');
       this.hear('wrong', 0.5);
       if (!l.gutter) this.remark([KEGLE.none1, KEGLE.none2]);
       p.fig.mood('sad', 2);
@@ -1073,7 +1073,8 @@ export class BowlGame extends BigGame {
     }
     this.sound('fanfare', { vol: 0.8 });
     this.sound('cheer', { vol: 0.8 });
-    this.remark([KEGLE.double1, KEGLE.double2], 20, true);
+    // (the first one is about being two)
+    this.remark(this.perTeam === 1 ? KEGLE.double2 : [KEGLE.double1, KEGLE.double2], 20, true);
   }
 
   /** (There's only room for one thing at a time up in the sky.) */

@@ -120,15 +120,19 @@ export class Column {
     if (k > 0) this.fuse.style.transform = `scaleX(${k.toFixed(3)})`;
   }
 
-  /** Big words in this player's picture. `low`: down on the floor of the lane, so they don't hide the one who flies through the air behind it. */
-  say(text: string, cls: '' | 'good' | 'bad' | 'dim' | 'strike', secs: number, small = '', low = false): void {
+  /**
+   * Big words in this player's picture. `low`: down on the floor of the lane, so they don't hide the one
+   * who flies through the air behind it. `high`: up in the sky, so they don't hide what lies ahead on the run.
+   */
+  say(text: string, cls: '' | 'good' | 'bad' | 'dim' | 'strike', secs: number, at: '' | 'low' | 'high' = '', small = ''): void {
     if (!text) return;
     const d = this.word;
-    d.innerHTML = `<span>${esc(text)}</span>${small ? `<small>${esc(small)}</small>` : ''}`;
-    // (a long word is divided where it may be, and otherwise it gets smaller letters)
-    const long = Math.max(...text.split(' ').map((w) => (w.replaceAll('\u00AD', '').length <= this.room ? 1 : Math.max(...w.split('\u00AD').map((x, i, all) => x.length + (i < all.length - 1 ? 0.6 : 0))))));
+    // (a long word is divided where it may be if the picture is narrow, and otherwise it gets smaller letters)
+    const words = this.room > 7 ? text.replaceAll('\u00AD', '') : text;
+    d.innerHTML = `<span>${esc(words)}</span>${small ? `<small>${esc(small)}</small>` : ''}`;
+    const long = Math.max(...words.split(' ').map((w) => (w.replaceAll('\u00AD', '').length <= this.room ? 1 : Math.max(...w.split('\u00AD').map((x, i, all) => x.length + (i < all.length - 1 ? 0.6 : 0))))));
     d.style.setProperty('--w', Math.min(1, this.room / long).toFixed(2));
-    d.className = `bw-word ${cls}${low ? ' low' : ''}`;
+    d.className = `bw-word ${cls} ${at}`;
     void d.offsetWidth;
     d.classList.add('show');
     this.wordT = secs;

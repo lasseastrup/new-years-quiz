@@ -7,7 +7,7 @@ export const KEGLE = {
 
   // hvad der er særligt ved hvert sted
   slik: 'Keglekampen i Slikland, to mod to! Banen er af glasur, og keglerne er skumfiduser. De ved godt, hvad der skal ske. Se deres øjne!',
-  skov: 'Keglekampen i Skoven, to mod to! Banen er af is, og keglerne er nisser i festtøj. De har fået kransekage for at stille op.',
+  skov: 'Keglekampen i Skoven, to mod to! Banen er af is, og keglerne er pingviner i kjole og hvidt. De tror, de skal til nytårsfest!',
   maane: 'Keglekampen på Månen, to mod to! Her er næsten ingen tyngdekraft, så keglerne lander måske først til næste år.',
 
   // undervejs

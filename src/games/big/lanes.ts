@@ -192,7 +192,7 @@ export function pinGeometry(place: LanePlace, mats: Mats, scared: boolean, gold:
   const rod = (r0: number, r1: number, h: number, seg: number) => cyl(r0, r1, h, n(seg));
   const lathe = (pts: [number, number][], seg: number) => turned(pts, n(seg));
   const pill = (r: number, len: number, cap: number, sides: number) => new THREE.CapsuleGeometry(r, len, Math.max(1, Math.round(cap * detail)), n(sides));
-  const mat = gold ? mats.get('gold', 1, { snow: 0 }) : place === 'skov' ? mats.get('cloth', 0.24, { snow: 0 }) : mats.get('gloss');
+  const mat = mats.get(gold ? 'gold' : 'gloss', 1, gold || place === 'skov' ? { snow: 0 } : {});
   const c = (s: string) => (gold ? '#ffcf4a' : s);
   const y = (v: number) => v - PIN_MID;
   const eye = (x: number, yy: number, z: number, r: number, white = '#ffffff') => {
@@ -236,27 +236,39 @@ export function pinGeometry(place: LanePlace, mats: Mats, scared: boolean, gold:
     for (const s of [-1, 1]) b.add(mat, orb(0.06, 10, 8), c('#ff9db8'), [s * 0.25, y(1.66), 0.29], [0, 0, 0], [1, 0.7, 0.4]);
     mouth(y(1.66), 0.34);
   } else if (place === 'skov') {
-    // a nisse: grey coat, white beard – and because it's New Year's Eve, a party hat
-    b.add(mat, lathe([[0.0001, 0], [0.36, 0.02], [0.48, 0.24], [0.5, 0.62], [0.4, 1.05], [0.28, 1.36], [0.0001, 1.42]], 32), c('#7f8894'), [0, -PIN_MID, 0]);
-    b.add(mat, loop(0.475, 0.055, 32, 8).rotateX(Math.PI / 2), c('#3c2a1e'), [0, y(0.72), 0]);
-    b.add(mat, box(0.18, 0.15, 0.06, 0.03, 2), c('#ffd45e'), [0, y(0.72), 0.5]);
-    b.add(mat, orb(0.34, 26, 20), c('#f4c6a2'), [0, y(1.55), 0]);
-    b.add(mat, orb(0.32, 22, 16), c('#f3f6fb'), [0, y(1.3), 0.12], [0, 0, 0], [1, 1.15, 0.85]);
-    b.add(mat, orb(0.105, 14, 12), c('#ee9a80'), [0, y(1.56), 0.36]);
+    // a penguin: born in evening dress, and with a party hat it's ready for New Year's Eve
+    const [coat, shirt, orange] = ['#232b45', '#f6f8fc', '#ff9a24'];
+    b.add(mat, lathe(smooth([[0.0001, 0], [0.34, 0.02], [0.47, 0.2], [0.52, 0.58], [0.47, 0.98], [0.36, 1.28], [0.32, 1.44], [0.36, 1.64], [0.33, 1.84], [0.2, 1.98], [0.0001, 2.01]], n(34)), 34), c(coat), [0, -PIN_MID, 0]);
+    // (it sticks out far enough to cross the coat at a good angle: otherwise the edge gets ragged)
+    b.add(mat, orb(0.42, 34, 26), c(shirt), [0, y(0.72), 0.3], [0, 0, 0], [1, 1.42, 0.66]);
+    b.add(mat, rod(0.17, 0.03, 0.34, 8), c(coat), [0, y(0.16), -0.5], [-2, 0, 0], [1, 1, 0.5]);
+    for (let i = 0; i < 3; i++) b.add(mat, orb(0.034, 9, 7), c('#ffd45e'), [0, y(0.48 + i * 0.25), [0.555, 0.578, 0.54][i]], [0, 0, 0], [1, 1, 0.5]);
+    for (const s of [-1, 1]) {
+      b.add(mat, orb(0.17, 14, 8), c(orange), [s * 0.2, y(0.07), 0.36], [0, s * 0.25, 0], [1, 0.42, 1.4]);
+      b.add(mat, orb(0.18, 18, 14), c(shirt), [s * 0.115, y(1.68), 0.215], [0, 0, 0], [1, 1.12, 0.94]);
+      // the flippers: straight down, or up in the air
+      b.add(mat, orb(0.36, 16, 12), c(coat), scared ? [s * 0.62, y(1.34), 0.03] : [s * 0.56, y(0.86), 0.03], [0, 0, scared ? -s * 0.75 : s * 0.24], [0.26, 1, 0.56]);
+      // the bow tie
+      b.add(mat, rod(0.025, 0.1, 0.17, 10), c('#e8304a'), [s * 0.1, y(1.335), 0.37], [0, -s * 0.24, -s * Math.PI / 2], [1.25, 1, 0.6]);
+      eye(s * 0.125, y(1.72), 0.35, 0.082);
+    }
+    b.add(mat, orb(0.05, 10, 8), c('#c01c36'), [0, y(1.335), 0.39]);
+    // the beak: wide open, or shut
+    if (scared) {
+      b.add(mat, orb(0.14, 20, 15), c(orange), [0, y(1.54), 0.37], [0, 0, 0], [1.05, 1.32, 0.66]);
+      b.add(mat, rod(0.1, 0.012, 0.2, 14).rotateX(Math.PI / 2 - 0.5), c(orange), [0, y(1.68), 0.45], [0, 0, 0], [1.1, 0.7, 1]);
+      mouth(y(1.565), 0.43);
+    } else b.add(mat, rod(0.105, 0.012, 0.24, 14).rotateX(Math.PI / 2), c(orange), [0, y(1.55), 0.45], [0, 0, 0], [1.2, 0.85, 1]);
     const paper = ['#2b8fe0', '#ffd23f', '#ff4f86'].map((k) => new THREE.Color(k));
-    const tip = scared ? -0.3 : -0.1;
-    b.add(mat, lathe([[0.0001, -0.02], [0.3, -0.02], ...Array.from({ length: 15 }, (_, i): [number, number] => [0.335 * (1 - i / 14), (i / 14) * 0.86])], 42), (x, yy, z, o) => {
+    const [tip, side] = [scared ? -0.24 : -0.08, scared ? 0 : -0.16];
+    b.add(mat, lathe([[0.0001, -0.02], [0.24, -0.02], ...Array.from({ length: 13 }, (_, i): [number, number] => [0.27 * (1 - i / 12), (i / 12) * 0.68])], 36), (x, yy, z, o) => {
       if (gold) return void o.set('#ffcf4a');
       // stripes that wind their way up
-      const a = (Math.atan2(z, x) / 6.2832) * 3 + (yy - y(1.72)) * 3.4;
+      const a = (Math.atan2(z, x) / 6.2832) * 3 + (yy - y(1.87)) * 4.2;
       o.copy(paper[((Math.floor(a) % 3) + 3) % 3]);
-    }, [0, y(1.72), -0.02], [tip, 0, 0]);
-    b.add(mat, loop(0.335, 0.05, 28, 8).rotateX(Math.PI / 2), c('#f3f6fb'), [0, y(1.72), 0]);
-    for (let i = 0; i < 9; i++) b.add(mat, pill(0.018, 0.13, 2, 6), c(['#ffd23f', '#ff8fb4', '#ffffff'][i % 3]), [Math.cos(i * 2.4) * 0.05, y(1.72) + 0.87 * Math.cos(tip) + 0.05, -0.02 + 0.87 * Math.sin(tip) + Math.sin(i * 2.4) * 0.05], [Math.sin(i * 2.4) * 0.8, 0, -Math.cos(i * 2.4) * 0.8]);
-    arms('#7f8894', '#c3323a', 1.02, 0.4);
-    eye(-0.13, y(1.66), 0.29, 0.075);
-    eye(0.13, y(1.66), 0.29, 0.075);
-    if (scared) mouth(y(1.38), 0.4);
+    }, [0, y(1.87), -0.02], [tip, 0, side]);
+    b.add(mat, loop(0.268, 0.042, 26, 8).rotateX(Math.PI / 2), c(shirt), [0, y(1.88), -0.02], [tip, 0, side]);
+    for (let i = 0; i < 9; i++) b.add(mat, pill(0.017, 0.12, 2, 6), c(['#ffd23f', '#ff8fb4', '#ffffff'][i % 3]), [-0.69 * Math.sin(side) + Math.cos(i * 2.4) * 0.05, y(1.87) + 0.69 * Math.cos(tip) + 0.04, -0.02 + 0.69 * Math.sin(tip) + Math.sin(i * 2.4) * 0.05], [Math.sin(i * 2.4) * 0.8, 0, -Math.cos(i * 2.4) * 0.8]);
   } else {
     // an astronaut with a big round visor
     b.add(mat, lathe([[0.0001, 0], [0.34, 0.02], [0.46, 0.22], [0.5, 0.62], [0.42, 1.02], [0.27, 1.32], [0.0001, 1.38]], 32), (_x, yy, _z, o) => void o.set(gold ? '#ffcf4a' : yy < 0.2 ? '#c4cbd8' : Math.abs(yy - 0.95) < 0.045 ? '#ff7a3c' : '#f3f6fb'), [0, -PIN_MID, 0]);
