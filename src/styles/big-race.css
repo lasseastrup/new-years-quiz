@@ -67,9 +67,9 @@
 .rc-mate span { font-size: 42px; font-weight: 700; -webkit-text-stroke: 10px #1b0f3d; paint-order: stroke; min-width: 92px; white-space: nowrap; }
 .rc-mate i { width: 0; height: 0; border: solid transparent; border-width: 0 20px 30px; border-bottom-color: #fff; filter: drop-shadow(0 4px 0 rgba(0, 0, 0, .35)); }
 .rc-mate.behind i { transform: rotate(180deg); }
-.rc-mate.near canvas { animation: rc-lamps 1s steps(5) infinite; }
+.rc-mate.near canvas { animation: rc-lamps 2.5s linear infinite; }
 .rc-mate.near i { animation: rc-hop .4s ease-in-out infinite alternate; }
-@keyframes rc-lamps { 0% { border-color: #ff3b30; } 20% { border-color: #ffc21a; } 40% { border-color: #3ddc5a; } 60% { border-color: #2f9bff; } 80%, 100% { border-color: #ff4fc3; } }
+@keyframes rc-lamps { 0%, 100% { border-color: #ffc21a; } 20% { border-color: #ff4fc3; } 40% { border-color: #2fc8ff; } 60% { border-color: #ffe9b0; } 80% { border-color: #a06bff; } }
 @keyframes rc-hop { to { translate: 0 -9px; } }
 .rc-mate.behind.near i { animation-name: rc-hop-down; }
 @keyframes rc-hop-down { to { translate: 0 9px; } }

@@ -37,6 +37,8 @@ const GOLD = '#ffc53d';
 const TONE = [KIDS, ADULTS] as const;
 /** The stripes that belong to nobody (the rail round the ice has them too). */
 const PINK = '#d63f8c';
+/** … and the poles' (pink ones look like candy canes, and this isn't Christmas). */
+const VIOLET = '#6238cf';
 const FLAT: CarLook = { x: 0, y: 0, z: 0, vx: 0, vz: 0, yaw: 0, charge: 0, dash: 0, power: 0, stun: 0, frozen: 0, magnet: 0, airborne: false };
 
 /** Where a team has its things (the kids to the left). */
@@ -732,7 +734,7 @@ export class Market {
     b.add(plaster, box(15.4, 16.4, 1.6, 0.1), (_x, y, _z, c) => c.set('#2c2470').lerp(PURPLE, THREE.MathUtils.clamp(y / 16, 0, 1)), [0, 8.2, tz - 0.8]);
     for (const s of [-1, 1]) {
       b.add(gloss, turned([[0.75, 0], [0.8, 0.6], [0.5, 1]], 20), '#7a1d4e', [s * 7.7, 0, tz]);
-      b.add(gloss, pole(0.52, 0.5, 15.6), candy(PINK, 0.8, s * 7.7, tz), [s * 7.7, 8.8, tz]);
+      b.add(gloss, pole(0.52, 0.5, 15.6), candy(VIOLET, 0.8, s * 7.7, tz), [s * 7.7, 8.8, tz]);
       b.add(gloss, ball(0.95, 24, 16), GOLD, [s * 7.7, 17.3, tz]);
     }
     b.add(gloss, box(15.6, 0.5, 2.2, 0.1), (px, _y, _z, c) => c.set(Math.floor((px + 40) * 1.1) % 2 ? PINK : CREAM), [0, 16.6, tz - 0.4]);
@@ -951,7 +953,7 @@ export class Market {
     for (const s of [-1, 1]) {
       const [x, z] = [s * 12.6, -3.4];
       b.add(gloss, turned([[0.36, 0], [0.38, 0.3], [0.18, 0.5]], 16), '#7a1d4e', [x, 0, z]);
-      b.add(gloss, pole(0.16, 0.14, 8.4, 14), candy(PINK, 1.3, x, z), [x, 4.4, z]);
+      b.add(gloss, pole(0.16, 0.14, 8.4, 14), candy(VIOLET, 1.3, x, z), [x, 4.4, z]);
       b.add(gloss, ball(0.32, 18, 12), GOLD, [x, 8.8, z]);
       list.push(...string([[s * 3.3, 8.1, 0.4], [x, 8.4, z]], 0.55, 1.15, 0, tones));
       const [wx, wz] = onWall(s * 0.33, 1);

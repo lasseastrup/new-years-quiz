@@ -106,6 +106,7 @@ export class Cart {
   gaze: number | null = null;
   readonly wheelTurn = [0, 0];
   steerAngle = 0;
+  private helmAngle = 0;
 
   constructor(
     readonly kart: Kart,
@@ -325,7 +326,8 @@ export class Cart {
     const st = k.drift ? k.drift * 0.5 - k.steer * 0.25 : -k.steer * 0.42;
     this.steerAngle += (st - this.steerAngle) * damp(14, dt);
     this.helm.rotation.set(-this.model.helm.tilt, 0, 0);
-    this.helm.rotateZ(clamp(k.drift ? -k.drift * 0.9 + k.steer * 0.7 : k.steer * 1.15, -1.5, 1.5));
+    this.helmAngle += (clamp(k.drift ? -k.drift * 0.9 + k.steer * 0.7 : k.steer * 1.15, -1.5, 1.5) - this.helmAngle) * damp(16, dt);
+    this.helm.rotateZ(this.helmAngle);
 
     // ── whatever hangs loose: jolts that it feels in its own directions ──
     let dyaw = k.yaw - this.was.yaw;

@@ -347,7 +347,7 @@ function skovGate(site: Site, root: THREE.Group, big: boolean, tone: number): Fr
     const long = site.rng.range(0.3, 1.0) * (1 - 0.4 * Math.abs(x) / POST);
     h.add(gloss, cone(0.075, long, 6).rotateX(Math.PI), '#b9d9f2', [x, high - 0.5 - r * 0.8 - long / 2 + 0.06, site.rng.range(-0.2, 0.2)]);
   }
-  // ── a garland with lamps in it, wound round the log ──
+  // ── a golden streamer with lamps in it, wound round the log ──
   const turns = big ? 9 : 7;
   const wind: V3[] = [];
   for (let i = 0; i <= turns * 8; i++) {
@@ -355,9 +355,9 @@ function skovGate(site: Site, root: THREE.Group, big: boolean, tone: number): Fr
     const a = t * turns * TAU;
     wind.push([(t - 0.5) * (POST * 2 - 0.8), high - 0.5 + Math.cos(a) * r * 1.12, Math.sin(a) * r * 1.12]);
   }
-  h.add(mats.get('leaf'), taper(wind, [0.17, 0.17], 6, turns * 16), '#2f6b45');
+  h.add(gloss, taper(wind, [0.13, 0.13], 6, turns * 16), '#e2a52e');
   wind.forEach((p, i) => {
-    if (i % 3 === 1) h.add(glowing, ball(0.13, 8, 6), ['#ffb13a', '#ff4a3a', '#4adf8a', '#5ab4ff'][(i / 3) % 4 | 0], [p[0], p[1] + (p[1] - high + 0.5) * 0.22, p[2] * 1.22]);
+    if (i % 3 === 1) h.add(glowing, ball(0.13, 8, 6), ['#ffd98a', '#ff62b0', '#46d2e4', '#a68cff'][(i / 3) % 4 | 0], [p[0], p[1] + (p[1] - high + 0.5) * 0.22, p[2] * 1.22]);
   });
   h.into(root);
   // ── planks in two chains ──

@@ -50,6 +50,8 @@ export interface Runner {
   squashV: number;
   /** How fast it can run right now (1 = normal). */
   pace: number;
+  /** It aims at somebody: that decides which way it looks, and not where it runs. */
+  aims: boolean;
   stars: THREE.Group;
   /** Around it while nobody can hit it. */
   bubble: Bubble;
@@ -159,6 +161,7 @@ export abstract class CourtGame extends BigGame {
         squash: 0,
         squashV: 0,
         pace: 1,
+        aims: false,
         stars,
         bubble,
         goal: new THREE.Vector3(x, 0, z),
@@ -435,7 +438,8 @@ export abstract class CourtGame extends BigGame {
     } else {
       root.rotation.y = r.face;
       this.walk(r.p, r.vel.x, r.vel.z, dt, this.topSpeed);
-      if (v > 0.35) r.face = root.rotation.y;
+      if (r.aims) root.rotation.y = r.face;
+      else if (v > 0.35) r.face = root.rotation.y;
       this.limbs(r, dt);
     }
     // squashed by a paw or by landing; it springs back like rubber

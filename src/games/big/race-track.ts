@@ -325,9 +325,22 @@ export class Track {
         k = i;
       }
     }
-    const [ox, oz] = [x - this.x[k], z - this.z[k]];
-    out.s = wrap((k * this.step) + ox * this.dx[k] + oz * this.dz[k], this.len);
-    out.lat = -ox * this.dz[k] + oz * this.dx[k];
+    // From there straight along the road. But on the outside of a bend one comes further than the road does,
+    // so look again from the place that gives (or the answer would jump back at every sample of the road).
+    let s = k * this.step;
+    let lat = 0;
+    for (let i = 0; i < 3; i++) {
+      const f = wrap(s, this.len) / this.step;
+      const a = Math.floor(f) % n;
+      const b = (a + 1) % n;
+      const t = f - Math.floor(f);
+      const [dx, dz] = [lerp(this.dx[a], this.dx[b], t), lerp(this.dz[a], this.dz[b], t)];
+      const [ox, oz] = [x - lerp(this.x[a], this.x[b], t), z - lerp(this.z[a], this.z[b], t)];
+      lat = -ox * dz + oz * dx;
+      s += (ox * dx + oz * dz) / Math.max(0.35, 1 - lerp(this.bend[a], this.bend[b], t) * lat);
+    }
+    out.s = wrap(s, this.len);
+    out.lat = lat;
     return out;
   }
 

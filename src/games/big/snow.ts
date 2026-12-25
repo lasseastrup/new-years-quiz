@@ -445,7 +445,8 @@ export class Avalanche {
   }
 }
 
-const BULBS = ['#ffd27a', '#ff4a3a', '#ffd27a', '#39d98a', '#ffd27a', '#4aa3ff'];
+/** Gold with pink, turquoise and violet (red and green ones in the snow would be Christmas). */
+const BULBS = ['#ffd27a', '#ff62b0', '#ffd27a', '#3fd0e0', '#ffd27a', '#9a86ff'];
 
 /** The edge of the court: short sticks with a string of coloured lights between them, and their glow on the snow. */
 export class FairyLights {

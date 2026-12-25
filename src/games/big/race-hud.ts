@@ -303,16 +303,19 @@ export class RaceHud {
     }
     set.sort((a, b) => a.d - b.d);
     // piles of names that would lie on top of each other
-    const piles: (typeof set)[] = [];
+    let piles: (typeof set)[] = [];
     set.forEach((t, j) => {
-      let pile: typeof set | undefined;
-      for (const o of set.slice(0, j)) {
+      const under: typeof set = [];
+      for (let k = 0; k < j; k++) {
+        const o = set[k];
         if (Math.abs(o.x - t.x) >= (o.n.wide + t.n.wide) / 2 + 12 || Math.abs(o.y - t.y) >= 34) continue;
         t.y = o.y - 35;
-        pile = piles.find((p) => p.includes(o));
+        under.push(o);
+        // (up here it may lie on top of another one: look at all of them again)
+        k = -1;
       }
-      if (pile) pile.push(t);
-      else piles.push([t]);
+      const mine = piles.filter((p) => p.some((o) => under.includes(o)));
+      piles = [...piles.filter((p) => !mine.includes(p)), [...mine.flat(), t]];
     });
     // each stays under the edge of the picture, and under the partner's face if it's up there
     for (const p of piles) {

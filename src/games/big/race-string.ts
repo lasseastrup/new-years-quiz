@@ -14,7 +14,7 @@ import { Toy } from './race-toy.ts';
 const { clamp, lerp } = THREE.MathUtils;
 const damp = (k: number, dt: number) => 1 - Math.exp(-k * dt);
 const BULBS = 13;
-export const LAMPS = ['#ff3b30', '#ffc21a', '#3ddc5a', '#2f9bff', '#ff4fc3'] as const;
+export const LAMPS = ['#ffc21a', '#ff4fc3', '#2fc8ff', '#ffe9b0', '#a06bff'] as const;
 
 /** The same curve for cable, bulbs, halos and the light on the road. */
 const HANG = /* glsl */ `

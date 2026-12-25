@@ -18,6 +18,8 @@ const DEG = Math.PI / 180;
 const RISE = [0, 2.4, 5];
 /** How far round it looks for a free view when nothing else helps. */
 const ASIDE = [0.4, 0.75, 1.1];
+/** It goes back to the normal place when that has been possible for this long (or the picture would bob up and down). */
+const CALM = 0.45;
 
 const head = new THREE.Vector3();
 const want = new THREE.Vector3();
@@ -57,7 +59,18 @@ export class Chaser {
   private near = 1;
   private lift = 0;
   private over = 0;
+  /** For how long it could have stood lower, and straight behind them, again. */
+  private lower = 0;
+  private straight = 0;
+  /** How long ago it made up its mind about the side. */
+  private held = 9;
+  /** There's something above them (a bridge, a table): no further up than that. */
+  private under = false;
+  /** 1 = free above them, 0 = under something. */
+  private open = 1;
   private readonly span = new THREE.Vector3();
+  /** How they run, evened out: the look mustn't jerk when somebody runs into something. */
+  private readonly run = new THREE.Vector3();
   /** Shakes for a moment, and gets a wider or narrower look for a moment. */
   shake = 0;
   kick = 0;
@@ -114,7 +127,9 @@ export class Chaser {
     this.high = o.high;
     this.fov = o.fov;
     this.near = 1;
-    this.lift = 0;
+    this.lift = this.over = 0;
+    this.lower = this.straight = 0;
+    this.held = 9;
     this.orbit = this.aim = 0;
     this.turnTo_ = null;
     this.update(0, o, 0, 0);
@@ -126,11 +141,16 @@ export class Chaser {
     this.pos.copy(c.pos);
     this.look.copy(c.look);
     this.mid.copy(c.mid);
+    this.run.copy(c.run);
     this.dist = c.dist;
     this.high = c.high;
     this.fov = c.fov;
     this.near = c.near;
     this.lift = c.lift;
+    this.over = c.over;
+    this.open = c.open;
+    this.lower = this.straight = 0;
+    this.held = c.held;
     this.orbit = c.orbit;
     this.aim = c.aim;
     this.turnTo_ = null;
@@ -152,21 +172,50 @@ export class Chaser {
     return 1;
   }
 
-  /** How free the view would be from this much further round (0–1). */
-  private from_(turn: number): number {
+  /**
+   * `want` = the place this much further round. What does the land there ask for? The ground in the way:
+   * higher up. A bridge they walk under: further down (`under`).
+   */
+  private place(turn: number): number {
     const a = this.yaw + turn;
     want.set(this.mid.x - Math.sin(a) * this.dist, this.mid.y + this.high, this.mid.z - Math.cos(a) * this.dist);
-    const up = this.lift - this.over;
+    let up = 0;
+    let down = 0;
+    for (let i = 3; i <= 12; i++) {
+      const t = i / 12;
+      p.lerpVectors(head, want, t);
+      const g = this.field.ground(p.x, p.z) + (i === 12 ? 1.35 : 0.75);
+      if (p.y < g) up = Math.max(up, (g - p.y) / t);
+      const roof = this.field.roof(p.x, p.z, this.mid.y) - 0.45;
+      if (p.y > roof) down = Math.max(down, (p.y - roof) / t);
+    }
+    this.under = down > 0;
+    return up - down;
+  }
+
+  /**
+   * How free the view would be from this much further round (0–1). (Worked out for that very place, and
+   * never from where the camera happens to be: else its two choices, round it or over it, could take turns
+   * spoiling each other.)
+   */
+  private from_(turn: number): number {
+    const up = this.place(turn);
     let best = 0;
-    for (const h of RISE) if ((up < -0.2 && h > 0) || (best = Math.max(best, this.view(up + h))) === 1) break;
+    for (const h of RISE) if ((this.under && h > 0) || (best = Math.max(best, this.view(up + h))) === 1) break;
     return best;
   }
 
   /** With their back against something big one films them from the side: the smallest swing that gives a free view. */
-  private aside(): number {
+  private aside(dt: number): number {
     const now = this.from_(0);
-    if (now > (this.aim === 0 ? 0.66 : 0.84)) return 0;
+    const good = now > (this.aim === 0 ? 0.66 : 0.84);
+    this.straight = good && this.aim !== 0 ? this.straight + dt : 0;
+    // (it has just made up its mind: to and fro would shake the picture)
+    this.held += dt;
+    if (dt > 0 && this.held < CALM) return this.aim;
+    if (good && (this.aim === 0 || this.straight > CALM)) return 0;
     if (this.aim !== 0 && this.from_(this.aim) > 0.7) return this.aim;
+    if (good) return 0;
     let best = now + 0.14;
     let turn = 0;
     const side = this.orbit < 0 ? -1 : 1;
@@ -209,47 +258,46 @@ export class Chaser {
 
     this.span.copy(o.span);
     head.set(this.mid.x, this.mid.y + 2.5, this.mid.z);
-    this.aim = this.aside();
+    const aim = this.aside(dt);
+    if (aim !== this.aim) this.held = 0;
+    this.aim = aim;
     this.orbit += (this.aim - this.orbit) * (dt > 0 ? damp(this.aim === 0 ? 1.8 : 4, dt) : 1);
     const dx = Math.sin(this.facing);
     const dz = Math.cos(this.facing);
-    want.set(this.mid.x - dx * this.dist, this.mid.y + this.high, this.mid.z - dz * this.dist);
 
-    // ── what's in the way? The ground: higher up. A bridge they walk under: further down ──
-    let up = 0;
-    let down = 0;
-    for (let i = 3; i <= 12; i++) {
-      const t = i / 12;
-      p.lerpVectors(head, want, t);
-      const g = this.field.ground(p.x, p.z) + (i === 12 ? 1.35 : 0.75);
-      if (p.y < g) up = Math.max(up, (g - p.y) / t);
-      const roof = this.field.roof(p.x, p.z, this.mid.y) - 0.45;
-      if (p.y > roof) down = Math.max(down, (p.y - roof) / t);
-    }
-    // a rock or a fire: over it. A tree: in front of it
+    // ── what's in the way? The land first; then a rock or a fire: over it. A tree: in front of it ──
+    const up = this.place(this.orbit);
+    const { under } = this;
     let free = 0;
+    let rise = 0;
     for (const h of RISE) {
-      if (down > 0 && h > 0) break;
-      const f = this.view(up + h - down);
+      if (under && h > 0) break;
+      const f = this.view(up + h);
       if (f > free + 0.1) {
         free = f;
-        this.over = h;
+        rise = h;
       }
       if (free === 1) break;
     }
-    const lift = up + this.over - down;
+    // up at once, and down again when it has been possible for a while
+    this.lower = rise < this.over && !under ? this.lower + dt : 0;
+    if (this.lower > 0 && this.lower < CALM) free = this.view(up + (rise = this.over));
+    this.over = rise;
+    const lift = up + rise;
     this.near += (free - this.near) * (dt > 0 ? damp(free < this.near ? 16 : 2.4, dt) : 1);
-    this.lift += (lift - this.lift) * (dt > 0 ? damp(lift > this.lift || down > 0 ? 11 : 3, dt) : 1);
+    this.lift += (lift - this.lift) * (dt > 0 ? damp(lift > this.lift || under ? 11 : 3, dt) : 1);
     want.y += this.lift;
     this.pos.lerpVectors(head, want, this.near);
     // right behind somebody's neck one only sees their neck
-    if (down === 0) this.pos.y += (1 - this.near) * 1.9;
+    this.open += (Number(!under) - this.open) * (dt > 0 ? damp(7, dt) : 1);
+    this.pos.y += (1 - this.near) * 1.9 * this.open;
     const g = this.field.ground(this.pos.x, this.pos.z) + 0.9;
     if (this.pos.y < g) this.pos.y = g;
 
     // ── look ahead ──
     const a = o.ahead * lerp(0.6, 1, this.near);
-    this.look.set(this.mid.x + dx * a + o.vel.x * 0.07, this.mid.y + 1.75 - this.lift * 0.1, this.mid.z + dz * a + o.vel.z * 0.07);
+    this.run.lerp(o.vel, dt > 0 ? damp(8, dt) : 1);
+    this.look.set(this.mid.x + dx * a + this.run.x * 0.07, this.mid.y + 1.75 - this.lift * 0.1, this.mid.z + dz * a + this.run.z * 0.07);
 
     this.shake *= Math.exp(-dt * 6);
     const s = this.shake * 0.36 * CONFIG.look.shake;

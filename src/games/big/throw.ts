@@ -236,14 +236,16 @@ export abstract class ThrowGame extends CourtGame {
       a.ax = arm.x;
       a.az = arm.z;
       a.turn = 0;
+      r.aims = false;
       return;
     }
     if (this.giants && a.reload <= 0) a.mega = true;
-    a.aim = this.target(r);
+    a.aim = this.target(r, r.aims ? a.aim : null);
     if (r.p.a && a.reload <= 0) a.charge = Math.min(1, Math.max(0, a.charge) + dt / 0.8);
     else if (a.charge >= 0) this.throwIt(r, a);
     // look at the one it's going to hit
-    if ((a.charge >= 0 || a.swing > 0.2) && a.aim) {
+    r.aims = (a.charge >= 0 || a.swing > 0.2) && a.aim !== null;
+    if (r.aims && a.aim) {
       const to = Math.atan2(a.aim.pos.x - r.pos.x, a.aim.pos.z - r.pos.z);
       const d = Math.atan2(Math.sin(to - r.face), Math.cos(to - r.face));
       r.face += d * (1 - Math.exp(-dt * 22));
@@ -251,8 +253,14 @@ export abstract class ThrowGame extends CourtGame {
     }
   }
 
-  /** The nearest opponent, and rather the one it's looking at than the one behind its back. */
-  protected target(r: Runner): Runner | null {
+  /**
+   * The nearest opponent, and rather the one it runs towards than the one behind its back. (Not the one it
+   * looks at: it turns to whoever it aims at.) `now` is the one it's aiming at already: it doesn't
+   * hesitate between two.
+   */
+  protected target(r: Runner, now: Runner | null = null): Runner | null {
+    const { x, y } = r.p.move;
+    const way = Math.hypot(x, y) > 0.3 ? Math.atan2(x, y) : r.face;
     let best: Runner | null = null;
     let low = 1e9;
     for (const o of this.runners) {
@@ -260,9 +268,9 @@ export abstract class ThrowGame extends CourtGame {
       const dx = o.pos.x - r.pos.x;
       const dz = o.pos.z - r.pos.z;
       const d = Math.hypot(dx, dz);
-      const to = Math.atan2(dx, dz) - r.face;
+      const to = Math.atan2(dx, dz) - way;
       const turn = Math.abs(Math.atan2(Math.sin(to), Math.cos(to)));
-      const s = d * (1 + turn * 0.5) + (o.safe > 0.3 ? 5 : 0);
+      const s = d * (1 + turn * 0.5) * (o === now ? 0.75 : 1) + (o.safe > 0.3 ? 5 : 0);
       if (s < low) {
         low = s;
         best = o;

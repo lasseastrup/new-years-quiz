@@ -137,8 +137,9 @@ export function quilt(cols: number, rows: number, size: number, seed = 3): Court
   const edge = new THREE.TubeGeometry(e, 360, 0.3, 10, true);
   const q = edge.attributes.position as THREE.BufferAttribute;
   const col = new Float32Array(q.count * 3);
-  const A = new THREE.Color('#c8413c');
-  const B = new THREE.Color('#e2d3bf');
+  // (twisted in violet and gold: red and white would be a candy cane)
+  const A = new THREE.Color('#6a45a8');
+  const B = new THREE.Color('#edbb55');
   for (let i = 0; i < q.count; i++) {
     const s = Math.sin((q.getX(i) + q.getZ(i)) * 5.2) > 0 ? A : B;
     col.set([s.r, s.g, s.b], i * 3);

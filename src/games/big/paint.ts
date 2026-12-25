@@ -170,6 +170,10 @@ export class PaintGame extends CourtGame {
     const paint = (c: string, glow = 0) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05, emissive: c, emissiveIntensity: glow });
     const glow = place === 'maane' ? 0.45 : 0.06;
     this.paintMat = { kids: paint(this.color('kids'), glow), adults: paint(this.color('adults'), glow), ink: paint('#0c0918') };
+    // (the first blob in the air, and the first meteor, mustn't make the picture stop)
+    const blob = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 3), this.paintMat.kids);
+    blob.castShadow = true;
+    this.inStock(blob, ...(place === 'maane' ? [meteor(w.mats, 0)] : []));
     const wet = paint('#ffffff');
     if (place === 'maane') {
       // the drops shine in their own colour too

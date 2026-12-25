@@ -123,6 +123,7 @@ export class Folk {
 
   private phase: number;
   private lastFoot = 0;
+  private going = 0;
   private lean = 0;
   private roll = 0;
   private skidT = 0;
@@ -571,7 +572,9 @@ export class Folk {
 
   private poseRun(dt: number, time: number, still: boolean): void {
     const { fig } = this.p;
-    const v = this.speed;
+    // (evened out: whoever runs into a wall has a speed in every other picture only)
+    this.going += (this.speed - this.going) * damp(18, dt);
+    const v = this.going;
     const k = Math.min(1.15, v / 9.5);
     // legs: long steps when running, short and quick ones under a chest
     const heavy = this.hold === 'solo' || this.hold === 'drag';

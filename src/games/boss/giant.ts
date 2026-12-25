@@ -532,7 +532,7 @@ export class Giant {
     } else if (this.stance === 'grow') {
       p.armL = [0.95 + sway * 0.1, 0.5, 1];
       p.armR = [0.95 - sway * 0.1, 0.5, 1];
-      p.roll = Math.sin(this.t * 44) * 0.035;
+      p.roll = Math.sin(this.t * 21) * 0.03;
       p.nod = -0.12;
       k.thrust = 1.5;
     } else if (this.stance === 'cheer') {
@@ -548,10 +548,10 @@ export class Giant {
       p.armL = [lerp(0.55, 0.9, wind), lerp(1.3, -0.9, wind) - sway * 0.05, 1 - wind * 0.15];
       turn -= wind * 0.35;
       k.poseSpeed = 15;
-      k.thrust = 1 + this.ready.rocket * (0.9 + Math.random() * 0.5);
+      k.thrust = 1 + this.ready.rocket * (1.15 + 0.22 * Math.sin(this.t * 11));
       k.charge = this.ready.laser;
       off.y = -0.19 * this.ready.rocket * big;
-      off.x = Math.sin(this.t * 60) * this.ready.rocket * 0.25;
+      off.x = Math.sin(this.t * 26) * this.ready.rocket * 0.16;
     }
     const a = this.act;
     let hard = false;
@@ -570,7 +570,7 @@ export class Giant {
       p.armL = [0.9, 0.5 + sway * 0.05, 1.1];
       p.armR = [0.9, 0.5 - sway * 0.05, 1.1];
       p.lean = 0.2;
-      off.x += Math.sin(this.t * 47) * 0.25 - 2 * (0.5 - this.clash);
+      off.x += Math.sin(this.t * 24) * 0.18 - 2 * (0.5 - this.clash);
       k.charge = 1.6;
     }
     this.off.lerp(off, hard || a?.move === 'fist' ? 1 : 1 - Math.exp(-dt * 20));
