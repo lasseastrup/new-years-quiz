@@ -44,7 +44,7 @@ const SLIDES: Slide[] = [
   {
     glitch: 2,
     html: `<div class="line title">(Disclaimer)</div>
-      <div class="disclaimer">Kære deltagere. Ligesom sidste år er alt i denne quiz lavet med kunstig intelligens:
+      <div class="disclaimer">Kære deltagere. Ligesom i 2023 er alt i denne quiz lavet med kunstig intelligens:
       spørgsmålene, billederne, teksten – ja, selv denne disclaimer.<br><br>
       Der er ingen grund til bekymring. Alt er under fuld kontrol. Der vil ikke ske noget uventet i aften.
       Computeren opfører sig helt <span class="glitchy">n</span>ormalt.</div>`,

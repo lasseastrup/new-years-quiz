@@ -25,7 +25,7 @@ export const FARVE = {
   beam: 'Strålen har byttet om på farverne! Hvad der var jeres, er nu de andres!',
   hit1: 'Lige i jakken! Den skal på tres grader.',
   hit2: 'Flot! Nu matcher I gulvet.',
-  hit3: 'Det går af i vask. Det sagde jeg også sidste år.',
+  hit3: 'Det går af i vask. Det sagde jeg også sidste gang.',
   hidden: 'Nu skjuler jeg procenterne. Jeg har læst, at det hedder spænding.',
 
   // kunstkritikeren

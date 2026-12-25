@@ -46,7 +46,7 @@ export const LINES = {
   // (resten af det øjeblik står i dybde.ts)
 
   // ── Spillepladen (begge runder) ──
-  b1intro1: 'Runde et! Kan I huske Jeopardy fra sidste år? Jeg har bygget en spilleplade til jer. … Okay, jeg har kopieret den fra sidste år. Den er lidt grå.',
+  b1intro1: 'Runde et! Kan I huske Jeopardy fra sidst? Jeg har bygget en spilleplade til jer. … Okay, jeg har kopieret den fra 2023. Den er lidt grå.',
   b1games: 'Men jeg har slettet alle spørgsmålene. Der var alligevel ingen, der kunne svare på dem. Så nu er hvert eneste felt … et spil!',
   b1update1: 'Hov … opdateringen er alt for stor til at installere på én gang. Så jeg tager et lille stykke, hver gang I har spillet et felt.',
   b1update2: 'Så jo flere felter I spiller, jo vildere bliver pladen. Lad os se, hvor vild den kan blive!',
