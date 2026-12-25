@@ -30,7 +30,7 @@ export class Trailer extends Scene {
   override level = 3;
   override showScores = false;
 
-  readonly script = new Script();
+  readonly script = new Script(() => this.show.scriptBroke());
   film: Film | null = null;
   private screen!: Screen;
   private sweet!: HTMLElement;

@@ -53,7 +53,7 @@ const FAMILY = shot([0, 3.5, 16.5], [0, 2, -6], 37);
 /** Where he hovers when the scene before this one lets go of the hall (opening/fairplay.ts). */
 const STOOD = V(0, 0.4, 4.5);
 /** Goodbye: the sign, all the machines, and everybody dancing in front of them. */
-const BYE = shot([0, 4.6, 25], [0, 8.4, -8], 42);
+const BYE = shot([0, 5, 25], [0, 5.2, -6], 50);
 
 /** How big Kurt is when he's the one we're looking at, and when he only keeps an eye on them. */
 const BIG = 1;
@@ -103,6 +103,10 @@ export class BoardHall extends BoardScene {
   private big = BIG;
   private seen = 1;
   private readonly knock = new THREE.Vector2();
+  /** There's no power. */
+  private dark = false;
+  /** Nothing of the hall can be seen. */
+  private covered = false;
 
   constructor(show: Show) {
     super(show, BOARD1);
@@ -216,6 +220,7 @@ export class BoardHall extends BoardScene {
 
   /** 1 = nothing can be seen but one colour, also outside the 16:9 picture. */
   private cover(k: number): void {
+    this.covered = k > 0.5;
     this.fill.style.opacity = k.toFixed(3);
     this.show.stage.bars(k);
   }
@@ -227,10 +232,11 @@ export class BoardHall extends BoardScene {
   /** Everybody and everything is where it is while they choose. */
   private settle(): void {
     this.crew.visible = true;
+    this.crew.scatter(true);
     this.lens.cut(shot([0, 7.2, 21], [0, 5.5, -6], 37), BOARD, 1.6, ease.outCubic);
     this.atBoard = true;
     this.size = this.big = SMALL;
-    this.goal.set(-7.1, 0.12, 2.9);
+    this.goal.set(this.crew.free, 0.12, 2.9);
     this.kurt.root.position.copy(this.goal);
   }
 
@@ -405,12 +411,21 @@ export class BoardHall extends BoardScene {
     a.play('swoosh-up', { pitch: 1.1 });
     a.play('boot', { vol: 0.35, pitch: 1.3, delay: 0.1 });
     for (const r of this.crew.of(this.turn)) r.play('cheer', 2, null, 'happy');
+    void this.tl.tween(0.45, (v) => this.alone(cell.c, v), ease.outQuad);
     // over their heads and into the screen
     this.lens.go(this.inside(m), 1.2, ease.inCubic);
     void this.tl.tween(0.6, (v) => (m.fill = v), ease.inOutSine, 0.52);
     await this.wait(0.98);
     a.play('whoosh', { vol: 0.7 });
     await this.tl.tween(0.24, (v) => this.cover(v), ease.linear);
+  }
+
+  /**
+   * It's about this machine: the others hold back (0 = all alike … 1 = quite). Otherwise four machines full of
+   * neon rush past in under a second, and that's as hard on the eyes as a light that flashes.
+   */
+  private alone(c: number, k: number): void {
+    this.hall.machines.forEach((m, i) => (m.dim = i === c ? 1 : 1 - 0.78 * k));
   }
 
   /** So near the screen that there's nothing else. */
@@ -425,8 +440,10 @@ export class BoardHall extends BoardScene {
 
   /** We come back from a game: the picture begins in the machine's screen, where it went in. */
   private fromInside(p: Pending): void {
-    const m = this.hall.machines[this.cellOf(p.key).c];
+    const { c } = this.cellOf(p.key);
+    const m = this.hall.machines[c];
     m.fill = 1;
+    this.alone(c, 1);
     this.cover(1);
     this.lens.cut(this.inside(m));
     this.settled = true;
@@ -453,6 +470,7 @@ export class BoardHall extends BoardScene {
       // it wasn't finished: out again, and that's that
       this.unpaid = null;
       crew.scatter();
+      void this.tl.tween(1.1, (v) => this.alone(cell.c, 1 - v), ease.inOutSine);
       lens.go(BOARD, 1.3, ease.inOutCubic);
       await this.wait(1.2);
       this.atBoard = true;
@@ -474,6 +492,7 @@ export class BoardHall extends BoardScene {
     await this.wait(teams.length ? 1.75 : 0.7);
     plate.out = 0;
     crew.scatter();
+    void this.tl.tween(1.1, (v) => this.alone(cell.c, 1 - v), ease.inOutSine);
     lens.go(BOARD, 1.1, ease.inOutCubic);
     await this.wait(0.85);
     this.atBoard = true;
@@ -516,7 +535,7 @@ export class BoardHall extends BoardScene {
     const m = this.hall.machines[cell.c];
     this.frame.color.set(GOLD);
     this.flip(m, cell.r, () => goldPlate(m.plates[cell.r], cell.value));
-    this.hall.lamp(1, m.point(0, 5, 6, tmp), GOLD, 60, true);
+    this.hall.lamp(0, m.point(0, 8, 6.4, tmp), GOLD, 44, true);
     for (const r of this.crew.of(this.turn)) r.play('jump', 4, 0, 'star');
     this.kurt.setMood('wow', 3);
     await this.wait(0.75);
@@ -532,7 +551,7 @@ export class BoardHall extends BoardScene {
     this.atBoard = false;
     lens.go(BYE, 3, ease.inOutSine);
     crew.party();
-    this.goal.set(0, 0.3, 5);
+    this.goal.set(0, 0.7, 2.4);
     this.size = 0.8;
     for (const m of hall.machines) {
       m.finished = true;
@@ -621,7 +640,9 @@ export class BoardHall extends BoardScene {
 
   /** One machine after the other goes out (or comes on again). */
   private power(on: boolean): void {
-    this.hall.lights = on ? 1 : 0;
+    this.dark = !on;
+    // (not all the way down: there'd be nothing to see in the light of a torch)
+    this.hall.lights = on ? 1 : 0.7;
     this.hall.machines.forEach((m, i) => void this.wait(i * 0.09).then(() => (m.on = on)));
   }
 
@@ -686,7 +707,8 @@ export class BoardHall extends BoardScene {
 
   /** A window that's narrower than 16:9 shows just as much of the hall from side to side, and more above and below. */
   private widen(cam: THREE.PerspectiveCamera): void {
-    const wide = 16 / 9 / cam.aspect;
+    // (the camera itself isn't told how wide the window is until it draws its first picture)
+    const wide = (16 / 9) * (window.innerHeight / window.innerWidth);
     if (wide < 1.004) return;
     cam.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2) * wide));
     cam.updateProjectionMatrix();
@@ -711,8 +733,9 @@ export class BoardHall extends BoardScene {
     }
     if (!sel) {
       if (this.phase === 'opening') return;
-      hall.lamp(0, tmp.set(-6, 9, 9), '#ffe2bd', 30, true);
-      hall.lamp(1, tmp.set(6, 9, 9), '#ffe2bd', 30, true);
+      const power = this.dark ? 16 : 30;
+      hall.lamp(0, tmp.set(-6, 9, 9), '#ffe2bd', power, true);
+      hall.lamp(1, tmp.set(6, 9, 9), '#ffe2bd', power, true);
       return;
     }
     if (this.phase === 'opening') return;
@@ -739,9 +762,9 @@ export class BoardHall extends BoardScene {
       root.position.addScaledVector(speed, h);
     }
     this.big += (this.size - this.big) * (1 - Math.exp(-dt * 3));
-    // (Somebody else may be playing him: flat, with a bite taken out of him. Then this one is
-    // nearly nothing – not hidden, because every shader would have to be made anew without his two lamps.)
-    this.seen += ((this.show.kurt.look === 'none' ? 1 : 0) - this.seen) * (1 - Math.exp(-dt * 12));
+    // (Somebody else may be playing him: flat with a bite taken out of him, or as two eyes in the dark. Then
+    // this one is nearly nothing – not hidden, because every shader would have to be made anew without his two lamps.)
+    this.seen += ((this.show.kurt.look === 'none' && !this.dark ? 1 : 0) - this.seen) * (1 - Math.exp(-dt * 12));
     root.scale.setScalar(Math.max(0.001, this.big * this.seen));
     root.rotation.z = clamp(speed.x * -0.045, -0.35, 0.35);
     const facing = clamp(root.position.x * -0.045, -0.5, 0.5) + clamp(speed.x * 0.05, -0.6, 0.6);
@@ -756,6 +779,9 @@ export class BoardHall extends BoardScene {
     this.bits.emit(at, { count, jitter: wide * 0.25, vel: V(0, 3.4, 1.4), spread: wide * 0.62, colors: CONFETTI, size: [0.12, 0.24], life: [1.6, 3], gravity: 6, drag: 1.3 });
   }
 
+  override get hasKurt(): boolean {
+    return this.seen > 0.5 && !this.covered && this.phase !== 'surprise';
+  }
   /** (The host's phone asks him something: he's here, so he answers himself.) */
   override letKurtSay(line: string): boolean {
     if (this.phase !== 'board' || this.seen < 0.5) return false;

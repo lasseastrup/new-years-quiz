@@ -8,7 +8,7 @@ import { Scene } from '../engine/scene.ts';
 import type { Show } from '../engine/show.ts';
 import { otherTeam } from '../engine/state.ts';
 import { BTN_COLORS, type PadEvent } from '../engine/input.ts';
-import { el, esc, pick } from '../engine/util.ts';
+import { el, esc, formatPoints, pick } from '../engine/util.ts';
 import type { SceneHostInfo } from '../remote/protocol.ts';
 import type { FieldLook } from '../ui/curtain.ts';
 import type { Who } from '../ui/faces.ts';
@@ -60,6 +60,7 @@ export async function catchUpJoker(scene: Scene, show: Show): Promise<TeamId | n
 export type BoardPhase = 'intro' | 'board' | 'opening' | 'closing' | 'surprise' | 'away' | 'outro' | 'done';
 
 export abstract class BoardScene extends Scene {
+  override resumes = true;
   protected phase: BoardPhase = 'intro';
   protected used: Record<string, CellResult> = {};
   protected turn: TeamId = 'kids';
@@ -72,8 +73,8 @@ export abstract class BoardScene extends Scene {
   /** Something unexpected is going on (scenes/surprises/). */
   private surprise: Surprise | null = null;
   private skipArmed = 0;
-  /** How long the round is, as the banner says it. */
-  private saidLimit = 0;
+  /** The facts the banner was made from. */
+  private said = '';
 
   constructor(
     show: Show,
@@ -341,10 +342,15 @@ export abstract class BoardScene extends Scene {
 
   /** What else the turn banner says: the joker (which button, or that it's on the table), and when the round is about to end. */
   protected hints(): string {
-    this.saidLimit = this.limit;
+    this.said = this.facts();
     const left = this.limit - this.played;
     const few = left <= 3 || this.limit < this.cols * this.rows;
     return `${this.jokerHint()}${few ? `<span class="turn-left ${left === 1 ? 'last' : ''}">🏁 ${left === 1 ? 'Sidste felt!' : `${left} felter igen`}</span>` : ''}`;
+  }
+  /** What the banner says that the host can change from the phone: how long the round is, who has the controller, and whether there's a joker. */
+  private facts(): string {
+    const { state } = this.show;
+    return `${this.limit}|${state.teams[this.turn].jokers > 0}|${state.holderName(this.turn)}`;
   }
   private jokerHint(): string {
     if (!this.show.state.teams[this.turn].jokers) return '';
@@ -379,7 +385,8 @@ export abstract class BoardScene extends Scene {
 
   /** The hidden DOBBELT OP field: a big shout before the game. */
   protected async revealDouble(): Promise<void> {
-    const d = el('div', 'dbl-op', `<div>DOBBELT</div><div>OP! ✨</div>`);
+    const { value } = this.cell(this.cur.c, this.cur.r);
+    const d = el('div', 'dbl-op', `<div>DOBBELT</div><div>OP!</div><p>${formatPoints(value)} POINT</p>`);
     this.root.appendChild(d);
     const a = this.show.audio;
     a.play('fanfare');
@@ -407,8 +414,8 @@ export abstract class BoardScene extends Scene {
       this.nav.dx = this.nav.dy = 0;
       return;
     }
-    // the host has made the round shorter or longer
-    if (this.saidLimit !== this.limit) this.onTurn();
+    // the host has made the round shorter, or passed the controller on …
+    if (this.said !== this.facts()) this.onTurn();
     // steer with stick / d-pad / keys, with auto-repeat
     const s = this.show.input.stick(this.turn);
     let dx = 0;

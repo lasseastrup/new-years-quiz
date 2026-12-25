@@ -59,6 +59,8 @@ export class Show {
   private backAt = -Infinity;
   /** How many frames in a row the scene has failed: it must never take the whole show down. */
   private failures = 0;
+  /** A script has broken off: how often the host has pressed "next" since, without getting anywhere. */
+  private snapped: number | null = null;
 
   constructor(readonly scenes: SceneDef[]) {
     this.hud = new Hud(this);
@@ -209,6 +211,7 @@ export class Show {
     const scene = def.create(this);
     this.current = scene;
     this.failures = 0;
+    this.snapped = null;
     scene.root.dataset.scene = def.id;
     this.stage.sceneLayer.appendChild(scene.root);
     this.stage.setMode(scene.mode);
@@ -292,14 +295,34 @@ export class Show {
     // whatever the phone has put in front of the show is dealt with first
     if (this.guard('tryllestaven', () => this.wand.next())) return;
     // a scene that has broken down is left at once, whatever it was doing
-    const broken = this.failures >= 30;
-    if (!broken && this.guard('next', () => this.current!.next()) === true) return;
+    let broken = this.failures >= 30;
+    if (!broken && this.guard('next', () => this.current!.next()) === true) {
+      if (this.snapped === null) return;
+      // (its script has broken off. That may have been something small, so the scene gets the first try – but "next" must lead somewhere)
+      if (++this.snapped < 2) {
+        this.hud.toast('⚠️ Noget gik i stykker. <b>Én gang til</b> = videre', 5000, 'knas');
+        return;
+      }
+      broken = true;
+    }
+    if (broken && !this.sub && this.current?.resumes && this.mended !== this.index) {
+      // a board remembers which fields have been played: from the top of it, once
+      this.mended = this.index;
+      this.goto(this.index);
+      return;
+    }
     if (this.sub) {
       const { returnTo, look } = this.sub;
       if (look && !broken) void this.back(returnTo, look);
       else this.goto(returnTo);
     } else if (this.index < this.scenes.length - 1) this.goto(this.index + 1);
   }
+
+  /** The running scene's script has broken down (see Scene.run and Script). */
+  scriptBroke(): void {
+    this.snapped ??= 0;
+  }
+  private mended = -1;
 
   /** From a game back to the board, with a curtain in between. */
   private async back(to: number, look: FieldLook): Promise<void> {

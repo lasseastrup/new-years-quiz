@@ -23,7 +23,11 @@
   background: repeating-conic-gradient(rgba(255, 210, 63, .22) 0deg 10deg, transparent 10deg 20deg);
   animation: rays 12s linear infinite;
 }
-.dbl-op div:last-child { font-size: 270px; color: #fff; text-shadow: 0 10px 0 #ff4d8d, 0 0 90px #ff4d8d; }
+.dbl-op div:nth-child(2) { font-size: 270px; color: #fff; text-shadow: 0 10px 0 #ff4d8d, 0 0 90px #ff4d8d; }
+.dbl-op p {
+  margin: 44px 0 0; padding: 4px 56px 10px; border-radius: 99px; font-size: 92px; line-height: 1.15;
+  color: #2a1206; background: #ffd23f; text-shadow: none; box-shadow: 0 10px 0 #b3541e;
+}
 .dbl-op.out { animation: dbl-out .35s ease-in forwards; }
 @keyframes dbl-in { from { transform: scale(.1) rotate(-30deg); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes dbl-out { to { transform: scale(1.3); opacity: 0; } }

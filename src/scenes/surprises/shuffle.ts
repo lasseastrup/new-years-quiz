@@ -15,6 +15,8 @@ import { Surprise } from './surprise.ts';
 const PRIZE = 300;
 /** Seconds to point at a card. */
 const PICK = 16;
+/** So far above and below the middle when they're all in the air: the plates themselves are only three high. */
+const TALL = 270;
 /** A beat of the music it's shuffled to (92 a minute). */
 const B = 60 / 92;
 
@@ -43,7 +45,8 @@ export class Shuffle extends Surprise<HallHome> {
   private slots: Spot[] = [];
   private cols = 5;
   private rows = 4;
-  private mid = { x: 960, y: 560, rx: 700, ry: 330 };
+  private mid = { x: 960, y: 640, rx: 780, ry: 110 };
+  private table!: HTMLElement;
   private prize!: Card;
   private at: Record<TeamId, number> = { kids: 0, adults: 0 };
   private picked: Record<TeamId, boolean> = { kids: false, adults: false };
@@ -61,10 +64,19 @@ export class Shuffle extends Surprise<HallHome> {
     const talk = this.say(KURVE.cup1, { stay: false });
     talk.catch(() => {});
     await this.wait(0.6);
+    // off the machines with them, all at once
+    this.table.classList.add('on');
     this.home.fields(false);
+    this.sound('clack', { pitch: 0.8 });
+    await this.tl.tween(0.5, (k) => {
+      for (const c of this.cards) c.z = Math.sin(k * Math.PI) * 0.8;
+    }, ease.outQuad);
     // one card shows what it's all about; the others turn round
     const p = this.prize;
-    void this.tl.tween(0.5, (k) => (p.z = k), ease.outBack);
+    void this.tl.tween(0.5, (k) => {
+      p.z = k;
+      p.s = 1 + 0.3 * k;
+    }, ease.outBack);
     await this.turn(p, 0.5);
     p.front.innerHTML = `<div class="cg-gold"><i></i><b>+${PRIZE}</b></div>`;
     this.sound('sparkle');
@@ -74,7 +86,10 @@ export class Shuffle extends Surprise<HallHome> {
     this.banner.classList.add('on');
     await this.wait(1.5);
     await this.turn(p, 1);
-    await this.tl.tween(0.25, (k) => (p.z = 1 - k));
+    await this.tl.tween(0.25, (k) => {
+      p.z = 1 - k;
+      p.s = 1.3 - 0.3 * k;
+    });
     // (his bubble is in front of the bottom row)
     await talk;
     await this.wait(0.35);
@@ -101,7 +116,7 @@ export class Shuffle extends Surprise<HallHome> {
     const y0 = Math.min(...all.map((r) => r.y + r.h / 2));
     const y1 = Math.max(...all.map((r) => r.y + r.h / 2));
     this.mid = { x: (x0 + x1) / 2, y: (y0 + y1) / 2, rx: (x1 - x0) / 2, ry: (y1 - y0) / 2 };
-    const table = this.html('cg');
+    const table = (this.table = this.html('cg'));
     const back = cardBack();
     this.cards = all.map((s, i) => {
       const d = el('div', 'cg-card', `<div class="cg-shade"></div><div class="cg-in"><div class="cg-front"></div><div class="cg-back"></div></div>`);
@@ -272,8 +287,10 @@ export class Shuffle extends Surprise<HallHome> {
       const u = (a.x + a.w / 2 - m.x) / m.rx;
       const v = (a.y + a.h / 2 - m.y) / m.ry;
       const w = Math.PI * k * dir;
-      const small = 1 - Math.sin(k * Math.PI) * 0.16;
-      return { x: m.x + (u * Math.cos(w) - v * Math.sin(w)) * m.rx * small, y: m.y + (u * Math.sin(w) + v * Math.cos(w)) * m.ry * small, z: Math.sin(k * Math.PI) * 0.4 };
+      // (on the way five of them are above each other, so it has to be a good deal taller)
+      const mid = Math.sin(k * Math.PI);
+      const ry = lerp(m.ry, Math.max(m.ry, TALL), mid);
+      return { x: m.x + (u * Math.cos(w) - v * Math.sin(w)) * m.rx * (1 - mid * 0.3), y: m.y + (u * Math.sin(w) + v * Math.cos(w)) * ry, z: mid * 0.4 };
     }, ease.inOutCubic);
   }
 
@@ -309,12 +326,12 @@ export class Shuffle extends Surprise<HallHome> {
     await this.move(to, B * 5, (c, a, b, k) => {
       const turnK = ease.inOutSine(clamp((k - 0.12) / 0.76));
       const w = -Math.PI + ((index.get(c)! + turnK * (n + skip)) / n) * Math.PI * 2;
-      const ring = { x: m.x + Math.cos(w) * m.rx * 1.04, y: m.y + Math.sin(w) * m.ry * 1.02 };
+      const ring = { x: m.x + Math.cos(w) * m.rx, y: m.y + Math.sin(w) * Math.max(m.ry, TALL) };
       const out = ease.inOutSine(clamp(k / 0.16));
       const home = ease.inOutSine(clamp((k - 0.84) / 0.16));
       const x = lerp(lerp(a.x + a.w / 2, ring.x, out), b.x + b.w / 2, home);
       const y = lerp(lerp(a.y + a.h / 2, ring.y, out), b.y + b.h / 2, home);
-      c.s = 1 - 0.46 * Math.min(out, 1 - home);
+      c.s = 1 - 0.3 * Math.min(out, 1 - home);
       return { x, y, z: 0.25 * Math.min(out, 1 - home) };
     }, ease.linear);
     for (const c of this.cards) c.s = 1;
@@ -403,12 +420,17 @@ export class Shuffle extends Surprise<HallHome> {
           const [icon, name] = wrong.pop()!;
           c.front.innerHTML = `<div class="cg-wrong"><i>${icon}</i><b>${esc(name)}</b></div>`;
         }
+        void this.tl.tween(0.42, (k) => {
+          c.z = 0.8 * k;
+          c.s = 1 + 0.3 * k;
+        }, ease.outQuad);
         await this.turn(c, 0, 0.42);
+        c.z = 0.8;
       }
       if (c === this.prize) {
         right.push(t);
-        c.z = 0.8;
-        this.award(t, PRIZE, c.x + (t === 'kids' ? -120 : 120) * (this.at.kids === this.at.adults ? 1 : 0), clamp(c.y - 130, 200, 900));
+        const beside = this.at.kids === this.at.adults ? (t === 'kids' ? -120 : 120) : 0;
+        this.award(t, PRIZE, clamp(c.x, 330, 1590) + beside, clamp(c.y - 130, 200, 900));
       } else {
         this.sound('wrong', { vol: 0.7 });
         this.cursors[t].classList.add('no');
@@ -418,7 +440,10 @@ export class Shuffle extends Surprise<HallHome> {
     if (!right.length) {
       // there it was!
       const p = this.prize;
-      void this.tl.tween(0.3, (k) => (p.z = k), ease.outBack);
+      void this.tl.tween(0.3, (k) => {
+        p.z = k;
+        p.s = 1 + 0.3 * k;
+      }, ease.outBack);
       await this.turn(p, 0);
       this.sound('sparkle');
       void this.tl.tween(1.6, (k) => (p.tilt = Math.sin(k * 30) * 12 * (1 - k)), ease.linear);
@@ -426,7 +451,13 @@ export class Shuffle extends Surprise<HallHome> {
     await this.say(right.length === 2 ? KURVE.cupBoth : right.length ? KURVE.cupOne : KURVE.cupNone);
     for (const t of TEAM_IDS) this.cursors[t].classList.remove('on');
     this.show.kurt.hide();
-    this.prize.z = 0;
+    const up = this.cards.filter((c) => c.z > 0).map((c) => ({ c, z: c.z, s: c.s }));
+    await this.tl.tween(0.25, (k) => {
+      for (const u of up) {
+        u.c.z = u.z * (1 - k);
+        u.c.s = lerp(u.s, 1, k);
+      }
+    }, ease.inOutSine);
   }
 
   // ───────────────────────────── every frame ─────────────────────────────
@@ -450,13 +481,19 @@ export class Shuffle extends Surprise<HallHome> {
     this.place();
   }
 
+  /** The middle of a card in the picture, and how much bigger than its place it is. (One that has grown stays inside the picture, with the frames round it.) */
+  private seat(c: Card): { x: number; y: number; k: number } {
+    const k = c.s * (1 + c.z * 0.16);
+    const room = (this.slots[c.slot].w * k) / 2 + Math.min(80, (c.s - 1) * 260);
+    return { x: c.s > 1 ? clamp(c.x, room, 1920 - room) : c.x, y: c.y - c.z * 26, k };
+  }
+
   private place(): void {
     for (const c of this.cards) {
-      const home = this.slots[c.slot];
       const own = parseFloat(c.el.style.width);
-      const s = c.s * (home.w / own) * (1 + c.z * 0.16);
+      const { x, y, k } = this.seat(c);
       c.el.style.zIndex = String(10 + Math.round(c.z * 40));
-      c.el.style.transform = `translate(${c.x - own / 2}px, ${c.y - parseFloat(c.el.style.height) / 2 - c.z * 26}px) rotate(${c.tilt}deg) scale(${s})`;
+      c.el.style.transform = `translate(${x - own / 2}px, ${y - parseFloat(c.el.style.height) / 2}px) rotate(${c.tilt}deg) scale(${k * (this.slots[c.slot].w / own)})`;
       c.inner.style.transform = `perspective(1400px) rotateY(${c.flip * 180}deg)`;
       c.shade.style.transform = `translate(${c.z * 14}px, ${10 + c.z * 46}px) scale(${1 - c.z * 0.05})`;
       c.shade.style.opacity = String(0.62 - c.z * 0.25);
@@ -466,9 +503,14 @@ export class Shuffle extends Surprise<HallHome> {
       const both = this.at.kids === this.at.adults;
       const m = t === 'adults' && both ? 26 : 12;
       const d = this.cursors[t];
-      d.style.transform = `translate(${s.x - m}px, ${s.y - m}px)`;
-      d.style.width = `${s.w + m * 2}px`;
-      d.style.height = `${s.h + m * 2}px`;
+      // (it goes with the card when that's turned over)
+      const c = this.picked[t] ? this.cards.find((q) => q.slot === this.at[t]) : undefined;
+      const { x, y, k } = c ? this.seat(c) : { x: s.x + s.w / 2, y: s.y + s.h / 2, k: 1 };
+      const w = s.w * k + m * 2;
+      const h = s.h * k + m * 2;
+      d.style.transform = `translate(${x - w / 2}px, ${y - h / 2}px)`;
+      d.style.width = `${w}px`;
+      d.style.height = `${h}px`;
     }
   }
 
@@ -479,81 +521,80 @@ export class Shuffle extends Surprise<HallHome> {
 }
 
 let backUrl = '';
-/** The back of Kurt's cards. */
+/** The back of Kurt's cards. (Three times as wide as it's high, like the plates.) */
 function cardBack(): string {
   if (backUrl) return backUrl;
+  const W = 900;
+  const H = 300;
   const c = document.createElement('canvas');
-  c.width = 660;
-  c.height = 340;
+  c.width = W;
+  c.height = H;
   const g = c.getContext('2d')!;
-  const bg = g.createLinearGradient(0, 0, 660, 340);
+  const bg = g.createLinearGradient(0, 0, W, H);
   bg.addColorStop(0, '#5a2bd0');
   bg.addColorStop(0.5, '#3a158f');
   bg.addColorStop(1, '#7a1f9a');
   g.fillStyle = bg;
-  g.fillRect(0, 0, 660, 340);
+  g.fillRect(0, 0, W, H);
   // harlequin
   g.fillStyle = 'rgba(255,255,255,.075)';
-  for (let y = -1; y < 9; y++) {
-    for (let x = -1; x < 15; x++) {
+  for (let y = -1; y < 8; y++) {
+    for (let x = -1; x < 20; x++) {
       if ((x + y) % 2) continue;
       g.beginPath();
-      g.moveTo(x * 48 + 48, y * 42);
-      g.lineTo(x * 48 + 96, y * 42 + 42);
-      g.lineTo(x * 48 + 48, y * 42 + 84);
-      g.lineTo(x * 48, y * 42 + 42);
+      g.moveTo(x * 50 + 50, y * 44);
+      g.lineTo(x * 50 + 100, y * 44 + 44);
+      g.lineTo(x * 50 + 50, y * 44 + 88);
+      g.lineTo(x * 50, y * 44 + 44);
       g.fill();
     }
   }
   g.strokeStyle = '#ffd23f';
-  g.lineWidth = 7;
+  g.lineWidth = 8;
   g.beginPath();
-  g.roundRect(20, 20, 620, 300, 26);
+  g.roundRect(17, 17, W - 34, H - 34, 58);
   g.stroke();
-  g.lineWidth = 2.5;
-  g.beginPath();
-  g.roundRect(33, 33, 594, 274, 18);
-  g.stroke();
-  // Kurt in the middle, twice: one of him upside down, like on a real card
-  const glow = g.createRadialGradient(330, 170, 10, 330, 170, 150);
-  glow.addColorStop(0, 'rgba(255,120,220,.55)');
+  // Kurt in the middle
+  const [x, y] = [W / 2, H / 2 + 26];
+  const glow = g.createRadialGradient(x, y - 20, 10, x, y - 20, 190);
+  glow.addColorStop(0, 'rgba(255,120,220,.6)');
   glow.addColorStop(1, 'rgba(255,120,220,0)');
   g.fillStyle = glow;
-  g.fillRect(150, 0, 360, 340);
-  g.fillStyle = '#eef3ff';
-  g.beginPath();
-  g.roundRect(252, 104, 156, 132, 40);
-  g.fill();
+  g.fillRect(x - 200, 22, 400, H - 44);
   g.fillStyle = '#ff9f1c';
   g.beginPath();
-  g.moveTo(330, 48);
-  g.lineTo(362, 106);
-  g.lineTo(298, 106);
+  g.moveTo(x, y - 146);
+  g.lineTo(x + 38, y - 72);
+  g.lineTo(x - 38, y - 72);
+  g.fill();
+  g.fillStyle = '#eef3ff';
+  g.beginPath();
+  g.roundRect(x - 96, y - 78, 192, 156, 48);
   g.fill();
   g.fillStyle = '#16112e';
   g.beginPath();
-  g.roundRect(270, 124, 120, 90, 24);
+  g.roundRect(x - 74, y - 55, 148, 110, 30);
   g.fill();
   g.fillStyle = '#3df5ff';
   for (const s of [-1, 1]) {
     g.beginPath();
-    g.ellipse(330 + s * 25, 158, 9, 13, 0, 0, 7);
+    g.ellipse(x + s * 31, y - 14, 11, 16, 0, 0, 7);
     g.fill();
   }
-  g.lineWidth = 6;
+  g.lineWidth = 7;
   g.lineCap = 'round';
   g.strokeStyle = '#3df5ff';
   g.beginPath();
-  g.arc(330, 178, 17, 0.35, Math.PI - 0.35);
+  g.arc(x, y + 10, 21, 0.35, Math.PI - 0.35);
   g.stroke();
   g.fillStyle = '#ffd23f';
-  g.font = '700 58px Fredoka, sans-serif';
+  g.font = '700 178px Fredoka, sans-serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  for (const [x, y, r] of [[86, 86, -0.1], [574, 254, Math.PI - 0.1], [574, 86, 0.1], [86, 254, Math.PI + 0.1]]) {
+  for (const s of [-1, 1]) {
     g.save();
-    g.translate(x, y);
-    g.rotate(r);
+    g.translate(W / 2 + s * 270, H / 2 + 8);
+    g.rotate(s * 0.12);
     g.fillText('?', 0, 0);
     g.restore();
   }

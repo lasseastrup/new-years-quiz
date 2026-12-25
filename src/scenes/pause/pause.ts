@@ -103,7 +103,7 @@ export class BreakScene extends Scene {
   override level = 3;
   override showScores = true;
 
-  private readonly script = new Script();
+  private readonly script = new Script(() => this.show.scriptBroke());
   private saved!: Saved;
   private panel!: Panel;
   /** The aquarium is ready (or never will be). */

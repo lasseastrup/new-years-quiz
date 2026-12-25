@@ -599,7 +599,7 @@ export class Machine {
     // (it makes itself a bit smaller under the sheet, and until that's well out of the way: then its corners don't come through)
     if (this.sheet) {
       this.bare = this.covered ? 0 : this.bare + dt;
-      const small = 1 - E.inOutSine(clamp((this.bare - 0.42) / 0.3));
+      const small = 1 - E.inOutSine(clamp((this.bare - 0.62) / 0.35));
       this.inner.scale.set(1 - 0.065 * small, 1 - 0.02 * small, 1 - 0.09 * small);
     }
     if (this.hat?.visible) this.sheet?.crown(this.hat.position);

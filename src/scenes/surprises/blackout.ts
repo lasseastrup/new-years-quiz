@@ -52,7 +52,8 @@ export class Blackout extends Surprise<HallHome> {
   private sig: { el: HTMLElement; x: number; y: number; vx: number; vy: number } | null = null;
   private torches: Torch[] = [];
   private finds: Thing[] = [];
-  private ledges: { x0: number; x1: number; y: number }[] = [];
+  /** The top edge of every name (row 0) and every plate: that's where it runs. */
+  private ledges: { x0: number; x1: number; y: number; row: number }[] = [];
   private m = { x: 960, y: 500, dir: 1, run: 0, stride: 0, scared: 0, lit: 0, sit: 1.2, blink: 1, hands: false, plug: true, visible: false };
   private hop: { x0: number; y0: number; x1: number; y1: number; t: number; secs: number; arc: number } | null = null;
   private got: Record<TeamId, number> = { kids: 0, adults: 0 };
@@ -108,10 +109,7 @@ export class Blackout extends Surprise<HallHome> {
 
   private setUp(): void {
     const rects = this.home.rects();
-    for (let r = 0; r <= Math.max(...rects.map((q) => q.row)); r++) {
-      const row = rects.filter((q) => q.row === r);
-      this.ledges.push({ x0: Math.min(...row.map((q) => q.x)) + 70, x1: Math.max(...row.map((q) => q.x + q.w)) - 70, y: Math.min(...row.map((q) => q.y)) + 4 });
-    }
+    this.ledges = rects.map((q) => ({ x0: q.x + 48, x1: q.x + q.w - 48, y: q.y + 4, row: q.row }));
     for (const c of [this.things, this.dark]) c.className = 'bo-cv';
     this.things.width = 1920;
     this.things.height = 1080;
@@ -120,8 +118,8 @@ export class Blackout extends Surprise<HallHome> {
     this.black = this.html('bo-black');
     this.kurt = this.html('bo-kurt', '<i></i><i></i><b></b>');
     this.words = this.html('bo-words');
-    // what's lying about in the dark
-    const spots = shuffle(rects.filter((q) => q.row > 0)).slice(0, T.darkFind.length);
+    // what's lying about in the dark (not right above each other)
+    const spots = shuffle(rects.filter((q) => q.row % 2 === 1)).slice(0, T.darkFind.length);
     this.finds = spots.map((q, i) => ({ kind: i, x: q.x + q.w * rand(0.3, 0.7), y: i === 3 ? q.y + 6 : q.y + q.h - 12, seen: false, t: 0 }));
     const start: [number, number][] = [[430, 900], [1490, 900], [250, 720], [1670, 720]];
     let n = 0;
@@ -131,23 +129,27 @@ export class Blackout extends Surprise<HallHome> {
         this.torches.push({ team, slot, x, y, vx: 0, vy: 0, k: 0, dim: rand(4, 10), on: false });
       }
     }
-    const l = this.ledges[2] ?? this.ledges[0];
+    const l = pick(this.ledges.filter((q) => q.row === 2 && Math.abs((q.x0 + q.x1) / 2 - 960) < 500)) ?? this.ledges[0];
+    this.m.x = (l.x0 + l.x1) / 2;
     this.m.y = l.y;
   }
 
-  /** Like an old television: it flickers, falls into a line, and the line into a dot. */
+  /**
+   * The light goes down for a moment, as when somebody has turned on the oven …
+   * and then it's the way old televisions did it: the picture falls into a line,
+   * and the line into a dot.
+   */
   private async off(): Promise<void> {
     const b = this.black;
     b.className = 'bo-black blink';
-    for (const t of [0.05, 0.12, 0.06]) {
-      b.style.opacity = '0.86';
-      this.show.stage.bars(0.86);
-      this.sound('zap', { vol: 0.5, pitch: rand(0.6, 1) });
-      await this.wait(t);
-      b.style.opacity = '0';
-      this.show.stage.bars(0);
-      await this.wait(rand(0.07, 0.2));
-    }
+    this.sound('hum', { pitch: 0.6, vol: 0.9 });
+    this.sound('zap', { pitch: 0.5, vol: 0.35, delay: 0.1 });
+    await this.tl.tween(1, (v) => {
+      const k = Math.sin(v * Math.PI) * 0.55;
+      b.style.opacity = k.toFixed(3);
+      this.show.stage.bars(k);
+    }, ease.inOutSine);
+    await this.wait(0.45);
     b.className = 'bo-black';
     b.style.opacity = '';
     b.innerHTML = '<i class="top"></i><i class="bot"></i><i class="line"></i>';
@@ -164,6 +166,7 @@ export class Blackout extends Surprise<HallHome> {
       line.style.height = `${14 - v * 9}px`;
     }, ease.inQuad);
     this.cut = true;
+    this.home.power(false);
     this.show.hud.setVisible(false);
     this.layer.insertBefore(this.things, this.kurt);
     this.layer.insertBefore(this.dark, this.kurt);
@@ -351,20 +354,23 @@ export class Blackout extends Surprise<HallHome> {
 
   private run(): void {
     const m = this.m;
-    const here = this.ledges.reduce((a, b) => (Math.abs(b.y - m.y) < Math.abs(a.y - m.y) ? b : a));
-    const i = this.ledges.indexOf(here);
+    const far = (l: { x0: number; x1: number; y: number }): number => Math.hypot(clamp(m.x, l.x0, l.x1) - m.x, l.y - m.y);
+    const here = this.ledges.reduce((a, b) => (far(b) < far(a) ? b : a)).row;
     // most often along the edge, now and then up or down to another
-    const other = this.ledges[clamp(i + pick([-1, 1]), 0, this.ledges.length - 1)];
-    const l = Math.random() < 0.55 ? here : other;
+    const other = clamp(here + pick([-1, 1]), 0, Math.max(...this.ledges.map((l) => l.row)));
+    const row = Math.random() < 0.55 ? here : other;
+    const places = this.ledges.filter((l) => l.row === row);
+    let l = places[0];
     let x = 0;
     for (let n = 0; n < 12; n++) {
+      l = pick(places);
       x = rand(l.x0, l.x1);
       const lit = this.torches.some((t) => Math.hypot(t.x - x, t.y - l.y) < 330);
       if (Math.abs(x - m.x) > 380 && !lit) break;
     }
     const d = Math.hypot(x - m.x, l.y - m.y);
     if (m.lit > 0.3) this.sound('squeak', { pitch: rand(1.2, 1.7), vol: 0.8 });
-    this.hop = { x0: m.x, y0: m.y, x1: x, y1: l.y, t: 0, secs: clamp(d / 1150, 0.28, 1.3), arc: l === here ? 0 : 90 };
+    this.hop = { x0: m.x, y0: m.y, x1: x, y1: l.y, t: 0, secs: clamp(d / 1150, 0.28, 1.3), arc: row === here ? 0 : 90 };
     m.dir = x > m.x ? 1 : -1;
     m.run = 1;
   }

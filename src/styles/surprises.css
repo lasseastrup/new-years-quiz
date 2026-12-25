@@ -206,8 +206,8 @@
 }
 .ap-now {
   margin-top: 26px;
-  padding: 22px 30px 30px;
-  font-size: 104px;
+  padding: 26px 24px 34px;
+  font-size: 94px;
   line-height: 1;
   color: #fff;
   background: #ff2348;
@@ -409,7 +409,7 @@
   z-index: 12;
   left: 330px;
   right: 200px;
-  bottom: 84px;
+  bottom: 96px;
   font-size: 46px;
   font-weight: 600;
   line-height: 1.2;
@@ -422,10 +422,8 @@
 .bo-rule {
   position: absolute;
   z-index: 12;
-  left: 0;
-  right: 0;
-  top: 34px;
-  text-align: center;
+  left: 330px;
+  bottom: 18px;
   font-size: 54px;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -550,7 +548,9 @@
 .kurt.chewed .kurt-bubble { display: block; margin-left: 240px; }
 .kurt.chewed .kurt-avatar { filter: grayscale(1) contrast(0.85); }
 
-/* ── the shell game: the fields are playing cards ── */
+/* ── the shell game: the fields are playing cards (which aren't there before they're off the machines) ── */
+.cg { visibility: hidden; }
+.cg.on { visibility: visible; }
 .cg-card { position: absolute; left: 0; top: 0; will-change: transform; }
 .cg-in { position: absolute; inset: 0; transform-style: preserve-3d; }
 .cg-front, .cg-back { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 26px; }
@@ -589,19 +589,22 @@
 .cg-gold b {
   position: relative;
   font-family: var(--fun);
-  font-size: 104px;
+  font-size: 74px;
+  line-height: 1;
   color: #a12a00;
-  -webkit-text-stroke: 12px #fff;
+  -webkit-text-stroke: 10px #fff;
   paint-order: stroke fill;
 }
 .cg-wrong {
-  align-content: center;
+  grid-auto-flow: column;
+  place-content: center;
+  gap: 12px;
   color: #d9d3f2;
   background: linear-gradient(160deg, #4a4468, #262138);
   box-shadow: inset 0 0 0 6px #6f6798;
 }
-.cg-wrong i { font: normal 78px/1.1 var(--emoji); }
-.cg-wrong b { font-family: var(--fun); font-size: 42px; font-weight: 600; }
+.cg-wrong i { font: normal 50px/1.1 var(--emoji); }
+.cg-wrong b { font-family: var(--fun); font-size: 31px; font-weight: 600; white-space: nowrap; }
 .cg-title {
   position: absolute;
   z-index: 60;
@@ -619,16 +622,16 @@
   transition: transform 0.35s cubic-bezier(0.2, 1.5, 0.4, 1);
 }
 .cg-title.on { transform: translate(-50%, 0); }
-.cg-title.fast { animation: cg-shake 0.12s linear infinite alternate; }
-@keyframes cg-shake { from { margin-left: -4px; } to { margin-left: 4px; } }
+.cg-title.fast { animation: cg-rock 0.6s ease-in-out infinite alternate; }
+@keyframes cg-rock { from { rotate: -1.4deg; } to { rotate: 1.4deg; } }
 .cg-cur {
   --team: #fff;
   position: absolute;
   z-index: 70;
   left: 0;
   top: 0;
-  border: 11px solid var(--team);
-  border-radius: 38px;
+  border: 9px solid var(--team);
+  border-radius: 34px;
   box-shadow: 0 0 40px var(--team), inset 0 0 0 4px #fff;
   opacity: 0;
   transition: transform 0.11s ease-out, width 0.11s, height 0.11s, opacity 0.2s;
@@ -636,20 +639,22 @@
 .cg-cur.on { opacity: 1; }
 .cg-cur span {
   position: absolute;
-  top: -44px;
-  left: -30px;
-  width: 92px;
-  height: 92px;
+  top: -46px;
+  left: -34px;
+  width: 78px;
+  height: 78px;
   display: grid;
   place-items: center;
-  font: 56px/1 var(--emoji);
+  font: 46px/1 var(--emoji);
   background: var(--team);
   border: 5px solid #fff;
   border-radius: 50%;
 }
-.cg-cur.adults span { left: auto; right: -30px; }
-.cg-cur.set span { animation: cg-stamp 0.35s cubic-bezier(0.2, 1.6, 0.4, 1); }
-.cg-cur.set { border-style: double; border-width: 18px; }
+.cg-cur.adults span { left: auto; right: -34px; }
+/* (it lies on the corner, and not on what the card says) */
+.cg-cur.set span { top: -64px; left: -60px; animation: cg-stamp 0.35s cubic-bezier(0.2, 1.6, 0.4, 1); }
+.cg-cur.adults.set span { left: auto; right: -60px; }
+.cg-cur.set { border-style: double; border-width: 15px; }
 .cg-cur.no { opacity: 0.45; filter: grayscale(0.7); }
 @keyframes cg-stamp { from { transform: scale(3.4) rotate(40deg); opacity: 0; } }
 .cg-rule {

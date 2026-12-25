@@ -21,6 +21,8 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 /** A frame of light that glides from plate to plate. */
 export class Frame {
   readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+  /** A white line on the inside: the kids' orange would be lost on a machine that's golden itself. */
+  private readonly line: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private readonly goal = V();
   private yaw = 0;
   private k = 0;
@@ -29,8 +31,11 @@ export class Frame {
   readonly color = new THREE.Color();
 
   constructor() {
-    this.mesh = new THREE.Mesh(hoop(CAB.plate.w + 0.24, CAB.plate.h + 0.24, 0.32, 0.075), new THREE.MeshBasicMaterial({ color: '#000000' }));
+    this.mesh = new THREE.Mesh(hoop(CAB.plate.w + 0.26, CAB.plate.h + 0.26, 0.33, 0.085), new THREE.MeshBasicMaterial({ color: '#000000' }));
     this.mesh.visible = false;
+    this.line = new THREE.Mesh(hoop(CAB.plate.w + 0.05, CAB.plate.h + 0.05, 0.28, 0.038), new THREE.MeshBasicMaterial({ color: '#000000' }));
+    this.line.position.z = 0.03;
+    this.mesh.add(this.line);
   }
 
   /** Round this plate. */
@@ -53,14 +58,19 @@ export class Frame {
     mesh.visible = this.k > 0.01;
     mesh.position.lerp(this.goal, g);
     mesh.rotation.y += (this.yaw - mesh.rotation.y) * g;
-    // (it breathes, about once in three seconds)
-    mesh.material.color.copy(this.color).multiplyScalar(this.k * (1.35 + 0.2 * S(this.t * 2.1)));
+    // (it breathes, about once in three seconds; deeper than the team's own colour, because this much light washes it out)
+    const { r, g: green, b } = this.color;
+    const bright = this.k * (1.35 + 0.2 * S(this.t * 2.1));
+    mesh.material.color.setRGB(r ** 1.4, green ** 1.4, b ** 1.4).multiplyScalar(bright);
+    this.line.material.color.setScalar(this.k);
     mesh.scale.setScalar(1 + 0.12 * (1 - this.k));
   }
 
   dispose(): void {
-    this.mesh.geometry.dispose();
-    this.mesh.material.dispose();
+    for (const m of [this.mesh, this.line]) {
+      m.geometry.dispose();
+      m.material.dispose();
+    }
   }
 }
 

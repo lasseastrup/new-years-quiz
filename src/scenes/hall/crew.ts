@@ -182,9 +182,10 @@ export class Runner {
     const dist = Math.hypot(eye.x - this.at.x, eye.z - this.at.z);
     const up = Math.atan2(eye.y - 1.36 * SIZE, dist);
     const p = this.aim;
-    const jab = S(t * 2.4) * 0.05;
+    const jab = S(t * 2.4) * 0.06;
+    // (higher and further out than the plate is: we see them from behind, and the arm mustn't disappear behind the head)
     fig.pose({
-      a0: [lerp(S(t * 1.3) * 0.05, -PI / 2 - up + jab, p), lerp(0.14, -0.06, p)],
+      a0: [lerp(S(t * 1.3) * 0.05, -PI / 2 - up * 0.8 - 0.5 + jab, p), lerp(0.14, 0.5, p)],
       a1: [lerp(-S(t * 1.3) * 0.05, 0.12, p), lerp(0.14, 0.34, p)],
       hx: -up * 0.8,
       hy: clamp(turnBy(this.yaw, gaze), -1.15, 1.15),
@@ -246,9 +247,9 @@ export class Crew {
     r.put(s * (15.5 + r.who.index * 1.2), 1.5 + (r.who.index % 2), (s * -PI) / 2);
   }
 
-  /** Where Kurt can be without being in anybody's way. */
+  /** Where Kurt can be without being in anybody's way (and beside what he says, not behind it). */
   get free(): number {
-    return PLACES[Math.max(0, this.kurt)];
+    return this.kurt < 0 ? -7.9 : PLACES[this.kurt];
   }
 
   /**
@@ -282,7 +283,8 @@ export class Crew {
       r.stop();
     });
     const wait = this.of(others);
-    const mid = PLACES[this.place];
+    // (four of them only just fit at the side)
+    const mid = PLACES[this.place] * (wait.length > 3 ? 0.93 : 1);
     spread(wait.length, 1.2).forEach((s, i) => {
       const r = wait[i];
       r.eye.copy(eye).setY(3);
@@ -338,10 +340,10 @@ export class Crew {
   /** Where there's room for Kurt beside them then (from the middle of the machine). */
   edge = 5;
 
-  /** That was that: everybody back to their own side. */
-  scatter(): void {
+  /** That was that: everybody back to their own side. (`atOnce`: they're there already.) */
+  scatter(atOnce = false): void {
     for (const r of this.all) r.stop();
-    this.line(5.6, 1.5, [0, 6, -6]);
+    this.line(4, 1.5, [0, 6, -6], atOnce);
   }
 
   /** In they come from both sides, and say hello to those on the sofa. */
@@ -349,7 +351,7 @@ export class Crew {
     this.line(4.2, 0.2, [0, 3, 16]);
   }
 
-  private line(x: number, z: number, eye: [number, number, number]): void {
+  private line(x: number, z: number, eye: [number, number, number], atOnce = false): void {
     for (const t of TEAM_IDS) {
       const s = side(t);
       const list = this.of(t);
@@ -358,7 +360,8 @@ export class Crew {
         r.points = false;
         r.aside = 0;
         r.eye.set(...eye);
-        r.go(s * x + k, z + (i % 2) * 0.5, 0.05 + i * 0.12);
+        if (atOnce) r.put(s * x + k, z + (i % 2) * 0.5, PI);
+        else r.go(s * x + k, z + (i % 2) * 0.5, 0.05 + i * 0.12);
       });
     }
   }

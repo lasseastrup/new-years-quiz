@@ -29,6 +29,8 @@ export abstract class Scene {
   keepSpectacle = false;
   /** Show the scoreboard during this scene. */
   showScores = true;
+  /** It can be started again in the middle of the evening without anything being lost (a board). */
+  resumes = false;
   /** Seconds since the scene started (scene time). */
   time = 0;
 
@@ -105,7 +107,9 @@ export abstract class Scene {
     this.scripting = true;
     return fn()
       .catch((e) => {
-        if (e !== DEAD) console.error(e);
+        if (e === DEAD) return;
+        console.error(e);
+        if (this.alive) this.show.scriptBroke();
       })
       .finally(() => {
         if (this.alive) this.scripting = false;

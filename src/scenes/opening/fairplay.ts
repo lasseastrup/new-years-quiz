@@ -82,7 +82,7 @@ export class FairPlay extends Scene {
   /** What a field is worth, on both sides. */
   private readonly field = new THREE.Group();
   private readonly sums: TeamSign[] = [];
-  private readonly s = new Script();
+  private readonly s = new Script(() => this.show.scriptBroke());
   private flight = 0;
   private over = false;
   private gone = false;

@@ -49,6 +49,7 @@ import { Unroll } from './unroll.ts';
 export type Pads = 'off' | 'drum' | 'throw' | 'snap' | 'hop' | 'pose' | 'sky';
 
 const PI = Math.PI;
+const ABXY = ['A', 'B', 'X', 'Y'] as const;
 /** Kurt at his desk, from two sides. */
 const KURT: [Shot, Shot][] = [
   [shot([-4.2, 4.8, 10.6], [-8.4, 3.75, 1.8], 36), shot([-4.7, 4.7, 9.9], [-8.5, 3.75, 1.8], 35)],
@@ -63,7 +64,7 @@ export class Ceremony extends Scene {
   override showScores = false;
 
   declare readonly show: Show;
-  readonly script = new Script();
+  readonly script = new Script(() => this.show.scriptBroke());
   hall!: Hall;
   ui!: Ui;
   pads: Pads = 'off';
@@ -303,8 +304,18 @@ export class Ceremony extends Scene {
   mine(team: TeamId, slot: 0 | 1, btn: Btn): Star | undefined {
     const n = CONFIG.teams[team].members.length;
     const alone = this.show.input.padsOf(team).length < 2;
-    const i = { A: 0, B: 1, X: 2, Y: 3 }[btn as 'A'] ?? 0;
-    return this.hall.star(team, (alone ? i : slot * 2 + (i % 2)) % n);
+    const i = Math.max(0, ABXY.indexOf(btn as 'A'));
+    if (alone) return this.hall.star(team, i % n);
+    // (two on each controller; X and Y are for number five to eight, if there are that many)
+    const two = slot * 2 + (i % 2);
+    const more = two + 4;
+    return this.hall.star(team, i > 1 && more < n ? more : two % n);
+  }
+  /** … and the other way round: which button is it that's theirs? */
+  keyOf(s: Star): { slot: 0 | 1; btn: (typeof ABXY)[number] } {
+    const { input } = this.show;
+    if (input.padsOf(s.team).length < 2) return { slot: input.shared(s.team) ? 1 : 0, btn: ABXY[s.seat % 4] };
+    return { slot: ((s.seat >> 1) % 2) as 0 | 1, btn: ABXY[(s.seat % 2) + ((s.seat >> 2) % 2) * 2] };
   }
 
   // ───────────────────────────── 1 · the light ─────────────────────────────

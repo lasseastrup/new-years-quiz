@@ -403,9 +403,7 @@ export class Family {
     const { input } = hall.show;
     this.dropNames();
     for (const s of hall.stars) {
-      const two = input.padsOf(s.team).length > 1;
-      const slot = (two ? Math.floor(s.seat / 2) : input.shared(s.team) ? 1 : 0) as 0 | 1;
-      const btn = (two ? (s.seat % 2 ? 'B' : 'A') : (['A', 'B', 'X', 'Y'] as const)[s.seat % 4]) as 'A' | 'B' | 'X' | 'Y';
+      const { slot, btn } = this.c.keyOf(s);
       const e = el('div', 'ga-tag');
       e.style.setProperty('--c', CONFIG.teams[s.team].color);
       e.innerHTML = `<em class="btn-dot" style="--c:${BTN_COLORS[btn]}">${esc(input.label(s.team, btn, slot))}</em>${esc(s.name)}`;

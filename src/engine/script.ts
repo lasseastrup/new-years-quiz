@@ -44,6 +44,9 @@ export class Script {
   private over = false;
   private depth = 0;
 
+  /** `broke`: the script as a whole has broken down (an error outside its parts). Nothing more will come of it. */
+  constructor(private readonly broke?: () => void) {}
+
   /** Time passes – or something becomes true, if that comes first. */
   pause(secs: number, done?: () => boolean): Promise<void> {
     if (this.over || this.skipping) return calm(Promise.reject(this.over ? STOP : SKIP));
@@ -72,6 +75,7 @@ export class Script {
   /**
    * A part the host can jump over. `tidy` comes after it in any case: whatever
    * the part would have done must be so then. Says whether it was skipped.
+   * An error in a part ends that part only: the evening has to go on.
    */
   async part(fn: () => Promise<void>, tidy?: () => void): Promise<boolean> {
     if (this.over) throw STOP;
@@ -80,7 +84,8 @@ export class Script {
     try {
       await fn();
     } catch (e) {
-      if (e !== SKIP) throw e;
+      if (e === STOP) throw e;
+      if (e !== SKIP) console.error('Et afsnit gik i stykker', e);
       skipped = true;
     } finally {
       this.depth--;
@@ -98,7 +103,9 @@ export class Script {
   /** The whole thing. Never complains when the scene goes away in the middle of it. */
   run(fn: () => Promise<void>): Promise<void> {
     return fn().catch((e) => {
-      if (e !== STOP && e !== SKIP) console.error(e);
+      if (e === STOP || e === SKIP) return;
+      console.error(e);
+      if (!this.over) this.broke?.();
     });
   }
 

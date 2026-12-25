@@ -34,7 +34,7 @@ export const RUNNING_ORDER: SceneDef[] = [
   { id: 'board1', title: 'Runde 1: Spillepladen', secs: 85, fieldSecs: 125, create: (s) => new BoardHall(s) },
   // ── FØR DESSERTEN: Kurt viser en film om det, der kommer bagefter ──
   // (teksterne står i src/content/trailer.ts)
-  { id: 'trailer', title: 'Filmtraileren', secs: 187, create: (s) => new Trailer(s) },
+  { id: 'trailer', title: 'Filmtraileren', secs: 195, create: (s) => new Trailer(s) },
   // ── PAUSE: dessert – et akvarium med en fornærmet torsk, til værten siger stop ──
   // (teksterne står i src/content/pause.ts, og hvor længe I plejer at spise, i config.ts)
   { id: 'pause', title: 'Pause: dessert', secs: CONFIG.schedule.breakMinutes * 60, create: (s) => new BreakScene(s) },
