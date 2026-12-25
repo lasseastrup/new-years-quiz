@@ -8,7 +8,7 @@ import { merge, tube } from '../games/kit.ts';
 import { box } from '../games/worlds/kit.ts';
 import type { Front } from './front.ts';
 import { GlassAct } from './glass-act.ts';
-import { HIGH, WIDE as SCREEN } from './glass.ts';
+import { EDGE } from './glass.ts';
 import type { HostPhoto } from './photos.ts';
 import { breathe, cut, fill, namesOf, print, sheetOf, wear, type Pen } from './print.ts';
 import { Sheet } from './sheet.ts';
@@ -376,12 +376,12 @@ export class Wanted extends GlassAct {
   private async roll(way: 1 | -1): Promise<void> {
     const { weed, s } = this;
     const r = rand(0.95, 1.25);
-    const far = SCREEN / 2 + 2;
+    const far = EDGE.x + 2;
     let hops = 0;
     weed.scale.setScalar(r);
     await s.glide(4.6, (k) => {
       const hop = Math.abs(Math.sin(k * Math.PI * 4.5));
-      weed.position.set(way * lerp(far, -far, k), -HIGH / 2 + r * 0.92 + hop * 1.15, 2.2);
+      weed.position.set(way * lerp(far, -far, k), -EDGE.y + r * 0.92 + hop * 1.15, 2.2);
       weed.rotation.set(0.3, 0, way * k * 17);
       const n = Math.floor(k * 4.5);
       if (n > hops) {

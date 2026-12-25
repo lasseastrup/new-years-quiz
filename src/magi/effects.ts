@@ -28,18 +28,22 @@ export class Effects {
   private jolt = 0;
   private aged = false;
   private readonly dark = el('div', 'magi-dark');
+  private readonly night = el('div', 'magi-night');
   private readonly eyes: { d: HTMLElement; x: number; y: number; next: number; open: boolean }[] = [];
   private torch: { x: number; y: number; on: boolean; seen: number } = { x: 960, y: 600, on: false, seen: 0 };
   private readonly old = el('div', 'magi-old');
   private readonly set = el('div', 'magi-set');
 
+  /** `low`: under the glass, so that a cat or a pie is in front of it. `dom`: in front of everything. */
   constructor(
     private readonly show: Show,
     dom: HTMLElement,
+    low: HTMLElement,
   ) {
     this.room.hidden = this.dark.hidden = this.old.hidden = this.set.hidden = true;
     document.body.insertBefore(this.room, this.tv);
-    dom.append(this.old, this.set, this.dark);
+    low.append(this.old, this.set);
+    dom.append(this.dark);
   }
 
   has(id: EffectId): boolean {
@@ -112,7 +116,7 @@ export class Effects {
         audio.play('poweroff');
         this.torch = { x: 960, y: 620, on: false, seen: 0 };
         this.dark.hidden = false;
-        this.dark.replaceChildren();
+        this.dark.replaceChildren(this.night);
         this.eyes.length = 0;
         break;
       case 'langsom':
@@ -210,7 +214,8 @@ export class Effects {
     const o = this.torch;
     o.seen += ((o.on ? 1 : 0) - o.seen) * (1 - Math.exp(-dt * (o.on ? 14 : 5)));
     const r = 60 + 270 * o.seen + Math.sin(this.t * 21) * 3 * o.seen;
-    this.dark.style.background = `radial-gradient(circle ${r.toFixed(0)}px at ${o.x.toFixed(0)}px ${o.y.toFixed(0)}px, rgba(255,236,190,${(0.1 * o.seen).toFixed(3)}) 0, rgba(4,4,12,${(1 - 0.97 * o.seen).toFixed(3)}) 55%, rgba(4,4,12,.72) 82%, rgba(3,3,9,.965) 100%)`;
+    const { x, y } = this.show.stage.beyond;
+    this.night.style.background = `radial-gradient(circle ${r.toFixed(0)}px at ${(o.x + x).toFixed(0)}px ${(o.y + y).toFixed(0)}px, rgba(255,236,190,${(0.1 * o.seen).toFixed(3)}) 0, rgba(4,4,12,${(1 - 0.97 * o.seen).toFixed(3)}) 55%, rgba(4,4,12,.72) 82%, rgba(3,3,9,.965) 100%)`;
     if (this.eyes.length < 7 && Math.random() < dt * 0.9) {
       const d = el('div', 'magi-eyes', '<i><b></b></i><i><b></b></i>');
       const e = { d, x: rand(120, 1800), y: rand(140, 960), next: this.t + rand(1.5, 5), open: true };

@@ -3,7 +3,7 @@ import type { Show } from '../engine/show.ts';
 import { clamp, ease, el, rand } from '../engine/util.ts';
 import { Bag, ring, taper, type V3 } from '../figures/shapes.ts';
 import { box } from '../games/worlds/kit.ts';
-import { Glass, HIGH, WIDE } from './glass.ts';
+import { EDGE, Glass, HIGH } from './glass.ts';
 import { Goo } from './goo.ts';
 import { Throws } from './throw.ts';
 import { Confetti, Frost, MirrorBall, Rockets, Storm } from './weather.ts';
@@ -75,7 +75,7 @@ export class Front {
       this.drift -= dt * storm.level;
       if (this.drift < 0) {
         this.drift = 0.07;
-        goo.heap(rand(-WIDE / 2 - 0.5, WIDE / 2 + 0.5));
+        goo.heap(rand(-EDGE.x - 0.5, EDGE.x + 0.5));
       }
     }
     for (const t of all) t.update(dt, beat);
@@ -112,9 +112,9 @@ export class Wiper implements Tenant {
 
   constructor(glass: Glass) {
     const bag = new Bag();
-    // the rubber, its rail, and the handle that comes from somebody in the sofa
-    bag.add(box(0.12, HIGH + 1.4, 0.46, 0.05), '#15171c', [0, 0, 0.26]);
-    bag.add(box(0.34, HIGH + 1.5, 0.26, 0.1), '#dfe5ee', [0, 0, 0.56], [0, 0, 0], 1, 'metal');
+    // the rubber, its rail (long enough for a screen of any shape), and the handle that comes from somebody in the sofa
+    bag.add(box(0.12, HIGH + 4.9, 0.46, 0.05), '#15171c', [0, 0, 0.26]);
+    bag.add(box(0.34, HIGH + 5, 0.26, 0.1), '#dfe5ee', [0, 0, 0.56], [0, 0, 0], 1, 'metal');
     bag.add(box(1.05, 1.9, 0.5, 0.2), '#ffc928', [0.12, -1.2, 0.82]);
     // (it leaves the picture at the bottom, towards whoever is holding it)
     const stick: V3[] = [[0.12, -1.3, 0.7], [0.75, -2.9, 1.75], [1.9, -5.9, 3.5], [3.3, -9.6, 5.9]];
@@ -146,7 +146,7 @@ export class Wiper implements Tenant {
     if (this.t < 0) return;
     this.t += dt;
     const k = clamp(this.t / this.secs);
-    const x = -WIDE / 2 - 2 + (WIDE + 5.5) * ease.inOutSine(k);
+    const x = -EDGE.x - 2 + (2 * EDGE.x + 5.5) * ease.inOutSine(k);
     this.root.visible = true;
     this.root.position.set(x, Math.sin(k * 9) * 0.12, 0);
     this.root.rotation.z = -0.05 + Math.sin(k * 7) * 0.025;

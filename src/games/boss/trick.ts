@@ -100,6 +100,8 @@ export class FakeShop {
 
   /** Slides out of the screen, right in your face. */
   private spray(): void {
+    // (all the way out, on a screen of any shape)
+    this.root.parentElement?.classList.add('wide');
     const atlas = slideAtlas().image as HTMLCanvasElement;
     const [w, h] = [atlas.width / SLIDE_COLS, atlas.height / SLIDE_COLS];
     for (let i = 0; i < 46; i++) {
@@ -143,6 +145,7 @@ export class FakeShop {
     this.root.classList.add('gone');
   }
   remove(): void {
+    this.root.parentElement?.classList.remove('wide');
     this.root.remove();
   }
 }

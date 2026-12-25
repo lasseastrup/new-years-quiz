@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { clamp, lerp, rand } from '../engine/util.ts';
-import { HIGH, WIDE } from './glass.ts';
+import { EDGE, HIGH, WIDE } from './glass.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  WHAT STICKS TO THE SCREEN: snow, whipped cream, water and egg white.
@@ -314,7 +314,7 @@ export class Goo {
   /** Snow that settles on the lower edge of the TV. */
   heap(x: number): void {
     const high = 0.35 + 0.3 * Math.sin(x * 0.9 + 1.3) + 0.22 * Math.sin(x * 2.3);
-    this.blob(STUFF.snow, x, -HIGH / 2 + rand(-0.35, 0.25) + high * 0.6, rand(0.5, 0.95), rand(0.5, 0.9), { ry: rand(0.35, 0.6), stay: rand(9, 15), fade: 6 });
+    this.blob(STUFF.snow, x, -EDGE.y + rand(-0.35, 0.25) + high * 0.6, rand(0.5, 0.95), rand(0.5, 0.9), { ry: rand(0.35, 0.6), stay: rand(9, 15), fade: 6 });
   }
   /** A few drops the squeegee has missed. */
   drip(x: number, y: number): void {

@@ -24,13 +24,17 @@
   animation: magi-stick .28s cubic-bezier(.3, 0, .4, 1.6) both;
 }
 @keyframes magi-stick { from { transform: translate(-50%, -50%) rotate(var(--turn)) scale(2.6); opacity: 0; } }
-.magi-reactions i { position: absolute; bottom: -140px; font: 118px/1 var(--emoji); font-style: normal; filter: drop-shadow(0 8px 6px rgba(0, 0, 0, .35)); }
+.magi-reactions i { position: absolute; bottom: calc(-140px - var(--beyond-y)); font: 118px/1 var(--emoji); font-style: normal; filter: drop-shadow(0 8px 6px rgba(0, 0, 0, .35)); }
 
 /* ── the whole picture ── */
 .magi-room { position: fixed; background: #000; }
 body > .magi-room { left: 0; top: 0; }
 .magi-room canvas, .magi-set canvas { position: absolute; inset: 0; }
-.magi-set, .magi-old, .magi-dark { position: absolute; inset: 0; }
+.magi-set, .magi-dark { position: absolute; inset: 0; }
+/* as big as the window, whatever shape it has (--beyond: see Stage.resize) */
+.magi-old, .magi-night { position: absolute; inset: calc(var(--beyond-y) * -1) calc(var(--beyond-x) * -1); }
+/* (in front of what the TV shows instead of the show: a replay, the break) */
+.magi-old, .magi-set { z-index: 1; }
 .magi-old {
   background:
     radial-gradient(ellipse at 50% 50%, transparent 52%, rgba(0, 0, 0, .8) 100%),
@@ -40,7 +44,7 @@ body > .magi-room { left: 0; top: 0; }
 .magi-old b { inset: -300px; opacity: .17; background-size: 512px; mix-blend-mode: screen; animation: magi-snowy .24s steps(1) infinite; }
 .magi-old i { left: 0; right: 0; height: 190px; background: linear-gradient(transparent, rgba(255, 255, 255, .13), transparent); animation: magi-roll 4.2s linear infinite; }
 @keyframes magi-snowy { 0% { transform: none; } 25% { transform: translate(90px, -50px); } 50% { transform: translate(-70px, 110px); } 75% { transform: translate(40px, 70px); } }
-@keyframes magi-roll { from { top: -200px; } to { top: 1100px; } }
+@keyframes magi-roll { from { top: -200px; } to { top: calc(100% + 20px); } }
 .magi-eyes { position: absolute; display: flex; gap: 16px; transform: translate(-50%, -50%) scale(var(--size)); animation: magi-peep .5s cubic-bezier(.2, 1.6, .4, 1) both; }
 .magi-eyes i { width: 44px; height: 54px; border-radius: 50%; background: var(--iris); display: grid; place-items: center; animation: magi-blink 4s infinite; box-shadow: 0 0 22px color-mix(in srgb, var(--iris) 60%, transparent); }
 .magi-eyes b { width: 20px; height: 26px; border-radius: 50%; background: #06060c; transform: translate(var(--x, 0), var(--y, 0)); }
@@ -50,7 +54,7 @@ body > .magi-room { left: 0; top: 0; }
 @keyframes magi-blink { 0%, 93%, 100% { transform: none; } 96% { transform: scaleY(.06); } }
 
 /* ── Kurt from outside ── */
-.magi-flat { position: absolute; right: 60px; bottom: -70px; transform-origin: 50% 100%; }
+.magi-flat { position: absolute; right: 60px; bottom: calc(-70px - var(--beyond-y)); transform-origin: 50% 100%; }
 .magi-flat .kurt-svg { width: 440px; height: 520px; }
 .magi-flat::after { content: '🤚'; position: absolute; right: -52px; top: 176px; font: 128px/1 var(--emoji); transform: rotate(24deg) scale(0); transition: transform .3s cubic-bezier(.2, 1.7, .4, 1); }
 .magi-flat.ears::after { transform: rotate(24deg) scale(1); }
@@ -73,8 +77,7 @@ body > .magi-room { left: 0; top: 0; }
 @keyframes act-flash { 0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: 0; } }
 
 /* ── replay ── */
-/* (the outline: what's beside the picture on a screen that isn't 16:9) */
-.act-replay { overflow: hidden; background: #05040f; outline: 1200px solid #05040f; }
+.act-replay { inset: calc(var(--beyond-y) * -1) calc(var(--beyond-x) * -1); overflow: hidden; background: #05040f; }
 .act-replay > canvas, .act-replay > video { position: absolute; inset: 0; width: 100%; height: 100%; }
 .rp-back { filter: blur(26px) brightness(.5) saturate(1.3); transform: scale(1.15); }
 .rp-video, .rp-tape { object-fit: contain; }
@@ -84,7 +87,7 @@ body > .magi-room { left: 0; top: 0; }
 .rp-noise { position: absolute; inset: 0; opacity: 0; background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .1) 0 3px, transparent 3px 9px); }
 .act-replay.back .rp-noise { opacity: 1; }
 .rp-noise i { position: absolute; left: -5%; width: 110%; height: 74px; top: var(--y); background: linear-gradient(transparent, rgba(255, 255, 255, .5) 40%, rgba(255, 255, 255, .72), transparent); filter: blur(3px); transform: skewY(-.8deg); }
-.rp-noise i + i { height: 34px; opacity: .8; top: calc(var(--y) * -1 + 1080px); }
+.rp-noise i + i { height: 34px; opacity: .8; top: calc(100% - var(--y)); }
 .rp-frame { position: absolute; inset: 0; box-shadow: inset 0 0 0 14px rgba(10, 6, 34, .9), inset 0 0 0 20px var(--yellow), inset 0 0 190px 40px rgba(4, 2, 20, .75); }
 .rp-bug { position: absolute; left: 62px; top: 56px; display: flex; align-items: center; height: 104px; padding: 0 46px 0 118px; background: var(--yellow); color: #1a0d4a; font: 700 70px/1 var(--fun); letter-spacing: .02em; transform: skewX(-12deg); box-shadow: 0 10px 0 rgba(0, 0, 0, .35); }
 .rp-bug span { transform: skewX(12deg); }
@@ -300,6 +303,7 @@ body > .magi-room { left: 0; top: 0; }
   display: inline-block; margin-top: 8px; padding: 12px 34px 14px; border-radius: 40px; background: var(--c); border: 6px solid var(--ink); font: 700 44px/1 var(--fun);
 }
 /* … and the break as it looked in 2023 */
+/* (the outline: what's beside the picture on a screen that isn't 16:9) */
 .pa-dull { position: absolute; inset: 0; background: #212121; outline: 1200px solid #212121; color: #fff; font: 400 72px/1.5 Arial, "Liberation Sans", Helvetica, sans-serif; }
 .pa-dull h1 { position: absolute; left: 0; right: 0; top: 60px; margin: 0; text-align: center; font: 400 130px/1 Arial, "Liberation Sans", Helvetica, sans-serif; }
 .pa-dull ul { position: absolute; left: 300px; top: 330px; margin: 0; }

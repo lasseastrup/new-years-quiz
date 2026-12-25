@@ -79,7 +79,7 @@ export class Wand {
     this.fit.append(this.dom);
     this.box.append(this.low, this.fit);
     this.dom.append(this.reactions);
-    this.effects = new Effects(show, this.dom);
+    this.effects = new Effects(show, this.dom, this.low);
     this.effects.onChange = (id, on) => this.effect(id, on);
     this.pop = new PopKurt(show, this.dom, () => this.front);
     this.watch = new Watch(show);

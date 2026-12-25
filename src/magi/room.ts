@@ -13,15 +13,22 @@ import { kurtSvg } from '../ui/kurt.ts';
 export const SCREEN = { x: 936, y: 505, w: 408 };
 const TALL = (SCREEN.w * 9) / 16;
 
+/** So much is painted outside the 16:9 picture on each side, for a screen that has another shape. */
+const MORE = { x: 330, y: 190 };
+
 type G = CanvasRenderingContext2D;
 
 export function drawRoom(back: HTMLElement, front: HTMLElement): void {
   const sheet = (into: HTMLElement): G => {
     const c = document.createElement('canvas');
-    c.width = 1920;
-    c.height = 1080;
+    c.width = 1920 + 2 * MORE.x;
+    c.height = 1080 + 2 * MORE.y;
+    c.style.left = `${-MORE.x}px`;
+    c.style.top = `${-MORE.y}px`;
     into.append(c);
-    return c.getContext('2d')!;
+    const g = c.getContext('2d')!;
+    g.translate(MORE.x, MORE.y);
+    return g;
   };
   room(sheet(back));
   set(sheet(front));
@@ -46,11 +53,12 @@ function rounded(g: G, x: number, y: number, w: number, h: number, r: number): v
 
 function room(g: G): void {
   // the wall, with wallpaper grandma chose
+  const [left, wide] = [-MORE.x, 1920 + 2 * MORE.x];
   g.fillStyle = down(g, 0, 760, '#2c3f3f', '#4d6b5e', '#3d5449');
-  g.fillRect(0, 0, 1920, 1080);
+  g.fillRect(left, -MORE.y, wide, 1080 + MORE.y);
   g.lineWidth = 3;
-  for (let y = 0; y < 9; y++) {
-    for (let x = 0; x < 21; x++) {
+  for (let y = -3; y < 9; y++) {
+    for (let x = -4; x < 25; x++) {
       const [cx, cy] = [x * 96 + (y % 2) * 48, y * 88 + 24];
       g.strokeStyle = 'rgba(214, 190, 120, .16)';
       g.beginPath();
@@ -73,17 +81,17 @@ function room(g: G): void {
   g.globalCompositeOperation = 'source-over';
   // a panel along the bottom, and the floor
   g.fillStyle = down(g, 690, 790, '#5d3b26', '#3b2417');
-  g.fillRect(0, 700, 1920, 90);
+  g.fillRect(left, 700, wide, 90);
   g.fillStyle = 'rgba(255, 220, 160, .2)';
-  g.fillRect(0, 700, 1920, 4);
+  g.fillRect(left, 700, wide, 4);
   g.fillStyle = down(g, 790, 1080, '#5b3620', '#8a5733');
-  g.fillRect(0, 790, 1920, 290);
+  g.fillRect(left, 790, wide, 290 + MORE.y);
   g.strokeStyle = 'rgba(30, 14, 6, .45)';
   g.lineWidth = 3;
-  for (let i = -16; i <= 16; i++) {
+  for (let i = -20; i <= 20; i++) {
     g.beginPath();
     g.moveTo(960 + i * 74, 790);
-    g.lineTo(960 + i * 190, 1080);
+    g.lineTo(960 + i * (190 + 0.4 * MORE.y), 1080 + MORE.y);
     g.stroke();
   }
   glow(g, 330, 960, 640, 'rgba(255, 176, 84, .22)');
@@ -348,6 +356,6 @@ function set(g: G): void {
     i++;
   }
   g.fillStyle = down(g, 1010, 1080, '#3a1f2b', '#1c0e16');
-  rounded(g, 110, 1040, 1700, 120, 50);
+  rounded(g, 110, 1040, 1700, 120 + MORE.y, 50);
   g.fill();
 }

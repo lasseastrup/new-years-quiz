@@ -4,7 +4,7 @@ import type { SfxName } from '../engine/audio.ts';
 import { clamp, ease, pick, rand } from '../engine/util.ts';
 import { Bag, ball, cyl, pill, ring, taper, turned, type Paint } from '../figures/shapes.ts';
 import type { ThrowId } from '../remote/protocol.ts';
-import { FAR, Glass, HIGH, WIDE } from './glass.ts';
+import { EDGE, FAR, Glass, WIDE } from './glass.ts';
 import type { Goo } from './goo.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -17,7 +17,6 @@ import type { Goo } from './goo.ts';
 const FLIGHT = 0.5;
 const GRAVITY = 26;
 /** The lower edge of the picture: something can stand on it. */
-const EDGE = -HIGH / 2;
 const CHERRY = 0.26;
 const BALLOONS = ['#ff3b6b', '#2f9bff', '#ffd21f', '#35d07f', '#a66bff', '#ff8a1f'];
 
@@ -222,7 +221,7 @@ export class Throws {
       m.rotation.x += spin.x * dt;
       m.rotation.y += spin.y * dt;
       m.rotation.z += spin.z * dt;
-      if (m.position.y > EDGE - 3) return true;
+      if (m.position.y > -EDGE.y - 3) return true;
       this.root.remove(m);
       return false;
     });
@@ -267,14 +266,14 @@ export class Throws {
         thing.rotation.x = -loose * 0.9;
         thing.rotation.z += turn * dt * 2;
         if (loose < 0.1) ears.play('squeak', { pitch: 0.7, vol: 0.12 });
-        if (thing.position.y < EDGE - 2.5) {
+        if (thing.position.y < -EDGE.y - 2.5) {
           gone = true;
           this.stuck.delete(tin);
           this.root.remove(thing);
           ears.play('clunk', { pitch: 1.5, vol: 0.4 });
         }
       }
-      if (berry.off || (t < 13 && cherry.position.y > EDGE - 1)) return true;
+      if (berry.off || (t < 13 && cherry.position.y > -EDGE.y - 1)) return true;
       cherry.scale.multiplyScalar(Math.exp(-dt * 3));
       if (cherry.scale.x > 0.05) return true;
       this.root.remove(cherry, thing);
@@ -314,7 +313,7 @@ export class Throws {
       const end = clamp((9 - t) / 1.4);
       yolk.position.set(x, y, 0.12);
       yolk.scale.set(0.46 * (1 - sag * 0.4), 0.46 * (1 + sag), 0.24).multiplyScalar(Math.max(0.001, pop * end));
-      if (t < 9 && y > EDGE - 1) return true;
+      if (t < 9 && y > -EDGE.y - 1) return true;
       this.stuck.delete(hold);
       this.root.remove(yolk);
       return false;
@@ -350,7 +349,7 @@ export class Throws {
           thing.rotation.z += dt * 2.4;
         }
       }
-      const still = thing.position.y > EDGE - 3;
+      const still = thing.position.y > -EDGE.y - 3;
       if (!still) {
         this.root.remove(thing);
         this.stuck.delete(hold);
@@ -436,7 +435,7 @@ export class Throws {
     x = THREE.MathUtils.clamp(x, -WIDE / 2 + 0.9, WIDE / 2 - 0.9);
     const spot: Duck = { root: thing, x, age: 0, hop: 0, leave: rand(22, 30) };
     this.ducks.push(spot);
-    const land = EDGE + 0.62;
+    const land = -EDGE.y + 0.62;
     const [y0, z0] = [at.y, at.z];
     const up = 5;
     // off the glass, over, and down on the edge
@@ -473,7 +472,7 @@ export class Throws {
           this.ears.play('quack', { pitch: rand(1.3, 1.8), vol: 0.35 });
         }
       }
-      let y = EDGE + 0.62;
+      let y = -EDGE.y + 0.62;
       let squash = Math.exp(-d.age * 7) * 0.4 * Math.cos(d.age * 26);
       if (root.userData.jump) {
         root.userData.jump += dt;
@@ -488,7 +487,7 @@ export class Throws {
         root.position.z += dt * 2.2;
         root.rotation.x += dt * 2.2;
         squash = 0;
-        if (y < EDGE - 3) {
+        if (y < -EDGE.y - 3) {
           this.root.remove(root);
           this.ducks.splice(this.ducks.indexOf(d), 1);
           continue;

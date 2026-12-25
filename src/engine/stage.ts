@@ -289,6 +289,9 @@ export class Stage {
     document.body.dataset.stage = mode;
   }
 
+  /** How far the window goes on outside the 16:9 picture, on each side (frame pixels; in css: --beyond-x, --beyond-y). */
+  beyond = { x: 0, y: 0 };
+
   resize(): void {
     const w = window.innerWidth;
     const h = window.innerHeight;
@@ -298,6 +301,10 @@ export class Stage {
     const x = (w - 1920 * this.scale) / 2;
     const y = (h - 1080 * this.scale) / 2;
     for (const f of this.fitted) f.style.transform = `translate(${x}px, ${y}px) scale(${this.scale})`;
+    this.beyond = { x: x / this.scale, y: y / this.scale };
+    const css = document.documentElement.style;
+    css.setProperty('--beyond-x', `${this.beyond.x.toFixed(1)}px`);
+    css.setProperty('--beyond-y', `${this.beyond.y.toFixed(1)}px`);
     this.fx.resize(this.scale * Math.min(window.devicePixelRatio, 2));
     this.backdrop.mat.uniforms.uRes.value.set(w, h);
     this._world?.setSize(w, h);

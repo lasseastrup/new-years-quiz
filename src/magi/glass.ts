@@ -16,6 +16,8 @@ import type { Stage } from '../engine/stage.ts';
 
 export const WIDE = 19.2;
 export const HIGH = 10.8;
+/** From the middle to the window's edge: further than the picture's, on a screen that isn't 16:9. */
+export const EDGE = { x: WIDE / 2, y: HIGH / 2 };
 /** How far the camera is from the picture. */
 export const FAR = 17;
 
@@ -90,6 +92,8 @@ export class Glass {
     c.fov = THREE.MathUtils.radToDeg(2 * Math.atan(h / this.stage.scale / 200 / FAR));
     c.position.set(0, 0, FAR);
     c.updateProjectionMatrix();
+    EDGE.x = w / this.stage.scale / 200;
+    EDGE.y = h / this.stage.scale / 200;
   }
 
   draw(): void {

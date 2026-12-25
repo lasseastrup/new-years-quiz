@@ -3,7 +3,7 @@ import type { Show } from '../engine/show.ts';
 import { clamp, rand } from '../engine/util.ts';
 import { Cat } from '../games/worlds/cat.ts';
 import type { Front, Tenant } from './front.ts';
-import { Glass, HIGH, WIDE } from './glass.ts';
+import { EDGE, Glass, WIDE } from './glass.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  THE RED DOT. The host can point at anything on the TV with it. But every cat
@@ -14,7 +14,7 @@ import { Glass, HIGH, WIDE } from './glass.ts';
 const SIZE = 0.4;
 /** How far below the dot she likes to stand. */
 const REACH = 3.1;
-const LOW = -HIGH / 2 - 7;
+const low = () => -EDGE.y - 7;
 
 export class Laser implements Tenant {
   private readonly dot: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
@@ -24,7 +24,7 @@ export class Laser implements Tenant {
   private t = 0;
   private cat: Cat | null = null;
   private building = false;
-  private readonly at = new THREE.Vector2(0, LOW);
+  private readonly at = new THREE.Vector2(0, low());
   private here = false;
   private cool = 1;
   private readonly prints: { m: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>; t: number }[] = [];
@@ -89,7 +89,7 @@ export class Laser implements Tenant {
     cat.root.scale.setScalar(SIZE);
     // the TV is her floor: we see her back
     cat.root.rotation.set(Math.PI / 2, Math.PI, 0);
-    cat.root.position.set(0, LOW, 0);
+    cat.root.position.set(0, low(), 0);
     cat.awake = 1;
     cat.bow = 0.72;
     cat.spread(4.1, 7.4);
@@ -113,7 +113,7 @@ export class Laser implements Tenant {
     if (cat) {
       if (!this.here && this.on && this.t > 1.1) {
         this.here = true;
-        this.at.set(this.place.x + (this.place.x > 0 ? -2.5 : 2.5), LOW);
+        this.at.set(this.place.x + (this.place.x > 0 ? -2.5 : 2.5), low());
         this.cool = 1.6;
         audio.play('meow', { pitch: 1.05 });
       }
@@ -133,8 +133,8 @@ export class Laser implements Tenant {
   private hunt(dt: number, cat: Cat): void {
     const bored = !this.on && this.t > 3.4;
     const to = bored
-      ? new THREE.Vector2(this.at.x, LOW - 1)
-      : new THREE.Vector2(THREE.MathUtils.clamp(this.place.x, -WIDE / 2 + 1.5, WIDE / 2 - 1.5), Math.max(this.place.y - REACH, -HIGH / 2 - 2.2));
+      ? new THREE.Vector2(this.at.x, low() - 1)
+      : new THREE.Vector2(THREE.MathUtils.clamp(this.place.x, -WIDE / 2 + 1.5, WIDE / 2 - 1.5), Math.max(this.place.y - REACH, -EDGE.y - 2.2));
     const d = to.sub(this.at);
     const far = d.length();
     // (while a paw is in the air she stands still)
@@ -156,7 +156,7 @@ export class Laser implements Tenant {
       const spot = new THREE.Vector3(this.place.x, this.place.y, 0);
       void cat.strike(spot, () => this.slap(spot), 0.35);
     }
-    if (bored && this.at.y < LOW + 0.3) {
+    if (bored && this.at.y < low() + 0.3) {
       this.here = false;
       this.show.audio.play('meow', { pitch: 0.85, vol: 0.4 });
     }

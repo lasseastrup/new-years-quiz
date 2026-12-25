@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Fireworks, type LaunchOpts } from '../engine/fireworks.ts';
 import { quality } from '../engine/gfx/quality.ts';
 import { clamp, ease, pick, rand } from '../engine/util.ts';
-import { Glass, HIGH, WIDE } from './glass.ts';
+import { EDGE, Glass, HIGH, WIDE } from './glass.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  What can come down in front of the TV: confetti, a snowstorm, frost on the
@@ -54,7 +54,7 @@ export class Confetti {
       const a = rand(0.7, 1.4);
       const s = rand(17, 46);
       this.bits.push({
-        p: rain ? new THREE.Vector3(rand(-10, 10), rand(6, 12), rand(0.3, 3)) : new THREE.Vector3(left ? -10.4 : 10.4, -6, rand(0.5, 3)),
+        p: rain ? new THREE.Vector3(rand(-1, 1) * (EDGE.x + 0.4), EDGE.y + rand(0.6, 6.6), rand(0.3, 3)) : new THREE.Vector3((left ? -1 : 1) * (EDGE.x + 0.8), -EDGE.y - 0.6, rand(0.5, 3)),
         v: rain ? new THREE.Vector3(0, -1, 0) : new THREE.Vector3((left ? 1 : -1) * Math.cos(a) * s, Math.sin(a) * s, rand(-1, 2.4)),
         r: new THREE.Euler(rand(0, 6), rand(0, 6), rand(0, 6)),
         s: new THREE.Vector3(rand(-9, 9), rand(-9, 9), rand(-5, 5)),
@@ -229,7 +229,8 @@ const pixels = (g: Glass) => g.canvas.height / (2 * Math.tan(THREE.MathUtils.deg
 const FROST_VERT = /* glsl */ `
   varying vec2 vUv;
   varying vec2 vP;
-  void main() { vUv = uv; vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+  // (the scratches are drawn on the 16:9 picture; the ice covers the whole window)
+  void main() { vP = position.xy; vUv = vP / vec2(${WIDE.toFixed(1)}, ${HIGH.toFixed(1)}) + 0.5; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
 `;
 const FROST_FRAG = /* glsl */ `
   varying vec2 vUv;
@@ -237,6 +238,7 @@ const FROST_FRAG = /* glsl */ `
   uniform float uK;
   uniform float uT;
   uniform float uWipe;
+  uniform vec2 uEdge;
   uniform sampler2D uScratch;
 
   vec2 h2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
@@ -279,7 +281,7 @@ const FROST_FRAG = /* glsl */ `
 
   void main() {
     // it comes from the edges
-    vec2 e = vec2(${(WIDE / 2).toFixed(1)}, ${(HIGH / 2).toFixed(1)}) - abs(vP);
+    vec2 e = uEdge - abs(vP);
     float d = min(e.x, e.y);
     float front = uK * 6.6 - 0.9 + (fbm(vP * 0.55) - 0.5) * 3.4;
     float cover = smoothstep(0.0, 1.5, front - d);
@@ -322,10 +324,10 @@ export class Frost {
     this.tex = new THREE.CanvasTexture(c);
     this.tex.colorSpace = THREE.NoColorSpace;
     this.mesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(WIDE, HIGH),
+      new THREE.PlaneGeometry(WIDE * 1.4, HIGH * 1.4),
       new THREE.ShaderMaterial({
         name: 'Frost', vertexShader: FROST_VERT, fragmentShader: FROST_FRAG, transparent: true, depthWrite: false, premultipliedAlpha: true,
-        uniforms: { uK: { value: 0 }, uT: { value: 0 }, uWipe: { value: -99 }, uScratch: { value: this.tex } },
+        uniforms: { uK: { value: 0 }, uT: { value: 0 }, uWipe: { value: -99 }, uEdge: { value: EDGE }, uScratch: { value: this.tex } },
       }),
     );
     this.mesh.renderOrder = -7;

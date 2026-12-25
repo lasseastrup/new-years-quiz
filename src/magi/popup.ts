@@ -5,7 +5,7 @@ import type { Show } from '../engine/show.ts';
 import { clamp, ease, el, esc, pick } from '../engine/util.ts';
 import { kurtSvg } from '../ui/kurt.ts';
 import type { Front, Tenant } from './front.ts';
-import { HIGH, WIDE } from './glass.ts';
+import { EDGE, WIDE } from './glass.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  KURT FROM OUTSIDE. When the host lets him say something, he says it himself if
@@ -204,7 +204,7 @@ export class PopKurt implements Tenant {
     if (!this.kurt) return;
     const r = this.kurt.root;
     r.visible = this.here > 0;
-    r.position.set(WIDE / 2 - 2.9, -HIGH / 2 - 0.75 - (1 - k) * 6.6, 2.1);
+    r.position.set(WIDE / 2 - 2.9, -EDGE.y - 0.75 - (1 - k) * 6.6, 2.1);
     r.rotation.set(0.04, -0.34, 0.06 * (2 - k));
   }
 
