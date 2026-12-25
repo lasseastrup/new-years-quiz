@@ -368,7 +368,7 @@ export class CarView {
     const shiver = load * load * 0.035;
     this.body.position.set(Math.sin(t * 71) * shiver, Math.sin(t * 83) * shiver * 0.6 - load * 0.05 + Math.sin(t * 9 + this.index) * 0.008, 0);
     this.tube.scale.set(pump, 1 - load * 0.12, pump);
-    this.tube.material.emissive.copy(this.color).lerp(HOT, load).multiplyScalar(load * load * 1.1 + (s.dash > 0 ? s.power * 0.8 : 0) + (s.magnet > 0 ? 0.35 + 0.2 * Math.sin(t * 20) : 0));
+    this.tube.material.emissive.copy(this.color).lerp(HOT, load).multiplyScalar(load * load * 1.1 + (s.dash > 0 ? s.power * 0.8 : 0) + (s.magnet > 0 ? 0.35 + 0.15 * Math.sin(t * 8) : 0));
     // thrown up by the parking spring: once round in the air
     if (s.airborne && s.y > 0.05) this.tumble = Math.min(Math.PI * 2, this.tumble + dt * 8.6);
     else this.tumble = this.tumble > Math.PI ? Math.min(Math.PI * 2, this.tumble + dt * 14) % (Math.PI * 2) : this.tumble * Math.exp(-dt * 14);

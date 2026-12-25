@@ -463,7 +463,7 @@ export class Halos {
           attribute vec4 at; attribute vec4 tone; uniform float uTime; varying vec2 vQ; varying vec3 vC;
           void main() {
             float s = dot(at.xyz, vec3(1.7, 0.3, 2.9));
-            float f = 1.0 - tone.w * (0.16 + 0.1 * sin(uTime * 11.0 + s) + 0.08 * sin(uTime * 17.3 + s * 2.0) + 0.06 * sin(uTime * 5.1 + s * 3.0));
+            float f = 1.0 - tone.w * (0.14 + 0.06 * sin(uTime * 4.7 + s) + 0.04 * sin(uTime * 8.3 + s * 2.0) + 0.05 * sin(uTime * 2.9 + s * 3.0));
             vC = tone.rgb * f; vQ = position.xy * 2.0;
             vec4 mv = modelViewMatrix * vec4(at.xyz, 1.0);
             // a little towards the viewer, or half of it would sit inside the lantern

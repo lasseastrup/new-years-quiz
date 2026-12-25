@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CONFIG } from '../../config.ts';
 import { KURVE, KURVE_TEKST } from '../../content/spil/kurve.ts';
 import { clamp, ease, esc, lerp, pick, rand } from '../../engine/util.ts';
 import { CLOCK_AT, clockLies } from '../../spectacle/landmarks.ts';
@@ -111,7 +112,7 @@ export class FalseMidnight extends Stage3D {
     show.hud.setVisible(false);
     this.dusk(1.12, 0.1);
     const flash = this.html('mid-flash');
-    void this.tl.tween(0.7, (k) => (flash.style.opacity = String(1 - k)));
+    void this.tl.tween(0.9, (k) => (flash.style.opacity = String(CONFIG.look.flash * (1 - k))));
     const happy = this.html('mid-happy', [...KURVE_TEKST.midHappy].map((c, i) => `<i style="--i:${i}">${c === ' ' ? '&nbsp;' : esc(c)}</i>`).join(''));
     this.rockets = 1;
     for (let i = 0; i < 6; i++) void this.wait(i * 0.7).then(() => show.stage.fx.confetti(rand(200, 1720), rand(100, 500), 110, 1.3));

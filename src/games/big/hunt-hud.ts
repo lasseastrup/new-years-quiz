@@ -420,7 +420,7 @@ export class HuntHud {
       if (d.kind === 'danger') {
         g.strokeStyle = d.color;
         g.lineWidth = 4;
-        g.globalAlpha = 0.6 + 0.4 * Math.sin(this.time * 14);
+        g.globalAlpha = 0.65 + 0.35 * Math.sin(this.time * 7);
         g.beginPath();
         g.arc(x, y, Math.max(7, (d.r ?? 3) * k), 0, 7);
         g.stroke();

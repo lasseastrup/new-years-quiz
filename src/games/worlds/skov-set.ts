@@ -344,7 +344,7 @@ export class Grove {
     ctx.animate((_dt, t) => {
       halos?.update(t);
       smokes?.update(t);
-      lampFlicker.value = 0.93 + 0.05 * Math.sin(t * 7.1) * Math.sin(t * 2.3) + 0.04 * Math.sin(t * 13.7);
+      lampFlicker.value = 0.95 + 0.04 * Math.sin(t * 4.1) * Math.sin(t * 1.7) + 0.02 * Math.sin(t * 7.3);
     });
   }
 }

@@ -117,7 +117,7 @@ export class FarFireworks {
             float k = 1.0 - exp(-a * 2.6);
             vec3 p = position + dir * uSize * k - vec3(0.0, a * a * 0.11 * uSize, 0.0);
             float life = clamp(1.0 - a / 2.2, 0.0, 1.0);
-            float tw = 0.65 + 0.35 * sin(a * 31.0 + dir.x * 60.0);
+            float tw = 0.75 + 0.25 * sin(a * 15.0 + dir.x * 60.0);
             vC = mix(color, vec3(1.0, 0.95, 0.85), exp(-a * 6.0)) * life * life * tw * (a < 0.0 ? 0.0 : 1.0) * 3.2;
             vec4 mv = modelViewMatrix * vec4(p, 1.0);
             gl_PointSize = clamp(uSize * uDot * 34.0 / -mv.z, 1.5, 9.0) * step(0.001, life);

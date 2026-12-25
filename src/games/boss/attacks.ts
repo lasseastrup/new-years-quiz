@@ -558,14 +558,14 @@ export class Pie implements Attack {
           bool ok = abs(slice - uSafe) < 0.5;
           vec3 grey = vec3(mod(slice, 2.0) < 0.5 ? 0.13 : 0.24);
           // the last second everything else blinks red
-          float blink = uWarn * (0.5 + 0.5 * sin(uTime * 26.0));
+          float blink = uWarn * (0.62 + 0.38 * sin(uTime * 11.0));
           vec3 bad = mix(grey, vec3(1.0, 0.02, 0.05), blink * 0.55 * step(0.42, fract((vP.x + vP.y) * 0.3 + uTime * 0.4)));
           bad = mix(bad, vec3(0.62), uSlam);
           float glow = 0.5 + 0.5 * sin(r * 0.9 - uTime * 7.0);
           vec3 good = mix(vec3(0.0, 0.3, 0.1), vec3(0.04, 0.56, 0.16), glow);
           vec3 c = ok ? good : bad;
           if (line < 0.16 || r > ${(PIE_R - 0.55).toFixed(2)}) c = vec3(0.72);
-          bool vivid = ok || (blink > 0.3 && uSlam < 0.1);
+          bool vivid = ok || (uWarn > 0.3 && uSlam < 0.1);
           gl_FragColor = vec4(c, vivid ? ${VIVID}.0 : 1.0);
         }`,
     });
@@ -870,7 +870,7 @@ export class Beam implements Attack {
     this.k = clamp(this.k + (this.left > 0 ? dt / 0.4 : -dt / 0.35), 0, 1);
     if (this.k <= 0 && this.left <= 0) return this.clear();
     this.u.uTime.value += dt;
-    this.u.uK.value = this.k * (0.94 + 0.06 * Math.sin(this.u.uTime.value * 47));
+    this.u.uK.value = this.k * (0.97 + 0.03 * Math.sin(this.u.uTime.value * 9));
     // it wanders after one of them at a time, a little slower than they can run
     this.pick -= dt;
     if (this.pick <= 0 || !this.target || this.target.asleep > 0) {

@@ -162,7 +162,7 @@ const SCAN = /* glsl */ `
     vec2 g = abs(fract(p / 0.32) - 0.5) * 0.32;
     float grid = max((1.0 - smoothstep(0.0, 0.012, 0.16 - g.x)), (1.0 - smoothstep(0.0, 0.012, 0.16 - g.y)));
     float a = line + behind * (0.1 + 0.35 * grid);
-    gl_FragColor = vec4(vec3(0.32, 1.0, 0.58) * a * uOn * (0.9 + 0.1 * sin(uTime * 60.0)), 1.0);
+    gl_FragColor = vec4(vec3(0.32, 1.0, 0.58) * a * uOn * (0.95 + 0.05 * sin(uTime * 7.0)), 1.0);
   }
 `;
 const PLAIN = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';

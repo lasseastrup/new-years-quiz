@@ -478,7 +478,7 @@ export class Ice {
               float fill = (1.0 - smoothstep(-0.05, 0.05, r - ${CREASE.toFixed(1)} * park));
               float edge = (1.0 - smoothstep(0.0, 0.35, abs(r - ${CREASE.toFixed(1)})));
               float hatch = smoothstep(0.35, 0.65, abs(fract((vIce.x + vIce.y) * 0.55 + uTime * 0.7) - 0.5) * 2.0);
-              outgoingLight = mix(outgoingLight, vec3(1.35, 0.1, 0.12), step(0.02, park) * (fill * (0.3 + 0.35 * hatch) + edge * (0.35 + 0.35 * sin(uTime * 16.0)) * step(r, ${(CREASE + 0.4).toFixed(1)})));
+              outgoingLight = mix(outgoingLight, vec3(1.35, 0.1, 0.12), step(0.02, park) * (fill * (0.3 + 0.35 * hatch) + edge * (0.35 + 0.35 * sin(uTime * 7.0)) * step(r, ${(CREASE + 0.4).toFixed(1)})));
             }
             outgoingLight += uFlashC * uFlash * (0.25 + 0.75 * diffuseColor.rgb);
           }

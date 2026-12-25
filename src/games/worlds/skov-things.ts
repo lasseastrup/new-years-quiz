@@ -144,7 +144,7 @@ export function campfire(ctx: Ctx, h: Hero): void {
   ctx.animate((_dt, t) => {
     flameClock(t);
     time.value = t;
-    l.intensity = fire * (0.86 + 0.08 * Math.sin(t * 9.1) + 0.06 * Math.sin(t * 15.7 + 1) + 0.05 * Math.sin(t * 4.3)) * lampFlicker.value;
+    l.intensity = fire * (0.87 + 0.05 * Math.sin(t * 4.6) + 0.03 * Math.sin(t * 8.7 + 1) + 0.05 * Math.sin(t * 2.7)) * lampFlicker.value;
   });
 
   // three logs under a pot

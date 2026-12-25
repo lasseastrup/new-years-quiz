@@ -35,9 +35,10 @@ const bulbMaterial = (): THREE.ShaderMaterial =>
       float rnd(float n) { return fract(sin(n * 91.3458) * 47453.5453); }
       void main() {
         float run = 0.5 + 0.5 * sin(lamp.w * 1.05 - uTime * 3.0);
-        float wild = step(0.45, fract(lamp.w * 0.5 + uTime * 3.2));
+        // (at a party every other lamp takes its turn, softly: a whole stadium that blinks is too much)
+        float wild = 0.35 + 0.65 * smoothstep(0.3, 0.7, abs(fract(lamp.w * 0.5 + uTime * 1.2) * 2.0 - 1.0));
         float dead = step(0.012, rnd(lamp.w + lamp.x)); // (one now and then has gone out: it's Kurt's stadium)
-        vOn = mix(0.55 + 0.45 * smoothstep(0.2, 0.9, run), wild, uParty) * uPower * mix(step(0.4, sin(uTime * 13.0 + lamp.w)) * 0.4, 1.0, dead);
+        vOn = mix(0.55 + 0.45 * smoothstep(0.2, 0.9, run), wild, uParty) * uPower * mix(step(0.4, sin(uTime * 5.0 + lamp.w)) * 0.4, 1.0, dead);
         vC = tone;
         vec4 mv = modelViewMatrix * vec4(position * length(vec3(lamp.w * 0.0 + 1.0, 0.0, 0.0)) + lamp.xyz, 1.0);
         vN = normalMatrix * normal; vV = -mv.xyz;

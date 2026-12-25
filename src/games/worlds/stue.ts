@@ -271,7 +271,7 @@ function fireplace(ctx: Ctx, h: Hero): void {
   ctx.light(l);
   ctx.animate((_dt, t) => {
     flameClock(t);
-    l.intensity = 850 + Math.sin(t * 11) * 130 + Math.sin(t * 6.3) * 160 + Math.sin(t * 23) * 60;
+    l.intensity = 850 + Math.sin(t * 4.9) * 55 + Math.sin(t * 3.1) * 70 + Math.sin(t * 9.7) * 20;
   });
   solidBox(ctx, h, 32, 9, 50);
 }
@@ -467,17 +467,21 @@ function windowWall(ctx: Ctx, h: Hero): void {
   g.add(out);
   const fw = new FarFireworks(new THREE.Vector3(0, 105, -130), new THREE.Vector3(120, 45, 10), 34, 10);
   g.add(fw.points);
-  // each rocket lights up the floor for a moment
+  // each rocket lights up the floor for a moment (it swells and dies away: a jump would make the room flash)
   const flash = new THREE.PointLight('#ffffff', 0, 260, 1.2);
   flash.position.copy(g.localToWorld(new THREE.Vector3(0, 74, 44)));
   ctx.light(flash);
+  const wanted = new THREE.Color('#ffffff');
+  let burst = 0;
   fw.onBurst = (_p, c) => {
-    flash.color.copy(c).lerp(new THREE.Color('#ffffff'), 0.25);
-    flash.intensity = 420;
+    wanted.copy(c).lerp(new THREE.Color('#ffffff'), 0.25);
+    burst = 1;
   };
   ctx.animate((dt) => {
     fw.update(dt);
-    flash.intensity *= Math.exp(-dt * 2.6);
+    burst *= Math.exp(-dt * 1.7);
+    flash.color.lerp(wanted, 1 - Math.exp(-dt * 4));
+    flash.intensity = THREE.MathUtils.damp(flash.intensity, burst * 330, 4, dt);
   });
   for (let i = -7; i <= 7; i++) ctx.solid(h.x + Math.cos(h.rot ?? 0) * i * 30, h.z - Math.sin(h.rot ?? 0) * i * 30, 16, 100);
 }

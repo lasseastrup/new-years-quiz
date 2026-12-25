@@ -15,6 +15,8 @@ import { WALL, WINDOWS, moonDir } from './stue-land-plan.ts';
 //  once: the furniture and the toys stand still.
 // ─────────────────────────────────────────────────────────────────────────────
 
+const { damp } = THREE.MathUtils;
+
 /** Without real shadows (the lowest quality) nothing holds the light back, so there has to be less of it. */
 const held = (): number => (quality.tier.shadow ? 1 : 0.62);
 
@@ -121,11 +123,15 @@ export function lightUp(room: Room, night: FarFireworks, power = 1): (dt: number
   ctx.add(beam);
   ctx.add(dust);
   const cold = moon.color.clone();
-  const flash = new THREE.Color();
+  // every rocket outside colours the moonlight on the floor for a moment. It
+  // swells and dies away: about one a second goes off out there, and if each
+  // of them lit the floor at once, the whole room would flash all the time.
+  const wanted = new THREE.Color('#ffffff');
+  const tint = wanted.clone();
   let burst = 0;
-  // every rocket outside colours the moonlight on the floor for a moment
+  let glow = 0;
   night.onBurst = (_p, c) => {
-    flash.copy(c).lerp(new THREE.Color('#ffffff'), 0.3);
+    wanted.copy(c).lerp(new THREE.Color('#ffffff'), 0.3);
     burst = 1;
   };
   const strength = moon.intensity;
@@ -136,11 +142,13 @@ export function lightUp(room: Room, night: FarFireworks, power = 1): (dt: number
   dust.material.uniforms.uTime = time;
   return (dt, t) => {
     time.value = t;
-    burst *= Math.exp(-dt * 2.4);
-    moon.color.copy(cold).lerp(flash, burst * 0.75);
-    moon.intensity = strength * (1 + burst * 0.7);
+    burst *= Math.exp(-dt * 1.6);
+    glow = damp(glow, burst, 4, dt);
+    tint.lerp(wanted, 1 - Math.exp(-dt * 4));
+    moon.color.copy(cold).lerp(tint, glow * 0.7);
+    moon.intensity = strength * (1 + glow * 0.25);
     (beam.material.uniforms.uTint.value as THREE.Color).copy(moon.color);
-    fire.intensity = warm * (150 + Math.sin(t * 10.3) * 14 + Math.sin(t * 6.1) * 18 + Math.sin(t * 23.7) * 9);
+    fire.intensity = warm * (150 + Math.sin(t * 4.7) * 8 + Math.sin(t * 2.9) * 10 + Math.sin(t * 9.3) * 3);
   };
 }
 

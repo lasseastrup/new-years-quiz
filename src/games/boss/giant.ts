@@ -102,12 +102,12 @@ class Ray {
             // bright in the middle, soft at the edges, and it rushes along
             float mid = abs(dot(normalize(vN), normalize(vE)));
             float z = vZ * uLong;
-            float rush = 0.7 + 0.3 * sin(z * 1.3 - uTime * 46.0) + 0.25 * sin(z * 0.37 - uTime * 21.0);
+            float rush = 0.75 + 0.22 * sin(z * 1.3 - uTime * 17.0) + 0.2 * sin(z * 0.37 - uTime * 8.0);
 ${
             rainbow
               ? /* glsl */ `
             // a real rainbow: red along the top, violet along the bottom
-            float side = dot(cross(normalize(vN), normalize(vE)), normalize(vA)) + 0.07 * sin(z * 0.5 - uTime * 25.0);
+            float side = dot(cross(normalize(vN), normalize(vE)), normalize(vA)) + 0.07 * sin(z * 0.5 - uTime * 10.0);
             float hue = clamp(side * 0.46 + 0.5, 0.0, 1.0) * 0.82;
             vec3 c = clamp(abs(mod(hue * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
             float a = smoothstep(0.02, 0.5, mid) * uK;
@@ -856,15 +856,15 @@ export class Giant {
     const u = clamp(this.clash ?? 0.5, 0.06, 1);
     const at = v3.lerpVectors(from, eye, 0.12 + 0.8 * u);
     at.y += Math.sin(this.t * 31) * 0.25 - Math.sin(u * Math.PI) * 3;
-    const flick = 0.9 + 0.1 * Math.sin(this.t * 53);
+    const flick = 0.95 + 0.05 * Math.sin(this.t * 9);
     this.ours.set(from, at, (1.5 + 0.9 * u) * flick, this.clashK, dt);
     this.theirs.set(eye, at, (2.4 - 1.1 * u) * flick, this.clashK, dt);
     this.meet.visible = true;
     this.meet.material.uniforms.uTime.value += dt;
     this.meet.position.copy(at);
-    this.meet.scale.setScalar((2.6 + Math.sin(this.t * 41) * 0.35) * this.clashK);
+    this.meet.scale.setScalar((2.6 + Math.sin(this.t * 13) * 0.25) * this.clashK);
     this.lamp.position.copy(at).add(v4.set(0, 2, 8));
-    this.lamp.color.setHSL((this.t * 0.6) % 1, 0.8, 0.65);
+    this.lamp.color.setHSL((this.t * 0.22) % 1, 0.8, 0.65);
     this.lamp.distance = 90;
     this.lamp.intensity = 900 * this.clashK * flick;
     this.fx.sparks(at, 3, 26, RAINBOW, 1.8);

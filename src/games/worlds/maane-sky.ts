@@ -153,7 +153,7 @@ function earth(o: EarthOpts, clock: { value: number }): THREE.Mesh {
               float tail = exp(-side * side / (w * w * 0.25)) * smoothstep(Rs * 0.35, Rs, r) * step(r, Rs) * 0.4;
               spark += party(h3 + fs * 0.25) * (tip * 2.6 + tail) * thin;
             }
-            float fade = pow(1.0 - k, 1.5) * (0.75 + 0.25 * sin(uTime * 31.0 + a * 60.0));
+            float fade = pow(1.0 - k, 1.5) * (0.8 + 0.2 * sin(uTime * 13.0 + a * 60.0));
             sum += (spark * fade + mix(party(h3), vec3(1.0, 0.9, 0.7), 0.6) * (exp(-r * r / (big * big * 0.06)) * exp(-k * 15.0) * 3.0 + exp(-r * r / (big * big * 0.9)) * exp(-k * 5.0) * 0.35)) * night;
           }
           return sum;

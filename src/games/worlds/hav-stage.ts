@@ -170,7 +170,7 @@ export function dressBay(bag: Bag, coast: (x: number) => number): void {
     const l = new THREE.PointLight(c, 26, 11, 2);
     l.position.set(x, ctx.heightAt(x, z) + 3.7, z);
     ctx.light(l);
-    ctx.animate((_dt, t) => void (l.intensity = 26 * (0.86 + 0.1 * Math.sin(t * 11 + x) + 0.06 * Math.sin(t * 23.7 + x * 2))));
+    ctx.animate((_dt, t) => void (l.intensity = 26 * (0.87 + 0.06 * Math.sin(t * 4.7 + x) + 0.03 * Math.sin(t * 9.3 + x * 2))));
   }
   bag.put(11.3, -14.4, -1.15, 0.92, thief);
   bag.put(-12.2, -11.6, 0.22, 0.8, () => board(bag, 'hugs', 2.5, 1.65, 0.75));

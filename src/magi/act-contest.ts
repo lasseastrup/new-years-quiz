@@ -893,7 +893,7 @@ export class Contest extends SetAct {
       this.scanning!.onLine(1, v0);
       p.setXYZ(2, v0.x, v0.y, v0.z);
       p.needsUpdate = true;
-      fan.material.uniforms.uOn.value = on * (0.85 + 0.15 * Math.sin(this.time * 50));
+      fan.material.uniforms.uOn.value = on * (0.93 + 0.07 * Math.sin(this.time * 7));
     }
     if (this.smoke > 0 && Math.random() < dt * 16) {
       this.scanner.getWorldPosition(v0);
