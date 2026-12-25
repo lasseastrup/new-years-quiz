@@ -1761,6 +1761,15 @@ export class BossGame extends ArcadeGame {
       this.layer.appendChild(e);
       return e;
     });
+    this.placePie();
+  }
+  private placePie(): void {
+    this.pie.labels.forEach((l, i) => {
+      const e = this.pieTags[i];
+      if (!e) return;
+      const s = this.view.project(l.at);
+      e.style.transform = `translate(${s.x.toFixed(0)}px, ${s.y.toFixed(0)}px)`;
+    });
   }
 
   private async doBeam(secs: number): Promise<void> {
@@ -2042,12 +2051,7 @@ export class BossGame extends ArcadeGame {
     this.giant.middle(v);
     keep[6].set(v.x, v.y, v.z, this.kurtIsle < 0.2 ? 0 : this.kurtIsle);
     this.buckets.list.forEach((b, i) => keep[4 + i].set(b.root.position.x, b.root.position.y + 3, b.root.position.z, b.state ? 5.6 : 0));
-    this.pie.labels.forEach((l, i) => {
-      const e = this.pieTags[i];
-      if (!e) return;
-      const s = this.view.project(l.at);
-      e.style.transform = `translate(${s.x.toFixed(0)}px, ${s.y.toFixed(0)}px)`;
-    });
+    this.placePie();
   }
 
   // ═════════════════════════════ the end ═════════════════════════════
