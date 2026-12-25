@@ -553,8 +553,10 @@ Handy for testing. Combine them with `&`, for example `http://localhost:5173/?sc
 
 https://lasseastrup.github.io/new-years-quiz/
 
-Every push to `main` builds the quiz and publishes it there (see `.github/workflows/pages.yml`). One-time
-setup: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+Every push to the repository's default branch, `claude/pensive-feynman-tfhg0u`, builds the quiz and publishes
+it there (and so does a push to `main`, if you make one: see `.github/workflows/pages.yml`). Work on other
+branches only gets there when it's merged. One-time setup: **Settings → Pages → Build and deployment →
+Source: GitHub Actions**.
 
 - For the best picture and sound, and for the phone, run it from the computer at the TV on the night. The online
   version is a good backup, and it needs the internet to load.
