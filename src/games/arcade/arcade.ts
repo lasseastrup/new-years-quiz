@@ -60,6 +60,20 @@ export interface Player {
   tag: HTMLElement;
 }
 
+/** A name on the screen: where it wants to be, and how far up it had to move for the others. */
+interface TagSpot {
+  x: number;
+  y: number;
+  /** Where it's going to be, and how much it has moved so far. */
+  at: number;
+  up: number;
+  /** 0 = in front of all the others. */
+  rank: number;
+  wide: number;
+  tall: number;
+  text: string;
+}
+
 export interface ArcadeSpec {
   title: string;
   icon: string;
@@ -867,6 +881,7 @@ export abstract class ArcadeGame extends Scene {
     this.smoke.update(dt);
     this.paparazzi.update(dt);
     this.moveCamera(real);
+    this.stackTags(real);
     this.lightSpots();
     if (this.msgT > 0 && (this.msgT -= real) <= 0) this.hud.msg.classList.remove('show');
     if (this.captionT > 0) {
@@ -1171,8 +1186,67 @@ export abstract class ArcadeGame extends Scene {
   /** Put a player's name over a point in the world. */
   protected tagAt(p: Player, at: THREE.Vector3): void {
     const s = this.view.project(at);
-    p.tag.classList.toggle('hidden', !s.visible || this.phase === 'card' || this.phase === 'won' || this.phase === 'outro');
-    p.tag.style.transform = `translate(${s.x.toFixed(0)}px, ${s.y.toFixed(0)}px) scale(${this.view.style.window.size.toFixed(2)})`;
+    const off = !s.visible || this.phase === 'card' || this.phase === 'won' || this.phase === 'outro';
+    p.tag.classList.toggle('hidden', off);
+    if (off) return;
+    let t = this.tagSpots.get(p);
+    if (!t) this.tagSpots.set(p, (t = { x: 0, y: 0, at: 0, up: 0, rank: p.index, wide: 0, tall: 0, text: '' }));
+    t.x = s.x;
+    t.y = s.y;
+    this.tagsMoved = true;
+  }
+  private readonly tagSpots = new Map<Player, TagSpot>();
+  private tagsMoved = false;
+
+  /**
+   * Partners stand close together all the time, and then their names lie on top
+   * of each other. So the one in front keeps its place, and the ones behind
+   * glide up above it.
+   */
+  private stackTags(real: number): void {
+    if (!this.tagsMoved) return;
+    this.tagsMoved = false;
+    const size = this.view.style.window.size;
+    const look = this.layer.dataset.style ?? '';
+    const set: { p: Player; t: TagSpot }[] = [];
+    for (const [p, t] of this.tagSpots) {
+      if (p.tag.classList.contains('hidden')) {
+        t.up = 0;
+        continue;
+      }
+      // (as wide as it really is: pixel letters are wide, and other players may come along)
+      const text = look + p.tag.textContent;
+      if (t.text !== text) Object.assign(t, { text, wide: p.tag.offsetWidth, tall: p.tag.offsetHeight + 1 });
+      set.push({ p, t });
+    }
+    // in front = furthest down on the screen (the order only changes when it's clear, or the names of two who run side by side would keep changing places)
+    set.sort((a, b) => b.t.y - b.t.rank * 30 - (a.t.y - a.t.rank * 30));
+    set.forEach((s, i) => (s.t.rank = i));
+    const meet = (a: TagSpot, b: TagSpot): boolean => Math.abs(a.x - b.x) < ((a.wide + b.wide) / 2) * size + (a.up > 4 || b.up > 4 ? 30 : 8);
+    set.forEach(({ t }, i) => {
+      t.at = t.y;
+      for (let j = 0; j < i; j++) {
+        const o = set[j].t;
+        const need = Math.max(t.tall, o.tall) * size;
+        if (Math.abs(o.at - t.at) > need - 1 || !meet(o, t)) continue;
+        t.at = o.at - need;
+        j = -1; // (it may meet another one up there)
+      }
+    });
+    // (not up behind the scoreboard: then the ones in front move down instead)
+    for (let i = set.length - 1; i > 0; i--) {
+      const t = set[i].t;
+      t.at = Math.max(t.at, Math.min(t.y, 184));
+      for (let j = 0; j < i; j++) {
+        const o = set[j].t;
+        const need = Math.max(t.tall, o.tall) * size;
+        if (Math.abs(o.at - t.at) < need - 1 && meet(o, t)) o.at = t.at + need;
+      }
+    }
+    for (const { p, t } of set) {
+      t.up += (t.y - t.at - t.up) * (1 - Math.exp(-real * 16));
+      p.tag.style.transform = `translate(${t.x.toFixed(0)}px, ${(t.y - t.up).toFixed(0)}px) scale(${size.toFixed(2)})`;
+    }
   }
 
   /** Floating text at a point in the world ("+1", "BANG!"). */

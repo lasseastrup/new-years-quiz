@@ -43,7 +43,7 @@
 .ar-news .nj { font-size: 34px; margin-top: 8px; }
 
 .ar-tag {
-  position: absolute; left: 0; top: 0; margin: -46px 0 0 -100px; width: 200px; text-align: center; font-size: 30px; font-weight: 700; line-height: 1.15; white-space: nowrap; color: #fff;
+  position: absolute; left: 0; top: 0; margin-top: -46px; width: max-content; translate: -50% 0; font-size: 30px; font-weight: 700; line-height: 1.15; white-space: nowrap; color: #fff;
   -webkit-text-stroke: 9px color-mix(in srgb, var(--team) 60%, #14082e); paint-order: stroke;
 }
 .ar-pop {

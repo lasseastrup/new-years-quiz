@@ -837,15 +837,16 @@ function tael(c: Ctx): Run {
         if (reveal && o.e === what) write(g, String(++n), o.x + 34, o.y + 32, 46, '#ffe14d');
       }
       options.forEach((v, i) => {
-        // (close together: there's somebody's tall hat in front of either end)
+        // (close together, and the numbers furthest in: there's somebody's tall hat in front of either end)
         const x = w / 2 + (i - 1) * 272;
+        const side = i === 2 ? -1 : 1;
         const good = reveal && v === right;
         g.fillStyle = good ? '#17c964' : 'rgba(255,255,255,.14)';
         g.beginPath();
         g.roundRect(x - 128, h - 150, 256, 128, 34);
         g.fill();
-        arrow(g, x - 62, h - 86, 48, [0, 2, 3][i], good ? '#0c8a43' : ARROW_COLORS[[0, 2, 3][i]]);
-        write(g, String(v), x + 54, h - 82, 104, '#ffffff', '');
+        arrow(g, x - 62 * side, h - 86, 48, [0, 2, 3][i], good ? '#0c8a43' : ARROW_COLORS[[0, 2, 3][i]]);
+        write(g, String(v), x + 54 * side, h - 82, 104, '#ffffff', '');
       });
     });
   draw(0, false);
@@ -1488,9 +1489,11 @@ function balancer(c: Ctx): Run {
   c.screen((g, w, hh) => {
     g.fillStyle = '#0b6b6b';
     g.fillRect(0, 0, w, hh);
-    arrow(g, w * 0.16, hh / 2, 110, 0, ARROW_COLORS[0]);
-    arrow(g, w * 0.84, hh / 2, 110, 3, ARROW_COLORS[3]);
-    write(g, 'HOLD DEN OPPE!', w / 2, hh / 2, 92, '#ffffff', '#043f3f');
+    // (all of it in the middle: the piles of presents stand in front of the rest)
+    write(g, 'HOLD DEN', w / 2, hh * 0.2, 98, '#ffffff', '#043f3f');
+    write(g, 'OPPE!', w / 2, hh * 0.44, 98, '#ffffff', '#043f3f');
+    arrow(g, w * 0.385, hh * 0.76, 82, 0, ARROW_COLORS[0]);
+    arrow(g, w * 0.615, hh * 0.76, 82, 3, ARROW_COLORS[3]);
   });
   return {
     tick(dt) {
@@ -1871,9 +1874,12 @@ function hamr(c: Ctx): Run {
       g.arc(w / 2, h / 2, 800, (i / 12) * P, ((i + 1) / 12) * P);
       g.fill();
     }
-    ['RAM', 'DET', 'GRØNNE!'].forEach((x, i) => write(g, x, w * 0.17, h * 0.24 + i * 116, i === 2 ? 88 : 104, i === 2 ? '#b8ffd0' : '#ffffff', '#8a2a00'));
-    g.font = `250px ${EMOJI}`;
-    g.fillText('🔔', w * 0.6, h * 0.44);
+    // (between the towers: they stand in front of it)
+    const [x, bell] = c.stands.length > 2 ? [0.625, 0.13] : [0.44, 0.83];
+    write(g, 'RAM DET', w * x, h * 0.36, 112, '#ffffff', '#8a2a00');
+    write(g, 'GRØNNE!', w * x, h * 0.66, 112, '#b8ffd0', '#8a2a00');
+    g.font = `190px ${EMOJI}`;
+    g.fillText('🔔', w * bell, h * 0.5);
   });
   return {
     tick(dt) {

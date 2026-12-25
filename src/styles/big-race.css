@@ -95,7 +95,7 @@
 .rc-part.job .rc-item, .rc-part.job .rc-place { opacity: .0; }
 
 .rc-name {
-  position: absolute; left: 0; top: 0; margin: -44px 0 0 -130px; width: 260px; text-align: center; font-size: 34px; line-height: 1.15; font-weight: 700; white-space: nowrap; opacity: 0;
+  position: absolute; left: 0; top: 0; margin-top: -44px; width: max-content; translate: -50% 0; font-size: 34px; line-height: 1.15; font-weight: 700; white-space: nowrap; opacity: 0;
   -webkit-text-stroke: 9px color-mix(in srgb, var(--team) 62%, #14082e); paint-order: stroke;
 }
 .rc-name.on { opacity: 1; }

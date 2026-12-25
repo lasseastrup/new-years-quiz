@@ -45,7 +45,7 @@ interface Part {
   job: HTMLElement;
   /** What it shows now, so nothing is written twice. */
   was: { place: number; item: string; rect: string; cream: number; mate: string; word: number; job: string };
-  names: { other: HudPlayer; tag: HTMLElement; at: string }[];
+  names: { other: HudPlayer; tag: HTMLElement; at: string; wide: number }[];
 }
 
 const dot = (btn: 'A' | 'B', label: string) => `<em class="btn-dot" style="--c:${BTN_COLORS[btn]}">${esc(label)}</em>`;
@@ -66,7 +66,7 @@ export class RaceHud {
   private readonly splats: HTMLCanvasElement[];
 
   constructor(
-    layer: HTMLElement,
+    private readonly layer: HTMLElement,
     private readonly view: ArcadeView,
     track: Track,
     players: readonly HudPlayer[],
@@ -98,7 +98,7 @@ export class RaceHud {
           const tag = el('div', 'rc-name', esc(q.name));
           tag.style.setProperty('--team', q.color);
           root.appendChild(tag);
-          return { other: q, tag, at: '' };
+          return { other: q, tag, at: '', wide: 0 };
         });
       this.root.appendChild(root);
       this.parts.push({ p, root, place, item, pic: item.querySelector('.pic')!, count: item.querySelector('b')!, mate, far: mate?.querySelector('span') ?? null, cream, word, job, names, was: { place: 0, item: '-', rect: '', cream: 0, mate: '', word: 0, job: '' } });
@@ -176,6 +176,7 @@ export class RaceHud {
 
   /** `left` = seconds until the time limit (only shown when it's close). */
   update(dt: number, race: Race, carts: readonly Cart[], left: number, playing: boolean): void {
+    this.measure();
     const { view } = this;
     // ── the top ──
     const lap = clamp(race.lapNow, 0, race.laps - 1);
@@ -259,6 +260,20 @@ export class RaceHud {
     }
   }
 
+  /** How wide the names are: pixel letters (when Kurt changes the look) take twice the room. */
+  private measure(): void {
+    const look = this.layer.dataset.style ?? '';
+    if (look === this.look) return;
+    this.look = look;
+    for (const q of this.parts) {
+      for (const n of q.names) {
+        n.wide = n.tag.offsetWidth;
+        if (!n.wide) this.look = '?'; // (not on the screen yet: try again)
+      }
+    }
+  }
+  private look = '?';
+
   /** Names over the others. Two that would lie on top of each other are stacked, the nearest at the bottom. */
   private tags(q: Part, race: Race, carts: readonly Cart[], r: { x: number; y: number; w: number; h: number }, playing: boolean): void {
     const { view } = this;
@@ -280,7 +295,7 @@ export class RaceHud {
       if (!s.visible || d > 85 || d < 6.2 || race.karts[i].cream >= 0.35) continue;
       const [x, y] = [s.x - r.x, clamp(s.y - r.y, 48, r.h - 30)];
       // (a name has to be there in full, and what one holds hangs in the outer corner)
-      const wide = n.other.name.length * 10 + 8;
+      const wide = n.wide / 2 + 10;
       const out = i % 2 ? r.w - x : x;
       if (Math.min(x, r.w - x) < wide || (q.was.item && y < 215 && out < 190 + wide)) continue;
       if (mid.visible && Math.hypot((s.x - mid.x) / (size + wide * 0.4), (s.y - mid.y) / size) < 1) continue;
@@ -292,7 +307,7 @@ export class RaceHud {
     set.forEach((t, j) => {
       let pile: typeof set | undefined;
       for (const o of set.slice(0, j)) {
-        if (Math.abs(o.x - t.x) >= (o.n.other.name.length + t.n.other.name.length) * 9.5 + 8 || Math.abs(o.y - t.y) >= 34) continue;
+        if (Math.abs(o.x - t.x) >= (o.n.wide + t.n.wide) / 2 + 12 || Math.abs(o.y - t.y) >= 34) continue;
         t.y = o.y - 35;
         pile = piles.find((p) => p.includes(o));
       }

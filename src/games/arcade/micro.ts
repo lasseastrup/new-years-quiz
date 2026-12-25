@@ -644,7 +644,8 @@ export class MicroGame extends ArcadeGame implements Ctx {
         s.mark.scale.setScalar(1.75 * (k < 1 ? k * 1.25 : 1 + Math.exp(-s.markT * 9) * 0.6));
         s.mark.position.set(s.x + (s.x > 8 ? -1.9 : 1.9), 5.6 + Math.sin(t * 4 + s.i) * 0.08, 1);
       }
-      if (this.phase === 'play') this.tagAt(s.p, V.set(s.x, 0.02, 2.8));
+      // (in front of the platform, but right under the middle of it, as the camera sees it)
+      if (this.phase === 'play') this.tagAt(s.p, V.set(s.x * (1 - 2.8 / this.view.cam.position.z), 0.02, 2.8));
     }
     if (this.step === 'play' || this.step === 'word') {
       const k = this.step === 'word' ? 0 : Math.min(1, this.t / this.T);

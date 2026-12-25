@@ -13,7 +13,7 @@
 .fb-tab.hot { background: #e0233a; color: #ffe14d; }
 
 /* names over the cars: what B does sits beside them, and fills up again */
-.ar.finale .ar-tag { width: 300px; margin-left: -150px; font-size: 34px; display: flex; justify-content: center; align-items: center; gap: 10px; }
+.ar.finale .ar-tag { font-size: 34px; display: flex; align-items: center; gap: 10px; }
 .ar.finale .ar-tag.hidden { display: none; }
 .fb-gear {
   width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; font: normal 25px/1 var(--emoji); -webkit-text-stroke: 0; filter: grayscale(.9);
