@@ -28,9 +28,12 @@
   mask: linear-gradient(transparent, #000);
 }
 @keyframes vc-spin { to { transform: rotate(360deg); } }
+/* (in front of the figures: somebody always picks the tall hat) */
 .vc-team {
-  position: absolute; top: 236px; font-size: 50px; font-weight: 700; letter-spacing: .02em; text-shadow: 0 5px 0 rgba(0, 0, 0, .25);
+  position: absolute; top: 234px; z-index: 1; font-size: 50px; font-weight: 700; letter-spacing: .02em;
+  -webkit-text-stroke: 11px #1b0f3d; paint-order: stroke;
 }
+.vc-team i { margin-right: 14px; font-style: normal; -webkit-text-stroke: 0; }
 .vc-side.kids .vc-team { left: 64px; }
 .vc-side.adults .vc-team { right: 64px; }
 
@@ -86,7 +89,7 @@
 .vc-hows::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 700px; background: #1b0f3d; }
 .vc.plain .vc-top::before, .vc.plain .vc-hows::after { background: #595959; }
 @keyframes vc-top { from { transform: translateY(-110%); } }
-.vc-title { font-size: 104px; line-height: 1; font-weight: 700; letter-spacing: .01em; }
+.vc-title { text-transform: uppercase; font-size: 104px; line-height: 1; font-weight: 700; letter-spacing: .01em; }
 .vc-title i { font: 92px/1 var(--emoji); margin-right: 26px; }
 .vc-sub { margin-top: 12px; font-size: 40px; font-weight: 500; opacity: .96; }
 .vc-sub b { margin-left: 24px; padding: 3px 22px 6px; border-radius: 999px; background: #ffe14d; color: #1b0f3d; font-weight: 700; }
@@ -116,7 +119,7 @@
 .vc.plain .vc-bg { background: #8d8d8d; }
 .vc.plain .vc-side.adults .vc-bg { background: #6f6f6f; }
 .vc.plain .vc-bg::before, .vc.plain .vc-bg::after, .vc.plain .vc-bolt { display: none; }
-.vc.plain .vc-name, .vc.plain .vc-vs { font-weight: 400; color: #fff; -webkit-text-stroke: 0; }
+.vc.plain .vc-name, .vc.plain .vc-vs, .vc.plain .vc-team { font-weight: 400; color: #fff; -webkit-text-stroke: 0; }
 .vc.plain .vc-pic canvas { filter: grayscale(1) contrast(.85); }
 .vc.plain .vc-top, .vc.plain .vc-hows { background: #595959; border-color: #d0d0d0; border-width: 2px; }
 .vc.plain .vc-title { font-weight: 400; font-size: 84px; }

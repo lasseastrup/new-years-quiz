@@ -76,7 +76,7 @@ export class VersusCard {
       const cfg = CONFIG.teams[t];
       const side = el('div', `vc-side ${t}`);
       side.style.setProperty('--team', cfg.color);
-      side.innerHTML = `<div class="vc-bg"></div><div class="vc-team">${cfg.emoji} ${esc(cfg.name)}</div><div class="vc-row"></div>${o.joker === t ? '<div class="vc-joker"><i>🃏</i>JOKER!<small>Dobbelt op, hvis I vinder</small></div>' : ''}`;
+      side.innerHTML = `<div class="vc-bg"></div><div class="vc-team"><i>${cfg.emoji}</i>${esc(cfg.name)}</div><div class="vc-row"></div>${o.joker === t ? '<div class="vc-joker"><i>🃏</i>JOKER!<small>Dobbelt op, hvis I vinder</small></div>' : ''}`;
       const row = side.querySelector('.vc-row')!;
       const list = o.players.filter((p) => p.member.team === t);
       list.forEach((p, i) => {
