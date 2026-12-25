@@ -150,6 +150,7 @@ export class WormGame extends ArcadeGame {
     hall.shadows(this.field);
     this.view.pipe.setBloom([0.7, 0.5, 1.5]);
     this.frame({ hx: W + 1.5, hz: H + 1.35, pitch: 53, fov: 27, y: 0.4 });
+    this.layer.classList.add('ormefest');
     this.drawAll(0);
   }
 
@@ -629,7 +630,7 @@ export class WormGame extends ArcadeGame {
         by.p.fig.mood('happy', 1.4);
         this.show.input.rumble(by.p.team, 0.4, 0.6, 160, by.p.slot);
       }
-      this.comment(w.len > 45 ? ORME.popBig : pick([ORME.pop1, ORME.pop2, ORME.pop3]));
+      this.comment(w.len > 45 ? ORME.popBig : [ORME.pop1, ORME.pop2, ORME.pop3]);
     } else this.comment(ORME.kurtPop, true);
     w.len = START;
   }

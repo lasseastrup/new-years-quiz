@@ -159,10 +159,10 @@
 .ar:is([data-style='onebit'], [data-style='gameboy'], [data-style='eightbit'], [data-style='crt'], [data-style='ascii']) .da-combo { display: none; }
 .ar[data-style='gameboy'] .da-strip { background: #a9c31e; color: #0f380f; border-color: #0f380f; }
 
-/* ─────────────── Kanonslag ─────────────── */
-/* (what Kurt says goes beside the field: the firecrackers in the top row mustn't hide behind it) */
-.ar.kanonslag.on:not(.won) .ar-caption { left: auto; right: 14px; top: 150px; translate: none; max-width: 302px; padding: 9px 14px 12px; font-size: 27px; line-height: 1.22; text-align: left; }
-.ar.kanonslag.on:not(.won):is([data-style='onebit'], [data-style='gameboy'], [data-style='eightbit'], [data-style='crt'], [data-style='ascii']) .ar-caption { font-size: 17px; line-height: 1.5; }
+/* ─────────────── Kanonslag og Ormefesten ─────────────── */
+/* (what Kurt says goes beside the field: nobody and nothing in the top row may hide behind it) */
+.ar:is(.kanonslag, .ormefest).on:not(.won) .ar-caption { left: auto; right: 14px; top: 150px; translate: none; max-width: 302px; padding: 9px 14px 12px; font-size: 27px; line-height: 1.22; text-align: left; }
+.ar:is(.kanonslag, .ormefest).on:not(.won):is([data-style='onebit'], [data-style='gameboy'], [data-style='eightbit'], [data-style='crt'], [data-style='ascii']) .ar-caption { font-size: 17px; line-height: 1.5; }
 
 /* ─────────────── Hurlumhej (det, man skal læse, står på den store skærm i studiet) ─────────────── */
 /* (what Kurt says goes beside the big screen, not on it) */
