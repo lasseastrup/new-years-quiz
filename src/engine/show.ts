@@ -86,6 +86,8 @@ export class Show {
       if (!this.guard('tryllestaven', () => this.wand.onPad(e))) this.current?.onPad(e);
     });
     this.input.onNews = (team, slot, news) => this.padNews(team, slot, news);
+    this.input.typist.onFound = () =>
+      this.hud.toast('⌨️ Controllerne trykker på computerens taster! Det er nok Steam. Luk det helt, når I kan', 12000, 'steam');
     // a new evening, a new album
     this.state.onScore((e) => e.reason === 'reset' && this.album.clear());
     requestAnimationFrame(() => this.loop());
@@ -140,9 +142,8 @@ export class Show {
     void this.remote.addQr(box);
     document.body.dataset.boot = '1';
     const count = window.setInterval(() => {
-      const n = (navigator.getGamepads?.() ?? []).filter((g) => g && g.connected).length;
       const span = document.getElementById('pad-count');
-      if (span) span.textContent = String(n);
+      if (span) span.textContent = String(this.input.connectedCount());
     }, 300);
     const go = (fresh: boolean) => {
       window.clearInterval(count);

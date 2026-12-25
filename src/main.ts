@@ -68,8 +68,15 @@ function noReload(show: Show): void {
   import.meta.hot?.on('vite:ws:disconnect', hold(''));
 }
 
+/** Nothing the browser itself does with the mouse belongs on the TV: a menu in the middle of a game, or everything zoomed in because somebody touched the laptop. */
+function noMouse(): void {
+  window.addEventListener('contextmenu', (e) => e.preventDefault());
+  window.addEventListener('wheel', (e) => e.ctrlKey && e.preventDefault(), { passive: false });
+}
+
 async function main() {
   if (!(await rightAddress()) || !onlyOne()) return;
+  noMouse();
   // Make sure the web fonts are ready before anything draws text into canvases.
   await Promise.allSettled([
     document.fonts.load('700 64px Fredoka'),

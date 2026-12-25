@@ -118,6 +118,8 @@ Kurt picks who plays, and keeps count, so everyone gets the same number of turns
 - **PlayStation:** when Kurt says A, it's ✕, and B is ○. He explains that too.
 - **Nintendo:** A is the button marked A. A pair of Joy-Cons counts as one controller, so two players can hold
   one each, upright.
+- **Close Steam** (and DS4Windows) before you start. They turn controllers into a keyboard and a mouse, or make
+  a copy of each one. If you forget, the show notices, says so, and ignores the keys they press.
 - **Other controllers** usually work as well. If the browser doesn't know one, the show learns which button is A
   the first time you press it in *Mød holdene*. Did it learn the wrong one? Push the stick to the other side
   and back, and press the right one.
@@ -262,7 +264,7 @@ slow motion, an old television, and more.
 | A controller plays for the wrong team | On the card before the next game: push its stick towards your own side, and press A. If the card doesn't mention it, press **P** and then **B**, or *🎮 Controllerne er byttet om* on the phone |
 | A controller does nothing | Press one of its buttons to wake it. Otherwise use a cable, share the other one, or use the keyboard |
 | *Port 5173 is already in use* | The show is already running in another terminal window. Use that one, or close it and try again |
-| Parts are skipped, or the mouse moves by itself | Close Steam. It turns controllers into a mouse and keyboard |
+| Parts are skipped, the mouse moves by itself, or one controller counts as two | Close Steam and DS4Windows completely |
 | A game is stuck, or nobody wants to play it | Next twice quickly. Nobody gets the points, and a joker is given back |
 | Kurt shuts his eyes and says *Øjeblik!* | The graphics card has restarted. The game waits, and goes on after a few seconds. If it doesn't, Kurt asks you to press Space |
 | The picture stutters | Plug the computer into the wall, and close other programs. If that's not enough, turn down the [picture quality](#picture-quality) |

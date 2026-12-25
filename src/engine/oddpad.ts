@@ -59,6 +59,12 @@ export class OddPad implements PadLike {
   names: readonly Btn[] = STANDARD;
   /** The number of the button they call A, or null until they have shown us. */
   a: number | null;
+  /**
+   * Somebody has touched it. Some keyboards and headsets say that they are controllers
+   * too, with a stick that's pushed to one side for ever: they must not join a team.
+   */
+  alive = false;
+  private first: { raw: boolean[]; axes: number[] } | null = null;
 
   private order: readonly number[] = [];
   private count = -1;
@@ -86,6 +92,7 @@ export class OddPad implements PadLike {
       }
     }
     this.was = raw;
+    if (!this.alive) this.wake(raw, gp.axes);
     if (this.count !== raw.length) this.sort(raw.length);
     this.vibrationActuator = gp.vibrationActuator ?? null;
 
@@ -101,6 +108,16 @@ export class OddPad implements PadLike {
     this.axes[2] = gp.axes[x] ?? 0;
     this.axes[3] = gp.axes[y] ?? 0;
     return learnt;
+  }
+
+  /** Has somebody touched it? */
+  private wake(raw: boolean[], axes: readonly number[]): void {
+    const f = (this.first ??= { raw, axes: [...axes] });
+    const moved = axes.filter((v, i) => Math.abs(v - (f.axes[i] ?? 0)) > 0.4);
+    const pressed = raw.some((on, i) => on !== f.raw[i]);
+    // (all noughts, and then several of them right at the end at once: that's just the first time we hear from it)
+    if (!pressed && moved.length > 1 && moved.every((v) => Math.abs(v) >= 1) && f.axes.every((v) => !v)) this.first = { raw, axes: [...axes] };
+    else this.alive = pressed || moved.length > 0;
   }
 
   /** Whatever we end up believing: the button they showed us is called A. */

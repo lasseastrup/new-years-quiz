@@ -286,15 +286,21 @@ export class TeamsScene extends Scene {
     rows.free.forEach((p, i) => p.to.set((i - (rows.free.length - 1) / 2) * 2.6, 2.7 - (i % 2) * 1.4));
   }
 
-  private updatePads(dt: number): void {
+  /** The one that hangs there for a controller. A new one pops up. */
+  private paperPad(pad: number): PaperPad | null {
     const { input, audio } = this.show;
+    const old = this.pads.find((p) => p.pad === pad && !p.gone);
+    const gp = input.connected().find((g) => g.index === pad);
+    if (old || !gp) return old ?? null;
+    audio.play('pop', { pitch: 1.2 });
+    return this.addPad(pad, pad >= 100 ? 'phone' : input.kindOf(gp) === 'nintendo' ? 'nintendo' : 'pad');
+  }
+
+  private updatePads(dt: number): void {
+    const { input } = this.show;
     this.padsQuiet += dt;
     const here = input.connected();
-    for (const gp of here) {
-      if (this.pads.some((p) => p.pad === gp.index && !p.gone)) continue;
-      this.addPad(gp.index, gp.index >= 100 ? 'phone' : input.kindOf(gp) === 'nintendo' ? 'nintendo' : 'pad');
-      audio.play('pop', { pitch: 1.2 });
-    }
+    for (const gp of here) this.paperPad(gp.index);
     for (const p of this.pads) if (p.pad >= 0 && !here.some((gp) => gp.index === p.pad)) p.gone = true;
     this.hangPads();
     this.drawPadBox();
@@ -329,8 +335,10 @@ export class TeamsScene extends Scene {
       audio.play('join', { pitch: e.team === 'kids' ? 1.1 : 0.85 });
       return;
     }
-    const p = this.pads.find((x) => x.pad === e.pad && !x.gone);
+    // (the very first thing somebody does with it can be to push it over to their team)
+    const p = this.paperPad(e.pad);
     if (!p) return;
+    this.listenForCopies(e);
     this.padsQuiet = 0;
     if (e.btn === 'LEFT' || e.btn === 'RIGHT') {
       const to: TeamId = e.btn === 'LEFT' ? 'kids' : 'adults';
@@ -360,6 +368,21 @@ export class TeamsScene extends Scene {
         this.confetti(p.to.x, p.to.y, 2.4, 26);
       } else audio.play('click', { pitch: 0.8 + Math.random() * 0.8 });
     } else p.jump();
+  }
+
+  /** The last press, whether another controller did the same at once, and how many times in a row that has happened. */
+  private echo = { btn: '', pad: -1, at: 0, heard: true, n: 0 };
+  /** Two controllers that do exactly the same every time are one controller, and a program that makes a copy of it. */
+  private listenForCopies(e: PadEvent): void {
+    const o = this.echo;
+    const now = performance.now();
+    if (!o.heard && o.btn === e.btn && o.pad !== e.pad && now - o.at < 40) {
+      o.heard = true;
+      if (++o.n === 3) this.show.hud.toast(HOLD_TEKST.kopi, 12000, 'kopi');
+      return;
+    }
+    if (!o.heard) o.n = 0;
+    Object.assign(o, { btn: e.btn, pad: e.pad, at: now, heard: false });
   }
 
   private padText = '';

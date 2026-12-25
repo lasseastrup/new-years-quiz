@@ -1,6 +1,7 @@
 import { CONFIG, type TeamId } from '../config.ts';
 import { NINTENDO, OddPad, STANDARD } from './oddpad.ts';
 import { TEAM_IDS } from './state.ts';
+import { Typist } from './typist.ts';
 
 export type Btn =
   | 'A' | 'B' | 'X' | 'Y' | 'LB' | 'RB' | 'LT' | 'RT'
@@ -162,6 +163,8 @@ export class Input {
    * is the answer.
    */
   asking: ((pad: number) => boolean) | null = null;
+  /** Looks out for programs that press the host's keys when somebody uses a controller. (Before all others who listen to the keyboard.) */
+  readonly typist = new Typist();
 
   constructor() {
     window.addEventListener('keydown', (e) => {
@@ -182,7 +185,7 @@ export class Input {
     window.addEventListener('blur', () => this.kbHeld.clear());
     window.addEventListener('gamepadconnected', (e) => {
       console.info(`🎮 Controller ${e.gamepad.index} tilsluttet: ${e.gamepad.id}`);
-      this.shaken = true;
+      if (e.gamepad.mapping !== '') this.shaken = true;
     });
     window.addEventListener('gamepaddisconnected', (e) => {
       // it keeps its place on the team: a controller that fell asleep comes back with the same number
@@ -297,8 +300,14 @@ export class Input {
   poll(): void {
     const before = new Set(this.pads.keys());
     this.pads.clear();
-    for (const gp of navigator.getGamepads ? navigator.getGamepads() : []) if (gp && gp.connected) this.pads.set(gp.index, gp.mapping === '' ? this.translate(gp) : gp);
+    for (const gp of navigator.getGamepads ? navigator.getGamepads() : []) {
+      if (!gp?.connected) continue;
+      const pad = gp.mapping === '' ? this.translate(gp) : gp;
+      if (pad) this.pads.set(gp.index, pad);
+    }
     for (const [i, p] of this.phones) if (p.connected) this.pads.set(i, p);
+    this.typist.trying = !!this.asking;
+    this.typist.watch(this.pads.values());
     if (this.perTeam === 2) this.watch(before);
     for (const gp of this.pads.values()) {
       const prev = this.prevButtons.get(gp.index) ?? [];
@@ -326,19 +335,23 @@ export class Input {
     }
   }
 
-  private translate(gp: Gamepad): OddPad {
+  /** Null: nobody has touched it yet, and perhaps it's no controller at all. */
+  private translate(gp: Gamepad): OddPad | null {
     let o = this.odd.get(gp.index);
     if (!o || o.id !== gp.id) {
       o = new OddPad(gp.index, gp.id, this.learnt()[gp.id] ?? null);
       this.odd.set(gp.index, o);
     }
+    const was = o.alive;
     if (o.read(gp, this.asking?.(gp.index) ?? false))
       try {
         localStorage.setItem(LEARNT_KEY, JSON.stringify({ ...this.learnt(), [gp.id]: o.a }));
       } catch {
         /* ignore */
       }
-    return o;
+    if (o.alive && !was) this.shaken = true;
+    // (one that has been on a team before is real enough, also when the page has just been reloaded)
+    return o.alive || this.teamOfPad(gp.index) ? o : null;
   }
   private learnt(): Record<string, number> {
     try {

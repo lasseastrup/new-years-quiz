@@ -97,6 +97,8 @@ export const HOLD_TEKST = {
   controllere: 'TAG EN CONTROLLER!',
   controllereSmaa: 'Skub pinden mod jeres hold – og tryk på A',
   ingen: 'Tænd controllerne, og tryk på en knap …',
+  /** Til værten, når et program som Steam laver en kopi af hver controller. */
+  kopi: '🎮 To controllere gør præcis det samme! Det er nok Steam eller DS4Windows. Luk det helt, når I kan',
   /** Knapperne sættes ind, hvor der er {} */
   kryds: 'På PlayStation er {A} krydset {✕}, og {B} er cirklen {○}',
   lav: 'LAV JERES FIGURER!',
