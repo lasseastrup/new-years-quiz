@@ -139,9 +139,10 @@ export class WormGame extends ArcadeGame {
     this.drawAll(0);
   }
 
+  private readonly glaze = new THREE.MeshStandardMaterial({ color: '#e08aa4', roughness: 0.4 });
   private buildCake(): void {
     // the glaze stands round the edge; inside it is the soft ground
-    const glaze = new THREE.MeshStandardMaterial({ color: '#e08aa4', roughness: 0.4 });
+    const glaze = this.glaze;
     for (const s of [-1, 1]) {
       const long = new THREE.Mesh(new RoundedBoxGeometry(W * 2 + 2.3, 0.75, 0.95, 4, 0.24), glaze);
       long.position.set(0, -0.44, s * (H + 0.68));
@@ -285,7 +286,7 @@ export class WormGame extends ArcadeGame {
     balls.frustumCulled = false;
     balls.count = 0;
     const colors = [team, new THREE.Color(second)];
-    for (let i = 0; i < MAX_BALLS; i++) balls.setColorAt(i, colors[Math.floor(i / 3) % 2]);
+    this.rings(balls, colors);
     const head = new THREE.Group();
     this.field.add(balls, head);
     if (p) {
@@ -366,12 +367,29 @@ export class WormGame extends ArcadeGame {
     return 0.5 + Math.min(0.3, w.shown * 0.0032) + (w.p ? 0 : 0.14);
   }
 
+  /** Three balls of one colour, three of the other, and so on. */
+  private rings(balls: THREE.InstancedMesh, [a, b]: THREE.Color[]): void {
+    for (let i = 0; i < MAX_BALLS; i++) balls.setColorAt(i, Math.floor(i / 3) % 2 ? b : a);
+    balls.instanceColor!.needsUpdate = true;
+  }
+
   protected onDress(style: StyleName): void {
     const old = !!DRESS[style].plain;
+    // Where there are no colours the teams get patterns, like the balls in pool: the
+    // children's worms are plain, the parents' are striped (and nothing is black on black).
+    // ("But why is everything brown?" It's a chocolate cake now.)
+    for (const m of [this.glaze, this.soft!.mesh.material]) m.color.set(style === 'brown' ? '#6a3d22' : '#e08aa4');
+    const night = style === 'onebit' || style === 'ascii';
+    const day = style === 'gameboy';
+    const tone = (k: number) => new THREE.Color().setScalar(k);
     for (const w of this.worms) {
+      const main = tone(night ? 1 : 0.015);
+      const other = w.team === 'kids' ? main : tone(night ? 0.045 : 0.9);
+      this.rings(w.balls, night || day ? [w.team ? main : tone(0.3), other] : w.colors);
       const m = w.balls.material as THREE.MeshStandardMaterial;
       m.roughness = old ? 0.9 : w.p ? 0.32 : 0.18;
-      m.color.setScalar(this.isDark(style) ? 7 : 1);
+      m.color.setScalar(this.isDark(style) ? 7 : night ? 3 : 1);
+      if (night) w.p?.fig.dim(2.5);
     }
   }
 

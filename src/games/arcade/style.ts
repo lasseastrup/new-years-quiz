@@ -188,11 +188,14 @@ const FRAG = /* glsl */ `
   vec3 brown(vec2 uv) {
     vec3 c = src(uv, 0.0);
     vec3 g = src(uv, 5.0);
+    // (the eye gets used to a light floor, or else nobody can find themselves on it)
+    float bright = smoothstep(0.25, 0.75, lum(src(uv, 7.0)));
+    c *= 1.0 - 0.22 * bright;
     float l = lum(c);
     vec3 b = l * vec3(1.16, 0.93, 0.62);
     c = mix(c, b, 0.74);
     c = c * c * (3.0 - 2.0 * c);
-    c += g * g * vec3(0.55, 0.46, 0.3);
+    c = 1.0 - (1.0 - min(c, 1.0)) * (1.0 - g * g * vec3(0.55, 0.46, 0.3) * (1.0 - 0.5 * bright));
     vec2 v = uv - 0.5;
     // a lens flare nobody asked for
     vec2 s = uv - vec2(0.82, 0.9);

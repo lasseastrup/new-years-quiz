@@ -479,6 +479,8 @@ export class BombGame extends ArcadeGame {
   protected onDress(style: StyleName): void {
     const old = !!DRESS[style].plain;
     if (this.snow) this.snow.visible = !old;
+    // ("But why is everything brown?" The snow has become slush.)
+    this.soft!.mesh.material.color.set(style === 'brown' ? '#6b5a48' : '#8fa4d2');
     // With so few tones there's no telling a child from a present: the presents
     // become plain blocks with a cross (light ones on the black floor, dark ones
     // on the light floor), the cakes a calm middle tone, and everybody who moves
