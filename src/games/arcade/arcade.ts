@@ -25,7 +25,7 @@ import { DRESS, machine, type StyleName } from './gens.ts';
 import { Hall, type HallOpts } from './hall.ts';
 import { LedFloor, type LedOpts } from './led.ts';
 import { Paparazzi, type Shoot, type Subject } from './paparazzi.ts';
-import { lightBeam, Podium } from './podium.ts';
+import { Podium } from './podium.ts';
 import { SoftGround, type SoftOpts } from './soft.ts';
 import { anyTwist, fitting, type Twist } from './twists.ts';
 import { ArcadeView } from './view.ts';
@@ -217,6 +217,14 @@ export abstract class ArcadeGame extends Scene {
 
   // ═════════════════════════════ what each game adds ═════════════════════════════
 
+  /** Things that turn up later: one of each, out of sight, so that the picture doesn't stop when the first one comes. */
+  protected inStock(...what: THREE.Object3D[]): void {
+    const box = new THREE.Group();
+    box.add(...what);
+    box.visible = false;
+    this.view.scene.add(box);
+  }
+
   /** The name of the kind of game ("pong"): what Kurt has explained once isn't explained again. */
   protected abstract readonly kind: string;
   protected abstract describe(): ArcadeSpec;
@@ -335,10 +343,8 @@ export abstract class ArcadeGame extends Scene {
       this.build();
       this.built = true;
       this.view.scene.add(this.glow.points, this.bits.points, this.smoke.points, this.booms.root);
-      // (one of the winners' spotlights, out of sight: then its shader is ready when somebody wins)
-      const spare = lightBeam('#ffffff');
-      spare.visible = false;
-      this.view.scene.add(spare);
+      // (the winners' podium, with its rings and its spotlights)
+      this.inStock(new Podium('#ffffff', 1).root);
       this.dress(this.style);
       this.snapCamera();
       await st.prepare(this.view.scene, this.view.cam);
@@ -1153,7 +1159,10 @@ export abstract class ArcadeGame extends Scene {
   protected walk(p: Player, vx: number, vz: number, dt: number, top = 6): void {
     const f = p.fig;
     const v = Math.hypot(vx, vz);
-    const k = Math.min(1, v / top);
+    // (the steps grow and shrink softly: whoever is pushed back and forth mustn't tremble)
+    const was = this.pace.get(p) ?? 0;
+    const k = was + (Math.min(1, v / top) - was) * (1 - Math.exp(-dt * 18));
+    this.pace.set(p, k);
     if (v > 0.35) {
       const to = Math.atan2(vx, vz);
       const d = Math.atan2(Math.sin(to - f.root.rotation.y), Math.cos(to - f.root.rotation.y));
@@ -1164,6 +1173,7 @@ export abstract class ArcadeGame extends Scene {
     if (!f.playing) f.animate(s, k, false);
   }
   private steps = new Map<Player, number>();
+  private pace = new Map<Player, number>();
 
   // ═════════════════════════════ words and sounds ═════════════════════════════
 

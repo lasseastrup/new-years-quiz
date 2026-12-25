@@ -134,6 +134,19 @@ export class WormGame extends ArcadeGame {
     for (const w of this.worms) this.spawn(w, true);
     for (let i = 0; i < 90; i++) this.dropSweet((Math.random() * 2 - 1) * (W - 1.2), (Math.random() * 2 - 1) * (H - 1.2), 1, 0);
     this.view.scene.add(this.field);
+    this.inStock(this.crate('boll'), this.crate('chili'));
+    if (this.row) {
+      const { root, shade } = this.makeFork();
+      this.inStock(root, shade);
+    }
+    // a ghost is something one sees through, and that takes another shader
+    for (const w of [this.worms[0], this.worms.find((x) => !x.p)]) {
+      if (!w) continue;
+      const pale = w.balls.clone();
+      pale.material = (w.balls.material as THREE.Material).clone();
+      (pale.material as THREE.Material).transparent = true;
+      this.inStock(pale);
+    }
     hall.shadows(this.field);
     this.view.pipe.setBloom([0.7, 0.5, 1.5]);
     this.frame({ hx: W + 1.5, hz: H + 1.35, pitch: 53, fov: 27, y: 0.4 });
@@ -308,7 +321,7 @@ export class WormGame extends ArcadeGame {
     const bubble = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending }));
     bubble.userData.noShadow = true;
     bubble.visible = false;
-    const mark = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false }));
+    const mark = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.emoji('✂️', null), transparent: true, depthTest: false }));
     mark.scale.setScalar(1.3);
     mark.visible = false;
     mark.renderOrder = 8;
@@ -589,7 +602,9 @@ export class WormGame extends ArcadeGame {
     if (!w.alive) return;
     w.alive = false;
     w.gone = w.p ? 1.7 : 11;
-    w.head.visible = false;
+    // (Kurt has two lamps on him. Without them everything on the cake would need new shaders, so he only goes far away)
+    if (w.p) w.head.visible = false;
+    else w.head.position.y = -60;
     w.mark.visible = w.bubble.visible = false;
     const L = this.long(w);
     const n = Math.floor(L / GAP);
@@ -790,20 +805,8 @@ export class WormGame extends ArcadeGame {
     return t;
   }
 
-  private addBox(kind: BoxKind, to: TeamId | null): void {
-    let x = 0;
-    let z = 0;
-    let best = -Infinity;
-    for (let i = 0; i < 12; i++) {
-      const a = (Math.random() * 2 - 1) * (W - 3);
-      const b = (Math.random() * 2 - 1) * (H - 2.4);
-      const near = (list: Worm[]) => Math.min(30, ...list.filter((w) => w.alive).map((w) => Math.hypot(w.x - a, w.z - b)));
-      // not on top of anybody – and nearer to those who need it than to the others
-      const room = Math.min(4, near(this.worms));
-      const good = room * 10 + (to ? near(this.worms.filter((w) => w.team && w.team !== to)) - near(this.worms.filter((w) => w.team === to)) : 0);
-      if (good > best) [best, x, z] = [good, a, b];
-      if (!to && room >= 4) break;
-    }
+  /** What can land on the cake. */
+  private crate(kind: BoxKind): THREE.Group {
     const group = new THREE.Group();
     if (kind === 'boll') {
       // flødebolle: a foot of marzipan, a dome of chocolate, a sprinkle of coconut
@@ -831,6 +834,24 @@ export class WormGame extends ArcadeGame {
     group.traverse((o) => {
       o.castShadow = o.receiveShadow = true;
     });
+    return group;
+  }
+
+  private addBox(kind: BoxKind, to: TeamId | null): void {
+    let x = 0;
+    let z = 0;
+    let best = -Infinity;
+    for (let i = 0; i < 12; i++) {
+      const a = (Math.random() * 2 - 1) * (W - 3);
+      const b = (Math.random() * 2 - 1) * (H - 2.4);
+      const near = (list: Worm[]) => Math.min(30, ...list.filter((w) => w.alive).map((w) => Math.hypot(w.x - a, w.z - b)));
+      // not on top of anybody – and nearer to those who need it than to the others
+      const room = Math.min(4, near(this.worms));
+      const good = room * 10 + (to ? near(this.worms.filter((w) => w.team && w.team !== to)) - near(this.worms.filter((w) => w.team === to)) : 0);
+      if (good > best) [best, x, z] = [good, a, b];
+      if (!to && room >= 4) break;
+    }
+    const group = this.crate(kind);
     group.position.set(x, 14, z);
     this.field.add(group);
     this.boxes.push({ kind, x, z, t: 0, group, y: 14, vy: 0 });
@@ -1004,10 +1025,7 @@ export class WormGame extends ArcadeGame {
         w.bubble.material.opacity = w.magnet > 0 ? 0.16 : 0.16 + 0.05 * Math.sin(t * 6);
       }
       w.mark.visible = w.saks;
-      if (w.saks) {
-        w.mark.material.map = this.emoji('✂️', null);
-        w.mark.position.set(w.x, 3.5 + Math.sin(t * 6) * 0.15, w.z);
-      }
+      w.mark.position.set(w.x, 3.5 + Math.sin(t * 6) * 0.15, w.z);
       if (w.p) this.tagAt(w.p, V.set(w.x, w.saks ? 4.2 : 3.05, w.z));
     }
     // sweets

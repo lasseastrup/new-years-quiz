@@ -207,7 +207,12 @@ export class FairPlay extends Scene {
   /** The host has jumped over something: everything is where it would have been. */
   private clear(last: boolean): void {
     const { saw, kurt: k, lens } = this;
+    const { audio } = this.show;
     this.show.kurt.skip();
+    // (the courtroom has music and light of its own, and it goes quiet under the drum roll)
+    audio.setMusic('groove', 0.3);
+    audio.setIntensity(last ? 0.45 : 0.35, 0.4);
+    this.hall.lamp(0, V(-6, 9, 9), '#ffe2bd', 34);
     this.flight++;
     this.setTitle(last ? T.klar : null);
     this.setCard(null);

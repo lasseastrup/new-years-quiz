@@ -103,6 +103,8 @@ export class Cod {
   /** Which half of the tank it keeps to (−1 or 1), when it has been asked to. */
   private half = 0;
   private bite: Bite | null = null;
+  /** How far the hands have come in their strokes (quicker the faster it swims). */
+  private paddle = 0;
   private huffT = 0;
   /** Where it looks (set from outside: the nearest little fish), or null: at the dinner table. */
   look: THREE.Vector3 | null = null;
@@ -264,9 +266,12 @@ export class Cod {
     if (Math.random() < 0.5) this.onThink('sulk', 3.2);
   }
 
-  /** Cake! (Only if it isn't busy.) */
+  /** Cake! (Only if it isn't busy.) Or, with null: somebody else has got it. */
   smell(b: Bite | null): void {
-    if (!b) return;
+    if (!b) {
+      this.bite = null;
+      return;
+    }
     if (this.mood !== 'swim' && this.mood !== 'stare') return;
     if (this.half * b.x < 0) return;
     this.bite = b;
@@ -456,9 +461,10 @@ export class Cod {
     this.mouth.set(3.95, -0.35, 0).applyMatrix4(this.tilt.matrixWorld);
 
     // the hands paddle; at the end one of them says goodbye
+    this.paddle += dt * (1.2 + this.speed);
     this.hands.forEach((h, i) => {
       const s = i ? -1 : 1;
-      const p = this.tank.t * (1.2 + this.speed) + i * 1.3;
+      const p = this.paddle + i * 1.3;
       let out = 0.62 + 0.26 * Math.sin(p);
       let lift = 0.25 * Math.sin(p + 1.1) - 0.2;
       if (this.mood === 'wave' && this.front === i && t > 0.5) {

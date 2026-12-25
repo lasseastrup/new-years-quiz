@@ -565,7 +565,9 @@ export class Gifts {
     // a star on all four sides, and sparks around it
     const wall = (geo: THREE.BufferGeometry, x: number, y: number, a: number) => b.add(gloss, geo, '#fff3da', [x * Math.cos(a) + 0.664 * Math.sin(a), y, 0.664 * Math.cos(a) - x * Math.sin(a)], [0, a, 0]);
     for (let i = 0; i < 4; i++) wall(plate((q) => star(q, 0.36, 0.5), 0.03, 0.008), 0, 0.45, (i * Math.PI) / 2);
-    for (let i = 0; i < 32; i++) wall(new THREE.CircleGeometry(i % 3 ? 0.06 : 0.04, 7).translate(0, 0, 0.004), (i % 8 < 4 ? 1 : -1) * (0.4 + ((i * 0.618) % 1) * 0.17), 0.1 + ((i * 0.381 + 0.2) % 1) * 0.7, ((i % 4) * Math.PI) / 2);
+    for (let i = 0; i < 4; i++) {
+      for (const [x, y, r] of [[-0.46, 0.2, 0.06], [-0.5, 0.68, 0.045], [0.5, 0.24, 0.045], [0.45, 0.72, 0.06]]) wall(new THREE.CircleGeometry(r, 12).translate(0, 0, 0.004), x, y, (i * Math.PI) / 2);
+    }
     // three rockets stick up out of it
     b.add(gloss, box(1.2, 0.04, 1.2, 0.01, 1), '#2a1d3c', [0, 1.09, 0]);
     const rockets = [['#f6f1ff', '#ff3355', -0.32, 0.16, 0.12], ['#2f7bff', '#ffd23f', 0.32, 0.24, -0.14], ['#ffd23f', '#ff3355', 0.02, -0.34, 0.02]] as const;

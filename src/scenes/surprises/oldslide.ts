@@ -572,7 +572,7 @@ export class OldSlide extends Surprise<HallHome> {
     this.stride += dt * 16;
     if (this.shake > 0.01 || this.cv.dataset.moved) {
       this.shake *= Math.exp(-dt * 5);
-      const k = this.shake * 26;
+      const k = this.shake * 26 * CONFIG.look.shake;
       this.home.jolt(k > 0.4 ? rand(-k, k) : 0, k > 0.4 ? rand(-k, k) : 0);
       if (k > 0.4) this.cv.dataset.moved = '1';
       else delete this.cv.dataset.moved;

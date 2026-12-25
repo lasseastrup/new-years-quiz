@@ -132,6 +132,9 @@ export class Figure {
   private face!: THREE.Texture;
   private moving: Moving[] = [];
   private wings: THREE.Object3D[] = [];
+  /** How far the wings and the cape have come in their beat (they beat faster the faster it goes, so the clock can't tell). */
+  private flap = 0;
+  private flutter = 0;
   private flames: THREE.Object3D[] = [];
   private cape: { geo: THREE.BufferGeometry; rest: Float32Array } | null = null;
   private outlines: THREE.Mesh[] = [];
@@ -649,25 +652,27 @@ export class Figure {
     this.hat.rotation.set(this.sway.x * 0.7, 0, this.sway.y * 0.7);
     this.hat.position.y = THREE.MathUtils.clamp(-rise * 0.012, -0.02, 0.1);
     for (const x of this.moving) x.update(t, dt);
+    this.flap += dt * (5 + Math.min(10, this.vel.length() / scale));
     for (const w of this.wings) {
       const s = w.userData.side as number;
-      w.rotation.y = s * (0.5 + S(t * (5 + Math.min(10, this.vel.length() / scale))) * 0.42);
+      w.rotation.y = s * (0.5 + S(this.flap) * 0.42);
     }
     for (const f of this.flames) f.scale.set(1, 0.5 + 0.25 * S(t * 31) * S(t * 17) + Math.min(1.1, this.vel.length() * 0.13 / scale), 1);
-    if (this.cape) this.wave(ahead, rise, t);
+    if (this.cape) this.wave(ahead, rise, dt);
   }
 
-  private wave(ahead: number, rise: number, t: number): void {
+  private wave(ahead: number, rise: number, dt: number): void {
     const { geo, rest } = this.cape!;
     const p = geo.attributes.position as THREE.BufferAttribute;
     const lift = THREE.MathUtils.clamp(ahead * 0.085 - rise * 0.03, -0.05, 1.05);
+    this.flutter += dt * (4 + lift * 9);
     for (let i = 0; i < p.count; i++) {
       const x = rest[i * 3];
       const y = rest[i * 3 + 1];
       const z = rest[i * 3 + 2];
       const v = (1.4 - y) / 1.02;
       const w = v * v;
-      const flutter = S(t * (4 + lift * 9) - v * 4.5 + x * 3) * (0.035 + lift * 0.09) * v;
+      const flutter = S(this.flutter - v * 4.5 + x * 3) * (0.035 + lift * 0.09) * v;
       p.setXYZ(i, x * (1 + lift * 0.12 * v), y + w * lift * 0.52 + flutter * 0.4, z - w * lift * 0.72 - flutter - 0.02 * v);
     }
     p.needsUpdate = true;

@@ -194,6 +194,7 @@ export class PadCorner {
       const dot = (b: 'A' | 'B', slot: 0 | 1) => `<span class="btn-dot" style="--c:${BTN_COLORS[b]}">${esc(input.label(t, b, slot))}</span>`;
       let text = '<b class="no">Ingen controller endnu</b>';
       if (n === 1 && list[0].pad < 0) text = `<b>I spiller på tastaturet</b><small>${t === 'kids' ? 'W A S D og 1' : 'I J K L og 7'}</small>`;
+      else if (n === 1 && CONFIG.teams[t].members.length < 2) text = `<b>1 ${name}, og den er din!</b><small>Pind + ${dot('A', 0)} ${dot('B', 0)}</small>`;
       else if (n === 1)
         text = `<b>1 ${name}: I deler den!</b><div class="tm-halves"><div><u>◀ Venstre side</u>pind + ${dot('A', 0)} ${dot('B', 0)}</div><div><u>Højre side ▶</u>pind + ${dot('A', 1)} ${dot('B', 1)}</div></div>`;
       else if (n > 1) text = `<b>${n} ${name === 'telefon' ? 'telefoner' : 'controllere'}: én hver!</b>`;

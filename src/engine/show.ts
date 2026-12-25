@@ -225,7 +225,9 @@ export class Show {
     try {
       scene.enter();
     } catch (err) {
+      // (it may never get as far as to a script that could break: "next" must lead on from here, too)
       console.error(err);
+      this.scriptBroke();
     }
     this.guard('grafikken', () => this.wand.looks.mounted());
   }
@@ -270,6 +272,8 @@ export class Show {
    */
   playSub(def: SceneDef, look?: FieldLook): void {
     const returnTo = this.sub?.returnTo ?? this.index;
+    // (the board works, then: if it breaks down later in the evening, it may start over once more)
+    this.mended = -1;
     this.teardown();
     this.sub = { returnTo, id: def.id, title: def.title, look };
     this.mount(def);

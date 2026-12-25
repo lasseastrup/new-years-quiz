@@ -18,7 +18,7 @@ const SAY = 11;
 /** When the bar loses its grip (minutes into the break), and how far back it falls. */
 const OOPS: [at: number, to: number][] = [[11.5, 63], [24, 38], [41, 12]];
 
-/** How far it has got after so many minutes: quickly to 99 %, and then it never quite arrives. */
+/** How far it has got after so many minutes: quickly to 99 % (it's there when Kurt says so, see PAUSE_TID), and then it never quite arrives. */
 export function progress(min: number): { pct: number; oops: number } {
   let [from, base] = [0, 0];
   let oops = -1;
@@ -29,9 +29,9 @@ export function progress(min: number): { pct: number; oops: number } {
     if (min < at + 0.25) oops = i;
   });
   const t = min - from;
-  const quick = base + (98.6 - base) * (1 - Math.exp(-t / 1.05));
+  const quick = base + (98.6 - base) * (1 - Math.exp(-t / 0.85));
   // (the last bit is the hardest, as everybody knows who has waited for something)
-  return { pct: quick + 1.38 * (1 - Math.exp(-Math.max(0, t - 2) / 6)), oops };
+  return { pct: quick + 1.38 * (1 - Math.exp(-Math.max(0, t - 2) / 4)), oops };
 }
 
 /** A long thought stands on two lines of about the same length (and the cloud is no wider than they are). */

@@ -325,6 +325,8 @@ class Duck implements Visit {
   private x = 0;
   private look = -1;
   private bubble = 0;
+  /** How far its feet have come. */
+  private paddle = 0;
 
   constructor(
     private readonly tank: Tank,
@@ -410,7 +412,8 @@ class Duck implements Visit {
     // (it turns to look at whoever is looking)
     const at = down * smoothstep(this.look, 2, 2.8) * (1 - smoothstep(this.look, 6.4, 7));
     this.head.rotation.set(0, -this.dir * (1.1 + 0.28 * Math.sin(t * 1.2)) * at, 0.1 * Math.sin(t * 1.7) * down);
-    this.feet.forEach((f, i) => (f.rotation.z = 0.62 * Math.sin(t * (go < 1 ? 2.2 : 4.6) + i * PI)));
+    this.paddle += dt * (go < 1 ? 2.2 : 4.6);
+    this.feet.forEach((f, i) => (f.rotation.z = 0.62 * Math.sin(this.paddle + i * PI)));
     this.bubble -= dt;
     if (down > 0.95 && this.bubble <= 0) {
       this.bubble = 0.5 + Math.random() * 0.6;

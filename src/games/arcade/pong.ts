@@ -51,6 +51,8 @@ interface Bat {
   frozen: number;
   ice: THREE.Mesh;
   phase: number;
+  /** 0–1: how quickly the legs go just now. */
+  pace: number;
   /** For the computer: how far off it aims, and when it thinks again. */
   err: number;
   thinkT: number;
@@ -115,7 +117,7 @@ export class PongGame extends ArcadeGame {
       howTo: [
         { icon: 'stick', text: 'Løb' },
         { icon: 'A', text: 'Smash, lige når den rammer' },
-        { icon: r === 2 ? '🎁' : '🥅', text: r === 2 ? 'Skyd på kasserne' : 'Flest mål vinder' },
+        { icon: r === 2 ? '📦' : '🥅', text: r === 2 ? 'Skyd på kasserne' : 'Flest mål vinder' },
       ],
       rules: [PONG.rule1, PONG.rule2, [PONG.row1, PONG.row2, PONG.row3][r]],
       variant: [PONG.row1, PONG.row2, PONG.row3][r],
@@ -222,7 +224,7 @@ export class PongGame extends ArcadeGame {
       p.fig.shadow.visible = false;
       group.add(p.fig.root);
       field.add(group);
-      const b: Bat = { p, side, x: far - side * 0.4, z: 0, vx: 0, vz: 0, x0: Math.min(near, far), x1: Math.max(near, far), len: base, base, group, bar, cap: cap.material, mat, swing: 0, cool: 0, hit: 0, frozen: 0, ice, phase: Math.random() * 6, err: 0, thinkT: 0 };
+      const b: Bat = { p, side, x: far - side * 0.4, z: 0, vx: 0, vz: 0, x0: Math.min(near, far), x1: Math.max(near, far), len: base, base, group, bar, cap: cap.material, mat, swing: 0, cool: 0, hit: 0, frozen: 0, ice, phase: Math.random() * 6, pace: 0, err: 0, thinkT: 0 };
       this.bats.push(b);
       this.placeBat(b);
     }
@@ -235,6 +237,7 @@ export class PongGame extends ArcadeGame {
     }
     scene.add(field);
     hall.shadows(field);
+    if (portal) this.inStock(this.crate('big'));
     this.addBall(0);
     this.balls[0].mesh.visible = false;
     this.frame({ hx: W + 1.7, hz: H + 0.9, pitch: 50, fov: 28, y: 0.5 });
@@ -651,9 +654,8 @@ export class PongGame extends ArcadeGame {
     }
   }
 
-  private addBox(): void {
-    const kinds = Object.keys(BOX_LOOK) as BoxKind[];
-    const kind = pick(kinds.filter((k) => !this.boxes.some((b) => b.kind === k)));
+  /** A box with its sign on every side. */
+  private crate(kind: BoxKind): THREE.Group {
     const look = BOX_LOOK[kind];
     let tex = this.boxTex.get(kind);
     if (!tex) {
@@ -674,6 +676,13 @@ export class PongGame extends ArcadeGame {
     const box = new THREE.Mesh(new RoundedBoxGeometry(1.5, 1.5, 1.5, 4, 0.2), new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: '#ffffff', emissiveIntensity: 0.6, roughness: 0.35 }));
     box.castShadow = true;
     group.add(box);
+    return group;
+  }
+
+  private addBox(): void {
+    const kinds = Object.keys(BOX_LOOK) as BoxKind[];
+    const kind = pick(kinds.filter((k) => !this.boxes.some((b) => b.kind === k)));
+    const group = this.crate(kind);
     let x = 0;
     let z = 0;
     for (let i = 0; i < 20; i++) {
@@ -686,7 +695,7 @@ export class PongGame extends ArcadeGame {
     this.view.scene.add(group);
     this.boxes.push({ group, kind, x, z, t: 0 });
     this.sound('pop', { pitch: 1.3 });
-    this.floor?.ring(x, z, look.color, 1);
+    this.floor?.ring(x, z, BOX_LOOK[kind].color, 1);
   }
 
   private openBox(q: PongGame['boxes'][number], b: Ball): void {
@@ -795,7 +804,8 @@ export class PongGame extends ArcadeGame {
     const f = b.p.fig;
     if (f.playing) return;
     // side steps behind the bat, both hands on it
-    const speed = Math.min(1, Math.hypot(b.vx, b.vz) / 11);
+    b.pace += (Math.min(1, Math.hypot(b.vx, b.vz) / 11) - b.pace) * (1 - Math.exp(-dt * 16));
+    const speed = b.pace;
     b.phase += dt * (3 + speed * 13);
     f.animate(b.phase, speed, false);
     f.arms[0].rotation.set(-1.45 - sw * 0.3, 0, -0.18);

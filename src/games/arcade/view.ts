@@ -3,6 +3,7 @@ import type { TeamId } from '../../config.ts';
 import { Pipeline, ViewFx, type PartRect, type PipeView } from '../../engine/gfx/pipeline.ts';
 import type { StageView } from '../../engine/stage.ts';
 import { disposeObject } from '../../engine/textures.ts';
+import { everyShadow } from '../final/rehearse.ts';
 import { StylePass } from './style.ts';
 
 /** A small picture with its own camera, on top of the big one (a close-up of somebody's eyes …). */
@@ -218,8 +219,13 @@ export class ArcadeView implements StageView {
 
   /** The photographer tries the camera behind the curtain (that goes straight in the bin), so the first real picture comes without a jolt. */
   practise(): void {
+    if (this.photo) return;
     const cam = new THREE.PerspectiveCamera().copy(this.cams[0], false);
-    this.photo ??= { cam, index: 0, focus: 20, blur: 0.85, shown: [], gone: [], face: { head: this.scene, r: 0.5 }, done: () => {} };
+    // (every kind of shadow is in that picture as well, so that none of them has to be made in the middle of a match)
+    const kinds = everyShadow();
+    kinds.root.visible = false;
+    this.scene.add(kinds.root);
+    this.photo = { cam, index: 0, focus: 20, blur: 0.85, shown: [kinds.root], gone: [], face: { head: this.scene, r: 0.5 }, done: () => kinds.dispose() };
   }
 
   /** For one picture that nobody gets to see on the screen, the photographer's camera takes over. */

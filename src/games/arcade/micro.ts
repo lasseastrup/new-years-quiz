@@ -79,6 +79,7 @@ export class MicroGame extends ArcadeGame implements Ctx {
   private glass!: THREE.MeshBasicMaterial;
   private bulbs!: THREE.InstancedMesh;
   private kurt!: Kurt3D;
+  private kurtAway = false;
   private marks!: { ok: THREE.Texture; no: THREE.Texture };
   private mats = new Map<string, THREE.Material>();
   private boss = { i: -1, t: 0, D: 2.3, dir: 0, real: true, n: 7, said: 0 };
@@ -140,7 +141,7 @@ export class MicroGame extends ArcadeGame implements Ctx {
       rim.userData.noShadow = true;
       const prop = new THREE.Group();
       prop.position.x = x;
-      const mark = new THREE.Sprite(new THREE.SpriteMaterial({ color: new THREE.Color().setScalar(0.72), transparent: true, depthTest: false }));
+      const mark = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.marks.ok, color: new THREE.Color().setScalar(0.72), transparent: true, depthTest: false }));
       mark.visible = false;
       mark.renderOrder = 9;
       this.field.add(base, rim, prop, mark, p.fig.root);
@@ -810,7 +811,7 @@ export class MicroGame extends ArcadeGame implements Ctx {
     u.uK.value = Math.min(1, u.uK.value + dt * 1.9);
     this.kurt.update(dt, this.show.kurt.mouth, this.show.kurt.speaking);
     const two = this.stands.length > 2;
-    this.kurt.root.position.set((two ? -11.3 : -10.9) + Math.sin(t * 0.8) * 0.2, 6.9 + Math.sin(t * 1.6) * 0.25, -4.5);
+    this.kurt.root.position.set((two ? -11.3 : -10.9) + Math.sin(t * 0.8) * 0.2, this.kurtAway ? -60 : 6.9 + Math.sin(t * 1.6) * 0.25, -4.5);
     this.kurt.root.rotation.y = 0.5;
     // (a slow wave of light all the way round)
     const c = new THREE.Color();
@@ -848,7 +849,8 @@ export class MicroGame extends ArcadeGame implements Ctx {
       this.clear(s);
       s.mark.visible = false;
     }
-    this.kurt.root.visible = false;
+    // (away, and not hidden: he has lamps on him, and with fewer of them everything would need new shaders)
+    this.kurtAway = true;
     this.idleScreen();
   }
   protected partyAt(): THREE.Vector3 {

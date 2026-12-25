@@ -171,7 +171,8 @@ Press **H** during the show to see these on screen.
 
 In every part with a story, **Next once** jumps over what's being said and shown right now, and
 **twice quickly** skips the rest. Nothing important is ever lost by skipping: points, prizes and
-upgrades arrive anyway.
+upgrades arrive anyway. In *Mød holdene*, twice quickly goes on to the next thing the players do. And
+Kurt's big entrance takes three quick ones, so nobody jumps over the evening's first surprise by accident.
 
 ## Your phone
 

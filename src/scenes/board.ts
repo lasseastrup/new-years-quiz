@@ -1,7 +1,7 @@
 import '../styles/board.css';
 import { CONFIG, type TeamId } from '../config.ts';
 import { LINES, SAY } from '../content/lines.ts';
-import type { BoardCategory, BoardDef, Field } from '../content/boards.ts';
+import { BOARDS, type BoardCategory, type BoardDef, type Field } from '../content/boards.ts';
 import { resultTeams, type CellResult, type CellWinners } from '../games/common.ts';
 import { gameScene } from '../games/registry.ts';
 import { Scene } from '../engine/scene.ts';
@@ -73,6 +73,8 @@ export abstract class BoardScene extends Scene {
   /** Something unexpected is going on (scenes/surprises/). */
   private surprise: Surprise | null = null;
   private skipArmed = 0;
+  /** The round's goodbye isn't over yet. */
+  private ending = false;
   /** The facts the banner was made from. */
   private said = '';
 
@@ -117,8 +119,23 @@ export abstract class BoardScene extends Scene {
     }
   }
 
+  /** The host went on in the show from the middle of a game on another board: the joker they had put on it comes along to this one. */
+  private bringJokers(): void {
+    const { state } = this.show;
+    for (const id of Object.keys(BOARDS)) {
+      if (id === this.def.id) continue;
+      const p = state.get<Pending | null>(`${id}.pending`, null);
+      if (!p) continue;
+      state.set(`${id}.pending`, null);
+      const res = state.get<Record<string, CellResult>>(`${id}.used`, {})[p.key] ?? 'none';
+      if (p.joker && res === 'none') state.teams[p.team].jokers++;
+    }
+    state.save();
+  }
+
   /** The game we come back from, if any (it is forgotten at once). */
   protected takePending(): Pending | null {
+    this.bringJokers();
     const p = this.show.state.get<Pending | null>(this.k('pending'), null);
     if (!p) return null;
     this.show.state.set(this.k('pending'), null);
@@ -294,7 +311,9 @@ export abstract class BoardScene extends Scene {
     if (this.phase === 'outro' || this.phase === 'done') return;
     this.phase = 'outro';
     this.show.kurt.skip();
-    void this.run(() => this.outro());
+    // (`scripting` can't be trusted here: the script that ended the round says that it's over, and then this one is only at its beginning)
+    this.ending = true;
+    void this.run(() => this.outro()).finally(() => (this.ending = false));
   }
 
   /** Move the cursor to the nearest free field in a direction. */
@@ -485,7 +504,13 @@ export abstract class BoardScene extends Scene {
         if (this.calm <= 0) this.pick();
         return true;
       case 'outro':
-        if (this.skipLine()) return true;
+        // once: what Kurt is saying; twice: on to the next part
+        if (this.ending && this.skipArmed <= 0) {
+          this.skipArmed = 2;
+          this.show.kurt.skip();
+          this.show.hud.toast('Tryk igen for at gå videre', 2000);
+          return true;
+        }
         this.phase = 'done';
         return false;
       case 'done':

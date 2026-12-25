@@ -238,6 +238,13 @@ export class BossGame extends ArcadeGame {
     w.autoFireworks = 0;
     w.shadow.setRange(30);
     w.shadow.focus(V(0, 0, 2));
+    // Kurt is behind his counter from the very start: he brings two lamps of his own, and the shaders
+    // that are made ready now go by how many lamps there are.
+    const kurt = this.show.kurt3d;
+    kurt.reset();
+    kurt.root.visible = true;
+    kurt.root.position.set(0, 0.6, -1.7);
+    kurt.root.rotation.set(0, 0, 0);
     this.glow.vivid();
     this.bits.vivid(true);
     this.smoke.floor = 0;
@@ -483,10 +490,6 @@ export class BossGame extends ArcadeGame {
     const a = this.show.audio;
     const k = this.show.kurt3d;
     const pipe = this.view.pipe;
-    k.reset();
-    k.root.visible = true;
-    k.root.position.set(0, 0.6, -1.7);
-    k.root.rotation.set(0, 0, 0);
     this.den.visible = false;
     a.setMusic('lounge');
     a.setIntensity(0.5, 0);

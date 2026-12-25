@@ -23,6 +23,7 @@ import type { GameHall } from '../hall/set.ts';
 import { savePhoto, takePhoto } from '../photo.ts';
 import { Actor } from './actor.ts';
 import { Capsule } from './capsule.ts';
+import { LIGHT } from './facade.ts';
 import { Gamepad } from './gamepad.ts';
 import { PadCorner } from './pads.ts';
 import { HIGH, Podium, TeamSign, bench } from './podium.ts';
@@ -42,8 +43,6 @@ import { Wardrobe } from './wardrobe.ts';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
-/** The light we came in through (the end of takeover.ts). */
-const LIGHT = '#fff3dc';
 /** From the door; Kurt by himself; everybody in a row; the controllers in the air; the fitting room; the photo. */
 const DOOR = shot([0, 4.6, 31], [0, 5.6, -6], 36);
 const HELLO = shot([0, 4.0, 19.5], [0, 3.5, 4], 31);
@@ -97,6 +96,9 @@ export class TeamsScene extends Scene implements Room {
   /** What the players are doing. The gate opens when they have done it. */
   private doing: 'nothing' | 'pads' | 'make' | 'pose' | 'over' | 'gone' = 'nothing';
   private gate: (() => void) | null = null;
+  /** The host pressed "next" twice quickly: everything goes fast until somebody has something to do. */
+  private rush = false;
+  private pressedAt = -9;
   /** Nobody moves a finger (say cheese). */
   private still = false;
   private flight = 0;
@@ -567,19 +569,22 @@ export class TeamsScene extends Scene implements Room {
     await this.wait(this.bots ? 0.4 : 1.6);
     const count = el('div', 'tm-count');
     this.layer.appendChild(count);
-    const near = shot([0.9, 4.5, far - 3], [0.9, 3.7, 0], 28);
+    // (they fill the left of the picture. He takes what's left of it, and nobody is hidden behind him: it comes back at the prize-giving)
+    const crowd = ((Math.max(kids.length, adults.length) - 1) / 2) * gap + 1.3;
+    const room = Math.max(7.6, crowd / 0.61);
+    const near = shot([room * 0.35, 4.5, 2.1 + room / (Math.tan(THREE.MathUtils.degToRad(14)) * (16 / 9))], [room * 0.35, 3.7, 0], 28);
     for (const n of ['3', '2', '1']) {
       count.innerHTML = `<span>${n}</span>`;
       audio.play('beep', { pitch: n === '1' ? 1.2 : 0.9 });
-      // closer – and with a bit of room on the right, for some reason
+      // another picture – with a bit of room on the right, for some reason
       if (n === '1') {
         this.setTitle(null);
         this.lens.go(near, 0.75);
         const from = k.root.position.clone();
         audio.play('whoosh', { pitch: 1.3, vol: 0.6 });
-        const w = half(near, near.pos.z - 7.4);
+        const w = half(near, near.pos.z - 9);
         void this.tl.tween(0.62, (v) => {
-          k.root.position.lerpVectors(from, V(near.pos.x + w * 0.74, 0.75, near.pos.z - 7.4), v);
+          k.root.position.lerpVectors(from, V(near.pos.x + w * 0.79, 0.45, near.pos.z - 9), v);
           k.root.rotation.set(0, -0.5 * (1 - v) - 0.22 * v, 0.2 * v);
         }, ease.inOutCubic);
         k.puppet(pose({ armL: [2.5, 0.2, 1.1], armR: [1.2, 0.2, 1] }));
@@ -598,7 +603,7 @@ export class TeamsScene extends Scene implements Room {
     savePhoto(picture);
     audio.play('shutter');
     const flash = el('div', 'op-flash');
-    flash.style.setProperty('--k', '.75');
+    flash.style.setProperty('--k', String(0.9 * CONFIG.look.flash + 0.1));
     this.layer.appendChild(flash);
     for (const t of TEAM_IDS) input.rumble(t, 0.7, 0.7, 180);
     await this.wait(0.35);
@@ -741,6 +746,7 @@ export class TeamsScene extends Scene implements Room {
   update(dt: number): void {
     if (!this.lens) return;
     const { audio, input, kurt } = this.show;
+    if (this.rush) this.hurry();
     const beat = audio.beats() ?? this.time * 1.9;
     this.corner.update(dt);
     this.room.update(dt);
@@ -761,6 +767,8 @@ export class TeamsScene extends Scene implements Room {
 
     Actor.budget = 1;
     if (!this.still) for (const a of this.actors) a.update(dt, beat);
+    // (up and down with the podium, whatever else they are doing: the host may have hurried us on while they were still walking up to it)
+    for (const s of this.room.seats) s.who.root.position.y = Math.max(0, s.podium.root.position.y + HIGH);
     this.capsules = this.capsules.filter((c) => {
       if (c.update(dt)) return true;
       c.dispose();
@@ -794,9 +802,26 @@ export class TeamsScene extends Scene implements Room {
     else if (this.doing === 'pose') this.strike(e);
   }
 
+  private hurry(): void {
+    if (this.gate || this.doing === 'over' || this.doing === 'gone') {
+      this.rush = false;
+      return;
+    }
+    this.show.kurt.skip();
+    this.tl.update(0.4);
+  }
+
   next(): boolean {
     const { kurt } = this.show;
     if (this.doing === 'gone') return false;
+    const twice = this.time - this.pressedAt < 0.7;
+    this.pressedAt = this.time;
+    if (twice && this.gate) {
+      // (whatever he's still explaining)
+      this.gate();
+      return true;
+    }
+    if (twice) this.rush = true;
     // skip what he's saying, open the gate for the players, or hurry what's going on along
     if (kurt.speaking) kurt.skip();
     else if (this.gate) this.gate();

@@ -82,6 +82,9 @@ export class Takeover extends Scene {
   private term!: HTMLElement;
   /** 'door' = he's standing in it, and waits for them. */
   private stage: 'on' | 'door' | 'in' = 'on';
+  private pressedAt = -9;
+  /** Until when (the scene's own time) another "next" jumps over the whole opening. */
+  private skipUntil = -9;
   // ── behind the glass ──
   private slide: HTMLElement | null = null;
   private hole!: HTMLElement;
@@ -872,6 +875,14 @@ export class Takeover extends Scene {
       void this.goIn();
       return true;
     }
+    // (three times, and not two: it begins as a slide that doesn't do what it's told, and nobody should miss
+    // the evening's first surprise because they pressed once more to see whether it had heard them)
+    if (this.time < this.skipUntil) return false;
+    if (this.time - this.pressedAt < 0.7) {
+      this.skipUntil = this.time + 2;
+      this.show.hud.toast('Tryk igen for at springe hele åbningen over', 2000);
+    }
+    this.pressedAt = this.time;
     // skip what he's saying, or hurry what he's doing along
     if (this.show.kurt.speaking) this.show.kurt.skip();
     else this.tl.update(2);
