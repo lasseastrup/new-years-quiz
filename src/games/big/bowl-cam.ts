@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CONFIG } from '../../config.ts';
 import type { ViewFx } from '../../engine/gfx/pipeline.ts';
 import type { Shot } from '../worlds/kit.ts';
 import { DECK_Y, DECK_Z, PIN_Z, runX, runY, TOP_Z } from './lanes.ts';
@@ -102,7 +103,7 @@ export class LaneCam {
     return where === 'pins' && t < 0.6 ? 7 : 4;
   }
 
-  /** `t`: seconds since it went there. `shaking`: something shakes the whole place. */
+  /** `t`: seconds since it went there. `shaking`: something shakes the whole place (turned down already). */
   update(dt: number, where: Where, f: Followed, t: number, shaking: number): void {
     const k = this.goal(where, f, t);
     this.time += dt;
@@ -111,7 +112,7 @@ export class LaneCam {
     this.look.lerp(L, 1 - Math.exp(-dt * k * 1.25));
     this.fov += (this.goalFov - this.fov) * (1 - Math.exp(-dt * 4));
     this.shake *= Math.exp(-dt * 6);
-    this.place(Math.max(this.shake, shaking * 0.7));
+    this.place(Math.max(this.shake * CONFIG.look.shake, shaking * 0.7));
   }
 
   /**
@@ -133,7 +134,7 @@ export class LaneCam {
     const { cam } = this;
     cam.position.copy(this.pos);
     if (shake > 0.01) {
-      const t = this.time * 37;
+      const t = this.time * 30;
       cam.position.x += Math.sin(t) * 0.16 * shake;
       cam.position.y += Math.sin(t * 1.31 + 2) * 0.16 * shake;
     }

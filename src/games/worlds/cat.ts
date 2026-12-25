@@ -264,7 +264,7 @@ export class Cat implements Resident {
       // a little wiggle: here it comes …
       const k = (s.t - up) / wait;
       leg.at.copy(over);
-      leg.at.y += Math.sin(k * 26) * 0.22 + k * 0.9;
+      leg.at.y += Math.sin(k * 12.5) * 0.24 + k * 0.9;
       leg.at.z -= k * 0.8;
       leg.tilt = 0.9 + k * 0.25;
     } else if (s.t < up + wait + down) {

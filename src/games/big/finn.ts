@@ -220,7 +220,7 @@ export class Finn {
 
   private draw(m: FinnMood): void {
     const shut = this.blink < 0 && (m === 'glad' || m === 'sur');
-    const key = `${m}${shut ? 1 : 0}${m === 'sug' ? Math.floor(this.t * 12) % 2 : ''}`;
+    const key = `${m}${shut ? 1 : 0}${m === 'sug' ? Math.floor(this.t * 7) % 2 : ''}`;
     if (key === this.drawn) return;
     this.drawn = key;
     const g = this.canvas.getContext('2d')!;

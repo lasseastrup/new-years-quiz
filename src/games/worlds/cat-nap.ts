@@ -463,7 +463,7 @@ export class CatNap implements Resident {
     } else if (s.t < UP + WAIT) {
       // a little wiggle: here it comes …
       const k = (s.t - UP) / WAIT;
-      put(1, r1 - k * 0.9, high + Math.sin(k * 26) * 0.22 + k * 0.9);
+      put(1, r1 - k * 0.9, high + Math.sin(k * 12.5) * 0.24 + k * 0.9);
       leg.tilt = 0.95 + k * 0.25;
       leg.out = 1;
     } else if (s.t < UP + WAIT + DOWN) {

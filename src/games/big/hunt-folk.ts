@@ -717,7 +717,7 @@ export class Folk {
     t.rotation.set(lerp(1.5, 0.02 + S(time * 21) * 0.05 * this.heat, k), lerp(0.4, lean * 0.95 + swing, k), lerp(-0.55, 0, k));
     t.scale.setScalar(lerp(0.78, 1.12, k));
     // the lamp trembles on its wire when it's close
-    const tremble = this.heat > 0.72 ? S(time * 44) * 0.22 : 0;
+    const tremble = smoothstep(this.heat, 0.6, 0.9) * S(time * 23) * 0.12;
     this.antenna.rotation.set(0.25 * Math.cos(lean) * k + tremble, 0, -lean * 0.75 * k + S(time * 5) * 0.1 + tremble);
     if (this.spade.visible) {
       const s = this.stroke;

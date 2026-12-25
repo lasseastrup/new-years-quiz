@@ -1297,7 +1297,8 @@ export class BombGame extends ArcadeGame {
       if (b.dx || b.dz) b.body.rotation.x += dt * 12;
       else b.body.rotation.x *= 0.8;
       for (const e of b.eyes) e.scale.setScalar(1 + k * 0.55);
-      b.spark.scale.setScalar(0.8 + Math.random() * 0.9);
+      // (alive, but not flickering)
+      b.spark.scale.setScalar(1.2 + 0.28 * Math.sin(t * 9 + b.x * 3) + 0.16 * Math.sin(t * 13.7 + b.z * 5));
       const main = (b.body.children[0] as THREE.Mesh).material as THREE.MeshStandardMaterial;
       if (this.stark) {
         // (it can't turn red here: it blinks)

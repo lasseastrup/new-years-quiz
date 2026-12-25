@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CONFIG } from '../../config.ts';
 import type { Shoot } from '../arcade/paparazzi.ts';
 import type { Cart } from './race-drive.ts';
 import { TOP } from './race-rules.ts';
@@ -58,9 +59,10 @@ export class Chase {
     this.fov += (wide - this.fov) * (this.fresh ? 1 : damp(k.boost > 0 ? 7 : 2.6, dt));
     this.fresh = false;
     cam.position.copy(this.pos);
-    const s = Math.min(1.4, shake + this.jolt) * 0.34 + (k.offRoad ? 0.05 : 0) + (k.boost > 0 ? 0.035 : 0);
+    // (`shake` has been turned down already)
+    const s = Math.min(1.4, shake + this.jolt * CONFIG.look.shake) * 0.34 + ((k.offRoad ? 0.05 : 0) + (k.boost > 0 ? 0.035 : 0)) * CONFIG.look.shake;
     if (s > 0.002) {
-      const t = this.t * 38;
+      const t = this.t * 30;
       cam.position.x += (Math.sin(t) + Math.sin(t * 1.7 + 1)) * 0.5 * s;
       cam.position.y += (Math.sin(t * 1.3 + 2) + Math.sin(t * 2.1)) * 0.5 * s;
     }

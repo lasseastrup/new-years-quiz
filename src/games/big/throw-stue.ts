@@ -58,7 +58,7 @@ export class PillowGame extends ThrowGame {
   private tiger!: { root: THREE.Object3D; head: THREE.Group; x: number; z: number; r: number; jolt: number; cool: number; trips: number };
   private cushions: { o: THREE.Object3D; jolt: number; solid: Solid }[] = [];
   private finn!: Finn;
-  private vac = { on: false, t: 0, side: 1, leaving: false, turn: 0, mad: 0, foe: null as Runner | null, solid: { x: 0, z: 0, r: 1.75, h: 2.9, off: true } as Solid, visits: 0, eaten: 0, bump: 0 };
+  private vac = { on: false, t: 0, side: 1, leaving: false, turn: 0, mad: 0, foe: null as Runner | null, solid: { x: 0, z: 0, r: 1.75, h: 2.9, off: true } as Solid, visits: 0, eaten: 0, bump: 0, aim: 0 };
   private meals: Meal[] = [];
   private motor: Motor | null = null;
 
@@ -389,6 +389,7 @@ export class PillowGame extends ThrowGame {
     if (!v.leaving && v.t > 1) {
       const [mx, mz] = [this.hx - f.r + 0.2, this.hz - f.r + 0.5];
       let hit = Math.abs(f.pos.x) > mx || Math.abs(f.pos.z) > mz;
+      const fresh = v.bump <= 0;
       if (hit) {
         f.pos.x = THREE.MathUtils.clamp(f.pos.x, -mx, mx);
         f.pos.z = THREE.MathUtils.clamp(f.pos.z, -mz, mz);
@@ -398,7 +399,7 @@ export class PillowGame extends ThrowGame {
       if (d < 1.2 + f.r) {
         f.pos.x = t.x + ((f.pos.x - t.x) / d) * (1.2 + f.r);
         f.pos.z = t.z + ((f.pos.z - t.z) / d) * (1.2 + f.r);
-        t.jolt = 1;
+        if (fresh) t.jolt = 1;
         hit = true;
       }
       for (const c of this.cushions) {
@@ -406,17 +407,19 @@ export class PillowGame extends ThrowGame {
         if (o > 1.5 + f.r) continue;
         f.pos.x = c.solid.x + ((f.pos.x - c.solid.x) / o) * (1.5 + f.r);
         f.pos.z = c.solid.z + ((f.pos.z - c.solid.z) / o) * (1.5 + f.r);
-        c.jolt = 1;
+        if (fresh) c.jolt = 1;
         hit = true;
       }
       if (hit && !f.dizzy) {
-        if (v.bump <= 0) {
+        if (fresh) {
           v.bump = 0.5;
+          // (chosen once per bump: a new roll of the dice in every picture would make him twitch)
+          v.aim = (Math.random() - 0.5) * 6;
           this.sound('bump', { vol: 0.6, pitch: 0.8 });
           f.gulp(0.25);
           f.speed = -2.4;
         }
-        f.want = Math.atan2(f.pos.x > 0 ? -f.pos.x - 4 : 4 - f.pos.x, -f.pos.z * 1.5 + (Math.random() - 0.5) * 6);
+        f.want = Math.atan2(f.pos.x > 0 ? -f.pos.x - 4 : 4 - f.pos.x, -f.pos.z * 1.5 + v.aim);
         v.turn = 0.7;
       }
     }

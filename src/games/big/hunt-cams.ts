@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CONFIG } from '../../config.ts';
 import type { HuntField } from './hunt-field.ts';
 import { turnTo } from './hunt-folk.ts';
 
@@ -251,8 +252,8 @@ export class Chaser {
     this.look.set(this.mid.x + dx * a + o.vel.x * 0.07, this.mid.y + 1.75 - this.lift * 0.1, this.mid.z + dz * a + o.vel.z * 0.07);
 
     this.shake *= Math.exp(-dt * 6);
-    const s = this.shake * 0.36;
-    const t = this.time * 38;
+    const s = this.shake * 0.36 * CONFIG.look.shake;
+    const t = this.time * 30;
     this.cam.position.set(this.pos.x + (Math.sin(t) + Math.sin(t * 1.7 + 1)) * 0.5 * s, this.pos.y + (Math.sin(t * 1.3 + 2) + Math.sin(t * 2.1)) * 0.5 * s, this.pos.z + (Math.sin(t * 1.1 + 4) + Math.sin(t * 1.9)) * 0.4 * s);
     this.cam.lookAt(this.look);
     const fov = this.fov + this.kick;

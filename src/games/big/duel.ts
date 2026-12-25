@@ -61,6 +61,8 @@ interface Fighter {
   spot: THREE.Vector3;
   run: { from: THREE.Vector3; bulge: number; t: number; secs: number } | null;
   steps: number;
+  /** How far the cod in the hand has got with its wriggling. */
+  wriggle: number;
   /** Flies towards its partner like a bowling ball. */
   bowls: Fighter | null;
   /** A bead of sweat on its way down the forehead (−1 = none). */
@@ -342,6 +344,7 @@ export class DuelGame extends BigGame {
       spot: new THREE.Vector3(side * (first ? FRONT : BACK), 0, first ? 0 : 0.5),
       run: null,
       steps: p.index,
+      wriggle: p.index * 0.1,
       hits: 0,
       stains: [0, 1, 2].map((n) => stain(this.place, mats, n, p.team === 'kids' ? CONFIG.teams.adults.color : CONFIG.teams.kids.color)),
       busy: false,
@@ -1931,7 +1934,9 @@ export class DuelGame extends BigGame {
       // it hangs there, and now and then it has had enough
       const angry = Math.max(0, Math.sin(this.time * 0.9 + f.p.index * 2) - 0.72) * 3.4;
       th.root.quaternion.multiply(q0.setFromAxisAngle(X, inn * 1.2));
-      th.update(this.time * (0.12 + angry * 0.06));
+      // (its own clock: the time multiplied by something that changes would make it thrash about)
+      f.wriggle += dt * (0.12 + angry * 0.2);
+      th.update(f.wriggle);
       if (!big && k === 0) at.x += Math.sin(this.time * 2.2 + f.p.index) * 0.07;
     }
   }

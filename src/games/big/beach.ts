@@ -74,7 +74,7 @@ export class SandCastle {
   update(dt: number): void {
     this.t += dt;
     this.jolt = Math.max(0, this.jolt - dt * 2.4);
-    this.root.rotation.z = Math.sin(this.jolt * 20) * 0.02 * this.jolt;
+    this.root.rotation.z = Math.sin(this.jolt * 11) * 0.02 * this.jolt;
     this.flag.rotation.y = Math.sin(this.t * 1.7) * 0.25;
     if (Math.abs(this.goal - this.melt) < 0.002) return;
     this.melt += (this.goal - this.melt) * damp(4.5, dt);
@@ -157,7 +157,7 @@ export class Shield {
 
   update(dt: number, t: number): void {
     this.jolt = Math.max(0, this.jolt - dt * 1.7);
-    const j = Math.sin(this.jolt * 26) * this.jolt;
+    const j = Math.sin(this.jolt * 15) * this.jolt;
     this.tilt.scale.set(1 + j * 0.06, 1 - j * 0.26, 1 + j * 0.06);
     this.tilt.rotation.x = 1.2 + j * 0.06 + Math.sin(t * 1.3 + this.root.position.x) * 0.012;
     this.tilt.rotation.z = Math.sin(t * 0.9 + this.root.position.x) * 0.015;

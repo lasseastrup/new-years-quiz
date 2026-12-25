@@ -184,10 +184,11 @@ export class SnowSuit {
     if (!this.root.visible) return;
     this.jolt = Math.max(0, this.jolt - dt * 2.6);
     this.grow += (1 - this.grow) * damp(16, dt);
-    const j = Math.sin(this.jolt * 30) * this.jolt;
+    // (whoever is stuck in there hammers a button: one calm wobble per press, not a tremble)
+    const j = Math.sin(this.jolt * 10) * this.jolt;
     this.root.scale.set(this.grow * (1 + j * 0.06), this.grow * (1 - j * 0.09), this.grow * (1 + j * 0.06));
     this.root.rotation.z = j * 0.07;
-    this.arms.forEach((a, i) => (a.rotation.z = (i ? 1 : -1) * (Math.sin(t * 3 + i * 2) * 0.12 + Math.abs(j) * 0.5)));
+    this.arms.forEach((a, i) => (a.rotation.z = (i ? 1 : -1) * (Math.sin(t * 3 + i * 2) * 0.12 + j * 0.35)));
     this.carrot.rotation.z = Math.sin(t * 2.2) * 0.06;
   }
 }

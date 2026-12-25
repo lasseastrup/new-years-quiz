@@ -729,7 +729,8 @@ export class DanceGame extends ArcadeGame {
     if (t.wordT > 0.35 && t.word.userData.key === 'sync' && key !== 'av') return;
     t.word.material.map = this.wordTex(key);
     t.word.userData.key = key;
-    t.wordT = 0.62;
+    // (in a quick passage it's there already, and only gives a little jump)
+    t.wordT = t.wordT > 0.12 ? 0.55 : 0.62;
     t.word.visible = true;
     t.word.material.opacity = 1;
   }

@@ -406,7 +406,8 @@ export class HuntGame extends BigGame {
         }
       }
       heatColor(on ? f.heat : 0.02, this.tint);
-      f.light(this.tint, 0.75 + this.blink[i] * 1.5);
+      // (it blinks calmly far away. Close by the beeps come so quickly that the lamp glows steadily instead of flickering)
+      f.light(this.tint, 0.75 + (on ? f.heat : 0) * 1.1 + this.blink[i] * 1.5 * (1 - smoothstep(f.heat, 0.25, 0.65)));
     }
   }
 

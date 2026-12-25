@@ -364,9 +364,9 @@ export class CarView {
     this.unturn.rotation.y = -this.sqA;
     const pump = 1 + load * 0.06;
     this.squeeze.scale.set((1 + q * 0.55) * this.size, (1 + q * 0.35) * this.size, (1 - q) * this.size);
-    // loading: it trembles more and more, like a kettle
-    const shiver = load * load * 0.035;
-    this.body.position.set(Math.sin(t * 71) * shiver, Math.sin(t * 83) * shiver * 0.6 - load * 0.05 + Math.sin(t * 9 + this.index) * 0.008, 0);
+    // loading: it wobbles more and more, like a kettle
+    const shiver = load * load * 0.03;
+    this.body.position.set(Math.sin(t * 24) * shiver, Math.sin(t * 29) * shiver * 0.6 - load * 0.05 + Math.sin(t * 9 + this.index) * 0.008, 0);
     this.tube.scale.set(pump, 1 - load * 0.12, pump);
     this.tube.material.emissive.copy(this.color).lerp(HOT, load).multiplyScalar(load * load * 1.1 + (s.dash > 0 ? s.power * 0.8 : 0) + (s.magnet > 0 ? 0.35 + 0.15 * Math.sin(t * 8) : 0));
     // thrown up by the parking spring: once round in the air
@@ -376,7 +376,7 @@ export class CarView {
     if (this.tumble > 0.02) this.body.position.y += Math.sin(this.tumble / 2) * 1.1;
     this.wheel.rotation.z = -this.steer * 1.2;
     // the pole of the magnet hums
-    if (this.extras.magnet.visible) this.extras.magnet.scale.setScalar(1.15 + (s.magnet > 0 ? Math.sin(t * 34) * 0.06 : 0));
+    if (this.extras.magnet.visible) this.extras.magnet.scale.setScalar(1.15 + (s.magnet > 0 ? Math.sin(t * 16) * 0.06 : 0));
     this.drive(dt, s, load, frozen, slip);
   }
 
@@ -412,7 +412,7 @@ export class CarView {
       fig.pose({ a0: [-1.45, -0.05], a1: [-1.45, -0.05], rx: -0.26 * (0.4 + s.power), hx: -0.12, hy: this.look * 0.4 }, 1 - Math.exp(-dt * 24));
     } else if (load > 0.25) {
       fig.mood('effort');
-      fig.pose({ a0: [-1.05, -0.1], a1: [-1.05, -0.1], rx: 0.2 + load * 0.16, rz: lean * 0.5, hx: -0.16 - load * 0.1, hy: this.look * 0.5, y: Math.sin(t * 60) * 0.012 * load }, k);
+      fig.pose({ a0: [-1.05, -0.1], a1: [-1.05, -0.1], rx: 0.2 + load * 0.16, rz: lean * 0.5, hx: -0.16 - load * 0.1, hy: this.look * 0.5, y: Math.sin(t * 24) * 0.012 * load }, k);
     } else {
       fig.mood(speed > 0.75 ? 'happy' : 'neutral');
       const w = this.steer * 0.42;

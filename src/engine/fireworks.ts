@@ -297,6 +297,10 @@ export class Fireworks {
   private time = 0;
   private events: { at: number; fn: () => void }[] = [];
   private flashLevel = 0;
+  /** The light over the ground swells and fades towards these: with many rockets at once it would flicker otherwise. */
+  private lit = 0;
+  private readonly litAt = new THREE.Vector3();
+  private readonly litColor = new THREE.Color();
   private glow = 0;
 
   constructor() {
@@ -463,9 +467,15 @@ export class Fireworks {
 
   /** A burst lights up what's under it, and the smoke around it. */
   private shine(at: THREE.Vector3, color: string, k: number): void {
-    this.flashLevel = Math.min(2, this.flashLevel + 1.2 * k);
-    this.flash.position.copy(at);
-    this.flash.color.set(color);
+    this.flashLevel = Math.min(1.7, this.flashLevel + 1.2 * k);
+    if (k > 0.08) {
+      this.litAt.copy(at);
+      this.litColor.set(color);
+      if (this.lit < 0.05) {
+        this.flash.position.copy(at);
+        this.flash.color.copy(this.litColor);
+      }
+    }
     const i = (this.glow = (this.glow + 1) % GLOWS);
     this.u.uGlow.value[i].set(at.x, at.y, at.z, Math.min(1.6, 0.5 + 0.3 * k) * (k > 0 ? 1 : 0.4));
     this.u.uGlowC.value[i].set(color).lerp(WHITE_C, 0.25);
@@ -561,8 +571,12 @@ export class Fireworks {
     this.u.uTime.value = this.time;
     this.u.uWind.value = this.wind;
 
-    this.flashLevel *= Math.exp(-Math.abs(dt) * 5);
-    this.flash.intensity = this.flashLevel * 700 * (0.2 + 0.8 * CONFIG.look.flash);
+    this.flashLevel *= Math.exp(-Math.abs(dt) * 3.2);
+    this.lit += (this.flashLevel - this.lit) * (1 - Math.exp(-Math.abs(dt) * 9));
+    const k = 1 - Math.exp(-Math.abs(dt) * 6);
+    this.flash.position.lerp(this.litAt, k);
+    this.flash.color.lerp(this.litColor, k);
+    this.flash.intensity = this.lit * 700 * (0.2 + 0.8 * CONFIG.look.flash);
     for (const g of this.u.uGlow.value) g.w *= Math.exp(-Math.abs(dt) * 1.5);
   }
 
@@ -570,7 +584,7 @@ export class Fireworks {
     this.batches = [];
     this.events = [];
     this.head = this.top = 0;
-    this.flashLevel = 0;
+    this.flashLevel = this.lit = 0;
     for (const g of this.u.uGlow.value) g.w = 0;
   }
 }

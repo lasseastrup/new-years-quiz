@@ -3,6 +3,7 @@ import { enableShadows } from '../../engine/gfx/light.ts';
 import type { Show } from '../../engine/show.ts';
 import type { GameCell } from '../common.ts';
 import type { Player } from '../arcade/arcade.ts';
+import { Trail } from '../arcade/trail.ts';
 import { pick } from '../../engine/util.ts';
 import { ball, cyl, plate, ring, star } from '../../figures/shapes.ts';
 import { Build, box, type Mats } from '../worlds/kit.ts';
@@ -124,6 +125,8 @@ export abstract class CourtGame extends BigGame {
     starGeo ??= plate((s) => star(s, 0.2, 0.5), 0.07, 0.02).center();
     const gold = new THREE.MeshStandardMaterial({ color: '#ffc93a', emissive: '#ff9d00', emissiveIntensity: 0.9, roughness: 0.35 });
     this.cast();
+    // (when the last trail or present disappears, its shader does too, and the picture would halt when the next one comes)
+    this.inStock(new Trail(2).mesh, presentBox(this.land.mats, ['#ffffff', '#ffffff']));
     for (const p of this.players) {
       const [x, z] = places[p.index];
       const stars = new THREE.Group();
