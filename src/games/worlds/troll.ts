@@ -287,6 +287,8 @@ export class Troll implements Resident {
   /** 0 = nodding off, 1 = beside himself with excitement. */
   awake = 0.4;
   private awakeNow = 0.4;
+  /** How far he has come in his breathing. (Not "time × speed": every time the speed changed, he would tremble.) */
+  private lungs = 0;
   private torso = new THREE.Group();
   private head = new THREE.Group();
   private jaw = new THREE.Group();
@@ -717,12 +719,12 @@ export class Troll implements Resident {
     for (const key of Object.keys(m) as (keyof Mood)[]) n[key] += (m[key] - n[key]) * k;
 
     // breathing: the whole mountain rises and sinks, and it steams
-    const rate = 1.35 + w * 0.7;
-    const inhale = Math.sin(t * rate);
+    this.lungs += dt * (1.35 + w * 0.7);
+    const inhale = Math.sin(this.lungs);
     this.torso.scale.set(1 + inhale * 0.012, 1 + inhale * 0.016, 1 + inhale * 0.02);
     this.torso.rotation.set(n.lean, 0, Math.sin(t * 0.55) * 0.014);
     this.breath -= dt;
-    if (inhale < 0 && Math.cos(t * rate) < 0 && this.breath <= 0 && dt > 0) {
+    if (inhale < 0 && Math.cos(this.lungs) < 0 && this.breath <= 0 && dt > 0) {
       this.breath = 0.16;
       this.puffs.emit({ at: this.mouth(tA), vel: tB.set((Math.random() - 0.5) * 1.6, -0.4, 2.6 + Math.random()), size: 0.42, grow: 3.4, life: 1.7, alpha: 0.24, fall: -0.45 });
     }

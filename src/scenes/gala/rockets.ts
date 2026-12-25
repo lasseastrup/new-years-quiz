@@ -254,7 +254,9 @@ export class Shooters {
   /** The words that explain the buttons (one row for each team that is there). */
   help(): string {
     const { input } = this.show;
-    const key = (team: TeamId, btn: Btn) => esc(input.label(team, btn, 0));
-    return TEAM_IDS.map((t) => `<div style="--t:${CONFIG.teams[t].color}"><em class="btn-dot" style="--c:${BTN_COLORS.A}">${key(t, 'A')}</em>${esc(T.fire)}<small>${esc(T.bigger)}</small><em class="btn-dot" style="--c:${BTN_COLORS.B}">${key(t, 'B')}</em>${esc(T.kind)}</div>`).join('');
+    // (two who share a controller or a keyboard have a button each)
+    const key = (team: TeamId, btn: 'A' | 'B') =>
+      [...new Set(([0, 1] as const).map((slot) => input.label(team, btn, slot)))].map((name) => `<em class="btn-dot" style="--c:${BTN_COLORS[btn]}">${esc(name)}</em>`).join('');
+    return TEAM_IDS.map((t) => `<div style="--t:${CONFIG.teams[t].color}">${key(t, 'A')}${esc(T.fire)}<small>${esc(T.bigger)}</small>${key(t, 'B')}${esc(T.kind)}</div>`).join('');
   }
 }

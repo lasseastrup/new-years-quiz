@@ -22,7 +22,7 @@ import { PAD, Pad, Sign } from './bowl-sign.ts';
 import { presentBox } from './court.ts';
 import { ballMaterial } from './hazards.ts';
 import { BED, buildLane, cross, DECK_END, DECK_Y, DECK_Z, Guide, GUTTER, hurdle, pinGeometry, PIN_Z, runX, runY, shovel, TOP_Z, warning, type LanePlace } from './lanes.ts';
-import { PinField, type Ball } from './pins.ts';
+import { PinField, type Ball, type Pin } from './pins.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  KEGLEKAMPEN – everybody bowls, all the time and all at once. Each player has
@@ -417,7 +417,7 @@ export class BowlGame extends BigGame {
       botSlip: 0,
     };
     field.onHit = (power, at) => this.pinHit(l, power, at);
-    field.onDown = () => this.pinDown(l);
+    field.onDown = (pin) => this.pinDown(l, pin);
     l.arrow.visible = false;
     this.view.scene.add(l.trail.mesh, l.guide.mesh, l.arrow);
     return l;
@@ -999,8 +999,13 @@ export class BowlGame extends BigGame {
     } else if (power > 2.5 && Math.random() < 0.4) this.hear('pin', Math.min(0.8, power * 0.09), 0.8 + Math.random() * 0.5);
   }
 
-  private pinDown(l: Lane): void {
+  private pinDown(l: Lane, pin: Pin): void {
     if (this.phase !== 'play') return;
+    // (one that took its time to fall, and does it after all when they've been counted)
+    if (l.state === 'count') {
+      this.give(l, pin.worth);
+      this.show.state.count(l.p.member, 'hits');
+    }
     l.shown++;
     l.ui.fallen(l.shown);
     this.hear('pop', 0.3, 0.8 + l.shown * 0.09);

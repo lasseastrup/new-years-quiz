@@ -715,7 +715,7 @@ export class PaintGame extends CourtGame {
         r.mesh.rotation.set(r.t * 5, r.t * 3, 0);
         r.trail.add(r.mesh.position, 0.75);
         r.mark.scale.setScalar(1.9 - k * 0.9);
-        (r.mark.material as THREE.MeshBasicMaterial).opacity = Math.min(1, k * 3) * (0.6 + 0.4 * Math.sin(r.t * 40));
+        (r.mark.material as THREE.MeshBasicMaterial).opacity = Math.min(1, k * 3) * (0.8 + 0.2 * Math.sin(r.t * 11));
       } else if (r.mesh.visible) {
         r.mesh.visible = false;
         r.mark.visible = false;
@@ -812,6 +812,13 @@ export class PaintGame extends CourtGame {
   }
 
   // ═════════════════════════════ the end: the picture is judged ═════════════════════════════
+
+  /** (While the picture is being judged there's nothing left to stop, only a line that can be cut short.) */
+  next(): boolean {
+    if (this.phase !== 'play' || !this.counting) return super.next();
+    this.skipLine();
+    return true;
+  }
 
   protected timeUp(): void {
     if (this.counting) return;

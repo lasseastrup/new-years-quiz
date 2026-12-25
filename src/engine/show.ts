@@ -128,12 +128,14 @@ export class Show {
     // (somebody may have moved the parts about in running-order.ts since the last time)
     const at = this.scenes.findIndex((s) => s.id === state.part);
     const saved = state.hadSave ? Math.min(at < 0 ? state.sceneIndex : at, this.scenes.length - 1) : 0;
+    // (whoever has rehearsed and then jumped back to the first part has points and played fields lying here, too)
+    const going = saved > 0 || (state.hadSave && state.begun);
     const old = state.outdated && TEAM_IDS.some((t) => state.teams[t].score > 0);
     const box = el('div', 'host-start');
     box.innerHTML = `
       <div class="host-start-title">${esc(CONFIG.botName)} · Nytårsquiz ${CONFIG.year}</div>
       <div class="host-start-keys">
-        ${saved
+        ${going
           ? `<b>Mellemrum</b> = fortsæt ved ”${esc(this.scenes[saved]?.title ?? '')}”
              <br><span class="host-start-new"><b>N</b> = start helt forfra (nulstil point)</span>`
           : `<b>Mellemrum</b> = start (fuld skærm)`}
@@ -160,7 +162,7 @@ export class Show {
       if (fresh || state.outdated) state.reset();
       this.goto(fresh ? 0 : saved);
     };
-    let sure = !saved;
+    let sure = !going;
     const handler = (e: KeyboardEvent) => {
       if (e.code === 'Space' || e.code === 'Enter') go(false);
       else if (e.code === 'KeyD' && old && !e.repeat) void import('../scenes/keepsakes.ts').then((m) => m.Keepsakes.rescue(this));

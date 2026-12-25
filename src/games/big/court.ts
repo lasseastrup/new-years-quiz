@@ -511,7 +511,7 @@ export abstract class CourtGame extends BigGame {
       g.root.rotation.y += dt * 1.6;
       const left = 13 - g.t;
       g.root.scale.setScalar(left < 0.4 ? Math.max(0.01, left / 0.4) : 1);
-      g.root.visible = left > 3 || Math.sin(g.t * 20) > -0.3;
+      g.root.visible = left > 3 || Math.sin(g.t * 11) > -0.4;
       if (g.y < 1.5)
         for (const r of this.runners) {
           if (g.taken || !this.able(r) || Math.hypot(r.pos.x - p.x, r.pos.z - p.z) > 1.65) continue;

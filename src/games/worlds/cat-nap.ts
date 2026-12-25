@@ -344,6 +344,8 @@ export class CatNap implements Resident {
   readonly far = 15;
   awake = 0;
   private now = 0;
+  /** How far she has come in her breathing. (Not "time × speed": every time the speed changed, she would tremble.) */
+  private lungs = 0;
   private t = 3;
   private readonly body: Fur;
   private readonly head = new THREE.Group();
@@ -508,7 +510,8 @@ export class CatNap implements Resident {
     const lift = sm(w, 0.52, 0.95);
 
     // ── breathing ──
-    const breath = 0.5 + 0.5 * Math.sin(t * (1.25 + w * 1.4));
+    this.lungs += dt * (1.25 + w * 1.4);
+    const breath = 0.5 + 0.5 * Math.sin(this.lungs);
     this.body.root.scale.set(1 + breath * 0.016, 1 + breath * 0.045, 1 + breath * 0.016);
 
     // ── where to look ──

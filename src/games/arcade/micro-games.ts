@@ -2012,7 +2012,8 @@ function hamr(c: Ctx): Run {
           c.rumble(s, 0.6, 90);
           c.fx('bits', s.x + 0.55, TOP + 0.5, 1.6, { count: 12, spread: 4, vel: [0, 4, 0], gravity: 14, colors: ['#ffe14d', '#ffffff'], size: [0.12, 0.3], life: [0.3, 0.6] });
         }
-        if (!q.ding && q.level >= zone(s) && e > 0.4 && s.n > 0) {
+        // (a blow that lands in the very last moment counts, too: the judge doesn't wait for the lamp to get to the top)
+        if (!q.ding && q.level >= zone(s) && (e > 0.4 || c.t >= c.T) && s.n > 0) {
           q.ding = true;
           c.yes(s);
           c.sfx('bell', { vol: 0.9, pitch: 1.2 });

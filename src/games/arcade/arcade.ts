@@ -25,7 +25,7 @@ import { DRESS, machine, type StyleName } from './gens.ts';
 import { Hall, type HallOpts } from './hall.ts';
 import { LedFloor, type LedOpts } from './led.ts';
 import { Paparazzi, type Shoot, type Subject } from './paparazzi.ts';
-import { Podium } from './podium.ts';
+import { lightBeam, Podium } from './podium.ts';
 import { SoftGround, type SoftOpts } from './soft.ts';
 import { anyTwist, fitting, type Twist } from './twists.ts';
 import { ArcadeView } from './view.ts';
@@ -335,6 +335,10 @@ export abstract class ArcadeGame extends Scene {
       this.build();
       this.built = true;
       this.view.scene.add(this.glow.points, this.bits.points, this.smoke.points, this.booms.root);
+      // (one of the winners' spotlights, out of sight: then its shader is ready when somebody wins)
+      const spare = lightBeam('#ffffff');
+      spare.visible = false;
+      this.view.scene.add(spare);
       this.dress(this.style);
       this.snapCamera();
       await st.prepare(this.view.scene, this.view.cam);

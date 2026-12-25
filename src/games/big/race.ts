@@ -697,9 +697,9 @@ export class RaceGame extends BigGame {
       c.detail(true);
       c.update(dt, race, running || over);
       c.root.updateMatrixWorld(true);
-      // (a star that's about to go out flickers)
+      // (a star that's about to go out breathes)
       const { star } = c.kart;
-      toyGild(c.kart.index, star > 1.3 ? Math.min(1, (6 - star) * 6 + 0.2) : star > 0 ? 0.45 + 0.45 * Math.sin(star * 26) : 0);
+      toyGild(c.kart.index, star > 1.3 ? Math.min(1, (6 - star) * 6 + 0.2) : star > 0 ? 0.5 + 0.35 * Math.sin(star * 11) : 0);
     }
     for (const t of TEAM_IDS) this.monsters[t].update(dt);
     const giant = this.monsters.kids.on ? this.monsters.kids : this.monsters.adults.on ? this.monsters.adults : null;

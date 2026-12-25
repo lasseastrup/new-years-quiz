@@ -93,6 +93,8 @@ export class Cart {
   private panic = 0;
   private wave = 0;
   private t = Math.random() * 9;
+  /** The hum of the engine, felt in the body: how far it has come. */
+  private hum = 0;
   /** It stands on top of something (the giant): height above the road, and how much it sways. */
   private mount = 0;
   mountTo = 0;
@@ -268,7 +270,8 @@ export class Cart {
     this.was.v = k.v;
     const speed = clamp(k.v / TOP, 0, 1.6);
     const busy = ready ? 1 : 0.4;
-    const rattle = Math.sin(this.t * (31 + speed * 9)) * (k.air > 0 || this.aloft ? 0 : 0.007 + 0.008 * (1 - Math.min(1, speed)) * busy) + (k.offRoad ? Math.sin(this.t * 47) * 0.045 * speed : 0);
+    this.hum += dt * (31 + speed * 9);
+    const rattle = Math.sin(this.hum) * (k.air > 0 || this.aloft ? 0 : 0.007 + 0.008 * (1 - Math.min(1, speed)) * busy) + (k.offRoad ? Math.sin(this.t * 31) * 0.03 * speed : 0);
     this.up.step(0, dt);
     this.roll.step(k.free ? -(k.steer * 0.1 * speed + k.drift * 0.13) : 0, dt);
     this.nose.step(clamp(-acc * 0.0045, -0.14, 0.12) - (k.boost > 0 ? 0.05 : 0), dt);

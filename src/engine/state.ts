@@ -130,6 +130,11 @@ export class GameState {
     this.addScore(team, value - this.teams[team].score, 'host');
   }
 
+  /** Has anything happened yet, apart from somebody having a look at the first slides? */
+  get begun(): boolean {
+    return TEAM_IDS.some((t) => this.teams[t].score > 0) || Object.keys(this.data).some((k) => !k.startsWith('tidsplan'));
+  }
+
   leader(): TeamId | null {
     const { kids, adults } = this.teams;
     if (kids.score === adults.score) return null;

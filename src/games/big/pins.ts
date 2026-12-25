@@ -158,6 +158,8 @@ export class PinField {
     const steps = Math.max(1, Math.ceil(dt / (1 / 170)));
     const h = dt / steps;
     for (let i = 0; i < steps; i++) this.step(h);
+    // nobody stays up in the air when somebody they stood on has been knocked away
+    for (const p of this.pins) if (p.rests && !p.awake && this.pins.some((q) => q.awake && q.home.y < p.home.y && Math.abs(q.home.x - p.home.x) < 0.7)) this.wake(p);
     for (const p of this.pins) {
       if (!p.on || !p.awake) continue;
       up.set(0, 1, 0).applyQuaternion(p.q);

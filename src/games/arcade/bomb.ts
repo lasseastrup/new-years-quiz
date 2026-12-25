@@ -23,6 +23,8 @@ import { DRESS, type StyleName } from './gens.ts';
 const T = 2;
 const SIZE = 1.24;
 const FUSE = 2.5;
+/** Where Kurt waits until it's his turn: far below everything. */
+const AWAY = -200;
 const FLAME = 0.5;
 
 const FREE = 0;
@@ -123,7 +125,9 @@ export class BombGame extends ArcadeGame {
   private giant: { group: THREE.Group; t: number; land: number; said: number; face: THREE.Object3D } | null = null;
   private giantAt: number[] = [];
   private ug = { value: new THREE.Vector4(0, 0, 0, 0) };
-  private kurt: { k: Kurt3D; t: number; row: number; next: number } | null = null;
+  private kurt!: Kurt3D;
+  /** He's on his way across the square, throwing bombs. */
+  private flight: { t: number; row: number; next: number } | null = null;
   private kurtT = 11;
   private bulbs: { im: THREE.InstancedMesh; cols: THREE.Color[] } | null = null;
   private snow: THREE.Points | null = null;
@@ -131,6 +135,9 @@ export class BombGame extends ArcadeGame {
   private stark = false;
   private cakes: THREE.MeshStandardMaterial[] = [];
   private iconTex = new Map<ItemKind, THREE.Texture>();
+  /** What lies about to be picked up: the same coin for all, and an edge and a face for each kind. */
+  private readonly coin = new THREE.CylinderGeometry(0.66, 0.66, 0.2, 36);
+  private coinMats = new Map<ItemKind, THREE.MeshStandardMaterial[]>();
   private lastHit = { t: -9, team: '' };
   private bombParts: { geo: THREE.BufferGeometry[]; mat: THREE.Material[] } = { geo: [], mat: [] };
   private spots: { x: number; z: number }[] = [];
@@ -227,7 +234,8 @@ export class BombGame extends ArcadeGame {
           float pad = (1.0 - smoothstep(0.8, 0.98, max(cf.x, cf.y)));
           float edge = pad * smoothstep(0.62, 0.9, max(cf.x, cf.y));
           float danger = cell.r * step(0.0, gp.x) * step(gp.x, uCells.x) * step(0.0, gp.y) * step(gp.y, uCells.y);
-          float blink = 0.65 + 0.35 * sin(uClock * (6.0 + danger * 16.0));
+          // (always the same calm pulse: what says "soon!" is the colour. A pulse that got quicker and quicker would only flicker)
+          float blink = 0.82 + 0.18 * sin(uClock * 7.0);
           vec3 hot = mix(vec3(1.0, 0.55, 0.12), vec3(1.0, 0.1, 0.05), danger);
           diffuseColor.rgb = mix(diffuseColor.rgb, hot * 0.8, pad * min(1.0, danger * 1.5) * 0.62 * blink);
           glow += hot * (pad * 0.22 + edge * 0.75) * danger * danger * blink;
@@ -288,6 +296,18 @@ export class BombGame extends ArcadeGame {
       this.place(m);
       p.fig.root.rotation.y = p.team === 'kids' ? 0.6 : -0.6;
     }
+    // Kurt may drop in with bombs. He's here from the start, far below the table: he brings his own lamps,
+    // and another number of lamps means new shaders for everything, so the picture would stand still for a moment.
+    this.kurt = new Kurt3D();
+    this.kurt.root.visible = true;
+    this.kurt.root.scale.setScalar(0.85);
+    this.kurt.root.position.set(0, AWAY, 0);
+    this.field.add(this.kurt.root);
+    // (and one of everything that turns up along the way, so that it's all been drawn before)
+    const spare = new THREE.Group();
+    spare.add(new THREE.Mesh(this.coin, this.coinOf('fire')), this.cracker('#ffffff', false).group);
+    spare.visible = false;
+    this.field.add(spare);
     this.view.scene.add(this.field);
     hall.shadows(this.field);
     this.view.pipe.setBloom([0.42, 0.5, 1.6]);
@@ -1006,12 +1026,20 @@ export class BombGame extends ArcadeGame {
     return t;
   }
 
+  private coinOf(kind: ItemKind): THREE.MeshStandardMaterial[] {
+    let mats = this.coinMats.get(kind);
+    if (!mats) {
+      const map = this.icon(kind);
+      const face = new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: '#ffffff', emissiveIntensity: 0.1, roughness: 0.45 });
+      const edge = new THREE.MeshStandardMaterial({ color: ITEM[kind].color, roughness: 0.35, metalness: 0.2 });
+      this.coinMats.set(kind, (mats = [edge, face, face]));
+    }
+    return mats;
+  }
+
   private addItem(kind: ItemKind, c: number, r: number): void {
-    const map = this.icon(kind);
     const group = new THREE.Group();
-    const face = new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: '#ffffff', emissiveIntensity: 0.1, roughness: 0.45 });
-    const edge = new THREE.MeshStandardMaterial({ color: ITEM[kind].color, roughness: 0.35, metalness: 0.2 });
-    const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.66, 0.2, 36), [edge, face, face]);
+    const coin = new THREE.Mesh(this.coin, this.coinOf(kind));
     coin.rotation.set(0.62, 0, 0);
     coin.castShadow = true;
     group.add(coin);
@@ -1155,7 +1183,7 @@ export class BombGame extends ArcadeGame {
     const T_ = 5.2;
     const k = g.t / T_;
     this.ug.value.set(0, 0, 0, Math.min(1, 0.25 + k * 0.75));
-    const beat = Math.abs(Math.sin(g.t * (3 + k * 9)));
+    const beat = Math.abs(Math.sin(g.t * (3 + k * 4)));
     g.group.scale.setScalar(2.35 * (1 + beat * 0.07 * (0.4 + k)));
     const left = Math.ceil(T_ - g.t);
     if (left <= 3 && left > 0 && g.said !== left) {
@@ -1210,26 +1238,22 @@ export class BombGame extends ArcadeGame {
 
   private runKurt(dt: number): void {
     if (this.row < 2 && !this.overtime) return;
-    if (!this.kurt) {
+    if (!this.flight) {
       this.kurtT -= dt;
       if (this.kurtT > 0 || this.giant || (this.left < 8 && !this.overtime)) return;
       this.kurtT = 13;
-      const k = new Kurt3D();
-      k.root.visible = true;
-      k.root.scale.setScalar(0.85);
-      this.field.add(k.root);
-      this.kurt = { k, t: 0, row: 1 + Math.floor(Math.random() * (this.R - 2)), next: 2 };
+      this.flight = { t: 0, row: 1 + Math.floor(Math.random() * (this.R - 2)), next: 2 };
       this.comment(pick([KANON.kurt1, KANON.kurt2]), true);
       this.sound('launch', { vol: 0.5, pitch: 0.8 });
       return;
     }
-    const w = this.kurt;
+    const w = this.flight;
     w.t += dt;
     const half = (this.C * T) / 2 + 9;
     const x = -half + w.t * 7.5;
     const z = this.zOf(w.row);
-    w.k.root.position.set(x, 4.6 + Math.sin(w.t * 3) * 0.4, z);
-    w.k.root.rotation.set(0, 0.9, -0.22);
+    this.kurt.root.position.set(x, 4.6 + Math.sin(w.t * 3) * 0.4, z);
+    this.kurt.root.rotation.set(0, 0.9, -0.22);
     const c = Math.round(x / T + (this.C - 1) / 2);
     if (c >= w.next && c < this.C - 1) {
       w.next = c + 2;
@@ -1242,8 +1266,8 @@ export class BombGame extends ArcadeGame {
       }
     }
     if (x > half) {
-      w.k.root.removeFromParent();
-      this.kurt = null;
+      this.kurt.root.position.set(0, AWAY, 0);
+      this.flight = null;
     }
   }
 
@@ -1308,13 +1332,13 @@ export class BombGame extends ArcadeGame {
       if (m) m.value = t;
     }
     if (this.snow) (this.snow.material as THREE.ShaderMaterial).uniforms.uTime.value = t;
-    this.kurt?.k.update(dt, this.show.kurt.mouth, this.show.kurt.speaking);
+    if (this.flight) this.kurt.update(dt, this.show.kurt.mouth, this.show.kurt.speaking);
   }
 
   protected extraSpots(free: THREE.Vector3[]): void {
     this.bombs.slice(0, 2).forEach((b, i) => {
       const at = this.view.inPicture(SPARK.set(b.x, 1, b.z));
-      free[i].set(at.x, at.y, 0.1 + 0.02 * Math.sin(this.time * 30));
+      free[i].set(at.x, at.y, 0.1 + 0.015 * Math.sin(this.time * 8 + i));
     });
   }
 
@@ -1322,6 +1346,8 @@ export class BombGame extends ArcadeGame {
     for (const b of [...this.bombs]) this.removeBomb(b);
     if (this.giant) this.giant.group.removeFromParent();
     this.giant = null;
+    this.flight = null;
+    this.kurt.root.position.set(0, AWAY, 0);
     this.ug.value.w = 0;
     this.danger.fill(0);
     this.markDanger();
@@ -1349,8 +1375,8 @@ export class BombGame extends ArcadeGame {
     for (const t of this.iconTex.values()) t.dispose();
     this.grid?.dispose();
     super.exit();
-    for (const g of this.bombParts.geo) g.dispose();
-    for (const m of this.bombParts.mat) m.dispose();
+    for (const g of [...this.bombParts.geo, this.coin]) g.dispose();
+    for (const m of [...this.bombParts.mat, ...[...this.coinMats.values()].flat()]) m.dispose();
   }
 
   // ═════════════════════════════ the computer ═════════════════════════════

@@ -192,6 +192,8 @@ export class Viggo implements Resident {
   /** 0 = nodding off, 1 = wide awake and up to something. */
   awake = 0.3;
   private awakeNow = 0.3;
+  /** How far he has come in his breathing. (Not "time × speed": every time the speed changed, he would tremble.) */
+  private lungs = 0;
   /** Moves when he leaps (the root stays at home). */
   private body = new THREE.Group();
   private bones: THREE.Bone[] = [];
@@ -576,7 +578,8 @@ export class Viggo implements Resident {
     s.leanX.v += (this.yaw - y0) * 0.9;
 
     // breathing
-    const breath = Math.sin(t * (1.35 + w * 0.7));
+    this.lungs += dt * (1.35 + w * 0.7);
+    const breath = Math.sin(this.lungs);
     s.tall.to = breath * 0.012 - (1 - w) * 0.05;
     s.belly.to = -breath * 0.03;
     // steps of at most 1/120 s keep the springs from exploding on a slow computer

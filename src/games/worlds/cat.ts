@@ -170,6 +170,8 @@ export class Cat implements Resident {
   /** 0 = dozing, 1 = wide awake and hunting. */
   awake = 0.25;
   private awakeNow = 0.25;
+  /** How far she has come in her breathing. (Not "time × speed": every time the speed changed, she would tremble.) */
+  private lungs = 0;
   /** Her head is bent down this much more: we're looking at her back, and want to see the back of her head (src/magi/laser.ts). */
   bow = 0;
   private yaw = 0;
@@ -302,7 +304,8 @@ export class Cat implements Resident {
     this.awakeNow += ((this.blow ? 1 : this.awake) - this.awakeNow) * (1 - Math.exp(-dt * 3));
     const w = this.awakeNow;
     // breathing
-    const breath = Math.sin(t * (1.5 + w)) * 0.5 + 0.5;
+    this.lungs += dt * (1.5 + w);
+    const breath = Math.sin(this.lungs) * 0.5 + 0.5;
     this.body.root.scale.set(1 + breath * 0.018, 1 + breath * 0.03, 1);
     // looking
     const look = this.blow ? tmpA.copy(this.blow.to) : this.root.worldToLocal(tmpA.copy(this.target));

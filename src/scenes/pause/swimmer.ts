@@ -71,6 +71,8 @@ export class Swimmer {
   private dir = -1;
   private pitch = 0;
   private spin = 0;
+  /** How far the hands have come in their flapping. (Not "time × speed": the speed changes all the time, and then they'd only tremble.) */
+  private flap = Math.random() * 6;
   private aimless = new THREE.Vector2();
   private aimlessT = 0;
   private bubbleT = 0;
@@ -273,7 +275,8 @@ export class Swimmer {
     this.neck.rotation.set(-this.pitch * 0.25 * Math.abs(this.dir), this.dir * 0.86 + 0.05 * Math.sin(t * 1.3 + this.depth * 9), this.pitch * 0.55 * this.dir);
     this.trunk.scale.set(1 + 0.05 * (this.fat - 1), this.fat, this.fat);
     this.swim.update(dt, 0.9 + s * 0.62, 0.13 + Math.min(0.26, s * 0.05), 0);
-    this.hands.forEach((h, i) => h.rotation.set(0, (i ? -1 : 1) * (0.75 + 0.42 * Math.sin(t * (5 + s) + i * 0.8)), 0.25 * Math.sin(t * 4.1 + i * 2)));
+    this.flap += dt * (5 + s);
+    this.hands.forEach((h, i) => h.rotation.set(0, (i ? -1 : 1) * (0.75 + 0.42 * Math.sin(this.flap + i * 0.8)), 0.25 * Math.sin(t * 4.1 + i * 2)));
 
     // (a figure without legs still thinks it's a figure: this is where it is)
     const fig = this.figure;

@@ -399,7 +399,8 @@ export class Market {
   private readonly leaves: THREE.Group[] = [];
   private readonly glare: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>[] = [];
   private readonly beams: { mesh: THREE.Mesh; mat: THREE.ShaderMaterial };
-  private readonly windows = { uTime: { value: 0 }, uMap: { value: null as THREE.Texture | null }, uJoy: { value: 0 } };
+  /** (uHop = how far they've come in their hopping: they hop quicker the happier they are.) */
+  private readonly windows = { uHop: { value: 0 }, uMap: { value: null as THREE.Texture | null }, uJoy: { value: 0 } };
   private readonly little: LittleKede | null;
   private readonly textures: THREE.Texture[] = [];
   private readonly parts = carMaterials();
@@ -418,7 +419,9 @@ export class Market {
     if (this.little) {
       const { little } = this;
       const p = this.places.find((o) => o.id === 'kede')!;
+      let hop = 0;
       p.live = (dt, t, k) => {
+        hop += dt * (2.2 + k * 3);
         this.root.updateWorldMatrix(true, false);
         little.root.position.copy(p.root.position);
         little.root.position.y += p.thing.position.y;
@@ -426,7 +429,7 @@ export class Market {
         const d = little.kede;
         d.speed = 10;
         d.to.side = Math.sin(t * 2.2) * (0.06 + k * 0.16);
-        d.to.crouch = 1 + Math.abs(Math.sin(t * (2.2 + k * 3))) * (1 + k * 3);
+        d.to.crouch = 1 + Math.abs(Math.sin(hop)) * (1 + k * 3);
         d.to.tilt = Math.sin(t * 1.3) * 0.14;
         // "me! me! me!"
         if (k > 0.4) {
@@ -805,11 +808,11 @@ export class Market {
       uniforms: this.windows,
       vertexShader: 'attribute float aId; varying vec2 vUv; varying float vId; void main() { vUv = uv; vId = aId; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: /* glsl */ `
-        uniform sampler2D uMap; uniform float uTime; uniform float uJoy; varying vec2 vUv; varying float vId;
+        uniform sampler2D uMap; uniform float uHop; uniform float uJoy; varying vec2 vUv; varying float vId;
         float who(vec2 uv, float n, float up) {
           // everybody hops in their own time, and stays in their own column
           float col = floor(uv.x * n);
-          float hop = abs(sin(uTime * (2.6 + 3.0 * uJoy) + col * 2.31 + vId * 1.7)) * (0.05 + 0.13 * uJoy);
+          float hop = abs(sin(uHop + col * 2.31 + vId * 1.7)) * (0.05 + 0.13 * uJoy);
           vec2 q = vec2((uv.x * n + mod(vId * 3.0, 16.0)) / 16.0, (uv.y - up - hop) * 2.1);
           return q.y < 0.0 || q.y > 1.0 ? step(q.y, 0.0) : texture2D(uMap, q).r;
         }
@@ -980,8 +983,8 @@ export class Market {
     const { t } = this;
     BULBS.uTime.value += dt;
     this.stall.update(dt);
-    this.windows.uTime.value += dt;
     this.windows.uJoy.value += (joy - this.windows.uJoy.value) * (1 - Math.exp(-dt * 3));
+    this.windows.uHop.value += dt * (2.6 + 3 * this.windows.uJoy.value);
     for (const p of this.places) p.update(dt, t);
     const eyes = this.eyes.set(0, 1.5, 1.2);
     for (const g of this.garages) g.update(dt, eyes);
