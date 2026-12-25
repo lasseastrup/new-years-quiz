@@ -828,12 +828,13 @@ export class TeamsScene extends Scene {
     for (const t of TEAM_IDS) input.rumble(t, 1, 1, 500);
     this.setTitle(HOLD_TEKST.pumpet[0], HOLD_TEKST.pumpet[1]);
     this.stage3d.party();
+    void this.tl.tween(0.8, (k) => (this.stage3d.aside = k), ease.outCubic);
     // now it's worth walking round them
-    this.move(shot(V(-13.5, 4.4, 28), V(-0.6, 2.7, 0), 25), 1.8);
+    this.move(shot(V(-10.5, 4.4, 28.6), V(-1.9, 2.7, 0), 26.5), 1.8);
     await this.wait(1.5);
     const dance: Emote[] = ['floss', 'disco', 'twist', 'robot', 'arms', 'dab', 'jump', 'clap'];
     this.dolls.forEach((d, i) => d.fig.play(dance[i % dance.length]));
-    this.move(shot(V(13.5, 4.4, 28), V(0.6, 2.7, 0), 25), 4.6, ease.inOutSine);
+    this.move(shot(V(10.5, 4.4, 28.6), V(1.9, 2.7, 0), 26.5), 4.6, ease.inOutSine);
     await this.say(HOLD.pumpet);
     await this.wait(1.4);
     kurt.hide();
@@ -919,6 +920,7 @@ export class TeamsScene extends Scene {
         }, ease.inOutSine, i * 0.06);
       });
     audio.play('swoosh-up', { vol: 0.6 });
+    void this.tl.tween(1.2, (k) => (this.stage3d.aside = 1 - k), ease.inOutSine);
     const steps = [...walk(kids, 1.3, 0, 2.85), ...walk(adults, -1.5, 2.35, 2.85)];
     this.move(shot(V(0, 5.2, 27), V(0, 5.0, 0), 25), 1.4);
     for (const d of this.dolls) void this.tl.tween(0.9, (v) => (d.size = 1.85 + 0.15 * v));

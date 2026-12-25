@@ -45,7 +45,8 @@
 /* Teksterne holder sig væk fra banen: advarsler oppe under pointene, Kurt nederst. */
 .ar.big .ar-msg { top: 146px; font-size: 104px; -webkit-text-stroke-width: 18px; }
 .ar.big .ar-msg small { font-size: 44px; margin-top: 8px; }
-.ar.big .ar-caption { top: auto; bottom: 22px; }
+/* (there are signs in the corners) */
+.ar.big .ar-caption { top: auto; bottom: 22px; max-width: 960px; }
 
 /* Farvekampen: to farver vokser mod hinanden, og messingskiltet på rammen. */
 .fa-judge {

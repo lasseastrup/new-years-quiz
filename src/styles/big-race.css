@@ -145,7 +145,7 @@
 .rc-flash { position: absolute; inset: 0; z-index: 9; background: #fff; animation: rc-flash .8s ease-out forwards; }
 @keyframes rc-flash { to { opacity: 0; } }
 /* (what Kurt was saying is old news; on the podium he gets the top of the screen) */
-.ar.race.won .ar-caption { top: 14px; bottom: auto; max-width: 1700px; font-size: 34px; }
+.ar.race.won .ar-caption { top: 14px; bottom: auto; max-width: 960px; font-size: 34px; }
 .ar.race.hushed .ar-caption { opacity: 0; transition: none; }
 .rc-album { position: absolute; inset: 0; z-index: 5; overflow: hidden; }
 .rc-print { position: absolute; inset: 64px 130px 40px; border: solid #fffdf6; border-width: 34px 34px 158px; box-shadow: 0 0 0 1400px rgba(22, 10, 52, .82), 0 26px 40px rgba(0, 0, 0, .5), inset 0 0 0 3px rgba(0, 0, 0, .16); rotate: -1.6deg; animation: rc-print .5s cubic-bezier(.2, 1.5, .4, 1); }

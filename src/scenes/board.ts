@@ -128,6 +128,8 @@ export abstract class BoardScene extends Scene {
     const [c, r] = p.key.split('-').map(Number);
     this.cur = { c, r };
     this.turn = p.team;
+    // (at once: with a surprise in between it takes a minute until the next turn begins, and if somebody reloads the page …)
+    this.show.state.set(this.k('turn'), this.used[p.key] ? otherTeam(p.team) : p.team);
     // no result, or the host stopped it: nobody loses a joker on that
     if (p.joker && (this.used[p.key] ?? 'none') === 'none') {
       this.show.state.teams[p.team].jokers++;

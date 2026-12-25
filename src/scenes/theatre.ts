@@ -58,6 +58,8 @@ export class Theatre {
   readonly sun: THREE.DirectionalLight;
   /** 0 = the curtains are closed, 1 = open. */
   open = 0;
+  /** 1 = drawn even further to the sides. When the camera walks round the stage, they would be in front of whoever stands at the end of the row. */
+  aside = 0;
   /** What everything hangs by. */
   readonly string = new THREE.MeshStandardMaterial({ color: '#f5eee0', roughness: 1 });
   /** The red cloth along the top: it can be drawn up when something tall is on the stage. */
@@ -543,7 +545,7 @@ export class Theatre {
     }
     for (const c of this.curtains) {
       const v = ease.inOutCubic(clamp(this.open, 0, 1));
-      c.o.scale.x = 1 - v * 0.76;
+      c.o.scale.x = 1 - v * (0.76 + 0.14 * this.aside);
       c.o.rotation.y = Math.sin(t * 0.8 + c.side) * 0.012;
     }
     for (const b of this.bursts) {

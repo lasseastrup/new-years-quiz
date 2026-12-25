@@ -567,8 +567,9 @@ export abstract class ArcadeGame extends Scene {
     const a = this.show.audio;
     a.play('boot', { vol: 0.5 });
     const n = this.hud.news;
-    n.innerHTML = `<div class="nb">Kurt-Opdatering: <b>GRAFIK ${g.version}</b></div><div class="np"><i></i></div>`;
+    n.innerHTML = `<div class="nb">Kurt-Opdatering</div><div class="np"><i></i></div><div class="nn">GRAFIK ${g.version}</div>`;
     n.className = 'ar-news on';
+    this.layer.classList.add('news');
     const line = (ARKADE as Record<string, string>)[`gen${next}`];
     void this.show.kurt.say(line, { bubble: false });
     this.caption(line, 5);
@@ -589,10 +590,11 @@ export abstract class ArcadeGame extends Scene {
     }
     this.setGen(next);
     this.show.state.set('arcade.gen', next);
-    n.innerHTML = `<div class="ny">${g.year}</div><div class="nn">${g.name}</div><div class="nj">${esc(g.joke)}</div>`;
+    n.innerHTML = `<div class="nb">${g.year}</div><div class="nn">${g.name}</div><div class="nj">${esc(g.joke)}</div>`;
     n.className = 'ar-news on done';
-    await this.wait(3.6);
+    await this.wait(4.2);
     n.className = 'ar-news';
+    this.layer.classList.remove('news');
   }
 
   // ═════════════════════════════ kurvebolde ═════════════════════════════

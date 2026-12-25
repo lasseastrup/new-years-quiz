@@ -90,5 +90,5 @@
 /* de store ord og Kurts tekst: uden om kortet og detektorerne */
 .ar.hunt .ar-msg { top: 214px; font-size: 112px; z-index: 4; }
 .ar.hunt .ar-msg small { font-size: 46px; }
-.ar.hunt .ar-caption { bottom: 14px; max-width: 1240px; font-size: 30px; padding: 6px 22px 8px; z-index: 4; }
+.ar.hunt .ar-caption { bottom: 14px; max-width: 960px; font-size: 30px; padding: 6px 22px 8px; z-index: 4; }
 .ar.hunt .ar-tag { display: none; }

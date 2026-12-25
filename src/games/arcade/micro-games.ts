@@ -942,10 +942,23 @@ function grib(c: Ctx): Run {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.font = `150px ${EMOJI}`;
-    g.fillText('🧁', w * 0.14, h / 2);
-    g.fillText('🧁', w * 0.86, h / 2);
-    write(g, `GRIB ${need}!`, w / 2, h / 2 - (c.hard ? 56 : 0), 170, '#ffffff', '#b8237a');
-    if (c.hard) write(g, 'Men ikke støvlerne', w / 2, h / 2 + 110, 74, '#ffffff', '#b8237a');
+    const y = h / 2 - (c.hard ? 92 : 0);
+    g.fillText('🧁', w * 0.14, y);
+    g.fillText('🧁', w * 0.86, y);
+    write(g, `GRIB ${need}!`, w / 2, y, 170, '#ffffff', '#b8237a');
+    if (!c.hard) return;
+    // (big, dark and with a picture: it has to be read with 160 pixels in four shades of green, too)
+    const [bx, by, r] = [w * 0.21, h / 2 + 128, 74];
+    g.font = `112px ${EMOJI}`;
+    g.fillText('🥾', bx, by + 6);
+    g.strokeStyle = '#e4002b';
+    g.lineWidth = 20;
+    g.beginPath();
+    g.arc(bx, by, r, 0, P * 2);
+    g.moveTo(bx - r * 0.7, by - r * 0.7);
+    g.lineTo(bx + r * 0.7, by + r * 0.7);
+    g.stroke();
+    write(g, 'IKKE STØVLER', w * 0.61, by + 4, 104, '#5c0a3a', '');
   });
   return {
     tick(dt) {

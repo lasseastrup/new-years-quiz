@@ -30,17 +30,21 @@
 .ar-gen:empty { display: none; }
 .ar-gen b { color: #ffe14d; }
 .ar.won .ar-gen { opacity: 0; }
+/* Kurt installs new graphics while they play: a strip along the edge, so it hides neither players nor bombs */
 .ar-news {
-  position: absolute; left: 50%; bottom: 40px; translate: -50% 0; min-width: 760px; padding: 18px 40px 22px; border-radius: 26px; background: rgba(12, 6, 32, .86); border: 5px solid #57e3ff;
-  box-shadow: 0 0 60px rgba(87, 227, 255, .5); text-align: center; transform: translateY(320px); transition: transform .5s cubic-bezier(.2, 1.2, .4, 1);
+  position: absolute; left: 26px; right: 26px; bottom: 18px; height: 84px; display: flex; align-items: center; overflow: hidden; border-radius: 20px; background: rgba(12, 6, 32, .9); border: 5px solid #57e3ff;
+  box-shadow: 0 0 60px rgba(87, 227, 255, .5); font-weight: 700; white-space: nowrap; transform: translateY(calc(100% + 80px)); transition: transform .5s cubic-bezier(.2, 1.2, .4, 1);
 }
 .ar-news.on { transform: none; }
-.ar-news .nb { font-size: 38px; }
-.ar-news .np { height: 26px; margin-top: 14px; border-radius: 99px; background: rgba(255, 255, 255, .16); overflow: hidden; }
+.ar.news .ar-gen { opacity: 0; }
+.ar-news .nb { align-self: stretch; display: grid; place-content: center; min-width: 150px; padding: 0 32px 4px; background: #57e3ff; color: #0c0620; font-size: 38px; }
+.ar-news .np { flex: 1; height: 28px; margin: 0 34px; border-radius: 99px; background: rgba(255, 255, 255, .16); overflow: hidden; }
 .ar-news .np i { display: block; height: 100%; width: 0; background: repeating-linear-gradient(90deg, #57e3ff 0 26px, #2fb3ff 26px 36px); }
-.ar-news .ny { font-size: 34px; color: #57e3ff; font-weight: 700; }
-.ar-news .nn { font-size: 92px; line-height: 1; font-weight: 700; color: #ffe14d; }
-.ar-news .nj { font-size: 34px; margin-top: 8px; }
+.ar-news .nn { padding: 0 34px 5px; font-size: 56px; line-height: 1; color: #ffe14d; }
+.ar-news .nj { padding: 0 34px 3px 0; font-size: 34px; }
+.ar-news .np + .nn { padding-left: 0; }
+.ar-news.done .nn { animation: ar-new .6s cubic-bezier(.2, 1.8, .4, 1) both; }
+@keyframes ar-new { from { transform: scale(2.4); opacity: 0; } }
 
 .ar-tag {
   position: absolute; left: 0; top: 0; margin-top: -46px; width: max-content; translate: -50% 0; font-size: 30px; font-weight: 700; line-height: 1.15; white-space: nowrap; color: #fff;
@@ -63,7 +67,7 @@
 .ar-msg.info { color: #7fe9ff; }
 .ar-msg small { display: block; font-size: 60px; margin-top: 14px; color: #fff; -webkit-text-stroke-width: 14px; }
 .ar-caption {
-  position: absolute; left: 50%; top: 142px; translate: -50% 0; max-width: 1300px; padding: 9px 26px 11px; border-radius: 20px; background: rgba(12, 6, 32, .72); font-size: 31px; font-weight: 500; text-align: center;
+  position: absolute; left: 50%; top: 142px; translate: -50% 0; width: max-content; max-width: 1300px; padding: 9px 26px 11px; border-radius: 20px; background: rgba(12, 6, 32, .72); font-size: 31px; font-weight: 500; text-align: center; text-wrap: pretty;
   opacity: 0; transition: opacity .3s;
 }
 .ar-caption b { color: #57e3ff; }
@@ -125,6 +129,11 @@
 .ar:is([data-style='onebit'], [data-style='gameboy'], [data-style='eightbit'], [data-style='crt'], [data-style='ascii']) .ar-msg { font-size: 104px; }
 .ar:is([data-style='onebit'], [data-style='gameboy'], [data-style='eightbit'], [data-style='crt'], [data-style='ascii']) .ar-msg small { font-size: 34px; }
 .ar:is([data-style='onebit'], [data-style='gameboy'], [data-style='eightbit'], [data-style='crt'], [data-style='ascii']) .ar-gen { font-size: 16px; align-items: center; }
+.ar:is([data-style='onebit'], [data-style='gameboy'], [data-style='eightbit'], [data-style='crt'], [data-style='ascii']) .ar-caption { font-size: 24px; line-height: 1.35; }
+.ar:is([data-style='onebit'], [data-style='gameboy'], [data-style='eightbit'], [data-style='crt'], [data-style='ascii']) .ar-news { border-radius: 0; }
+.ar:is([data-style='onebit'], [data-style='gameboy'], [data-style='eightbit'], [data-style='crt'], [data-style='ascii']) .ar-news .nb { font-size: 26px; padding-bottom: 0; }
+.ar:is([data-style='onebit'], [data-style='gameboy'], [data-style='eightbit'], [data-style='crt'], [data-style='ascii']) .ar-news .nn { font-size: 38px; padding-bottom: 0; }
+.ar:is([data-style='onebit'], [data-style='gameboy'], [data-style='eightbit'], [data-style='crt'], [data-style='ascii']) .ar-news .nj { font-size: 22px; padding-bottom: 0; }
 .ar[data-style='onebit'] .ar-team { background: #000; }
 .ar[data-style='onebit'] .ar-team.kids { background: #fff; color: #000; border-color: #000; outline: 4px solid #fff; }
 .ar[data-style='onebit'] .ar-team.kids .ar-score { -webkit-text-stroke: 0; }
@@ -155,6 +164,11 @@
 .da-strips { position: absolute; inset: 0; opacity: 0; transition: opacity .5s; }
 .ar.on .da-strips { opacity: 1; }
 .ar.dance .ar-gen { bottom: auto; top: 136px; font-size: 20px; }
+.ar.dance .ar-caption { max-width: 900px; }
+/* (at the bottom are the rings) */
+.ar.dance .ar-news { bottom: auto; top: 136px; transform: translateY(-300px); }
+.ar.dance .ar-news.on { transform: none; }
+.ar.dance.news .ar-caption { top: 244px; }
 .da-strip { position: absolute; left: 0; top: 0; transform-origin: 50% 0; display: flex; align-items: center; gap: 14px; padding: 6px 22px 8px; border-radius: 40px; background: rgba(12, 6, 32, .78); border: 4px solid var(--team); font-size: 34px; white-space: nowrap; }
 .da-strip b { font-weight: 700; }
 .da-strip em { font-style: normal; font-size: 26px; opacity: .85; font-variant-numeric: tabular-nums; }
@@ -195,5 +209,8 @@
 .ar[data-style='gameboy'] .mi-bar { background: #9bbc0f; color: #0f380f; border-color: #0f380f; }
 .ar[data-style='gameboy'] .mi-w { color: #d6ea5c; -webkit-text-stroke-color: #0f380f; }
 .ar.micro .ar-gen { bottom: auto; top: 136px; }
+/* (at the bottom it says what to do) */
+.ar.micro .ar-news { bottom: 130px; transform: translateY(calc(100% + 200px)); }
+.ar.micro .ar-news.on { transform: none; }
 /* (the question is at the top of the board: what Kurt says goes beside it) */
 .ar.micro.on:not(.won) .ar-caption { left: auto; right: 26px; top: 146px; translate: none; max-width: 490px; text-align: left; line-height: 1.22; }
