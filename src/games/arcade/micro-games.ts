@@ -741,7 +741,7 @@ function button(c: Ctx, not: boolean): Run {
         }
       }
       draw();
-      red.emissiveIntensity = 0.35 + 0.35 * Math.max(0, Math.sin(c.t * 7));
+      red.emissiveIntensity = 0.5 + 0.2 * Math.sin(c.t * 4);
       for (const s of c.stands) {
         const q = S[s.i];
         const f = s.p.fig;
@@ -1990,7 +1990,7 @@ function hamr(c: Ctx): Run {
         }
         if (s.ok === 1 && q.ding) lv = N;
         q.lamps.forEach((l, i) => {
-          const want = s.ok === 1 && q.ding ? 0.6 + 0.4 * Math.sin(c.t * 18 - i) : i <= lv ? (i > lv - 1 ? 1 : swinging ? 0.8 : 0.22) : 0.06;
+          const want = s.ok === 1 && q.ding ? 0.75 + 0.25 * Math.sin(c.t * 6 - i) : i <= lv ? (i > lv - 1 ? 1 : swinging ? 0.8 : 0.22) : 0.06;
           l.on += (want - l.on) * damp(want > l.on ? 60 : 16, dt);
           l.m.color.copy(l.base).multiplyScalar(0.1 + l.on * 1.35);
         });

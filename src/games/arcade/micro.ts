@@ -8,6 +8,7 @@ import { Kurt3D } from '../../engine/kurt3d.ts';
 import { enableShadows } from '../../engine/gfx/light.ts';
 import { disposeObject } from '../../engine/textures.ts';
 import { ease, pick } from '../../engine/util.ts';
+import type { CurveId } from '../../remote/protocol.ts';
 import { canvasTex } from '../kit.ts';
 import { ArcadeGame, type ArcadeSpec, type Player } from './arcade.ts';
 import type { StyleName } from './gens.ts';
@@ -45,7 +46,8 @@ type Step = 'wait' | 'word' | 'play' | 'result' | 'boss' | 'over';
 export class MicroGame extends ArcadeGame implements Ctx {
   protected readonly kind = 'micro';
   readonly fixedSides = true;
-  readonly noTwists = ['tiles', 'back', 'dvd', 'ads', 'flip'];
+  protected readonly music = 'tivoli' as const;
+  readonly noTwists: CurveId[] = ['tiles', 'back', 'dvd', 'ads', 'flip'];
   stands: Stand[] = [];
   t = 0;
   T = 5;
@@ -917,7 +919,7 @@ const BACK_FRAG = /* glsl */ `
     vec3 c = mix(a, b, in_);
     // a bright line where the new paint runs out
     c += (1.0 - smoothstep(0.0, 1.6, abs(length(p) - uK * uK * 52.0))) * (1.0 - uK) * 1.6;
-    c *= 0.62 + 0.09 * uBeat;
+    c *= 0.65 + 0.02 * uBeat;
     c *= (1.0 - smoothstep(8.0, 46.0, length(p))) * 0.55 + 0.45;
     gl_FragColor = vec4(c, 1.0);
   }`;

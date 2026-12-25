@@ -110,8 +110,8 @@ export const CONFIG = {
     duelToWin: 3,
     /** Lynduellen: så mange gange må man redde sin makker i hver duel. */
     duelRescues: 2,
-    /** Keglekampen: spilletid i sekunder. */
-    bowlSeconds: 90,
+    /** Keglekampen: spilletid i sekunder. Alle fire bowler på én gang, så hver spiller når omkring syv kugler på et minut. */
+    bowlSeconds: 60,
     /** Overraskelsen før butikken: point til BEGGE hold. (Tallet siges også højt: linjen "points" i content/spil/kede.ts.) */
     bossPoints: 1000,
   },
@@ -164,6 +164,10 @@ export const CONFIG = {
     quality: 'auto' as 'auto' | 'lav' | 'mellem' | 'høj' | 'ultra',
     /** Hvor meget lyse ting "gløder" (bloom). 1 = fuld styrke, 0 = slet ikke. */
     bloom: 0.6,
+    /** Hvor meget billedet ryster, når noget brager. 0 = slet ikke, 1 = voldsomt. */
+    shake: 0.3,
+    /** Hvor kraftigt billedet glimter ved brag, mål og fotografier. 0 = slet ikke, 1 = helt hvidt. */
+    flash: 0.4,
   },
 
   audio: {

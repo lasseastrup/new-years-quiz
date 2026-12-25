@@ -491,7 +491,7 @@ export class Pipeline {
       const fx = v.fx;
       u.uRect.value.set(v.rect.x, v.rect.y, v.rect.w, v.rect.h);
       u.uRays.value.copy(this.rays.color).multiplyScalar(rays.get(v) ?? 0);
-      u.uFxA.value.set(fx.zoom, fx.gray, fx.flash, fx.edge);
+      u.uFxA.value.set(fx.zoom, fx.gray, fx.flash * CONFIG.look.flash, fx.edge);
       u.uFxB.value.set(fx.chroma, fx.wobble, fx.dark, 0);
       u.uFlash.value.copy(fx.flashColor);
       u.uEdge.value.copy(fx.edgeColor);

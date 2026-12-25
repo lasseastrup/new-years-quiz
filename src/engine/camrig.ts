@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CONFIG } from '../config.ts';
 import type { Timeline } from './tween.ts';
 import { ease as E, type Ease } from './util.ts';
 
@@ -77,7 +78,7 @@ export class CamRig {
   }
 
   shake(amount: number): void {
-    this.shakeAmt = Math.max(this.shakeAmt, amount);
+    this.shakeAmt = Math.max(this.shakeAmt, amount * CONFIG.look.shake);
   }
 
   update(dt: number): void {
@@ -94,8 +95,10 @@ export class CamRig {
       p.y += Math.sin(t * 0.81 + 1.3) * this.sway * 0.6;
     }
     if (this.shakeAmt > 0.001) {
-      p.x += (Math.random() - 0.5) * this.shakeAmt;
-      p.y += (Math.random() - 0.5) * this.shakeAmt;
+      // (a rumble, not a rattle: it swings, it doesn't jump from place to place)
+      const t = this.t * 30;
+      p.x += (Math.sin(t) + Math.sin(t * 1.7 + 1)) * 0.3 * this.shakeAmt;
+      p.y += (Math.sin(t * 1.3 + 2) + Math.sin(t * 2.1)) * 0.3 * this.shakeAmt;
       this.shakeAmt *= Math.exp(-dt * 7);
     }
     this.camera.up.set(Math.sin(this.roll), Math.cos(this.roll), 0);

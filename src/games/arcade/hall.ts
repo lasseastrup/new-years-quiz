@@ -169,8 +169,7 @@ export class Hall {
     this.t += dt;
     if (this.screenMat) this.screenMat.uniforms.uTime.value = this.t;
     for (const l of this.lamps) {
-      const flick = Math.sin(this.t * 2.1 + l.p) > 0.985 ? 0.35 : 1;
-      l.m.color.copy(l.base).multiplyScalar((0.75 + 0.25 * Math.sin(this.t * 1.3 + l.p) + pulse * 0.5) * flick);
+      l.m.color.copy(l.base).multiplyScalar(0.85 + 0.15 * Math.sin(this.t * 0.9 + l.p) + pulse * 0.08);
     }
   }
 

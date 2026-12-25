@@ -245,7 +245,7 @@ export class BombGame extends ArcadeGame {
               float side = length(t - dir * along);
               safe = max(safe, (1.0 - smoothstep(0.86, 1.0, side)) * (1.0 - smoothstep(3.0, 3.2, back)));
             }
-            float pulse = 0.55 + 0.45 * sin(uClock * (5.0 + 14.0 * uGiant.w) - L * 0.7);
+            float pulse = 0.6 + 0.4 * sin(uClock * 5.0 - L * 0.7);
             vec3 no = vec3(1.0, 0.08, 0.05);
             vec3 yes = vec3(0.1, 0.95, 0.5);
             diffuseColor.rgb = mix(diffuseColor.rgb, mix(no * 0.55, yes * 0.5, safe), 0.75);
@@ -1244,7 +1244,8 @@ export class BombGame extends ArcadeGame {
     for (const b of this.bombs) {
       const k = Math.min(1, b.t / b.fuse);
       b.group.position.set(b.x, b.y, b.z);
-      const pulse = Math.sin(b.t * (5 + k * 16));
+      // (it throbs quicker and quicker, but never so quickly that it flickers)
+      const pulse = Math.sin(b.t * (4 + k * 6));
       const s = 1 + pulse * 0.07 * (0.4 + k) + Math.pow(k, 8) * 0.35;
       const big = b.mega ? 1.34 : 1.14;
       b.body.scale.set(s * big, ((2 - s) * 0.35 + s * 0.65) * big, s * big);
@@ -1258,7 +1259,7 @@ export class BombGame extends ArcadeGame {
         const dark = pulse > 0.2 && k > 0.3;
         main.color.setScalar(dark ? 0.01 : 1);
         main.emissiveIntensity = dark ? 0 : 6;
-      } else main.emissiveIntensity = Math.max(0, pulse) * k * k * 1.6;
+      } else main.emissiveIntensity = (0.75 + 0.25 * pulse) * k * k * 1.3;
       if (Math.random() < dt * 34) {
         b.spark.getWorldPosition(SPARK);
         this.glow.emit(SPARK, { count: 1, spread: 1.6, vel: UP, gravity: 5, colors: ['#ffd98a', '#ff9a3d'], size: [0.08, 0.18], life: [0.2, 0.5] });
@@ -1278,7 +1279,7 @@ export class BombGame extends ArcadeGame {
     if (this.bulbs) {
       const { im, cols } = this.bulbs;
       const c = new THREE.Color();
-      for (let i = 0; i < im.count; i++) im.setColorAt(i, c.copy(cols[i % cols.length]).multiplyScalar((i + Math.floor(t * 2.4)) % 3 === 0 ? 2.6 + this.beat : 0.7));
+      for (let i = 0; i < im.count; i++) im.setColorAt(i, c.copy(cols[i % cols.length]).multiplyScalar(1.35 + 0.65 * Math.sin(t * 1.6 - i * 0.7)));
       im.instanceColor!.needsUpdate = true;
     }
     if (this.soft) {

@@ -510,7 +510,8 @@ export class MirrorBall {
     if (!this.busy) return;
     this.dusk.material.opacity = clamp(this.k) * 0.5;
     this.t += dt;
-    const hit = Math.exp(-(((beat % 1) + 1) % 1) * 3.4);
+    // (a hint of the beat: the light mustn't flash)
+    const hit = 0.25 * Math.exp(-(((beat % 1) + 1) % 1) * 3.4);
     const at = new THREE.Vector3(0, 2.35 + (1 - ease.outBack(this.k)) * 7 + Math.sin(this.t * 1.3) * 0.06, 2.6);
     this.root.position.copy(at);
     this.root.rotation.z = Math.sin(this.t * 1.1) * 0.03;

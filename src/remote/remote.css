@@ -101,6 +101,9 @@ button.hot { background: var(--red); color: #fff; animation: hot 1.1s ease-in-ou
 button.next { width: 100%; min-height: 128px; font-size: 36px; background: var(--yellow); color: #1a1530; border-radius: 22px; }
 button.next:disabled { background: #262158; color: var(--muted); font-size: 28px; }
 .skip.live { box-shadow: inset 0 0 0 2px var(--yellow); }
+h3 small { text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 500; }
+.curves:empty { display: none; }
+.curves h3 { margin-bottom: 8px; }
 .grid { display: grid; gap: 8px; }
 .grid.two { grid-template-columns: 1fr 1fr; }
 .grid.three { grid-template-columns: 1fr 1fr 1fr; }

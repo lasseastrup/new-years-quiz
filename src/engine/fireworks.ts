@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CONFIG } from '../config.ts';
 import { pictureDots, wordDots, type Dot } from './fire/pictures.ts';
 import { drawShape, FAVOURITES } from './fire/shapes.ts';
 import { BEE, CROWD, FORM, HOT, ink, Sheet, SMOKE, SPARK, SPARKLE, STROBE, TWINKLE } from './fire/sheet.ts';
@@ -556,7 +557,7 @@ export class Fireworks {
     this.u.uWind.value = this.wind;
 
     this.flashLevel *= Math.exp(-Math.abs(dt) * 5);
-    this.flash.intensity = this.flashLevel * 700;
+    this.flash.intensity = this.flashLevel * 700 * (0.2 + 0.8 * CONFIG.look.flash);
     for (const g of this.u.uGlow.value) g.w *= Math.exp(-Math.abs(dt) * 1.5);
   }
 

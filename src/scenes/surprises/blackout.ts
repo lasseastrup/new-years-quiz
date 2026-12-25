@@ -287,8 +287,8 @@ export class Blackout extends Surprise<FlatHome> {
       t.dim -= dt;
       const weak = t.dim < 0 && t.dim > -0.8;
       if (t.dim < -0.8) t.dim = rand(6, 14);
-      const want = !t.on ? 0 : weak ? (Math.sin(this.time * 47) > 0.2 ? 0.75 : 0.12) : 1;
-      t.k += (want - t.k) * (1 - Math.exp(-dt * 26));
+      const want = !t.on ? 0 : weak ? 0.3 + 0.12 * Math.sin(this.time * 9) : 1;
+      t.k += (want - t.k) * (1 - Math.exp(-dt * 9));
     }
     // what they find on the way
     for (const f of this.finds) {

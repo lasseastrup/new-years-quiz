@@ -1,5 +1,5 @@
 /* ── Racerløbet (games/big/race.ts) ── */
-.ar.race .ar-bar, .ar.race .ar-gen { display: none; }
+.ar.race .ar-bar { display: none; }
 .ar.race .ar-tag { display: none; }
 /* the big words lie over the horizon of the two upper pictures, Kurt's in the middle at the bottom, beside the wheels of the two lower ones */
 .ar.race .ar-msg { top: 152px; font-size: 146px; z-index: 6; }

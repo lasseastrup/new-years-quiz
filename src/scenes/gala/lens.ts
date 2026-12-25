@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CONFIG } from '../../config.ts';
 import { ease as E, type Ease, lerp } from '../../engine/util.ts';
 import type { Shot } from '../../games/worlds/kit.ts';
 
@@ -48,7 +49,7 @@ export class Lens {
   }
 
   shake(k: number): void {
-    this.jolt = Math.min(1.6, Math.max(this.jolt, k));
+    this.jolt = Math.min(1.6, Math.max(this.jolt, k * CONFIG.look.shake));
   }
 
   update(dt: number): void {
@@ -72,9 +73,11 @@ export class Lens {
     const j = this.jolt * 0.55;
     const s = this.sway * (now.fov / 40);
     cam.position.copy(now.pos);
-    cam.position.x += Math.sin(t * 0.61) * s + Math.sin(t * 1.73) * s * 0.3 + (Math.random() - 0.5) * j;
-    cam.position.y += Math.sin(t * 0.83 + 1.3) * s * 0.7 + (Math.random() - 0.5) * j;
-    cam.up.set(Math.sin(t * 0.47) * 0.004 + (Math.random() - 0.5) * j * 0.06, 1, 0);
+    // (a rumble, not a rattle: it swings, it doesn't jump from place to place)
+    const q = t * 30;
+    cam.position.x += Math.sin(t * 0.61) * s + Math.sin(t * 1.73) * s * 0.3 + (Math.sin(q) + Math.sin(q * 1.7 + 1)) * 0.3 * j;
+    cam.position.y += Math.sin(t * 0.83 + 1.3) * s * 0.7 + (Math.sin(q * 1.3 + 2) + Math.sin(q * 2.1)) * 0.3 * j;
+    cam.up.set(Math.sin(t * 0.47) * 0.004 + Math.sin(q * 0.8) * j * 0.02, 1, 0);
     cam.lookAt(now.look);
     if (Math.abs(cam.fov - now.fov) > 1e-3) {
       cam.fov = now.fov;

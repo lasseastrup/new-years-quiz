@@ -90,6 +90,7 @@ const BOX_LOOK: Record<BoxKind, { icon: string; color: string }> = {
 export class PongGame extends ArcadeGame {
   protected readonly kind = 'pong';
   readonly fixedSides = true;
+  protected readonly music = 'synthwave' as const;
   private bats: Bat[] = [];
   private balls: Ball[] = [];
   private walls: { mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial; base: THREE.Color; hit: number }[] = [];
@@ -755,12 +756,12 @@ export class PongGame extends ArcadeGame {
     this.kurt?.update(dt, this.show.kurt.mouth, this.show.kurt.speaking);
     for (const w of this.walls) {
       w.hit = Math.max(0, w.hit - dt * 4);
-      w.mat.color.copy(w.base).multiplyScalar(0.75 + beat * 0.25 + w.hit * 2.6);
+      w.mat.color.copy(w.base).multiplyScalar(0.88 + beat * 0.06 + w.hit * 1.5);
     }
     for (const t of TEAM_IDS) {
       const g = this.goals[t];
       g.hit = Math.max(0, g.hit - dt * 1.6);
-      g.mat.color.copy(g.base).multiplyScalar(0.8 + Math.sin(this.time * 30) * g.hit * 1.4 + g.hit * 2);
+      g.mat.color.copy(g.base).multiplyScalar(0.8 + g.hit * 1.8);
     }
     if (this.phase !== 'won' && this.phase !== 'outro') for (const b of this.bats) this.placeBat(b, dt);
     this.balls.forEach((b, i) => {

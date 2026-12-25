@@ -267,7 +267,6 @@ export class Stadium {
   private now = 1;
   /** How big a part of the lamps isn't switched off at the mast. */
   private share = 1;
-  private flicker = 0;
   private snap = 0;
   private t = 0;
   /** How strong the floodlights are at full power. */
@@ -587,9 +586,8 @@ export class Stadium {
   flash(k: number): void {
     this.snap = Math.max(this.snap, k);
   }
-  /** The floodlights (0–1). They take a moment, and they flicker on the way. */
+  /** The floodlights (0–1). They take a moment. */
   set light(k: number) {
-    if (k > this.power) this.flicker = 0.5;
     this.power = k;
   }
   get light(): number {
@@ -617,9 +615,8 @@ export class Stadium {
 
   update(dt: number, beat: number, lookX = 0, lookZ = 0, pixels = 1080): void {
     this.t += dt;
-    this.flicker = Math.max(0, this.flicker - dt);
-    this.now += (this.power - this.now) * (1 - Math.exp(-dt * (this.power > this.now ? 7 : 14)));
-    const k = this.now * (this.flicker > 0 ? (Math.sin(this.t * 60) > -0.2 ? 1 : 0.35) : 1);
+    this.now += (this.power - this.now) * (1 - Math.exp(-dt * (this.power > this.now ? 3.5 : 7)));
+    const k = this.now;
     for (const l of this.spots) l.intensity = Stadium.FLOOD * k * this.share;
     this.lampM.color.set('#ffefcc').multiplyScalar(0.12 + 1.5 * k);
     this.streaks.material.color.set('#ffdfa8').multiplyScalar(0.85 * k);

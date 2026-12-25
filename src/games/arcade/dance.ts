@@ -7,6 +7,7 @@ import { Kurt3D } from '../../engine/kurt3d.ts';
 import { TEAM_IDS } from '../../engine/state.ts';
 import { el, esc, pick } from '../../engine/util.ts';
 import type { Pose } from '../../figures/figure.ts';
+import type { CurveId } from '../../remote/protocol.ts';
 import { canvasTex } from '../kit.ts';
 import { ArcadeGame, type ArcadeSpec, type Player } from './arcade.ts';
 import { DRESS, type StyleName } from './gens.ts';
@@ -103,7 +104,7 @@ export class DanceGame extends ArcadeGame {
   protected readonly kind = 'dance';
   readonly onBeat = true;
   readonly fixedSides = true;
-  readonly noTwists = ['back', 'flip', 'spin', 'swap', 'ads'];
+  readonly noTwists: CurveId[] = ['back', 'flip', 'spin', 'swap', 'ads'];
   protected readonly music = 'disko' as const;
   private tracks: Track[] = [];
   private lane = 1.3;
@@ -152,7 +153,7 @@ export class DanceGame extends ArcadeGame {
     const hall = this.makeHall({ a: '#ff2e9a', b: '#22d3ff', hx: 17, hz: 14, empty: true, floor: 5, light: 0.62, ambient: 0.42, shadows: 17 });
     const floor = this.makeFloor({ w: 38, h: 30, tile: 1.27, base: '#0b0818', gap: '#020107', idle: '#5a2bd0', idleK: 0.05, roughness: 0.18 });
     this.stage.add(floor.mesh);
-    this.view.pipe.setBloom([0.95, 0.6, 1.05]);
+    this.view.pipe.setBloom([0.7, 0.6, 1.05]);
     this.view.style.fine = 1.75;
 
     // from left to right: the kids' two, the parents' two
@@ -207,7 +208,7 @@ export class DanceGame extends ArcadeGame {
     root.add(mesh);
     const fog = new THREE.Mesh(
       new THREE.PlaneGeometry(w + 1.4, LEN * 0.62, 1, 1).rotateX(-Math.PI / 2 + 0.12).translate(0, 1.15, HIT - LEN * 0.5),
-      new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uK: { value: 0 }, uT: { value: 0 }, uBeat: { value: 0 }, uSeed: { value: p.index * 7.3 } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: FOG_FRAG }),
+      new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uK: { value: 0 }, uT: { value: 0 }, uSeed: { value: p.index * 7.3 } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: FOG_FRAG }),
     );
     fog.userData.noShadow = true;
     fog.renderOrder = 7;
@@ -388,7 +389,7 @@ export class DanceGame extends ArcadeGame {
     this.stage.add(g);
 
     this.wall = new THREE.ShaderMaterial({
-      uniforms: { uPos: { value: 0 }, uShare: { value: 0.5 }, uBeat: { value: 0 }, uPower: { value: 1 }, uA: { value: new THREE.Color('#ff9d2e') }, uB: { value: new THREE.Color('#3f86ff') } },
+      uniforms: { uPos: { value: 0 }, uShare: { value: 0.5 }, uPower: { value: 1 }, uA: { value: new THREE.Color('#ff9d2e') }, uB: { value: new THREE.Color('#3f86ff') } },
       vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: WALL_FRAG,
     });
@@ -637,9 +638,9 @@ export class DanceGame extends ArcadeGame {
     if (n.kind === 'star') t.stars.hit++;
     const at = this.spot(t, n.dir);
     const c = n.kind === 'star' ? '#ffd23f' : COLORS[n.dir];
-    this.glow.emit(at, { count: [20, 11, 6][grade], jitter: 0.25, spread: 4.5, vel: V2.set(0, 5, 0), gravity: 7, colors: [c, '#ffffff', c], size: [0.14, 0.38], life: [0.25, 0.6], drag: 1.5 });
-    this.floor?.ring(t.x + (n.dir - 1.5) * this.lane, HIT, c, grade === 0 ? 1.1 : 0.55);
-    this.floor?.ring(t.x, HIT - LEN - 2.3, c, 0.5);
+    this.glow.emit(at, { count: [11, 7, 4][grade], jitter: 0.25, spread: 4, vel: V2.set(0, 4.5, 0), gravity: 7, colors: [c], size: [0.14, 0.38], life: [0.25, 0.6], drag: 1.5 });
+    // (faint: with four who dance there are ten of them every second)
+    if (grade === 0) this.floor?.ring(t.x + (n.dir - 1.5) * this.lane, HIT, c, 0.3);
     t.p.fig.mood(grade === 0 ? 'happy' : 'wow', 0.8);
     this.sound(grade === 0 ? 'sparkle' : 'pop', { vol: grade === 0 ? 0.14 : 0.16, pitch: 1 + n.dir * 0.12 });
     if (!t.p.bot) this.show.input.rumble(t.p.team, 0.12, grade === 0 ? 0.35 : 0.2, 50, t.p.slot);
@@ -807,7 +808,7 @@ export class DanceGame extends ArcadeGame {
     to.fx = { kind, t: 0, T: kind === 'roll' ? 4.2 : 6 };
     this.popAt(new THREE.Vector3(to.x, 2.5, HIT - LEN * 0.5), DANS_ORD[kind], 'bad');
     this.sound('boom', { vol: 0.35, pitch: 1.5 });
-    this.floor?.ring(to.x, HIT - LEN * 0.5, '#ff5fa8', 1.8);
+    this.floor?.ring(to.x, HIT - LEN * 0.5, '#ff5fa8', 0.8);
     if (!to.p.bot) this.show.input.rumble(to.p.team, 0.6, 0.6, 220, to.p.slot);
   }
 
@@ -846,8 +847,9 @@ export class DanceGame extends ArcadeGame {
     const f = ((this.pos % 1) + 1) % 1;
     const beat = Math.pow(1 - f, 3);
     const g = this.glowPower;
+    // THE LIGHT IS CALM. It drifts and swells with the tune, but nothing blinks on the beat: it's Kurt,
+    // the dancers and the arrows who keep time. (Everything here goes by `pos`, the beats of the music.)
     this.wall.uniforms.uPos.value = this.pos;
-    this.wall.uniforms.uBeat.value = beat;
     this.wall.uniforms.uShare.value = this.share;
     for (const b of this.balls) b.rotation.y += dt * 0.7;
     this.decks.forEach((d, i) => (d.rotation.y -= dt * (3.5 + (this.speedStep * i))));
@@ -855,15 +857,14 @@ export class DanceGame extends ArcadeGame {
     this.kurt.root.position.y = 1.6 + beat * 0.16;
     this.kurt.root.rotation.z = Math.sin(this.pos * Math.PI) * 0.09;
     this.beams.forEach((b, i) => {
-      const k = Math.floor(this.pos / 4) % 2;
-      b.m.rotation.z = Math.sin(this.pos * 0.39 + b.p * (k ? 1 : -1)) * 0.5;
-      b.m.rotation.x = 0.28 + Math.sin(this.pos * 0.26 + b.p) * 0.24;
-      b.m.material.uniforms.uK.value = (this.phase === 'play' || this.phase === 'ready' ? 0.3 : 0.12) + ((Math.floor(this.pos) + i) % 2 ? beat * 0.5 : 0);
+      b.m.rotation.z = Math.sin(this.pos * 0.15 + b.p) * 0.45;
+      b.m.rotation.x = 0.28 + Math.sin(this.pos * 0.11 + b.p) * 0.2;
+      b.m.material.uniforms.uK.value = (this.phase === 'play' || this.phase === 'ready' ? 0.3 : 0.14) + Math.sin(this.pos * 0.24 + i * 1.9) * 0.08;
     });
     // spots from the mirror balls wander across the floor
     for (let i = 0; i < 10; i++) {
-      const a = this.pos * 0.2 + (i / 10) * Math.PI * 2;
-      this.floor?.lamp(i, Math.cos(a * 1.3 + i) * 15, Math.sin(a) * 11 - 2, SPOTS[i % SPOTS.length], 2.2, (0.35 + beat * 0.5) * g);
+      const a = this.pos * 0.08 + (i / 10) * Math.PI * 2;
+      this.floor?.lamp(i, Math.cos(a * 1.3 + i) * 15, Math.sin(a) * 11 - 2, SPOTS[i % SPOTS.length], 2.4, 0.42 * g);
     }
     if (this.phase === 'won' || this.phase === 'outro') return;
     this.drawNotes(dt);
@@ -876,7 +877,7 @@ export class DanceGame extends ArcadeGame {
     const w = this.lane * 2 + 0.2;
     for (const s of [-1, 1]) {
       const z = HIT + 1 - ((time * 9 + (s + 1) * 4) % (LEN * 0.9));
-      this.glow.emit(V.set(t.x + s * w, 0.8, z), { count: 2, jitter: 0.25, spread: 0.7, vel: V2.set(0, 3.4, 0), colors: ['#ff5a1f', '#ffb52e', '#ffe97a'], size: [0.25, 0.65], life: [0.25, 0.6], drag: 1 });
+      if (Math.random() < 0.6) this.glow.emit(V.set(t.x + s * w, 0.8, z), { count: 1, jitter: 0.25, spread: 0.7, vel: V2.set(0, 2.6, 0), colors: ['#ff5a1f', '#ffa02e'], size: [0.25, 0.6], life: [0.4, 0.8], drag: 1 });
     }
   }
 
@@ -929,7 +930,6 @@ export class DanceGame extends ArcadeGame {
       tr.fog.visible = fog > 0.01;
       tr.fog.material.uniforms.uK.value = fog;
       tr.fog.material.uniforms.uT.value = t;
-      tr.fog.material.uniforms.uBeat.value = Math.pow(1 - f, 3);
       const u = tr.road.uniforms;
       u.uPos.value = this.pos;
       u.uT.value = t;
@@ -938,10 +938,10 @@ export class DanceGame extends ArcadeGame {
       u.uFire.value += ((tr.shownMult - 1) / 3 - u.uFire.value) * Math.min(1, dt * 4);
       const flash = u.uFlash.value as number[];
       tr.pads.forEach((p, i) => {
-        p.k = Math.max(0, p.k - dt * 5.5);
+        p.k = Math.max(0, p.k - dt * 4);
         flash[i] = p.k;
         p.m.scale.setScalar(1 - p.k * 0.12 + Math.pow(1 - f, 5) * 0.05);
-        p.ring.emissiveIntensity = (0.4 + p.k * 2.2 + Math.pow(1 - f, 4) * 0.35) * (0.35 + 0.65 * this.glowPower);
+        p.ring.emissiveIntensity = (0.45 + p.k * 1.2 + Math.pow(1 - f, 4) * 0.12) * (0.35 + 0.65 * this.glowPower);
       });
       const bend = (z: number) => Math.sin((HIT - z) * 0.42 + t * 3.1) * 1.25 * wave * Math.min(1, (HIT - z) / 7);
       let a = 0;
@@ -1080,17 +1080,17 @@ const ROAD_FRAG = /* glsl */ `
     float bar = step(mod(floor(b + 0.5) + 0.01, 4.0), 0.5);
     c += (uTeam + 0.25) * (1.0 - smoothstep(0.0, 0.075, q)) * inside * mix(0.16, 0.6, bar);
     // the lane lights up when you press
-    c += uCol[i] * uFlash[i] * inside * exp(-max(d, 0.0) * 0.24) * (0.35 + 0.65 * uPower) * 1.1;
+    c += uCol[i] * uFlash[i] * inside * exp(-max(d, 0.0) * 0.3) * (0.35 + 0.65 * uPower) * 0.45;
     // rails, hotter and hotter
     float rail = (1.0 - smoothstep(0.02, 0.17, abs(abs(vP.x) - 2.0 * uLane - 0.16)));
     vec3 hot = mix(uTeam, vec3(1.0, 0.42, 0.06), uFire);
-    c += hot * rail * (0.9 + uBeat * 0.7 + uFire * 2.4) * (0.45 + 0.55 * uPower);
+    c += hot * rail * (0.95 + uBeat * 0.08 + uFire * 1.3) * (0.45 + 0.55 * uPower);
     // flames licking in from the sides
     float lick = clamp(abs(vP.x) / (2.0 * uLane), 0.0, 1.0);
-    vec2 fp = vec2(vP.x * 1.7, d * 0.75 + uT * 4.2);
+    vec2 fp = vec2(vP.x * 1.7, d * 0.75 + uT * 1.9);
     float n = noise(fp) * 0.55 + noise(fp * 2.3 + 5.0) * 0.3 + noise(fp * 4.9 + 9.0) * 0.15;
     float fl = smoothstep(0.48, 1.0, n * 0.75 + pow(lick, 2.6) * 0.62) * uFire * inside;
-    c += mix(hot * 0.9, vec3(1.6, 1.1, 0.35), fl * fl) * fl * 1.5 * uPower;
+    c += mix(hot * 0.9, vec3(1.6, 1.1, 0.35), fl * fl) * fl * 0.95 * uPower;
     if (uFlat > 0.5) {
       // old computers: a flat road with drawn lines
       c = mix(uFlatCol, vec3(uInk), clamp(sep * 0.5 + rail + (1.0 - smoothstep(0.0, 0.09, q)) * inside * mix(0.25, 0.7, bar), 0.0, 1.0));
@@ -1102,7 +1102,7 @@ const ROAD_FRAG = /* glsl */ `
   }`;
 
 const FOG_FRAG = /* glsl */ `
-  uniform float uK, uT, uBeat, uSeed; varying vec2 vUv;
+  uniform float uK, uT, uSeed; varying vec2 vUv;
   float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
   float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
   float fbm(vec2 p) { return noise(p) * 0.5 + noise(p * 2.1 + 3.0) * 0.28 + noise(p * 4.3 + 7.0) * 0.15 + noise(p * 8.7) * 0.07; }
@@ -1119,35 +1119,35 @@ const FOG_FRAG = /* glsl */ `
     float a = smoothstep(0.02, 0.2, rim.x) * smoothstep(0.02, 0.16, rim.y) * mix(0.93, 1.0, n) * uK;
     vec3 c = mix(vec3(0.05, 0.032, 0.1), vec3(0.4, 0.34, 0.56), lit * lit * (0.35 + 0.75 * n));
     // and the disco lights shine up through it
-    float glow = 0.5 + 0.5 * uBeat;
+    float glow = 0.62;
     c += vec3(0.9, 0.08, 0.42) * pow(noise(p * 0.62 + vec2(uT * 0.21, 3.0)), 3.0) * 0.5 * glow;
     c += vec3(0.03, 0.4, 0.8) * pow(noise(p * 0.7 + vec2(9.0, -uT * 0.18)), 3.0) * 0.5 * glow;
     gl_FragColor = vec4(c, a);
   }`;
 
 const WALL_FRAG = /* glsl */ `
-  uniform float uPos, uShare, uBeat, uPower; uniform vec3 uA, uB; varying vec2 vUv;
+  uniform float uPos, uShare, uPower; uniform vec3 uA, uB; varying vec2 vUv;
   float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
+  // slow hills of light that roll along the wall
   float level(float col, float t) {
-    float s = floor(t * 2.0);
-    float a = hash(vec2(col, s)), b = hash(vec2(col, s + 1.0));
-    float f = fract(t * 2.0);
-    float mid = 1.0 - abs(col / 46.0 - 0.5) * 0.9;
-    return (0.2 + 0.6 * mix(a, b, f * f) * mid) * (0.72 + 0.45 * pow(1.0 - fract(t), 2.0));
+    float x = col / 46.0;
+    float s = 0.52 + 0.2 * sin(x * 8.0 + t * 0.21) + 0.15 * sin(x * 19.0 - t * 0.3 + 1.7) + 0.1 * sin(x * 37.0 + t * 0.4);
+    return 0.12 + 0.66 * s * (1.0 - abs(x - 0.5) * 0.9);
   }
   void main() {
     vec2 g = vUv * vec2(46.0, 20.0);
     vec2 id = floor(g), f = fract(g) - 0.5;
     float cell = (1.0 - smoothstep(0.36, 0.44, max(abs(f.x), abs(f.y))));
     float h = level(id.x, uPos) * 20.0;
-    float on = step(id.y, h);
-    float top = step(abs(id.y - floor(h)), 0.5);
+    // (every lamp fades up and down as the hill passes)
+    float on = clamp(h - id.y, 0.0, 1.0);
+    float top = max(0.0, 1.0 - abs(h - 0.5 - id.y) * 0.8);
     // the wall belongs to whoever leads
     float side = smoothstep(uShare - 0.015, uShare + 0.015, vUv.x);
     vec3 c = mix(uA, uB, side);
     c = mix(c, vec3(1.0, 0.25, 0.65), smoothstep(6.0, 17.0, id.y) * 0.7);
-    vec3 col = vec3(0.008, 0.005, 0.02) + c * cell * (on * (0.34 + 0.4 * uBeat) + top * 1.1) * (0.4 + 0.6 * uPower);
+    vec3 col = vec3(0.008, 0.005, 0.02) + c * cell * (on * 0.36 + top * 0.55) * (0.4 + 0.6 * uPower);
     // a slow pattern in the lamps that are off
-    col += cell * (1.0 - on) * vec3(0.05, 0.02, 0.1) * step(0.8, hash(id + floor(uPos)));
+    col += cell * (1.0 - on) * vec3(0.05, 0.02, 0.1) * pow(0.5 + 0.5 * sin(uPos * 0.22 + hash(id) * 6.283), 6.0);
     gl_FragColor = vec4(col * (1.0 - smoothstep(0.72, 1.02, vUv.y)), 1.0);
   }`;

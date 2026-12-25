@@ -116,7 +116,6 @@ export abstract class Match extends ArcadeGame {
   /** From now on the points are a secret (until the ceremony). */
   showScores = false;
   protected readonly kind = 'finale';
-  protected readonly ages = false;
   protected readonly event = true;
   protected readonly night = true;
   protected readonly opens = true;
@@ -844,7 +843,7 @@ export abstract class Match extends ArcadeGame {
     // ── the giants, the light ──
     for (const i of [0, 1]) this.lift[i] += (this.wantLift[i] - this.lift[i]) * (1 - Math.exp(-dt * 2.2));
     this.jolt = Math.max(0, this.jolt - dt * 2.4);
-    const j = this.jolt * this.jolt;
+    const j = this.jolt * this.jolt * (0.25 + 0.75 * CONFIG.look.shake);
     pitch.rink.wantZ = LEAN * (this.lift[1] - this.lift[0]) + Math.sin(this.time * 41) * 0.03 * j;
     pitch.rink.wantX = Math.sin(this.time * 33) * 0.022 * j;
     this.gloom += (this.wantGloom - this.gloom) * (1 - Math.exp(-real * (this.wantGloom > this.gloom ? 7 : 4)));

@@ -1,6 +1,7 @@
 import '../../styles/arcade.css';
 import * as THREE from 'three';
 import { CONFIG, type TeamId } from '../../config.ts';
+import { KURVEBOLDE } from '../../content/kaos.ts';
 import { ARKADE } from '../../content/spil/arkade.ts';
 import type { Why } from '../../engine/album.ts';
 import { DEFAULT_INTENSITY, type SfxName, type TrackName } from '../../engine/audio.ts';
@@ -13,27 +14,27 @@ import { quality } from '../../engine/gfx/quality.ts';
 import { Figure } from '../../figures/figure.ts';
 import type { Look } from '../../figures/looks.ts';
 import { initialOf } from '../../figures/portrait.ts';
-import { STOPS, type SceneHostInfo } from '../../remote/protocol.ts';
+import { STOPS, type CurveId, type SceneHostInfo } from '../../remote/protocol.ts';
 import { face } from '../../ui/faces.ts';
 import { VersusCard, type CardOpts, type HowTo } from '../../ui/versus-card.ts';
 import { finishGame, pointsFor, type GameCell } from '../common.ts';
 import { Particles } from '../race/fx.ts';
 import { Booms, type BoomOpts } from './boom.ts';
 import { Flights } from './flight.ts';
-import { DRESS, GENS, LAST_GEN, type StyleName } from './gens.ts';
+import { DRESS, machine, type StyleName } from './gens.ts';
 import { Hall, type HallOpts } from './hall.ts';
 import { LedFloor, type LedOpts } from './led.ts';
 import { Paparazzi, type Shoot, type Subject } from './paparazzi.ts';
 import { Podium } from './podium.ts';
 import { SoftGround, type SoftOpts } from './soft.ts';
-import { nextTwist, type Twist } from './twists.ts';
+import { anyTwist, fitting, type Twist } from './twists.ts';
 import { ArcadeView } from './view.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  What all the games on the boards have in common: the card with the players,
-//  the countdown, scores and clock, Kurt's comments, the graphics that get a
-//  generation newer while you play (round 1), the kurvebolde, and the
-//  celebration. A game only adds its own world and rules – see pong.ts for a
+//  the countdown, scores and clock, Kurt's comments, the celebration – and what
+//  the host's phone can do to them: other graphics (gens.ts) and curveballs
+//  (twists.ts). A game only adds its own world and rules – see pong.ts for a
 //  complete one. Round 2's big games build on top of this in big/big.ts.
 //
 //  Screen directions: x to the right, z towards the viewer. The kids play on
@@ -123,16 +124,14 @@ export abstract class ArcadeGame extends Scene {
   protected readonly bots: boolean;
   /** 0–2: how wild this field is (the cheapest, the middle one and the dearest). */
   protected readonly row: number;
-  /** Twists that would ruin this game. */
-  readonly noTwists: string[] = [];
+  /** Curveballs that would ruin this game. */
+  readonly noTwists: CurveId[] = [];
   /** Left and right mean something in this game that the mirror twist would spoil. */
   readonly fixedSides: boolean = false;
   /** The game follows the music: its time can't be bent. */
   readonly onBeat: boolean = false;
-  /** A tune of its own, in place of the one that belongs to the graphics. */
-  protected readonly music: TrackName | null = null;
-  /** Round 1: the graphics get a generation newer while they play. */
-  protected readonly ages: boolean = true;
+  /** Its tune. */
+  protected readonly music: TrackName | null = 'finale';
   /** The game moves the cameras itself (the base leaves them alone while playing). */
   protected ownCamera = false;
   /** A part of the evening itself, not a field on a board: no points are paid out here. */
@@ -175,7 +174,7 @@ export abstract class ArcadeGame extends Scene {
   private podium: Podium | null = null;
   /** Takes pictures of the best moments, in secret (they turn up at the prize-giving). */
   protected paparazzi!: Paparazzi;
-  private hud!: { bar: HTMLElement; score: Record<TeamId, HTMLElement>; clock: HTMLElement; gen: HTMLElement; news: HTMLElement; msg: HTMLElement; caption: HTMLElement };
+  private hud!: { bar: HTMLElement; score: Record<TeamId, HTMLElement>; clock: HTMLElement; msg: HTMLElement; caption: HTMLElement };
   private msgT = 0;
   private captionT = 0;
   private sayCool = 2;
@@ -190,12 +189,16 @@ export abstract class ArcadeGame extends Scene {
   private warned = 0;
   private readyNag = 0;
   private scripts = 0;
-  protected gen = 0;
+  /** The look on the screen, and the one the host has asked for. */
   protected style: StyleName = 'ultra';
+  private wanted: StyleName = 'ultra';
   private sweeping = false;
-  private eventAt: number[] = [];
+  /** The curveball that's on, the one Kurt is announcing, and the one that waits for a good moment. */
   private twist: { def: Twist; t: number; k: number; ending: boolean } | null = null;
-  private lastTwist = '';
+  private coming: Twist | null = null;
+  protected pitched: Twist | null = null;
+  /** It's nearly over: no more curveballs. */
+  private noCurves = false;
   private readonly home = { pos: new THREE.Vector3(0, 20, 20), look: new THREE.Vector3(), fov: 35 };
   private readonly shot = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 35, k: 1, speed: 3 };
   private readonly camAt = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 35 };
@@ -274,18 +277,14 @@ export abstract class ArcadeGame extends Scene {
   enter(): void {
     const st = this.show.stage;
     const state = this.show.state;
-    const q = new URLSearchParams(location.search);
     this.spec = this.describe();
     const n = Math.min(this.spec.perTeam, ...TEAM_IDS.map((t) => Math.max(1, CONFIG.teams[t].members.length))) as 1 | 2;
     this.show.input.perTeam = n;
 
-    const gen = !this.ages ? LAST_GEN : q.has('gen') ? Number(q.get('gen')) : state.get<number>('arcade.gen', 0);
-    this.gen = THREE.MathUtils.clamp(Math.round(gen) || 0, 0, LAST_GEN);
-
     // (Kurt lives in the winter night: he must be there already when the game moves in)
     if (this.night) void this.show.kurt3d;
     this.view = new ArcadeView(st.renderer, this.cameras(n), this.night ? st.world : null);
-    this.view.modern = !this.ages;
+    this.view.styled = true;
     st.view = this.view;
     if (this.night) this.adoptCamera(st.world.camera);
     this.glow = new Particles(2200, 'glow', 1, 90);
@@ -330,7 +329,7 @@ export abstract class ArcadeGame extends Scene {
       if (this.phase === 'play') this.paparazzi.seen(m, stat);
     };
     this.buildHud();
-    this.setGen(this.gen);
+    this.putOn(this.show.wand.looks.now);
     this.show.kurt.setLook('none');
     const build = async () => {
       this.build();
@@ -357,7 +356,6 @@ export abstract class ArcadeGame extends Scene {
       }
       if (this.bots) this.card.readyAll();
       const again = !state.firstTime(`arcade:${this.kind}`);
-      if (this.ages && state.firstTime('arcade') && this.gen === 0) await this.say(ARKADE.first, { bubble: false });
       if (again) await this.say(this.spec.variant, { bubble: false });
       else for (const line of this.spec.rules) await this.say(line, { bubble: false });
       if (!this.card.allReady) {
@@ -385,19 +383,11 @@ export abstract class ArcadeGame extends Scene {
         look: this.cell.look,
         players: this.players.map((p) => ({ member: p.member, slot: p.slot, bot: p.bot })),
         howTo: this.spec.howTo,
-        colour: this.cardColour(),
       }),
     );
     this.show.audio.play('whoosh');
     this.show.audio.play('thud', { delay: 0.55 });
     this.show.audio.play('swoosh-up', { delay: 0.5, vol: 0.5 });
-  }
-
-  /** Round 1's board starts grey; so do the cards until the board has got its colours. */
-  private cardColour(): number {
-    if (this.cell.boardId !== 'board1') return 1;
-    const played = Object.keys(this.show.state.get<Record<string, unknown>>('board1.used', {})).length;
-    return played === 0 ? 0 : played === 1 ? 0.6 : 1;
   }
 
   /** The card flies apart, the camera finds its place, and 3 – 2 – 1. */
@@ -406,8 +396,7 @@ export abstract class ArcadeGame extends Scene {
     this.card.out();
     this.show.audio.play('whoosh', { pitch: 1.2 });
     this.layer.classList.add('on');
-    const g = GENS[this.gen];
-    this.show.audio.setMusic(this.music ?? g.music);
+    this.show.audio.setMusic(this.tune);
     this.show.audio.setIntensity(0.45, 0);
     await this.arrive();
     const box = el('div', 'g-count');
@@ -423,8 +412,6 @@ export abstract class ArcadeGame extends Scene {
     window.setTimeout(() => box.remove(), 900);
     this.phase = 'play';
     if (this.spec.seconds > 0) this.left = this.spec.seconds;
-    // when something happens: the graphics are upgraded, or Kurt throws a kurvebold
-    this.eventAt = this.eventTimes(this.spec.seconds || 60);
     this.begin();
   }
 
@@ -433,10 +420,6 @@ export abstract class ArcadeGame extends Scene {
     this.look(tmp.copy(this.home.pos).multiplyScalar(0.62).add(this.home.look), this.home.look, this.home.fov + 8, 0);
     this.release(1.7);
     await this.wait(0.9);
-  }
-  /** When something happens in a game of `T` seconds: the graphics are upgraded, or Kurt throws a kurvebold. */
-  protected eventTimes(T: number): number[] {
-    return this.row >= 3 && this.gen >= LAST_GEN ? [T * 0.26, T * 0.64] : [T * 0.36];
   }
 
   private buildHud(): void {
@@ -456,41 +439,51 @@ export abstract class ArcadeGame extends Scene {
       bar.appendChild(box);
       if (t === 'kids') bar.appendChild(el('div', 'ar-clock', ''));
     }
-    const gen = el('div', 'ar-gen');
-    const news = el('div', 'ar-news');
     const msg = el('div', 'ar-msg');
     const caption = el('div', 'ar-caption');
-    this.layer.append(bar, gen, news, msg, caption);
-    this.hud = { bar, score, clock: bar.querySelector('.ar-clock')!, gen, news, msg, caption };
+    this.layer.append(bar, msg, caption);
+    this.hud = { bar, score, clock: bar.querySelector('.ar-clock')!, msg, caption };
   }
 
-  // ═════════════════════════════ graphics generations ═════════════════════════════
+  // ═════════════════════════════ graphics ═════════════════════════════
 
-  /** The look this game goes back to when a twist is over. */
-  get homeStyle(): StyleName {
-    return GENS[this.gen].style;
-  }
-  /** The big games have worlds worth seeing: there a new look (heat camera, pencil …) only lasts a moment. */
-  get briefLooks(): boolean {
-    return !this.ages;
-  }
   get sharedPads(): boolean {
     return TEAM_IDS.some((t) => this.show.input.shared(t));
   }
 
-  private setGen(i: number): void {
-    const g = GENS[i];
-    this.gen = i;
-    this.style = g.style;
+  /** The host lets another computer draw the picture (magi/looks.ts). */
+  override wear(look: StyleName, atOnce = false): boolean {
+    if (!this.view) return false;
+    if (!this.built || atOnce) this.putOn(look);
+    else {
+      this.wanted = look;
+      void this.restyle();
+      if (this.phase === 'play') this.show.audio.setMusic(this.tune, 0.5);
+    }
+    return true;
+  }
+  /** The line sweeps the new look in – and on to the next, if somebody has changed their mind in the meantime. */
+  private async restyle(): Promise<void> {
+    if (this.sweeping) return;
+    while (this.style !== this.wanted) await this.sweep(this.wanted);
+  }
+  /** The game's own tune, or one from the time of the computer that draws it. */
+  private get tune(): TrackName | null {
+    return (!this.event && !this.onBeat && machine(this.wanted).music) || this.music;
+  }
+
+  private putOn(look: StyleName): void {
+    this.style = this.wanted = look;
     const s = this.view.style;
-    s.a = s.b = g.style;
+    s.a = s.b = look;
     s.wipe = 0;
-    this.view.fps = g.fps;
-    this.dress(g.style);
-    this.layer.dataset.style = g.style;
-    this.root.dataset.style = g.style;
-    this.hud.gen.innerHTML = !this.ages ? '' : i < LAST_GEN || this.gen === LAST_GEN ? `<b>GRAFIK ${g.version}</b><span>${g.year} · ${g.name}</span>` : '';
-    this.show.audio.setAge(this.ages ? g.crush : 0);
+    this.settleLook();
+    this.dress(look);
+  }
+  private settleLook(): void {
+    this.view.fps = machine(this.style).fps;
+    this.layer.dataset.style = this.style;
+    this.root.dataset.style = this.style;
   }
 
   /** Leave out what a look can't show: glow, backgrounds, light floors. */
@@ -541,74 +534,63 @@ export abstract class ArcadeGame extends Scene {
   }
 
   /** Sweep another look across the screen. Resolves when it covers everything. */
-  async sweep(to: StyleName, seconds = 1.1): Promise<void> {
-    if (this.style === to || this.sweeping) return;
+  private async sweep(to: StyleName, seconds = 1.1): Promise<void> {
     this.sweeping = true;
     const s = this.view.style;
     s.b = to;
     // both looks have to move smoothly while the line passes, in the new one's world
     this.view.fps = 0;
     this.dress(to);
-    this.show.audio.play('swoosh-up', { vol: 0.7, pitch: 0.8 });
     await this.tl.tween(seconds, (v) => (s.wipe = v), ease.inOutSine);
     s.a = to;
     s.wipe = 0;
     this.style = to;
     this.sweeping = false;
-    this.layer.dataset.style = to;
-    this.view.fps = to === 'ultra' ? 0 : GENS.find((g) => g.style === to)?.fps ?? 0;
-  }
-
-  /** Kurt installs the next generation, while they play. */
-  private async upgrade(): Promise<void> {
-    const next = this.gen + 1;
-    if (next > LAST_GEN) return;
-    const g = GENS[next];
-    const a = this.show.audio;
-    a.play('boot', { vol: 0.5 });
-    const n = this.hud.news;
-    n.innerHTML = `<div class="nb">Kurt-Opdatering</div><div class="np"><i></i></div><div class="nn">GRAFIK ${g.version}</div>`;
-    n.className = 'ar-news on';
-    this.layer.classList.add('news');
-    const line = (ARKADE as Record<string, string>)[`gen${next}`];
-    void this.show.kurt.say(line, { bubble: false });
-    this.caption(line, 5);
-    const fill = n.querySelector<HTMLElement>('.np i')!;
-    await this.tl.tween(2.4, (v) => (fill.style.width = `${v * 100}%`), ease.inOutSine);
-    a.play('install');
-    a.setAge(g.crush, 1);
-    a.setMusic(this.music ?? g.music, 0.5);
-    a.setIntensity(0.6 + next * 0.05, 1);
-    for (const p of this.players) this.show.input.rumble(p.team, 0.4, 0.7, 500, p.slot);
-    this.gen = next;
-    await this.sweep(g.style, 1.5);
-    if (next === LAST_GEN) {
-      this.view.fx.flash = 0.8;
-      this.view.fx.chroma = 1.6;
-      a.play('tada');
-      this.show.stage.fx.confetti(960, 900, 260, 1.5);
-    }
-    this.setGen(next);
-    this.show.state.set('arcade.gen', next);
-    n.innerHTML = `<div class="nb">${g.year}</div><div class="nn">${g.name}</div><div class="nj">${esc(g.joke)}</div>`;
-    n.className = 'ar-news on done';
-    await this.wait(4.2);
-    n.className = 'ar-news';
-    this.layer.classList.remove('news');
+    this.settleLook();
   }
 
   // ═════════════════════════════ kurvebolde ═════════════════════════════
 
-  /** Kurt throws a kurvebold. (The base does it by itself at eventTimes.) */
+  /** Something is being told or shown: no curveballs now, and one that's on goes away again. */
+  protected get showing(): boolean {
+    return false;
+  }
+  /** Can anybody catch one right now? (If not, it waits: some games only have room for one between their rounds.) */
+  protected get catching(): boolean {
+    return !this.showing;
+  }
+  /** Everybody has a picture of their own. */
+  get split(): boolean {
+    return (this.view?.count ?? 1) > 1;
+  }
+
+  /** The host throws one from the phone. The one that's on already is taken away again; there's only one at a time. */
+  override throwCurve(id: CurveId | 'any'): void {
+    if (this.phase !== 'play' || this.noCurves || this.showing) return;
+    const on = this.curveOn;
+    const def = id === 'any' ? anyTwist(this) : (fitting(this).find((t) => t.id === id) ?? null);
+    if (this.twist) this.twist.ending = true;
+    this.coming = null;
+    this.pitched = def && def.id !== on ? def : null;
+  }
+  private get curveOn(): CurveId | null {
+    const on = this.pitched ?? this.coming ?? (this.twist?.ending ? null : this.twist?.def);
+    return on?.id ?? null;
+  }
+
+  /** Here it comes, if one has been thrown. */
   protected async curveball(): Promise<void> {
-    if (this.twist) return;
-    const def = nextTwist(this, this.lastTwist);
-    if (!def) return;
-    this.lastTwist = def.id;
-    const a = this.show.audio;
+    const def = this.pitched;
+    if (!def || this.twist || this.coming) return;
+    this.pitched = null;
+    this.coming = def;
+    const { state, audio: a } = this.show;
+    const used = state.get<string[]>('arcade.twists', []);
+    state.set('arcade.twists', used.includes(def.id) ? [def.id] : [...used, def.id]);
+    const { icon, label, say } = KURVEBOLDE[def.id];
     // a breath, so everybody sees that something is coming
     this.slowmo(0.25, 1.1);
-    const box = el('div', 'ar-curve', `<div class="c1">KURVEBOLD!</div><div class="c2"><i>${def.icon}</i>${esc(def.name)}</div>`);
+    const box = el('div', 'ar-curve', `<div class="c1">KURVEBOLD!</div><div class="c2"><i>${icon}</i>${esc(label.toUpperCase())}</div>`);
     this.root.appendChild(box);
     a.play('drumroll', { vol: 0.6 });
     a.play('glitch', { delay: 0.1 });
@@ -616,10 +598,12 @@ export abstract class ArcadeGame extends Scene {
     await this.wait(1.15);
     box.classList.add('out');
     window.setTimeout(() => box.remove(), 600);
-    if (this.phase !== 'play') return;
+    // (it's over, or the host has thought better of it)
+    if (this.phase !== 'play' || this.coming !== def) return;
+    this.coming = null;
     a.play('boom', { vol: 0.6 });
-    void this.show.kurt.say(def.line, { bubble: false });
-    this.caption(def.line, 5);
+    void this.show.kurt.say(say, { bubble: false });
+    this.caption(say, 5);
     this.twist = { def, t: 0, k: 0, ending: false };
     def.start?.(this);
   }
@@ -628,17 +612,17 @@ export abstract class ArcadeGame extends Scene {
     const w = this.twist;
     if (!w) return;
     w.t += dt;
-    const secs = w.def.secs || (this.briefLooks ? 13 : 0);
-    if (secs > 0 && w.t > secs) w.ending = true;
+    if ((w.def.secs > 0 && w.t > w.def.secs) || this.showing) w.ending = true;
     w.k = THREE.MathUtils.clamp(w.k + (w.ending ? -dt : dt) / 0.8, 0, 1);
     w.def.tick?.(this, w.t, w.k, dt);
     if (w.ending && w.k <= 0) this.stopTwist();
   }
 
-  /** Let a running kurvebold fade out (the game needs the picture as it is). */
+  /** Let a running kurvebold fade out, and take no more (the game needs the picture as it is). */
   protected endTwist(): void {
     if (this.twist) this.twist.ending = true;
-    this.eventAt = [];
+    this.pitched = this.coming = null;
+    this.noCurves = true;
   }
 
   private stopTwist(): void {
@@ -724,7 +708,7 @@ export abstract class ArcadeGame extends Scene {
     if (this.phase !== 'play') return;
     this.phase = 'won';
     this.left = Infinity;
-    if (this.twist && !this.twist.ending) this.twist.ending = true;
+    this.endTwist();
     this.slowmo(0.22, 1.1);
     void this.run(() => this.celebrate(team));
   }
@@ -841,11 +825,7 @@ export abstract class ArcadeGame extends Scene {
 
     if (this.phase === 'play') {
       this.played += real;
-      if (this.eventAt.length && this.played > this.eventAt[0] && !this.overtime) {
-        this.eventAt.shift();
-        if (this.ages && this.gen < LAST_GEN) void this.upgrade();
-        else void this.curveball();
-      }
+      if (this.pitched && !this.twist && !this.coming && this.catching) void this.curveball();
       this.readPlayers(dt);
       if (this.left !== Infinity) {
         this.left -= real;
@@ -1063,11 +1043,12 @@ export abstract class ArcadeGame extends Scene {
     this.kick.multiplyScalar(Math.exp(-dt * 9));
     cam.position.copy(this.camAt.pos).add(this.kick);
     if (!this.away) cam.position.add(this.drift);
-    if (this.shakeAmt > 0.002) {
+    const shaking = this.shaking;
+    if (shaking > 0.002) {
       const d = this.camAt.pos.distanceTo(this.camAt.look) * 0.045;
-      const t = this.time * 38;
-      cam.position.x += (Math.sin(t) + Math.sin(t * 1.7 + 1)) * 0.5 * this.shakeAmt * d;
-      cam.position.y += (Math.sin(t * 1.3 + 2) + Math.sin(t * 2.1)) * 0.5 * this.shakeAmt * d;
+      const t = this.time * 30;
+      cam.position.x += (Math.sin(t) + Math.sin(t * 1.7 + 1)) * 0.5 * shaking * d;
+      cam.position.y += (Math.sin(t * 1.3 + 2) + Math.sin(t * 2.1)) * 0.5 * shaking * d;
     }
     tmp2.copy(this.camAt.look).addScaledVector(this.kick, 0.3);
     if (!this.away) tmp2.addScaledVector(this.drift, 0.55);
@@ -1080,17 +1061,18 @@ export abstract class ArcadeGame extends Scene {
 
   /** How much the picture shakes right now (for games that move the cameras themselves). */
   protected get shaking(): number {
-    return this.shakeAmt;
+    return this.shakeAmt * CONFIG.look.shake;
   }
-  /** Shake the picture (0.1 = a bump, 1 = an explosion). */
+  /** Shake the picture (0.1 = a bump, 1 = an explosion). How much that is on the screen: CONFIG.look.shake. */
   shake(amount: number): void {
     this.shakeAmt = Math.min(1.6, Math.max(this.shakeAmt, amount));
   }
   /** Push the camera a little in a direction (it springs back). */
   protected push(x: number, y: number, z: number): void {
-    this.kick.x += x;
-    this.kick.y += y;
-    this.kick.z += z;
+    const k = 0.35 + 0.65 * CONFIG.look.shake;
+    this.kick.x += x * k;
+    this.kick.y += y * k;
+    this.kick.z += z * k;
   }
   /** Freeze the action for a moment, so a hit is felt. */
   protected hitStop(seconds: number): void {
@@ -1342,8 +1324,15 @@ export abstract class ArcadeGame extends Scene {
     return this.players.filter((p) => p.team === team);
   }
 
+  /** What the phone says about the game: it can be stopped, and curveballs can be thrown into it. */
   hostInfo(): SceneHostInfo {
-    return { stop: this.phase === 'play' ? STOPS.abort : null };
+    const live = this.phase === 'play';
+    return { stop: live ? STOPS.abort : null, curve: { fit: fitting(this).map((t) => t.id), on: this.curveOn, live: live && !this.noCurves && !this.showing } };
+  }
+  override letKurtSay(line: string): boolean {
+    if (this.phase !== 'play') return false;
+    this.comment(line, true);
+    return true;
   }
 
   next(): boolean {
@@ -1359,6 +1348,7 @@ export abstract class ArcadeGame extends Scene {
         if (this.stopArmed > 0) {
           this.show.hud.untoast('skip');
           this.phase = 'outro';
+          this.endTwist();
           this.stopTwist();
           if (!this.event) finishGame(this.show, this.cell, []);
           void this.run(() => this.say(ARKADE.stopped, { bubble: false }));

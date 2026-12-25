@@ -86,6 +86,8 @@ function extra(s: RemoteState): string {
     if (s.clock.left > 0) time.push('<button data-cmd="clock" data-delta="-1">⏪ 1 sek. før</button>', '<button data-cmd="clock" data-delta="1">⏩ 1 sek. senere</button>');
     if (s.clock.left > 150 || s.clock.left < 0 || s.clock.rehearsal) b.push('<button data-key="KeyS" data-confirm="Prøv midnat nu? Så ser alle ved TV’et hele fyrværkeriet på forhånd.">🎬 Prøv midnat om 15 sek.</button>');
   }
+  // (all of them are under Kaos: this is the quick one)
+  if (s.curve?.live && !s.wand.act) time.push(`<button data-cmd="curve" data-id="${s.curve.on ?? 'any'}">${s.curve.on ? '✋ Stop kurvebolden' : '🎲 Kast en kurvebold'}</button>`);
   b.push(`<button data-cmd="pause">${s.wand.paused ? '▶️ Fortsæt showet' : '⏸️ Pause'}</button>`);
   return `${time.length ? `<div class="row">${time.join('')}</div>` : ''}<div class="row">${b.join('')}</div>`;
 }

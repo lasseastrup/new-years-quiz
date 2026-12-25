@@ -39,8 +39,6 @@ export interface CardOpts {
   look?: FieldLook;
   players: CardPlayer[];
   howTo: HowTo[];
-  /** 0 = plain as a slide … 1 = all colours (round 1 begins in grey). */
-  colour?: number;
   /** Both teams play on the same side: this is written between them instead of "VS". */
   together?: string;
 }
@@ -64,9 +62,7 @@ export class VersusCard {
     parent: HTMLElement,
     private o: CardOpts,
   ) {
-    const plain = (o.colour ?? 1) < 0.5;
-    this.root = el('div', `vc ${plain ? 'plain' : ''} n${Math.max(...TEAM_IDS.map((t) => o.players.filter((p) => p.member.team === t).length))}`);
-    this.root.style.setProperty('--sat', String(o.colour ?? 1));
+    this.root = el('div', `vc n${Math.max(...TEAM_IDS.map((t) => o.players.filter((p) => p.member.team === t).length))}`);
     if (o.together) this.root.classList.add('together');
     if (o.look) {
       this.root.classList.add(o.look.plain ? 'from-plain' : 'from');

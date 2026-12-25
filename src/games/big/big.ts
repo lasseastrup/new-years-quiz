@@ -28,7 +28,6 @@ const tmp2 = new THREE.Vector3();
 export const worldOf = (cell: GameCell): WorldId => (new URLSearchParams(location.search).get('world') as WorldId | null) ?? cell.world ?? 'stue';
 
 export abstract class BigGame extends ArcadeGame {
-  protected readonly ages: boolean = false;
   protected readonly music: TrackName | null;
   readonly worldId: WorldId;
   protected land!: World;

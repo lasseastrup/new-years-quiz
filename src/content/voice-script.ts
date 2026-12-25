@@ -10,6 +10,7 @@ import { CONFIG } from '../config.ts';
 import { DYBDE } from './dybde.ts';
 import { HOLD, RET } from './holdene.ts';
 import { KAARING, PRISER } from './kaaring.ts';
+import { GRAFIK, HJOERNE, KURVEBOLDE } from './kaos.ts';
 import { LINES, SAY } from './lines.ts';
 import { MAGI, SVAR_LISTE, VITSER } from './magi.ts';
 import { MIDNAT, RULLE, TOENDER } from './nytaar.ts';
@@ -51,6 +52,7 @@ export function spokenLines(): string[] {
     ...all(KAARING), ...PRISER.map((p) => p.say), ...all(RULLE), ...all(MIDNAT), ...TOENDER.map((t) => t.say),
     // det, værten kan finde på med telefonen
     ...all(MAGI), ...SVAR_LISTE, ...VITSER.flat(),
+    ...Object.values(GRAFIK).map((g) => g.say), ...Object.values(KURVEBOLDE).map((k) => k.say), HJOERNE,
   ];
   for (const t of TEAMS) out.push(SAY.joker(CONFIG.teams[t].name));
   for (const k of CONFIG.teams.kids.members) for (const a of CONFIG.teams.adults.members) out.push(SAY.matchup(k, a));

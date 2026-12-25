@@ -12,7 +12,7 @@ import { kamera } from './kamera.ts';
 import { kaos } from './kaos.ts';
 import { kurt } from './kurt.ts';
 import { connect, Flow, link, on, remember, remembered, send, useKey } from './link.ts';
-import type { RemoteKey, RemoteState } from './protocol.ts';
+import type { CurveId, RemoteKey, RemoteState } from './protocol.ts';
 import { info, openSections, styr } from './styr.ts';
 
 /** Ignore a second tap on "Næste" this soon after the first: in the games, two quick ones stop the game. */
@@ -197,6 +197,9 @@ app.addEventListener('click', (e) => {
       break;
     case 'endRound':
       void send({ type: 'endRound' });
+      break;
+    case 'curve':
+      void send({ type: 'curve', id: d.id as CurveId | 'any' });
       break;
     case 'pause':
       void send({ type: 'pause', on: !link.state?.wand.paused });

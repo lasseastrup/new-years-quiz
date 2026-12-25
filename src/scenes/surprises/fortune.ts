@@ -231,7 +231,7 @@ export class FortuneWheel {
 
   private bulb(rim: boolean, i: number): THREE.Color {
     const c = tmp.set('#ffcf66');
-    if (this.lights === 'idle') return c.multiplyScalar((i + Math.floor(this.t * 3)) % 3 === 0 ? 1.5 : 0.35);
+    if (this.lights === 'idle') return c.multiplyScalar(0.85 + 0.5 * Math.sin(this.t * 2 - i * 1.05));
     if (this.lights === 'charge') {
       // fills up from the top, on both sides at once
       const p = rim ? (((i / RIM - this.disc.rotation.z / (Math.PI * 2)) % 1) + 1) % 1 : 0.5;
@@ -239,7 +239,7 @@ export class FortuneWheel {
     }
     if (this.lights === 'chase') return c.multiplyScalar((this.run + i) % 12 < 4 ? 2 : 0.25);
     if (i % 2) c.copy(this.color);
-    return c.multiplyScalar(Math.sin(this.t * 22 + (i % 2) * Math.PI) > 0 ? 2.4 : 0.4);
+    return c.multiplyScalar(1.4 + 0.8 * Math.sin(this.t * 5 + (i % 2) * Math.PI));
   }
 
   // ── the picture on the disc ──

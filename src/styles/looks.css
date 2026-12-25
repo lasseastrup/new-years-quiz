@@ -1,0 +1,42 @@
+/* The looks the host can choose on the phone (magi/looks.ts). The picture itself is changed by the graphics card
+   (engine/gfx/lookpass.ts, or the games' own); here it's everything the pages have put on top of it. */
+.look-inks { position: absolute; }
+body[data-look='powerpoint'] #frame { filter: url(#look-powerpoint); }
+body[data-look='onebit'] #frame { filter: url(#look-onebit); }
+body[data-look='gameboy'] #frame { filter: url(#look-gameboy); }
+body[data-look='eightbit'] #frame { filter: url(#look-eightbit); }
+body[data-look='comic'] #frame { filter: url(#look-comic); }
+body[data-look='bricks'] #frame { filter: url(#look-bricks); }
+body[data-look='heat'] #frame { filter: url(#look-heat); }
+body[data-look='crt'] #frame { filter: saturate(1.35) contrast(1.08) blur(.6px); }
+body[data-look='vector'] #frame { filter: saturate(1.9) contrast(1.25) brightness(.92); }
+body[data-look='brown'] #frame { filter: sepia(.72) saturate(.9) contrast(1.18) brightness(.86); }
+body[data-look='pencil'] #frame { filter: grayscale(1) contrast(1.5) brightness(1.08); }
+body[data-look='ascii'] #frame { filter: grayscale(1) contrast(1.7) brightness(.95); }
+
+/* the games have clothes of their own for it (arcade.css), but the players' card doesn't */
+[data-style='powerpoint'] > .vc { filter: url(#look-powerpoint); }
+[data-style='onebit'] > .vc { filter: url(#look-onebit); }
+[data-style='gameboy'] > .vc { filter: url(#look-gameboy); }
+[data-style='eightbit'] > .vc { filter: url(#look-eightbit); }
+[data-style='comic'] > .vc { filter: url(#look-comic); }
+[data-style='bricks'] > .vc { filter: url(#look-bricks); }
+[data-style='heat'] > .vc { filter: url(#look-heat); }
+[data-style='crt'] > .vc { filter: saturate(1.35) contrast(1.08) blur(.6px); }
+[data-style='vector'] > .vc { filter: saturate(1.9) contrast(1.25) brightness(.92); }
+[data-style='brown'] > .vc { filter: sepia(.72) saturate(.9) contrast(1.18) brightness(.86); }
+:is([data-style='pencil'], [data-style='ascii']) > .vc { filter: grayscale(1) contrast(1.5); }
+
+/* the sign with its name */
+.look-sign {
+  position: absolute; left: 26px; right: 26px; bottom: 22px; height: 82px; display: flex; align-items: center; overflow: hidden; border-radius: 20px;
+  background: rgba(12, 6, 32, .9); border: 4px solid #57e3ff; font-family: var(--fun); font-weight: 700; color: #fff; box-shadow: 0 10px 40px rgba(0, 0, 0, .45);
+  animation: look-in .45s cubic-bezier(.2, 1.3, .4, 1) both;
+}
+.look-sign.high { bottom: auto; top: 136px; }
+.look-sign b { align-self: stretch; display: grid; place-content: center; min-width: 150px; padding: 0 32px 4px; background: #57e3ff; color: #0c0620; font-size: 38px; white-space: nowrap; }
+.look-sign em { padding: 0 34px 5px; font-size: 56px; font-style: normal; line-height: 1; color: #ffe14d; white-space: nowrap; animation: look-new .6s .25s cubic-bezier(.2, 1.8, .4, 1) both; }
+.look-sign span { padding: 0 34px 3px 0; font-size: 34px; font-weight: 600; white-space: nowrap; }
+.look-sign.out { opacity: 0; transition: opacity .4s; }
+@keyframes look-in { from { transform: translateY(140px); } }
+@keyframes look-new { from { transform: scale(.4); opacity: 0; } }

@@ -641,7 +641,8 @@ export class Alley implements FilmSet {
   update(dt: number): void {
     this.t += dt;
     const { t } = this;
-    const on = (Math.sin(t * 2.1) > -0.75 || Math.sin(t * 47) > 0.1 ? 1 : 0.12) * this.flicker;
+    // (an old neon sign that is getting tired: it sinks and comes back, it doesn't blink)
+    const on = (0.78 + 0.22 * Math.sin(t * 2.1)) * this.flicker;
     this.sign.material.color.copy(this.red).multiplyScalar(on);
     for (const p of this.pins) {
       p.up += Math.sign(p.to - p.up) * Math.min(Math.abs(p.to - p.up), dt * 1.5);

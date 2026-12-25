@@ -3,7 +3,9 @@ import { World3D } from './world.ts';
 import { Fx2D } from './fx2d.ts';
 import type { FireSound } from './fireworks.ts';
 import { compileScene } from './gfx/pipeline.ts';
+import { LookPass } from './gfx/lookpass.ts';
 import { quality } from './gfx/quality.ts';
+import type { LookId } from '../remote/protocol.ts';
 
 /**
  * off      – WebGL hidden (plain DOM slides)
@@ -19,6 +21,9 @@ export interface StageView {
   update(dt: number): void;
   render(): void;
   setSize(w: number, h: number): void;
+  /** It sees to the host's look by itself (see Stage.wear) – unless it's off, and something else is drawn in its place. */
+  styled?: boolean;
+  off?: boolean;
 }
 
 const BACK_VERT = /* glsl */ `
@@ -217,6 +222,8 @@ export class Stage {
   view: StageView | null = null;
   /** Something that fills the whole picture instead of the scene (see cover). */
   private over: StageView | null = null;
+  /** Lets another computer draw the picture, while the host wants it to (see wear). */
+  private pass: LookPass | null = null;
   /** Everything that must follow the frame's place and size in the window. */
   private readonly fitted = document.getElementsByClassName('fit') as HTMLCollectionOf<HTMLElement>;
   /** Told when the window has got another size. */
@@ -380,9 +387,26 @@ export class Stage {
     if ((this.mode === 'world' || this.mode === 'window') && !this.worldPaused) this.world.update(dt);
     if (this.mode === 'game') this.view?.update(dt);
     this.fx.update(dt);
+    this.pass?.update(dt);
+    if (this.pass?.idle) {
+      this.pass.dispose();
+      this.pass = null;
+    }
+  }
+
+  /** What the finished picture is made to look like: the host's choice on the phone (magi/looks.ts). */
+  wear(look: LookId, atOnce = false): void {
+    if (look === 'ultra' && !this.pass) return;
+    this.pass ??= new LookPass(this.renderer);
+    this.pass.wear(look, atOnce);
   }
 
   render(): void {
+    this.picture();
+    const own = this.mode === 'game' && this.view?.styled && !this.view.off && !this.over;
+    if (this.pass && !own && (this.over || this.mode !== 'off')) this.pass.draw();
+  }
+  private picture(): void {
     if (this.over) this.over.render();
     else if (this.mode === 'world') this.world.render();
     else if (this.mode === 'backdrop') this.renderer.render(this.backdrop.scene, this.backdrop.camera);

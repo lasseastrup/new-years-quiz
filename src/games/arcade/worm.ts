@@ -86,6 +86,7 @@ interface Sweet {
 
 export class WormGame extends ArcadeGame {
   protected readonly kind = 'worm';
+  protected readonly music = 'groove' as const;
   private field = new THREE.Group();
   private worms: Worm[] = [];
   private sweets: Sweet[] = [];
@@ -965,7 +966,7 @@ export class WormGame extends ArcadeGame {
       const L = this.long(w);
       const r = this.fat(w);
       const n = Math.min(MAX_BALLS, Math.max(2, Math.floor(L / GAP) + 1));
-      const ghost = w.ghost > 0 ? (w.ghost < 1.2 ? 0.55 + 0.45 * Math.sin(t * 26) : 0.35) : 1;
+      const ghost = w.ghost > 0 ? (w.ghost < 1.2 ? 0.55 + 0.25 * Math.sin(t * 9) : 0.35) : 1;
       const mat = w.balls.material as THREE.MeshStandardMaterial;
       mat.transparent = ghost < 1;
       mat.opacity = ghost;
@@ -1000,7 +1001,7 @@ export class WormGame extends ArcadeGame {
         w.bubble.position.copy(w.head.position);
         w.bubble.scale.setScalar(w.magnet > 0 ? 2.2 + Math.sin(t * 10) * 0.9 : 1.75);
         w.bubble.material.color.set(w.magnet > 0 ? '#5a8bff' : '#ffffff');
-        w.bubble.material.opacity = w.magnet > 0 ? 0.16 : 0.12 + 0.12 * Math.sin(t * 18);
+        w.bubble.material.opacity = w.magnet > 0 ? 0.16 : 0.16 + 0.05 * Math.sin(t * 6);
       }
       w.mark.visible = w.saks;
       if (w.saks) {

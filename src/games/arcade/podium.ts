@@ -75,11 +75,11 @@ export class Podium {
 
   update(dt: number, beat = 0): void {
     this.t += dt;
-    this.rings.forEach((m, i) => m.color.copy(this.base).multiplyScalar(1.1 + 1.5 * Math.max(0, Math.sin(this.t * 6 - i * 1.4)) + beat));
+    this.rings.forEach((m, i) => m.color.copy(this.base).multiplyScalar(1.5 + 0.6 * Math.sin(this.t * 2.4 - i * 1.4) + beat * 0.15));
     for (const b of this.beams) {
       b.m.rotation.z = Math.sin(this.t * 1.1 + b.p) * 0.42;
       b.m.rotation.x = 0.16 + Math.sin(this.t * 0.8 + b.p * 2) * 0.16;
-      b.m.material.uniforms.uK.value = Math.min(1, this.t * 0.8) * (0.55 + beat * 0.45);
+      b.m.material.uniforms.uK.value = Math.min(1, this.t * 0.8) * (0.72 + beat * 0.08);
     }
   }
 }

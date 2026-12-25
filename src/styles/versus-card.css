@@ -1,5 +1,5 @@
 /* ── "Who plays now": the card before every game (ui/versus-card.ts) ── */
-.vc { position: absolute; inset: 0; font-family: var(--fun); color: #fff; filter: saturate(var(--sat, 1)); }
+.vc { position: absolute; inset: 0; isolation: isolate; font-family: var(--fun); color: #fff; }
 /* the field's colour, until the two halves have covered it */
 .vc.from:not(.out) { background: radial-gradient(ellipse at 50% 38%, color-mix(in srgb, var(--cat) 42%, #1a0b3d) 0%, color-mix(in srgb, var(--cat) 10%, #07031a) 78%); }
 .vc.from-plain:not(.out) { background: #212121; }
@@ -101,7 +101,6 @@
 /* (above and below: only there on a screen that isn't 16:9) */
 .vc-top::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 700px; background: #1b0f3d; }
 .vc-hows::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 700px; background: #1b0f3d; }
-.vc.plain .vc-top::before, .vc.plain .vc-hows::after { background: #595959; }
 @keyframes vc-top { from { transform: translateY(-110%); } }
 .vc-title { text-transform: uppercase; font-size: 104px; line-height: 1; font-weight: 700; letter-spacing: .01em; }
 .vc-title i { font: 92px/1 var(--emoji); margin-right: 26px; }
@@ -116,7 +115,6 @@
 /* controllers have come or gone: how to get one back on the right team */
 .vc-mix { position: absolute; left: 0; right: 0; top: 236px; text-align: center; animation: vc-fade .4s .8s both; }
 .vc-mix span { display: inline-block; margin-left: -34px; padding: 8px 28px 10px; border-radius: 999px; background: #1b0f3d; border: 4px solid #ffe14d; font-size: 32px; font-weight: 600; white-space: nowrap; }
-.vc.plain .vc-mix span { background: #595959; border: 2px solid #d0d0d0; border-radius: 0; }
 .vc.out .vc-mix { display: none; }
 /* (--k: smaller, if there's a lot to say, see hints() in versus-card.ts) */
 .vc-how { display: flex; align-items: center; gap: calc(16px * var(--k, 1)); font-size: calc(38px * var(--k, 1)); font-weight: 600; white-space: nowrap; }
@@ -129,16 +127,6 @@
 @keyframes vc-stick { 0%, 100% { transform: translate(-9px, 0); } 25% { transform: translate(0, -9px); } 50% { transform: translate(9px, 0); } 75% { transform: translate(0, 9px); } }
 
 /* the first fields: a slide from 2023 */
-.vc.plain { font-family: Arial, Helvetica, sans-serif; }
-.vc.plain .vc-bg { background: #8d8d8d; }
-.vc.plain .vc-side.adults .vc-bg { background: #6f6f6f; }
-.vc.plain .vc-bg::before, .vc.plain .vc-bg::after, .vc.plain .vc-bolt { display: none; }
-.vc.plain .vc-name, .vc.plain .vc-vs, .vc.plain .vc-team { font-weight: 400; color: #fff; -webkit-text-stroke: 0; }
-.vc.plain .vc-pic canvas { filter: grayscale(1) contrast(.85); }
-.vc.plain .vc-top, .vc.plain .vc-hows { background: #595959; border-color: #d0d0d0; border-width: 2px; }
-.vc.plain .vc-title { font-weight: 400; font-size: 84px; }
-.vc.plain .vc-sub b { background: #d0d0d0; border-radius: 0; font-weight: 400; }
-.vc.plain .vc-pill { border-radius: 0; border-width: 2px; }
 
 .vc.out .vc-side.kids { animation: vc-outl .6s cubic-bezier(.6, 0, .8, .4) forwards; }
 .vc.out .vc-side.adults { animation: vc-outr .6s cubic-bezier(.6, 0, .8, .4) forwards; }

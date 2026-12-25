@@ -24,6 +24,26 @@ export interface FairInfo {
   more: boolean;
 }
 
+// ───────────────────────────── graphics and curveballs ─────────────────────────────
+//  (names, jokes and what Kurt says about them: src/content/kaos.ts)
+
+/** What the whole picture can look like: tonight's best, older and older computers, and a few that were never in the shops. */
+export const LOOKS = ['ultra', 'brown', 'vector', 'crt', 'eightbit', 'gameboy', 'onebit', 'powerpoint', 'comic', 'bricks', 'pencil', 'ascii', 'heat'] as const;
+export type LookId = (typeof LOOKS)[number];
+
+/** What can be thrown into a game while it's being played. */
+export const CURVES = ['flip', 'mirror', 'tiles', 'spin', 'dvd', 'dark', 'swap', 'back', 'turbo', 'slow', 'ads', 'kurt', 'quake'] as const;
+export type CurveId = (typeof CURVES)[number];
+
+export interface CurveInfo {
+  /** The ones that this game can take. */
+  fit: CurveId[];
+  /** The one that's on, or on its way. */
+  on: CurveId | null;
+  /** They're playing: now one can be thrown. */
+  live: boolean;
+}
+
 /** What a scene can tell the host's phone (see Scene.hostInfo). */
 export interface SceneHostInfo {
   /** Whose turn it is to pick a field. */
@@ -38,6 +58,8 @@ export interface SceneHostInfo {
   fans?: boolean;
   /** Nobody is to know who's ahead right now: the phone hides the score until it's tapped. */
   secret?: boolean;
+  /** A game that curveballs can be thrown into. */
+  curve?: CurveInfo | null;
   /** It's counting down: the host can move this computer's midnight a second at a time. */
   clock?: ClockInfo | null;
 }
@@ -96,6 +118,7 @@ export interface RemoteState {
   newBall: boolean;
   fans: boolean;
   secret: boolean;
+  curve: CurveInfo | null;
   clock: ClockInfo | null;
   /** It's soon midnight, and the show is somewhere else: how many seconds until it goes there by itself (null = it won't). */
   alarm: { left: number; jump: number | null } | null;
@@ -189,6 +212,10 @@ export type WandCmd =
   /** Everything that has been drawn and thrown goes away. */
   | { type: 'wipe' }
   | { type: 'effect'; id: EffectId }
+  /** Let another computer draw the picture. */
+  | { type: 'look'; id: LookId }
+  /** A curveball for those who are playing ('any' = Kurt chooses; the one that's on = stop it). */
+  | { type: 'curve'; id: CurveId | 'any' }
   /** The torch in the dark, or the red dot that Misser can't leave alone (`null` = the finger is lifted). */
   | { type: 'point'; what: 'lygte' | 'laser'; at: [x: number, y: number] | null }
   /** One of Kurt's ready-made answers (its number in SVAR). */
@@ -230,6 +257,8 @@ export interface WandInfo {
   paused: boolean;
   /** Effects that are on right now. */
   effects: EffectId[];
+  /** What the picture looks like. */
+  look: LookId;
   listening: boolean;
   /** Kurt's own voice can say what the host types (there's an ElevenLabs key in .env). */
   live: boolean;

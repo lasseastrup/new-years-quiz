@@ -3,7 +3,6 @@ import type { TeamId } from '../../config.ts';
 import { Pipeline, ViewFx, type PartRect, type PipeView } from '../../engine/gfx/pipeline.ts';
 import type { StageView } from '../../engine/stage.ts';
 import { disposeObject } from '../../engine/textures.ts';
-import { GENS } from './gens.ts';
 import { StylePass } from './style.ts';
 
 /** A small picture with its own camera, on top of the big one (a close-up of somebody's eyes …). */
@@ -82,13 +81,15 @@ export class ArcadeView implements StageView {
   solo = 0;
   /** Four players: 1 = this team's two pictures have become one (the first player's camera has the whole column). */
   readonly join: Record<TeamId, number> = { kids: 0, adults: 0 };
+  /** Another way to share the screen than halves and quarters: each camera's part (0–1, from the bottom left). */
+  layout: ((i: number) => PartRect) | null = null;
   /** Called right before a camera draws the scene. */
   beforeRender: ((cam: THREE.PerspectiveCamera, index: number) => void) | null = null;
   /** Taken with the next picture, in the look that's on the screen. */
   photo: Photo | null = null;
   private exposing = false;
-  /** This game's world is made for the best graphics only: that's how it's photographed, whatever a twist does to it. */
-  modern = false;
+  /** Its own style pass has the look the host has chosen: nobody else has to change the picture (see Stage). */
+  styled = false;
   /** Small pictures on top (see addInset). Their camera numbers come after the ordinary ones. */
   readonly insets: Inset[] = [];
   private target: THREE.WebGLRenderTarget | null = null;
@@ -168,6 +169,7 @@ export class ArcadeView implements StageView {
   rect(i: number): PartRect {
     if (this.exposing) return EVERYWHERE;
     if (i >= this.count) return this.insets[i - this.count].on ? this.insets[i - this.count].rect : NOWHERE;
+    if (this.layout) return this.layout(i);
     if (this.count === 1) return { x: 0, y: 0, w: 1, h: 1 };
     const k = clamp(this.split, 0, 1);
     // the solo camera shrinks from the whole screen to its part; the others grow in from the edges
@@ -230,9 +232,8 @@ export class ArcadeView implements StageView {
     const was = { dof: { ...dof }, style: { turn: style.turn, zoom: style.zoom, mirror: style.mirror, tiles: style.tiles, dark: style.dark, a: style.a, b: style.b, wipe: style.wipe }, window: { ...style.window } };
     Object.assign(dof, { amount: p.blur, focus: p.focus, range: p.focus * 0.45 });
     Object.assign(style, { turn: 0, zoom: 1, mirror: false, tiles: 1, dark: 0, wipe: 0 });
-    // (what the graphics looked like in 1985 is half the fun; a heat camera is just hard to see anything in, and so is a black night in two colours)
-    if (this.modern || !GENS.some((x) => x.style === style.a)) style.a = 'ultra';
-    style.b = style.a;
+    // (the album gets tonight's best graphics, whatever is on the screen)
+    style.a = style.b = 'ultra';
     const hidden = p.shown.filter((o) => !o.visible);
     const seen = p.gone.filter((o) => o.visible);
     for (const o of hidden) o.visible = true;

@@ -18,6 +18,7 @@ import { Effects } from './effects.ts';
 import { Front } from './front.ts';
 import { Ink } from './ink.ts';
 import { Laser } from './laser.ts';
+import { Looks } from './looks.ts';
 import { HostPhotos } from './photos.ts';
 import { cut } from './print.ts';
 import { PopKurt } from './popup.ts';
@@ -65,6 +66,8 @@ export class Wand {
   private ink: Ink | null = null;
   private laser: Laser | null = null;
   readonly effects: Effects;
+  /** Which computer draws the picture. */
+  readonly looks: Looks;
   readonly pop: PopKurt;
   /** What the host has photographed. */
   readonly photos: HostPhotos;
@@ -82,6 +85,7 @@ export class Wand {
     this.effects = new Effects(show, this.dom, this.low);
     this.effects.onChange = (id, on) => this.effect(id, on);
     this.pop = new PopKurt(show, this.dom, () => this.front);
+    this.looks = new Looks(show, this.dom, (line) => void this.pop.say(line));
     this.watch = new Watch(show);
     this.photos = new HostPhotos(show);
     show.stage.onResize.add(() => (this.drawn = 0));
@@ -134,6 +138,7 @@ export class Wand {
     if (!this.warming && this.show.remote?.phones) this.warm();
     this.beat = this.show.audio.beats() ?? this.beat + dt * 2;
     this.effects.update(dt);
+    this.looks.tick(dt);
     this.pop.tick(dt);
     this.ink?.update(dt);
     this.laser?.tick(dt);
@@ -369,6 +374,13 @@ export class Wand {
         // (the disco game is danced to the clock: it can't go slower or faster)
         if (m.id in EFFEKTER && !((m.id === 'langsom' || m.id === 'turbo') && this.show.subId?.startsWith('dance'))) this.effects.toggle(m.id);
         break;
+      case 'look':
+        // (while the show stands still, there's something else in front of it)
+        if (!this.thaw) this.looks.choose(m.id);
+        break;
+      case 'curve':
+        if (!this.thaw) this.show.current?.throwCurve(m.id);
+        break;
       case 'point': {
         const at = Array.isArray(m.at) ? ([clamp(num(m.at[0])), clamp(num(m.at[1]))] as [number, number]) : null;
         if (m.what === 'lygte') this.effects.point(at);
@@ -590,6 +602,7 @@ export class Wand {
       waiting: this.queue.length + (this.starting ? 1 : 0),
       paused: this.paused,
       effects: [...this.effects.left.keys()],
+      look: this.looks.now,
       listening: this.pop.listening,
       live: !!this.show.remote.info?.live,
       round: this.pop.round,

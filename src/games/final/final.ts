@@ -94,8 +94,9 @@ export class FinaleGame extends Match {
     return this.cell.value;
   }
 
-  protected eventTimes(): number[] {
-    return [];
+  /** (One that's on may well be there for the goal and its replay.) */
+  protected get catching(): boolean {
+    return !this.inPart;
   }
   enter(): void {
     super.enter();
@@ -1128,7 +1129,7 @@ export class FinaleGame extends Match {
 
   hostInfo(): SceneHostInfo {
     const playing = this.phase === 'play';
-    return { stop: playing && !this.inPart ? STOPS.round : null, newBall: playing, fans: true, secret: true };
+    return { ...super.hostInfo(), stop: playing && !this.inPart ? STOPS.round : null, newBall: playing, fans: true, secret: true };
   }
 
   next(): boolean {

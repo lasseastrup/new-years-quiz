@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CONFIG } from '../../config.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  A floor of light tiles, like a modern dance floor: every tile lights up on
@@ -112,7 +113,7 @@ export class LedFloor {
           /* glsl */ `#include <emissivemap_fragment>
           {
             float h = ledHash(floor(ledG));
-            vec3 led = uIdle * uIdleK * (0.55 + 0.45 * sin(uTimeL * (0.4 + h) + h * 40.0)) * (1.0 + uBeat * 1.5);
+            vec3 led = uIdle * uIdleK * (0.55 + 0.45 * sin(uTimeL * (0.4 + h) + h * 40.0)) * (1.0 + uBeat * 0.2);
             vec3 half_ = ledC.x < 0.0 ? uLeft : uRight;
             led += half_ * uHalves * (0.35 + 0.65 * smoothstep(0.0, uHalf.x, abs(ledC.x))) * (0.75 + 0.25 * h);
             for (int i = 0; i < ${RINGS}; i++) {
@@ -158,7 +159,7 @@ export class LedFloor {
 
   /** The whole floor lights up for a moment. */
   flash(color: THREE.ColorRepresentation, k = 1): void {
-    (this.u.uFlash.value as THREE.Color).set(color).multiplyScalar(k);
+    (this.u.uFlash.value as THREE.Color).set(color).multiplyScalar(k * CONFIG.look.flash);
   }
 
   /** Old computers can't do light: turn it down (0–1), and paint the floor a flat colour instead. */
@@ -181,7 +182,7 @@ export class LedFloor {
     }
     this.u.uTimeL.value += dt;
     this.u.uBeat.value = beat;
-    (this.u.uFlash.value as THREE.Color).multiplyScalar(Math.exp(-dt * 5));
+    (this.u.uFlash.value as THREE.Color).multiplyScalar(Math.exp(-dt * 3.5));
   }
 
   dispose(): void {

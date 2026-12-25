@@ -377,8 +377,9 @@ export class Ceremony extends Scene {
   }
 
   flash(k = 1): void {
-    this.white.animate([{ opacity: k }, { opacity: 0 }], { duration: 420, easing: 'ease-out' });
-    this.show.stage.flash(k, 0.42);
+    const soft = k * CONFIG.look.flash;
+    this.white.animate([{ opacity: soft }, { opacity: 0 }], { duration: 600, easing: 'ease-out' });
+    this.show.stage.flash(soft, 0.6);
   }
 
   // ───────────────────────────── 2 · the secret ─────────────────────────────

@@ -104,7 +104,7 @@ class Hush {
             float edge = smoothstep(0.9, 0.93, v) * (1.0 - smoothstep(0.985, 1.0, v));
             vec3 calm = mix(vec3(0.62, 0.78, 1.0), vec3(1.0, 0.86, 0.4), smoothstep(0.1, 0.55, uK));
             vec3 hot = mix(vec3(1.0, 0.62, 0.12), vec3(1.0, 0.12, 0.06), smoothstep(0.35, 0.85, uK));
-            float beat = 0.8 + 0.2 * sin(uTime * (6.0 + 14.0 * uK));
+            float beat = 0.88 + 0.12 * sin(uTime * 6.0);
             vec3 c = mix(calm * 0.85, hot * 1.9 * beat, awake);
             float o = max(ink, edge * 0.85) * mix(0.55, 1.0, awake);
             gl_FragColor = vec4(c, o * uShow);

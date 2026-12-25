@@ -1,11 +1,13 @@
 // ─────────────────────────────────────────────────────────────────────────────
-//  KAOS: a small TV to draw on, throw at and point at, the sound board, and all
-//  that can happen to the whole picture.
+//  KAOS: a small TV to draw on, throw at and point at, curveballs for those who
+//  play, which computer draws the picture, the sound board, and all that can
+//  happen to the whole picture.
 // ─────────────────────────────────────────────────────────────────────────────
+import { GRAFIK, KURVEBOLDE } from '../content/kaos.ts';
 import { EFFEKTER, FARVER, KAST, LYDE, MÆRKER, PENNE, REAKTIONER } from '../content/magi.ts';
-import { box, get, put, type Tab } from './bits.ts';
+import { box, esc, get, put, type Tab } from './bits.ts';
 import { Flow, link, on, send } from './link.ts';
-import { EFFECTS, PENS, THROWS, type EffectId, type PenId, type RemoteCmd, type RemoteState, type ThrowId } from './protocol.ts';
+import { EFFECTS, LOOKS, PENS, THROWS, type CurveId, type CurveInfo, type EffectId, type LookId, type PenId, type RemoteCmd, type RemoteState, type ThrowId } from './protocol.ts';
 
 type Tool = 'tegn' | 'kast' | 'mærke' | 'peg';
 const TOOLS: [Tool, string, string][] = [
@@ -20,6 +22,8 @@ const HINTS: Record<Tool, string> = {
   mærke: 'Tryk, hvor det skal sidde',
   peg: 'Hold fingeren nede, og flyt den. Misser kan ikke lade være …',
 };
+/** What there's a curveball for as well: while they play, only that one is on offer. */
+const TWINS: EffectId[] = ['mørke', 'vend', 'spejl', 'slingre', 'skælv', 'lille', 'langsom', 'turbo'];
 /** Everything in the picture is counted in thousandths of its size. */
 const N = 1000;
 
@@ -40,6 +44,9 @@ export function kaos(): Tab {
     <div class="seg tools">${TOOLS.map(([id, icon, name]) => `<button data-tool="${id}">${icon} ${name}</button>`).join('')}</div>
     <div class="opts"></div>
     <div class="reacts">${REAKTIONER.map((e) => `<button data-react="${e}">${e}</button>`).join('')}</div>
+    <div class="curves"></div>
+    <h3>Grafik</h3>
+    <div class="grid three looks"></div>
     <h3>Lydbord</h3>
     <div class="grid three sounds">${LYDE.map((l) => `<button data-sound="${l.id}"><i>${l.icon}</i>${l.label}</button>`).join('')}</div>
     <h3>Hele billedet</h3>
@@ -204,6 +211,15 @@ export function kaos(): Tab {
     img.src = jpg;
   };
 
+  // ── a curveball for those who play ──
+  const curves = (c: CurveInfo | null): string => {
+    if (!c) return '';
+    const one = (id: string, icon: string, label: string, on = false) => `<button data-curve="${id}" class="${on ? 'on' : ''}" ${c.live ? '' : 'disabled'}><i>${icon}</i>${esc(label)}</button>`;
+    const note = !c.live ? 'Vent, til de spiller' : c.on ? 'Tryk på den igen, så stopper den' : '';
+    return `<h3>Kurvebold${note ? ` <small>${note}</small>` : ''}</h3>
+      <div class="grid three">${one('any', '🎲', 'Kurt vælger')}${c.fit.map((id) => one(id, KURVEBOLDE[id].icon, KURVEBOLDE[id].label, id === c.on)).join('')}</div>`;
+  };
+
   // ── what the tool can do ──
   const options = () => {
     let html = '';
@@ -239,9 +255,13 @@ export function kaos(): Tab {
           ? { type: 'react', emoji: d.react }
           : d.effect
             ? { type: 'effect', id: d.effect as EffectId }
-            : 'wipe' in d
-              ? { type: 'wipe' }
-              : null;
+            : d.curve
+              ? { type: 'curve', id: d.curve as CurveId | 'any' }
+              : d.look
+                ? { type: 'look', id: d.look as LookId }
+                : 'wipe' in d
+                  ? { type: 'wipe' }
+                  : null;
       if (cmd) void send(cmd);
       if (d.effect === 'mørke' && !state?.wand.effects.includes('mørke')) {
         // the light goes out: now one needs a torch
@@ -269,9 +289,11 @@ export function kaos(): Tab {
     update(s) {
       const dark = state?.wand.effects.includes('mørke');
       state = s;
+      put(get(root, '.curves'), curves(s.curve));
+      put(get(root, '.looks'), LOOKS.map((id) => `<button data-look="${id}" class="${id === s.wand.look ? 'on' : ''}"><i>${GRAFIK[id].icon}</i>${esc(GRAFIK[id].label)}</button>`).join(''));
       put(
         get(root, '.effects'),
-        EFFECTS.map((id) => `<button data-effect="${id}" class="${s.wand.effects.includes(id) ? 'on' : ''}"><i>${EFFEKTER[id].icon}</i>${EFFEKTER[id].label}</button>`).join(''),
+        EFFECTS.filter((id) => !s.curve || !TWINS.includes(id) || s.wand.effects.includes(id)).map((id) => `<button data-effect="${id}" class="${s.wand.effects.includes(id) ? 'on' : ''}"><i>${EFFEKTER[id].icon}</i>${EFFEKTER[id].label}</button>`).join(''),
       );
       if (dark !== s.wand.effects.includes('mørke')) options();
     },

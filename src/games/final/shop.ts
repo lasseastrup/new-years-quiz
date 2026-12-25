@@ -872,7 +872,7 @@ export class ShopScene extends Scene {
       p.setScale(show.stage.renderer.domElement.height, this.world.camera.fov);
     }
     this.shook = Math.max(0, this.shook - dt * 0.55);
-    this.tv.update(dt, NOBODY, this.shook, dt);
+    this.tv.update(dt, NOBODY, this.shook * CONFIG.look.shake, dt);
     // it breathes a little, even when it stands still
     const cam = this.world.camera;
     cam.position.x += Math.sin(this.time * 0.31) * 0.12;

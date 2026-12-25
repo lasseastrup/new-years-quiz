@@ -99,7 +99,6 @@ interface Wait {
 export class BossGame extends ArcadeGame {
   level = 5;
   protected readonly kind = 'kede';
-  protected readonly ages = false;
   protected readonly event = true;
   protected readonly night = true;
   protected readonly opens = true;
@@ -207,8 +206,9 @@ export class BossGame extends ArcadeGame {
   protected onCard(o: CardOpts): CardOpts {
     return { ...o, points: `${formatPoints(CONFIG.games.bossPoints)} ${T.reward}`, together: T.mid };
   }
-  protected eventTimes(): number[] {
-    return [];
+  /** (Inside the slide show there's no picture of ours to turn upside down.) */
+  protected get showing(): boolean {
+    return this.changing || !!this.places || this.filming || !(this.now === 'paint' || this.now === 'giant');
   }
 
   /** Nobody would believe it without the monster in the picture. */
@@ -419,10 +419,12 @@ export class BossGame extends ArcadeGame {
   }
   /** Like at the cinema: black bars, no numbers and no names. */
   private film(on: boolean): void {
-    const was = this.layer.classList.contains('film');
+    const was = this.filming;
+    this.filming = on;
     this.layer.classList.toggle('film', on);
     if (on !== was) this.show.stage.bars(on ? 1 : 0, on ? '#000' : '', 0.6);
   }
+  private filming = false;
   /** Something that takes a while, in the fight's own time (`fn` gets 0 → 1). */
   private glide(secs: number, fn: (k: number) => void, how: (k: number) => number = ease.inOutSine): Promise<void> {
     this.glides.push({ t: 0, secs, fn, how });

@@ -558,7 +558,7 @@ export class Kedezilla {
     this.moveTail(dt);
 
     this.scales.uniforms.uFlutter.value = n.flutter;
-    this.scales.uniforms.uCharge.value = n.charge * (0.85 + 0.15 * Math.sin(t * 30));
+    this.scales.uniforms.uCharge.value = n.charge * (0.9 + 0.1 * Math.sin(t * 8));
     this.coreK.value = n.core * (0.9 + 0.1 * Math.sin(t * 3));
     this.face.gaze.set(clamp(this.look.x * 0.5, -1, 1), clamp(this.look.y * 0.6, -1, 1));
     this.face.update(dt);

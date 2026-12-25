@@ -8,7 +8,7 @@ import type { Show } from './show.ts';
 import type { World3D } from './world.ts';
 import type { SayOpts } from '../ui/kurt.ts';
 import type { HostPhoto } from '../magi/photos.ts';
-import type { PhotoUse, SceneHostInfo } from '../remote/protocol.ts';
+import type { CurveId, LookId, PhotoUse, SceneHostInfo } from '../remote/protocol.ts';
 
 /** Thrown inside scene scripts when the host has already moved on. */
 const DEAD = Symbol('scene-dead');
@@ -66,6 +66,17 @@ export abstract class Scene {
   }
   /** A picture from the host's phone. True = the scene itself has a place for it. */
   onPhoto(_photo: HostPhoto, _as: PhotoUse): boolean {
+    return false;
+  }
+
+  /** Another computer is to draw the picture (magi/looks.ts). True = the scene does it itself; otherwise the finished picture is changed. */
+  wear(_look: LookId, _atOnce?: boolean): boolean {
+    return false;
+  }
+  /** The phone throws a curveball (only the games can catch them). */
+  throwCurve(_id: CurveId | 'any'): void {}
+  /** Kurt has something to say about what the phone has done. True = the scene lets him say it; otherwise he pops up in a corner. */
+  letKurtSay(_line: string): boolean {
     return false;
   }
 

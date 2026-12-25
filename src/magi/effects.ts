@@ -1,3 +1,4 @@
+import { CONFIG } from '../config.ts';
 import type { Show } from '../engine/show.ts';
 import { TEAM_IDS } from '../engine/state.ts';
 import { clamp, ease, el, rand } from '../engine/util.ts';
@@ -163,7 +164,8 @@ export class Effects {
     const old = this.ramp('gammel', dt, 0.25);
     this.jolt *= Math.exp(-dt * 9);
     const parts: string[] = [];
-    const shiver = quake * 24 + this.jolt * 15;
+    // (the earthquake is ordered on the phone, but it needn't be the worst one ever)
+    const shiver = quake * 15 + this.jolt * 15 * CONFIG.look.shake;
     let [x, y] = [0, 0];
     let rot = turn * 180;
     let size = 1;
@@ -173,9 +175,9 @@ export class Effects {
       size *= 1 + (SCREEN.w / 1920 - 1) * small;
     }
     if (shiver > 0.3) {
-      x += Math.sin(t * 71) * shiver * 0.7 + Math.sin(t * 113) * shiver * 0.4;
-      y += Math.cos(t * 83) * shiver * 0.7 + Math.sin(t * 127) * shiver * 0.4;
-      rot += Math.sin(t * 61) * shiver * 0.045;
+      x += Math.sin(t * 31) * shiver * 0.7 + Math.sin(t * 53) * shiver * 0.3;
+      y += Math.cos(t * 37) * shiver * 0.7 + Math.sin(t * 59) * shiver * 0.3;
+      rot += Math.sin(t * 27) * shiver * 0.045;
       size *= 1 + shiver * 0.0016;
     }
     if (sway > 0) {
@@ -200,11 +202,11 @@ export class Effects {
     this.room.style.opacity = this.set.style.opacity = String(clamp(small * 1.6 - 0.5));
     this.old.hidden = old <= 0;
     this.old.style.opacity = String(old);
-    const filter = old > 0 ? `grayscale(${old}) sepia(${0.35 * old}) contrast(${1 + 0.2 * old}) brightness(${(1 + old * (0.05 + Math.sin(t * 31) * 0.03)).toFixed(3)})` : '';
+    const filter = old > 0 ? `grayscale(${old}) sepia(${0.35 * old}) contrast(${1 + 0.2 * old}) brightness(${(1 + old * 0.05).toFixed(3)})` : '';
     if (this.tv.style.filter !== filter) this.tv.style.filter = filter;
     if (old > 0.5 !== this.aged) {
       this.aged = old > 0.5;
-      this.show.audio.setAge(this.aged ? 0.6 : 0);
+      this.show.audio.setAge(this.aged ? 0.6 : this.show.wand.looks.crush);
     }
     if (this.has('mørke')) this.gloom(dt);
   }

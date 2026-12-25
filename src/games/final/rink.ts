@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CONFIG } from '../../config.ts';
 import { FINALE_TEKST as T } from '../../content/spil/finale.ts';
 import { FONT_FUN } from '../../engine/textures.ts';
 import { box, Build, type Mats } from '../worlds/kit.ts';
@@ -394,9 +395,9 @@ export class Goal {
     const on = this.alarm > 0;
     this.beam.visible = on;
     if (on) {
-      this.spin += dt * 9;
+      this.spin += dt * 4;
       this.beam.rotation.y = this.spin;
-      this.lamp.material.color.set('#ff2a30').multiplyScalar(1.6 + Math.sin(time * 40) * 0.3);
+      this.lamp.material.color.set('#ff2a30').multiplyScalar(1.5 + Math.sin(time * 5) * 0.2);
     } else this.lamp.material.color.set('#5a0d14');
   }
 }
@@ -591,7 +592,7 @@ export class Rink {
 
   /** Somebody jerks at it. */
   shake(k: number): void {
-    this.quake = Math.max(this.quake, k);
+    this.quake = Math.max(this.quake, k * (0.25 + 0.75 * CONFIG.look.shake));
   }
 
   /** A point on the deck, in the world. */

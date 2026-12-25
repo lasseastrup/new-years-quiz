@@ -6,12 +6,10 @@ import { fair } from '../../engine/fair.ts';
 import { enableShadows } from '../../engine/gfx/light.ts';
 import { quality } from '../../engine/gfx/quality.ts';
 import type { Btn } from '../../engine/input.ts';
-import type { Show } from '../../engine/show.ts';
 import { TEAM_IDS, otherTeam, type Stat } from '../../engine/state.ts';
 import { ease, el, pick } from '../../engine/util.ts';
 import type { ArcadeSpec, Player } from '../arcade/arcade.ts';
 import type { Shoot as Frame, Subject } from '../arcade/paparazzi.ts';
-import type { GameCell } from '../common.ts';
 import { Rng } from '../kit.ts';
 import { Build, Mats, boulder } from '../worlds/kit.ts';
 import { BigGame } from './big.ts';
@@ -126,17 +124,8 @@ export class HuntGame extends BigGame {
   /** The camera whose picture was drawn last (to know when a new frame begins). */
   private lastEye = 9;
 
-  constructor(show: Show, cell: GameCell) {
-    super(show, cell);
-    // four pictures that follow people about: nothing here may turn or shrink them (the game has surprises of its own)
-    this.noTwists.push('dvd', 'spin', 'swap', 'back', 'mirror', 'dark', 'tiles');
-  }
-
   protected cameras(perTeam: 1 | 2): 1 | 2 | 4 {
     return perTeam === 2 ? 4 : 2;
-  }
-  protected eventTimes(): number[] {
-    return [];
   }
 
   protected describe(): ArcadeSpec {

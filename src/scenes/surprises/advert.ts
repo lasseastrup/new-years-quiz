@@ -178,7 +178,7 @@ export class Advert extends Surprise {
   private flash(k = 0.9): void {
     const fx = this.studio!.view.fx;
     fx.flashColor.set('#ffffff');
-    fx.flash = k;
+    fx.flash = Math.max(fx.flash, k);
   }
 
   // ───────────────────────────── the film ─────────────────────────────
@@ -358,7 +358,7 @@ export class Advert extends Surprise {
   private chatter(dt: number): void {
     this.talkT -= dt;
     if (!this.talking) return;
-    this.big.mood(Math.sin(this.time * 22) > 0 ? 'scream' : 'smug');
+    this.big.mood(Math.sin(this.time * 13) > 0 ? 'scream' : 'smug');
     if (this.talkT > 0) return;
     // faster and faster
     this.talkT = Math.max(0.15, 0.55 - this.bubbles.length * 0.035);

@@ -162,10 +162,6 @@ export abstract class ThrowGame extends CourtGame {
     };
   }
 
-  protected eventTimes(T: number): number[] {
-    return [T * 0.55];
-  }
-
   protected groundAt(x: number, z: number): number {
     return this.court(x, z);
   }

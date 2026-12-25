@@ -25,27 +25,6 @@
 @keyframes ar-low { to { transform: scale(1.12); } }
 
 /* which graphics card we have got to */
-.ar-gen { position: absolute; left: 26px; bottom: 20px; padding: 7px 18px 9px; border-radius: 14px; background: rgba(12, 6, 32, .66); font-size: 24px; display: flex; gap: 14px; opacity: 0; transition: opacity .5s; }
-.ar.on .ar-gen { opacity: 1; }
-.ar-gen:empty { display: none; }
-.ar-gen b { color: #ffe14d; }
-.ar.won .ar-gen { opacity: 0; }
-/* Kurt installs new graphics while they play: a strip along the edge, so it hides neither players nor bombs */
-.ar-news {
-  position: absolute; left: 26px; right: 26px; bottom: 18px; height: 84px; display: flex; align-items: center; overflow: hidden; border-radius: 20px; background: rgba(12, 6, 32, .9); border: 5px solid #57e3ff;
-  box-shadow: 0 0 60px rgba(87, 227, 255, .5); font-weight: 700; white-space: nowrap; transform: translateY(calc(100% + 80px)); transition: transform .5s cubic-bezier(.2, 1.2, .4, 1);
-}
-.ar-news.on { transform: none; }
-.ar.news .ar-gen { opacity: 0; }
-.ar-news .nb { align-self: stretch; display: grid; place-content: center; min-width: 150px; padding: 0 32px 4px; background: #57e3ff; color: #0c0620; font-size: 38px; }
-.ar-news .np { flex: 1; height: 28px; margin: 0 34px; border-radius: 99px; background: rgba(255, 255, 255, .16); overflow: hidden; }
-.ar-news .np i { display: block; height: 100%; width: 0; background: repeating-linear-gradient(90deg, #57e3ff 0 26px, #2fb3ff 26px 36px); }
-.ar-news .nn { padding: 0 34px 5px; font-size: 56px; line-height: 1; color: #ffe14d; }
-.ar-news .nj { padding: 0 34px 3px 0; font-size: 34px; }
-.ar-news .np + .nn { padding-left: 0; }
-.ar-news.done .nn { animation: ar-new .6s cubic-bezier(.2, 1.8, .4, 1) both; }
-@keyframes ar-new { from { transform: scale(2.4); opacity: 0; } }
-
 .ar-tag {
   position: absolute; left: 0; top: 0; margin-top: -46px; width: max-content; translate: -50% 0; font-size: 30px; font-weight: 700; line-height: 1.15; white-space: nowrap; color: #fff;
   -webkit-text-stroke: 9px color-mix(in srgb, var(--team) 60%, #14082e); paint-order: stroke;
@@ -72,6 +51,13 @@
 }
 .ar-caption b { color: #57e3ff; }
 .ar-caption.show { opacity: 1; }
+
+/* 3 – 2 – 1 */
+.g-count { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.g-count span { font: 700 260px/1 var(--fun); color: #fff; -webkit-text-stroke: 34px #1b0f3d; paint-order: stroke; animation: g-count .6s cubic-bezier(.2, 1.6, .4, 1) both; }
+.g-count span.go { color: #ffe14d; animation: g-go 1s ease-out both; }
+@keyframes g-count { 0% { transform: scale(2.2); opacity: 0; } 60% { opacity: 1; } }
+@keyframes g-go { 0% { transform: scale(.4); opacity: 0; } 25% { transform: scale(1.15); opacity: 1; } 70% { opacity: 1; } 100% { transform: scale(1.6); opacity: 0; } }
 
 /* KURVEBOLD! */
 .ar-curve { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; pointer-events: none; font-family: var(--fun); color: #fff; }
@@ -101,7 +87,7 @@
 .ar-ad .at { font-size: 27px; padding: 6px 22px; }
 .ar-ad .ak { display: inline-block; margin-top: 8px; padding: 8px 26px; border: 3px outset #fff; background: #ece9d8; font-size: 26px; font-weight: 700; }
 
-.ar.won .ar-tag, .ar.won .ar-msg, .ar.won .ar-news { display: none; }
+.ar.won .ar-tag, .ar.won .ar-msg { display: none; }
 .ar-win { position: absolute; left: 0; right: 0; bottom: 74px; text-align: center; font-family: var(--fun); color: #fff; pointer-events: none; animation: ar-winin .6s cubic-bezier(.2, 1.5, .4, 1) both; }
 @keyframes ar-winin { from { transform: translateY(420px) scale(.6); } }
 .ar-win::before { content: ''; position: absolute; left: -40px; right: -40px; top: -8px; bottom: -14px; background: color-mix(in srgb, var(--team) 84%, #1b0b3c); border: solid #fff; border-width: 9px 0; transform: rotate(-1.5deg); }
@@ -116,7 +102,6 @@
 .ar[data-style='powerpoint'] :is(.ar-who b, .ar-score, .ar-clock) { font-weight: 400; text-shadow: none; -webkit-text-stroke: 0; }
 .ar[data-style='powerpoint'] .ar-clock { background: #595959; border: 2px solid #d0d0d0; border-radius: 0; box-shadow: none; }
 .ar[data-style='powerpoint'] .ar-tag { font-weight: 400; -webkit-text-stroke-color: #555; }
-.ar[data-style='powerpoint'] .ar-gen { border-radius: 0; background: #595959; }
 .ar[data-style='onebit'] :is(.ar-team, .ar-clock), .ar[data-style='gameboy'] :is(.ar-team, .ar-clock), .ar[data-style='eightbit'] :is(.ar-team, .ar-clock), .ar[data-style='ascii'] :is(.ar-team, .ar-clock) { border-radius: 0; box-shadow: none; }
 .ar:is([data-style='onebit'], [data-style='gameboy'], [data-style='eightbit'], [data-style='crt'], [data-style='ascii']) { font-family: var(--pixel); }
 .ar:is([data-style='onebit'], [data-style='gameboy'], [data-style='eightbit'], [data-style='crt'], [data-style='ascii']) .ar-who b { font-size: 25px; margin-bottom: 9px; }
@@ -128,12 +113,7 @@
 .ar:is([data-style='onebit'], [data-style='gameboy'], [data-style='eightbit'], [data-style='crt'], [data-style='ascii']) .ar-pop { font-size: 40px; }
 .ar:is([data-style='onebit'], [data-style='gameboy'], [data-style='eightbit'], [data-style='crt'], [data-style='ascii']) .ar-msg { font-size: 104px; }
 .ar:is([data-style='onebit'], [data-style='gameboy'], [data-style='eightbit'], [data-style='crt'], [data-style='ascii']) .ar-msg small { font-size: 34px; }
-.ar:is([data-style='onebit'], [data-style='gameboy'], [data-style='eightbit'], [data-style='crt'], [data-style='ascii']) .ar-gen { font-size: 16px; align-items: center; }
 .ar:is([data-style='onebit'], [data-style='gameboy'], [data-style='eightbit'], [data-style='crt'], [data-style='ascii']) .ar-caption { font-size: 24px; line-height: 1.35; }
-.ar:is([data-style='onebit'], [data-style='gameboy'], [data-style='eightbit'], [data-style='crt'], [data-style='ascii']) .ar-news { border-radius: 0; }
-.ar:is([data-style='onebit'], [data-style='gameboy'], [data-style='eightbit'], [data-style='crt'], [data-style='ascii']) .ar-news .nb { font-size: 26px; padding-bottom: 0; }
-.ar:is([data-style='onebit'], [data-style='gameboy'], [data-style='eightbit'], [data-style='crt'], [data-style='ascii']) .ar-news .nn { font-size: 38px; padding-bottom: 0; }
-.ar:is([data-style='onebit'], [data-style='gameboy'], [data-style='eightbit'], [data-style='crt'], [data-style='ascii']) .ar-news .nj { font-size: 22px; padding-bottom: 0; }
 .ar[data-style='onebit'] .ar-team { background: #000; }
 .ar[data-style='onebit'] .ar-team.kids { background: #fff; color: #000; border-color: #000; outline: 4px solid #fff; }
 .ar[data-style='onebit'] .ar-team.kids .ar-score { -webkit-text-stroke: 0; }
@@ -147,7 +127,7 @@
 .ar[data-style='gameboy'] .ar-score { -webkit-text-stroke: 0; }
 .ar[data-style='gameboy'] .ar-faces canvas { filter: grayscale(1) sepia(1) hue-rotate(38deg) saturate(3.4) contrast(1.3) brightness(.85); }
 .ar[data-style='gameboy'] :is(.ar-tag, .ar-pop, .ar-msg) { color: #e4f5a0; -webkit-text-stroke-color: #0f380f; }
-.ar[data-style='gameboy'] :is(.ar-gen, .ar-caption, .ar-news) { color: #fff; }
+.ar[data-style='gameboy'] .ar-caption { color: #fff; }
 .ar[data-style='vector'] :is(.ar-team, .ar-clock) { background: rgba(4, 2, 16, .7); border-color: var(--team, #57e3ff); box-shadow: 0 0 34px var(--team, #57e3ff), inset 0 0 24px color-mix(in srgb, var(--team, #57e3ff) 45%, transparent); }
 .ar[data-style='brown'] :is(.ar-team, .ar-clock) { background: linear-gradient(#5b5142, #332c22); border: 2px solid #a08f6c; border-radius: 6px; box-shadow: inset 0 0 30px #1c1812; color: #e9dcc0; }
 .ar[data-style='brown'] .ar-faces canvas { filter: sepia(.75) contrast(1.15); }
@@ -163,11 +143,8 @@
 /* ─────────────── Diskodysten: navn, knapper og stime under hver bane ─────────────── */
 .da-strips { position: absolute; inset: 0; opacity: 0; transition: opacity .5s; }
 .ar.on .da-strips { opacity: 1; }
-.ar.dance .ar-gen { bottom: auto; top: 136px; font-size: 20px; }
 .ar.dance .ar-caption { max-width: 900px; }
 /* (at the bottom are the rings) */
-.ar.dance .ar-news { bottom: auto; top: 136px; transform: translateY(-300px); }
-.ar.dance .ar-news.on { transform: none; }
 .ar.dance.news .ar-caption { top: 244px; }
 .da-strip { position: absolute; left: 0; top: 0; transform-origin: 50% 0; display: flex; align-items: center; gap: 14px; padding: 6px 22px 8px; border-radius: 40px; background: rgba(12, 6, 32, .78); border: 4px solid var(--team); font-size: 34px; white-space: nowrap; }
 .da-strip b { font-weight: 700; }
@@ -183,6 +160,5 @@
 .ar[data-style='gameboy'] .da-strip { background: #a9c31e; color: #0f380f; border-color: #0f380f; }
 
 /* ─────────────── Hurlumhej (det, man skal læse, står på den store skærm i studiet) ─────────────── */
-.ar.micro .ar-gen { bottom: auto; top: 136px; }
 /* (what Kurt says goes beside the big screen, not on it) */
 .ar.micro.on:not(.won) .ar-caption { left: auto; right: 22px; top: 146px; translate: none; max-width: 396px; text-align: left; line-height: 1.22; }

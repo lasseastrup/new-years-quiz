@@ -219,11 +219,14 @@ export class Show {
     } catch (err) {
       console.error(err);
     }
+    this.guard('grafikken', () => this.wand.looks.mounted());
   }
 
   goto(i: number): void {
     i = Math.max(0, Math.min(this.scenes.length - 1, i));
     this.teardown();
+    // (from a game back to its board isn't something new)
+    if (i !== this.index) this.wand.looks.reset();
     this.sub = null;
     this.index = i;
     this.state.sceneIndex = i;

@@ -19,6 +19,7 @@ import { DYBDE } from './dybde.ts';
 import { RET } from './holdene.ts';
 import { KAARING } from './kaaring.ts';
 import { LINES } from './lines.ts';
+import { GRAFIK, HJOERNE, KURVEBOLDE } from './kaos.ts';
 import { MAGI } from './magi.ts';
 import { MIDNAT, RULLE } from './nytaar.ts';
 import { ARKADE } from './spil/arkade.ts';
@@ -145,10 +146,10 @@ export const REGI: [regi: string, replikker: string[]][] = [
   ['[football commentator, ecstatic, voice breaking]', [FINALE.winKids, FINALE.winAdults, FINALE.winBoth, FINALE.goldenWalk]],
   ['[shouting with overwhelming joy]', [KAARING.winKids, KAARING.winAdults, KAARING.winBoth, LINES.midnightGo, KURVE.mid2, KEDE.points]],
   ['[game show host, thrilled]', [
-    KURVE.wheel1, KURVE.wheelJackpot, ARKADE.curve, ARKADE.tw_dvdCorner, KEGLE.strike1, KEGLE.strike2, KEGLE.strike3,
+    KURVE.wheel1, KURVE.wheelJackpot, HJOERNE, KEGLE.strike1, KEGLE.strike2, KEGLE.strike3,
     KEGLE.spare1, KEGLE.spare2, 'Må jeg bede om et kæmpe bifald!',
   ]],
-  ['[excited, building up to something enormous]', [ARKADE.gen7, LINES.update3a, KAST.giants, SKAT.gold1, SKAT.gold2, FINALE.legLast, FINALE.golden]],
+  ['[excited, building up to something enormous]', [GRAFIK.ultra.say, LINES.update3a, KAST.giants, SKAT.gold1, SKAT.gold2, FINALE.legLast, FINALE.golden]],
   ['[shouting a warning]', [
     KANON.giant, KANON.kurt1, KAST.roll, VERDEN.maane_op, VERDEN.stue_op, SKAT.zorp1, SKAT.troll1, FARVE.wave1, FARVE.pin1,
     KEDE.jump, KEDE.light, KEDE.pie, KEDE.suck,
@@ -181,8 +182,8 @@ export const REGI: [regi: string, replikker: string[]][] = [
   ['[sings happily]', ['Lalala, bip, lalala. Tak. Den har jeg selv skrevet.']],
   ['[imitates a loud car horn]', [FINALE.horn]],
   ['[a robot running out of power, slower and slower]', [KEDE.hang]],
-  ['[in slow motion, very slow and drawn out]', [ARKADE.tw_slow, MAGI.replay[0]]],
-  ['[seasick, queasy]', [ARKADE.tw_spin]],
+  ['[in slow motion, very slow and drawn out]', [KURVEBOLDE.slow.say, MAGI.replay[0]]],
+  ['[seasick, queasy]', [KURVEBOLDE.spin.say]],
   ['[yelps in pain]', [KURVE.oldBite, PONG.kurtHit1, DANS.kurtHit1, KEDE.miss1, MIDNAT.fell]],
 
   // ── følelser ──

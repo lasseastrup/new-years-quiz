@@ -1,24 +1,22 @@
-import { ARKADE } from '../../content/spil/arkade.ts';
-import { ease, el } from '../../engine/util.ts';
+import { HJOERNE } from '../../content/kaos.ts';
+import { ease, el, pick } from '../../engine/util.ts';
+import { CURVES, type CurveId } from '../../remote/protocol.ts';
 import { kurtSvg } from '../../ui/kurt.ts';
 import type { ArcadeGame } from './arcade.ts';
-import type { StyleName } from './gens.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  KURVEBOLDENE. When the graphics can't get any better, Kurt starts to
-//  meddle: halfway through a game something happens to the picture, the time or
-//  the controls. They work in every arcade game, because they only touch what
-//  the games have in common. Each is used once before any comes again.
+//  KURVEBOLDENE: something happens to the picture, the time or the controls in
+//  the middle of a game. The host throws them from the phone (under Kaos), one at
+//  a time. They work in nearly every game, because they only touch what the games
+//  have in common. Names and what Kurt says: content/kaos.ts.
 // ─────────────────────────────────────────────────────────────────────────────
 
 export interface Twist {
-  id: string;
-  icon: string;
-  /** In big letters across the screen. */
-  name: string;
-  line: string;
-  /** Seconds it lasts (0 = the rest of the game). */
+  id: CurveId;
+  /** Seconds it lasts (0 = the rest of the game, unless the host stops it). */
   secs: number;
+  /** It turns, shrinks or darkens the picture: that only works when everybody looks at the same one. */
+  whole?: true;
   /** Can it be used in this game right now? */
   ok?(g: ArcadeGame): boolean;
   start?(g: ArcadeGame): void;
@@ -27,25 +25,11 @@ export interface Twist {
   stop?(g: ArcadeGame): void;
 }
 
-const look = (id: string, icon: string, name: string, line: string, style: StyleName): Twist => ({
-  id,
-  icon,
-  name,
-  line,
-  secs: 0,
-  start: (g) => void g.sweep(style),
-  stop: (g) => {
-    if (g.briefLooks) void g.sweep(g.homeStyle);
-  },
-});
-
 export const TWISTS: readonly Twist[] = [
   {
     id: 'flip',
-    icon: '🙃',
-    name: 'PÅ HOVEDET',
-    line: ARKADE.tw_flip,
     secs: 14,
+    whole: true,
     tick: (g, _t, k) => {
       g.view.style.turn = Math.PI * ease.inOutCubic(k);
       g.view.style.zoom = 1 - Math.sin(ease.inOutCubic(k) * Math.PI) * 0.35;
@@ -57,40 +41,31 @@ export const TWISTS: readonly Twist[] = [
   },
   {
     id: 'mirror',
-    icon: '🪞',
-    name: 'SPEJLVENDT',
-    line: ARKADE.tw_mirror,
     secs: 14,
+    whole: true,
     ok: (g) => !g.fixedSides,
     start: (g) => {
       g.view.style.mirror = true;
-      g.view.fx.flash = 1;
+      g.view.fx.flash = 0.3;
     },
     stop: (g) => {
       g.view.style.mirror = false;
-      g.view.fx.flash = 0.8;
+      g.view.fx.flash = 0.3;
     },
   },
   {
     id: 'dark',
-    icon: '🔦',
-    name: 'STRØMSVIGT',
-    line: ARKADE.tw_dark,
     secs: 14,
+    whole: true,
     start: (g) => g.sound('freeze', { pitch: 0.4 }),
-    tick: (g, t, k) => {
-      // the light flickers before it goes, and when it comes back
-      const flick = k < 1 ? (Math.sin(t * 60) > 0.2 ? 1 : 0) : 1;
-      g.view.style.dark = k > 0.1 ? Math.min(1, k * 1.4) * flick : 0;
-    },
+    // (it fades: no flickering)
+    tick: (g, _t, k) => void (g.view.style.dark = ease.inOutSine(k)),
     stop: (g) => void (g.view.style.dark = 0),
   },
   {
     id: 'dvd',
-    icon: '📺',
-    name: 'PAUSESKÆRM',
-    line: ARKADE.tw_dvd,
     secs: 17,
+    whole: true,
     tick: (g, t, k, dt) => {
       const w = g.view.style.window;
       const s = 1 - 0.46 * ease.inOutCubic(k);
@@ -126,7 +101,7 @@ export const TWISTS: readonly Twist[] = [
           g.show2D.stage.fx.confetti(d.x < 0.5 ? 120 : 1800, d.y < 0.5 ? 1000 : 120, 320, 1.5);
           g.sound('fanfare');
           g.sound('cheer', { vol: 0.8 });
-          g.comment(ARKADE.tw_dvdCorner, true);
+          g.comment(HJOERNE, true);
         }
       }
       d.x = Math.min(1 - m, Math.max(m, d.x));
@@ -142,10 +117,8 @@ export const TWISTS: readonly Twist[] = [
   },
   {
     id: 'spin',
-    icon: '⛵',
-    name: 'SØGANG',
-    line: ARKADE.tw_spin,
     secs: 15,
+    whole: true,
     tick: (g, t, k) => {
       g.view.style.turn = Math.sin(t * 1.15) * 0.3 * k;
       g.view.style.zoom = 1 + 0.02 * k + Math.sin(t * 0.8) * 0.05 * k;
@@ -159,9 +132,6 @@ export const TWISTS: readonly Twist[] = [
   },
   {
     id: 'turbo',
-    icon: '⚡',
-    name: 'TURBO',
-    line: ARKADE.tw_turbo,
     secs: 0,
     ok: (g) => !g.onBeat,
     tick: (g, _t, k) => {
@@ -175,9 +145,6 @@ export const TWISTS: readonly Twist[] = [
   },
   {
     id: 'slow',
-    icon: '🐌',
-    name: 'SLOWMOTION',
-    line: ARKADE.tw_slow,
     secs: 11,
     ok: (g) => !g.onBeat,
     tick: (g, _t, k) => {
@@ -191,9 +158,6 @@ export const TWISTS: readonly Twist[] = [
   },
   {
     id: 'swap',
-    icon: '🔀',
-    name: 'BYTTE-BYTTE',
-    line: ARKADE.tw_swap,
     secs: 13,
     ok: (g) => g.perTeam === 2 && !g.sharedPads,
     start: (g) => {
@@ -204,23 +168,18 @@ export const TWISTS: readonly Twist[] = [
   },
   {
     id: 'back',
-    icon: '↕️',
-    name: 'OMVENDT',
-    line: ARKADE.tw_back,
     secs: 12,
     ok: (g) => !g.onBeat,
     start: (g) => {
       g.reversed = true;
-      g.view.fx.flash = 0.7;
+      g.sound('swoosh-up', { pitch: 0.7 });
     },
     stop: (g) => void (g.reversed = false),
   },
   {
     id: 'tiles',
-    icon: '👀',
-    name: 'FIREDOBBELTSYN',
-    line: ARKADE.tw_tiles,
     secs: 12,
+    whole: true,
     tick: (g, t, k) => {
       g.view.style.tiles = k >= 0.5 ? 2 : 1;
       g.view.style.zoom = k >= 0.5 ? 1 + 0.03 * Math.sin(t * 2) : 1 - k * 0.6;
@@ -230,16 +189,8 @@ export const TWISTS: readonly Twist[] = [
       g.view.style.zoom = 1;
     },
   },
-  look('heat', '🌡️', 'VARMEKAMERA', ARKADE.tw_heat, 'heat'),
-  look('ascii', '🔡', 'KUN BOGSTAVER', ARKADE.tw_ascii, 'ascii'),
-  look('pencil', '✏️', 'TEGNET I HÅNDEN', ARKADE.tw_pencil, 'pencil'),
-  look('bricks', '🧱', 'BYGGET AF KLODSER', ARKADE.tw_bricks, 'bricks'),
-  look('comic', '💥', 'TEGNESERIE', ARKADE.tw_comic, 'comic'),
   {
     id: 'ads',
-    icon: '🪟',
-    name: 'REKLAMER',
-    line: ARKADE.tw_ads,
     secs: 13,
     start: (g) => void (g.adsLeft = 7),
     tick: (g, t) => {
@@ -252,9 +203,6 @@ export const TWISTS: readonly Twist[] = [
   },
   {
     id: 'kurt',
-    icon: '🤖',
-    name: 'KURT VIL OGSÅ SE',
-    line: ARKADE.tw_kurt,
     secs: 12,
     start: (g) => {
       const box = el('div', 'ar-peek', kurtSvg());
@@ -274,45 +222,32 @@ export const TWISTS: readonly Twist[] = [
     },
   },
   {
-    id: 'retro',
-    icon: '🕹️',
-    name: 'TILBAGE TIL 1980',
-    line: ARKADE.tw_retro,
-    secs: 13,
-    start: (g) => {
-      g.sound('glitch');
-      void g.sweep('onebit');
-    },
-    stop: (g) => void g.sweep(g.homeStyle),
-  },
-  {
     id: 'quake',
-    icon: '🫨',
-    name: 'JORDSKÆLV',
-    line: ARKADE.tw_quake,
     secs: 11,
     tick: (g, t, k) => {
-      g.shake(0.16 * k * (0.6 + 0.4 * Math.sin(t * 3.1)));
-      g.view.style.turn = Math.sin(t * 23) * 0.012 * k;
+      // (it rolls more than it shakes)
+      g.view.style.turn = (Math.sin(t * 7.3) + Math.sin(t * 11.9)) * 0.011 * k;
+      g.view.style.zoom = 1 + 0.03 * k;
       if (Math.sin(t * 5) > 0.97) g.sound('thud', { pitch: 0.5, vol: 0.5 });
     },
-    stop: (g) => void (g.view.style.turn = 0),
+    stop: (g) => {
+      g.view.style.turn = 0;
+      g.view.style.zoom = 1;
+    },
   },
 ];
 
-/** The next twist for a game: one that hasn't been used tonight, if there is one. */
-export function nextTwist(g: ArcadeGame, not?: string): Twist | null {
-  const forced = new URLSearchParams(location.search).get('twist');
-  if (forced) {
-    const t = TWISTS.find((x) => x.id === forced);
-    if (t) return t;
-  }
-  const used = g.show2D.state.get<string[]>('arcade.twists', []);
-  const fit = TWISTS.filter((t) => t.id !== not && !g.noTwists.includes(t.id) && (t.ok?.(g) ?? true));
+/** The ones a game can take. (`?twist=` in the address: only this one, for tests.) */
+export function fitting(g: ArcadeGame): Twist[] {
+  const only = new URLSearchParams(location.search).get('twist');
+  return CURVES.map((id) => TWISTS.find((t) => t.id === id)!).filter((t) => (!only || t.id === only) && !(t.whole && g.split) && !g.noTwists.includes(t.id) && (t.ok?.(g) ?? true));
+}
+
+/** Kurt chooses one: one that hasn't been used tonight, if there is one. */
+export function anyTwist(g: ArcadeGame): Twist | null {
+  const fit = fitting(g);
   if (!fit.length) return null;
+  const used = g.show2D.state.get<string[]>('arcade.twists', []);
   const fresh = fit.filter((t) => !used.includes(t.id));
-  const from = fresh.length ? fresh : fit;
-  const t = from[Math.floor(Math.random() * from.length)];
-  g.show2D.state.set('arcade.twists', fresh.length ? [...used, t.id] : [t.id]);
-  return t;
+  return pick(fresh.length ? fresh : fit);
 }
