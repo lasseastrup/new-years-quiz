@@ -19,7 +19,6 @@ export const HURLUM = {
   allGood: 'Alle klarede den! Hvem havde troet det?',
   allBad: 'Ingen klarede den! Flot. Jeg er imponeret.',
   dont1: 'Kom nu. Bare et lille tryk.',
-  dont2: 'Jeg siger det ikke til nogen.',
   boom: 'Jeg sagde jo, I ikke skulle trykke!',
 
   // bossen: Kurts nytårstale

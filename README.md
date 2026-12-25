@@ -513,7 +513,7 @@ the middle, it stops nicely and continues next time.
 | `--sample 6` | Only six lines, spread over the show: a taste of a new voice |
 | `--voices` | Lists the voices on your account |
 
-One character costs about 0.45 credits, so all of the roughly 1,100 lines come to about 27,000 credits, and a
+One character costs about 0.45 credits, so all of the roughly 1,000 lines come to about 24,500 credits, and a
 single line to 25 or so. To give Kurt another voice, put `ELEVENLABS_VOICE=<voice id>` in `.env` and add
 `--force`: the old files go as soon as the new voice works, so he never changes voice halfway through the show.
 

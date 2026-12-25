@@ -25,8 +25,6 @@ export const ARKADE = {
   winAdults3: `Point til ${V}! De har øvet sig siden 1987.`,
   winAdults4: `${V} vinder! Pas på ryggen, når I jubler.`,
   tie: 'Uafgjort! Så deler I pointene.',
-  back1: 'Tilbage til spillepladen!',
-  back2: 'Godt kæmpet! Vi går tilbage til pladen.',
   stopped: 'Okay, vi stopper her. Tilbage til spillepladen!',
 
   // når nogen bliver sprængt op mod skærmen

@@ -76,5 +76,4 @@ export type LineId = keyof typeof LINES;
 /** Lines that are built from names (the voice script makes these too). */
 export const SAY = {
   joker: (team: string) => `${team} er lidt bagud, så de får en ekstra joker! Brug den klogt.`,
-  matchup: (kid: string, adult: string) => `${kid} mod ${adult}! Er I klar?`,
 };

@@ -88,7 +88,6 @@ export const DUEL_TEKST = {
   tie: 'LIGE!',
   slow: 'HALLO?',
   save: 'REDDET!',
-  tooSoon: 'FOR TIDLIGT!',
   tooLate: 'FOR SENT!',
   rescue: 'RED',
   none: 'Ingen redninger tilbage',

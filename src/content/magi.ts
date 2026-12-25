@@ -392,7 +392,6 @@ export const MAGI_TEKST = {
   cardInside: '1 kort · 0 % kedeligt',
   cardNew: 'NYT!',
   cardRare: 'ULTRA-SJÆLDENT',
-  cardTonight: 'I AFTEN',
   sky: 'Fyrværkeri',
   replay: 'REPLAY',
   replayTv: 'KURT-TV',

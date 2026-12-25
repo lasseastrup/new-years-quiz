@@ -117,7 +117,7 @@ export const GAESTER: Gaest[] = [
 export const REGI: [regi: string, replikker: string[]][] = [
   // ── hvisken og hemmeligheder ──
   ['[whispers]', [
-    KURVE.dark1, KURVE.dark2, SKAT.hint, HURLUM.dont1, HURLUM.dont2, FINALE.snore2, TRAILER.hush, ARKADE.crack,
+    KURVE.dark1, KURVE.dark2, SKAT.hint, HURLUM.dont1, FINALE.snore2, TRAILER.hush, ARKADE.crack,
     'Ssssh! Helt stille. Nu sker der noget.',
   ]],
   ['[whispers urgently]', [SKAT.cat1, KURVE.mom1]],

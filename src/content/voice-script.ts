@@ -56,7 +56,6 @@ export function spokenLines(): string[] {
     ...Object.values(GRAFIK).map((g) => g.say), ...Object.values(KURVEBOLDE).map((k) => k.say), HJOERNE,
   ];
   for (const t of TEAMS) out.push(SAY.joker(CONFIG.teams[t].name));
-  for (const k of CONFIG.teams.kids.members) for (const a of CONFIG.teams.adults.members) out.push(SAY.matchup(k, a));
   for (const u of BOARD2_UPGRADES) out.push(upgradeLine(u));
   return [...new Set(out)];
 }
