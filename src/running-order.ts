@@ -26,12 +26,12 @@ export const RUNNING_ORDER: SceneDef[] = [
   { id: 'takeover', title: 'Kurt bryder ud i 3D', secs: 150, create: (s) => new Takeover(s) },
 
   // ── HOLDENE: alle bygger deres egen figur, og Kurt læser reglerne op ──
-  { id: 'teams', title: 'Mød holdene + controllere', secs: 190, create: (s) => new TeamsScene(s) },
+  { id: 'teams', title: 'Mød holdene + controllere', secs: 240, create: (s) => new TeamsScene(s) },
   { id: 'fairplay', title: 'Kurts fair-play-regler', secs: 62, create: (s) => new FairPlay(s) },
   // ── RUNDE 1 (fem spillemaskiner i Kurts spillehal, 200–400 point) ──
   // Kurt hiver lagnerne af maskinerne, én efter én. Så vælger holdene på skift et
   // felt, og de, der vinder det, får deres ansigter på det.
-  { id: 'board1', title: 'Runde 1: Spillepladen', secs: 85, fieldSecs: 150, create: (s) => new BoardHall(s) },
+  { id: 'board1', title: 'Runde 1: Spillepladen', secs: 85, fieldSecs: 125, create: (s) => new BoardHall(s) },
   // ── FØR DESSERTEN: Kurt viser en film om det, der kommer bagefter ──
   // (teksterne står i src/content/trailer.ts)
   { id: 'trailer', title: 'Filmtraileren', secs: 187, create: (s) => new Trailer(s) },
@@ -42,7 +42,7 @@ export const RUNNING_ORDER: SceneDef[] = [
   // ── RUNDE 2 – kube-pladen i 3D med spil (600–1000 point) ──
   // Spillene (Skattejagt, Racerløbet, Kastekampen, Farvekampen, Lynduellen og
   // Keglekampen) startes fra felterne på pladen og vender tilbage hertil bagefter.
-  { id: 'board2', title: 'Runde 2: Kube-pladen med spil', secs: 90, fieldSecs: 215, create: (s) => new Board3D(s) },
+  { id: 'board2', title: 'Runde 2: Kube-pladen med spil', secs: 90, fieldSecs: 175, create: (s) => new Board3D(s) },
 
   // ── KURVEBOLD: det ligner butikken … men det er det ikke ──
   // Alle spiller sammen mod aftenens monster (tekster: content/spil/kede.ts).
@@ -52,7 +52,7 @@ export const RUNNING_ORDER: SceneDef[] = [
   // Først bruger holdene deres point i Kurts butik (opgraderinger til finalen),
   // så spiller de Bumperbold mod hinanden. Controlleren går videre efter hver runde.
   { id: 'shop', title: 'Finalerunden: Kurts butik', secs: 90, create: (s) => new ShopScene(s) },
-  { id: 'bumper', title: 'Finalerunden: Bumperbold', secs: 520, create: (s) => new FinaleGame(s) },
+  { id: 'bumper', title: 'Finalerunden: Bumperbold', secs: 320, create: (s) => new FinaleGame(s) },
 
   // ── KURT-PRISEN ──
   // Alle får en pris, de hemmelige billeder bliver afsløret, og så tælles

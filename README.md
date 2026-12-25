@@ -1,13 +1,13 @@
 # Nytårsquiz 2026 · Kunstige Kurt
 
 An interactive New Year's Eve show for **3 parents vs 4 kids (7–11)**, in Danish, hosted by
-*Kunstige Kurt*, an AI robot. It starts out as a boring grey 2023-style slideshow. Kurt then
-takes over and installs "updates": colour, music, a third dimension, and games. It ends with
-everybody on chairs, fireworks, and the real countdown to midnight.
+*Kunstige Kurt*, an AI robot. It starts out as a boring grey 2023-style slideshow. Then Kurt
+climbs out through the picture and into 3D, and takes everybody along to his arcade hall. It ends
+with an award show, and with fireworks that the family lights themselves.
 
-**Every category is a game**: 5 arcade games in round 1 and 6 big 3D games in round 2, nearly all
-of them two against two. On top of that there's a monster nobody has been told about, a finale in
-a stadium, an award show and a midnight show.
+**Every category is a game**: 5 arcade games in round 1 and 6 big 3D games in round 2, with three
+fields each, and always two against two. Between the rounds there's a break for dessert. On top of
+that there's a monster nobody has been told about, a finale in a stadium and an award show.
 
 > **Playing along yourself?** Stop reading at [Curveballs](#curveballs-spoilers). It gives away all
 > the surprises.
@@ -16,7 +16,7 @@ Everything is made in code: the music, the sound effects, the 3D models and the 
 only ready-made files are the voices and seven open fonts.
 
 **Contents:** [Run it](#run-it) · [Before the night](#before-the-night) ·
-[Will we make it to midnight?](#will-we-make-it-to-midnight) · [The show](#the-show) ·
+[When will we be done?](#when-will-we-be-done) · [The show](#the-show) ·
 [Controllers](#controllers) · [Host keys](#host-keys) · [Your phone](#your-phone) ·
 [If something goes wrong](#if-something-goes-wrong) · [The games](#the-games) · [Curveballs](#curveballs-spoilers) · [Making it yours](#making-it-yours) ·
 [Voices](#voices) · [Address options](#address-options) · [Tech](#tech)
@@ -48,10 +48,10 @@ and press Space: you're back where you were (see [If something goes wrong](#if-s
   `?reset` to the address to start clean. In the games you can press Next twice quickly to get on.
 - **Four controllers** is best, two per team. Two work fine as well: then two players share one
   (see [Controllers](#controllers)). Charge them.
-- **Start around 20.30.** The show lasts about 2 hours and 45 minutes plus your breaks, and
-  everything but the countdown should be over by 23.45. The start screen tells you when you'll be done.
-- **The countdown uses the computer's clock.** Make sure it's right, to the second.
-- **Seven chairs.** Everybody jumps into the new year from one.
+- **Start by 20.30.** The whole show takes a good 2½ hours, half an hour of dessert included. The start
+  screen tells you when you'll be done if you start now. The show doesn't care when midnight is: it ends
+  when you do.
+- **Dessert** comes halfway, after round 1. The break lasts until you say stop.
 - **Your phone**: scan the code on the start screen, and try it on the Wi-Fi you'll use that night.
   It's the best way to host, and it can do tricks.
 - Turn off the computer's sleep mode, screen saver and notifications. On Windows, also stop controllers
@@ -61,7 +61,7 @@ and press Space: you're back where you were (see [If something goes wrong](#if-s
 The first time the show runs on a computer, it measures the graphics card while the boring grey
 slides are on, and picks its own [picture quality](#picture-quality).
 
-## Will we make it to midnight?
+## When will we be done?
 
 The show keeps an eye on the time for you, and only tells you, not the players:
 
@@ -74,13 +74,9 @@ The show keeps an eye on the time for you, and only tells you, not the players:
 Kurt announces the last three fields and the last one himself, and the surprises are moved closer
 together, so nobody notices that anything was cut. The plan learns your own pace during the evening.
 
-**The alarm.** If you're in the middle of something else on 31 December when midnight comes close,
-the show says so: a quiet word on your phone 10 minutes before, a sign on the TV 3 minutes before,
-and a jump to the countdown at the last moment (**N** = go now, **Esc** = stay). After midnight you
-can go straight back to where you were. And if you arrive too late, Kurt "turns the clock back", so
-you always get the whole countdown.
-
-The time to be done is `schedule.doneBy` in `src/config.ts`. How long each part usually takes is in
+It aims to be done by **23.30**, so that there's time to find the champagne. Change `schedule.doneBy` in
+`src/config.ts` if you want another time (or `''` if it doesn't matter), and `schedule.breakMinutes` if
+your dessert takes more or less than half an hour. How long each part usually takes is in
 `src/running-order.ts`.
 
 ## The show
@@ -88,17 +84,19 @@ The time to be done is `schedule.doneBy` in `src/config.ts`. How long each part 
 | Part | What happens |
 | --- | --- |
 | The grey slides | *Det kedelige diasshow*. Play it straight! Read them out as boringly as you can. |
-| Kurt takes over | The slides crash, and Kurt introduces himself. Update 1: colours. |
-| Mød holdene | A theatre made of paper. Controllers are paired, and everyone makes their own figure, which plays along all evening. Team photo. |
-| Fair play | Kurt's rules, as a court case. |
-| **Round 1: Spillepladen** | A board that starts as a grey 2023 slide and upgrades itself with every field. 5 arcade games × 100–400 points, and the graphics go from PowerPoint through eight generations of games. |
-| Update 3 | Kurt gets a third dimension. Your buttons are needed. |
-| Update 4 | The game pack gets stuck at 99 %, so Kurt shows a film trailer while you wait. |
-| **Round 2: Kube-pladen** | 6 big 3D games × 600, 800 and 1000 points, each in its own world. After every game a new thing moves in around the board. |
+| Kurt takes over | The slides crash. Kurt finds out that the grey picture is really a window, breaks through it, and shows you his arcade hall. |
+| Mød holdene | Controllers are paired, and everyone makes their own figure: a hat, some clothes and a colour. It plays along all evening. Team photo. |
+| Fair play | Kurt's five rules, with the whole family on a seesaw. |
+| **Round 1: Spillepladen** | Five arcade machines × 200, 300 and 400 points. The winners get their faces on the field. |
+| Filmtraileren | Dessert! Almost. First, Kurt has made a film about what comes afterwards, and the family is in it. |
+| **Pause: dessert** | The TV is an aquarium with a slightly offended cod. Pick up a controller, and you're a fish. |
+| **Round 2: Kube-pladen** | 6 big 3D games × 600, 800 and 1000 points, each in its own world. After every game something new moves in around the board. |
 | **Finalerunden** | Kurt's shop, where the teams spend their points, and then *Bumperbold* in a stadium. |
 | **Kurt-Prisen** | An award show. Everyone gets a prize, and only here do you find out who won the evening. |
-| Rulletekster | A walk round the lake with torches, and the photo of the year. |
-| **Midnight** | Everybody on chairs by the clock tower, following the real clock. |
+| **Fyrværkeri og godnat** | Everybody holds A to light the fuse together, and the fireworks are about the family. Afterwards you can fire rockets for as long as you like. |
+
+**The break** ends when you say so: *Pausen er slut* on the phone, or Next twice. You can put a countdown on
+the screen from the phone (or let it be), but round 2 never starts by itself.
 
 To reorder, remove or add parts, edit `src/running-order.ts`.
 
@@ -108,6 +106,8 @@ no result. A team that is far behind when a round begins gets one more. And some
 there's a hidden field that counts double.
 
 From the finale on, the total score is secret until the award show.
+
+**The goodnight** begins when the poster of the evening has been up for as long as you like: press Next once.
 
 ## Controllers
 
@@ -166,9 +166,6 @@ Press **H** during the show to see these on screen.
 | G | Time plan, and jump to any part of the show |
 | B | Bumperbold: a new ball, if it's stuck |
 | D | Save the poster of the evening. Once more: all the evening's pictures (from the award show on) |
-| Shift+S | In the countdown: rehearse midnight, 15 seconds away |
-| − and + | In the countdown: move midnight a second, to match the TV or the radio |
-| N / Esc | When the alarm shows: go to the countdown, or stay |
 | M | Sound on/off |
 | Shift+F | Full screen. To leave it, hold Esc for a moment |
 
@@ -190,7 +187,7 @@ Wi-Fi, and nothing goes over the internet.
 
 ### 🎬 Styr
 
-A big **Næste** button, back, skip a line, pause, and the [time plan](#will-we-make-it-to-midnight).
+A big **Næste** button, back, skip a line, pause, and the [time plan](#when-will-we-be-done).
 Below that: points, jokers, passing the controller, [who gets a little help](#fair-play), and jumping to
 any part. While a game is running, Næste is locked, so two quick taps can't end it by accident; a stop
 button asks first. Now and then Kurt whispers something that only shows on the phone.
@@ -209,7 +206,7 @@ Take a picture (or choose one), say who's in it if you like, and pick what happe
 | 🤠 Efterlyst | A wanted poster in the wild west |
 | 🃏 Samlekort | An ultra-rare trading card |
 | 🤖 Kurts ansigt | Kurt gets the face on his screen, until you give him his own back |
-| 🎆 Fyrværkeri | The picture in fireworks, now and again at midnight |
+| 🎆 Fyrværkeri | The picture in fireworks, now and again at the very end |
 | 🏟️ Storskærmen | The big screen in the stadium (during the finale and the award show) |
 | 📖 Kun albummet | Nothing now, but it turns up later in the evening |
 
@@ -223,11 +220,18 @@ in Kurt's museum. You are the judge (200 points, until the shop opens).
 
 ### 😈 Kaos
 
-Everything happens on the TV while you do it on the phone: **draw** with your finger, **throw**
-snowballs, water balloons, cream pies, eggs, socks and rubber ducks, put **stickers** on people, and use the **laser
-dot** (the cat can't leave it alone). There's a **sound board** with 18 sounds, and effects for the whole
-picture: turn it upside down, freeze the screen so they have to scratch the ice off, put out the light,
-slow motion, an old television, and more.
+Everything happens on the TV while you do it on the phone.
+
+- **Kurvebolde.** While a game is running, you can throw a curveball into it: turn the picture upside down, let
+  partners steer each other, put out the light, start the screen saver, let Kurt lean in front … It lasts 11–17
+  seconds. The games never do this by themselves: it's up to you. (*🎲 Kurt vælger* leaves the choice to Kurt.)
+- **Grafik.** The show starts in the best graphics it has. Here you can make another computer draw it: PowerPoint,
+  black and white, green handheld, 8-bit, 16-bit on an old television, neon, a comic, toy bricks, a pencil
+  drawing, letters, a heat camera. It stays until you pick *💎 Ultra*, or until the next part of the show.
+- **Draw** with your finger, **throw** snowballs, water balloons, cream pies, eggs, socks and rubber ducks, put
+  **stickers** on people, and use the **laser dot** (the cat can't leave it alone).
+- **Lydbord** with 18 sounds, and effects for the whole picture: freeze the screen so they have to scratch the ice
+  off, snow, slow motion, an old television, and more.
 
 ### 🤖 Kurt
 
@@ -272,26 +276,23 @@ slow motion, an old television, and more.
 | *Showet kører i et andet vindue* | The show is open twice, and only the newest one plays. Close this window, or press Space to have the show here |
 | The points are wrong | Press P. ← and → take away and add 100 |
 | The phone has lost the show | Is it on the same Wi-Fi? Press H and scan the code again. If the page never loads, see [Good to know](#good-to-know) |
-| You're late | Press **✂️** on the phone, or − on a board (see [Will we make it to midnight?](#will-we-make-it-to-midnight)) |
+| You're late | Press **✂️** on the phone, or − on a board (see [When will we be done?](#when-will-we-be-done)) |
 
 ## The games
 
 ### Round 1: five arcade games
 
-The cheapest field is one against one, the others two against two, and the more points, the wilder.
+Always two against two, and the more points, the wilder.
 
 | Game | What you do | 200 | 300 | 400 |
 | --- | --- | --- | --- | --- |
-| 🏓 **Pong-krigen** | Shoot the ball into the others' goal. A at the right moment = smash. 75 s | Kurt takes a stroll in the middle | A storm of balls. Gold = 3 goals | The court wraps round, and there are power-ups |
-| 🐍 **Ormefesten** | Eat sweets inside a giant layer cake and grow. A = sprint, but it costs tail. 80 s | Chilli and scissors | Kurt wants to taste, with a fork | A hungry metal worm |
-| 🧨 **Kanonslag** | A = drop a firecracker, and run! Blow up the presents and the others. 90 s | Boots, shields and … hiccups | Giant firecrackers: hide behind a kransekage | Kurt flies past and drops extra |
-| 🤪 **Hurlumhej** | 16 tiny games of five seconds. Read the word and do it! | A bonus if both manage it | Faster, some count double, and "don't press" | Kurt's New Year speech: only do what *Kurt says* |
-| 🕺 **Diskodysten** | Press along with the arrows. Many in a row = more points. 78 s | A bonus for perfect sync | Sabotage: gold arrows confuse the others | Don't touch the notes with Kurt's face |
+| 🏓 **Pong-krigen** | Shoot the ball into the others' goal. A at the right moment = smash. 48 s | Kurt takes a stroll in the middle | A storm of balls. Gold = 3 goals | The court wraps round, and there are power-ups |
+| 🐍 **Ormefesten** | Eat sweets inside a giant layer cake and grow. A = sprint, but it costs tail. 52 s | Chilli and scissors | Kurt wants to taste, with a fork | A hungry metal worm |
+| 🧨 **Kanonslag** | A = drop a firecracker, and run! Blow up the boxes and the others. 60 s | Boots, shields and … hiccups | Giant firecrackers: hide behind a kransekage | Kurt flies past and drops extra |
+| 🤪 **Hurlumhej** | Tiny games of a few seconds, one after another. Watch the big screen, and do what it says! 50 s | A bonus if both manage it | Faster, some count double, and "don't press" | Kurt's New Year speech: only do what *Kurt says* |
+| 🕺 **Diskodysten** | Press along with the arrows. Many in a row = more points. 50 s | A bonus for perfect sync | Sabotage: gold arrows confuse the others | Don't touch the notes with Kurt's face |
 
-While you play, the graphics move through the history of games: PowerPoint, black and white, green
-handheld, 8-bit, an old television, neon, "everything is brown", and finally ULTRA. And at some point
-in most games there's a *KURVEBOLD*: the picture turns upside down, the screen saver starts, you control
-your partner instead of yourself …
+Is it too quiet on the sofa? You can throw a *KURVEBOLD* into any game from [your phone](#-kaos).
 
 ### Round 2: six big games, two against two
 
@@ -309,37 +310,38 @@ bear (Slikland), **Børge** the snow troll (Skoven), **Birthe** the octopus (Hav
 flying saucer (Månen).
 
 **🔍 Skattejagt.** Two treasures are buried at a time. The detector goes from cold to BRÆNDER (the kids'
-also points the way), and after 14 seconds a pillar of light helps. Hammer A to dig (partners share the
+also points the way), and after 10 seconds a pillar of light helps. Hammer A to dig (partners share the
 work), and carry the chest home to your tent: two carry almost as fast as you can run. B throws the chest
 to your partner. Tackle the others with A. Some chests have legs (worth 2), some are a jack-in-the-box,
-and at the end a giant gold chest falls from the sky (worth 2, and it takes two). 6 treasures win at once,
-otherwise the most after 2½ minutes. Someone carrying a chest may always finish.
+and at the end a giant gold chest falls from the sky (worth 2, and it takes two). 5 treasures win at once,
+otherwise the most after 95 seconds. Someone carrying a chest may always finish.
 
-**🏎️ Racerløbet.** You drive a bathtub, a clog, an armchair and a hot dog, 3 laps (4 in Slikland, where the
-track is short), four screens in one.
+**🏎️ Racerløbet.** You drive a bathtub, a clog, an armchair and a hot dog, 3 laps, four screens in one.
 **The first team with both vehicles home wins**, so wait for each other. Hold B in the bends to drift, and
 let go for a turbo. A uses what was in the present: a champagne cork that chases, cracker traps, rockets,
-a shooting star, whipped cream on the others' screen, tinsel, a table bomb. Drive close to your partner to
+a shooting star, whipped cream on the others' screen, glitter, a table bomb. Drive close to your partner to
 light the *lyskæde*: when all the bulbs are on, it slings the one at the back forward. The team that's far
 behind may melt together into one giant kart. On the last lap there's a champagne bottle to be fired out
 of, and whoever is home first helps from a balloon.
 
 **🎯 Kastekampen.** A pillow fight, water balloons or snowballs. A throws (hold for a harder throw), and
 you aim by yourselves. B rolls away, and if you roll just as you're hit, you **catch** it. In the forest a
-hit makes you a snowman until your partner frees you. In the last 15 seconds everything is gigantic. 75 s.
+hit makes you a snowman until your partner frees you. In the last seconds everything is gigantic. 48 s.
 
 **🎨 Farvekampen.** What you run on turns your colour, and the team with the most wins. A throws paint (hold
 for a big splash). You're fast on your own colour and slow on theirs. Waves wash the beach clean, a rolling
 pin flattens Slikland, and on the Moon B is a huge jump that splashes. The percentages are hidden at the
-end. 75 s.
+end. 48 s.
 
 **⚡ Lynduellen.** One from each team steps forward. When the sign says NU, press first. Everything else is a
 trick (NUDEL, NUMSE …), and pressing too early counts against you. In between there are other tests: arrows,
 counting hens, exactly five seconds in the dark. The partners tease with A, and can save their friend by
-diving in front when the ring turns green. First to 4.
+diving in front when the ring turns green. First to 3.
 
-**🎳 Keglekampen.** One gives the ball a push, and the partner balances on top of it and steers. Yes, on top
-of it. Strikes and spares give extra, and the pins get up to more and more. 90 s.
+**🎳 Keglekampen.** Everybody bowls at the same time: each player has a lane, a ball and a quarter of the screen.
+Hold A, let go in the green, jump up on the ball and steer it down the lane. Yes, on top of it. What two partners
+knock over is added together, and two strikes right after one another give five extra. The pins get up to more
+and more. 60 s.
 
 If a game is level, the next point decides it, or the teams share.
 
@@ -365,7 +367,7 @@ A team that is 1.000 points behind gets the first one free.
 **Bumperbold.** Four bumper cars, two against two, push the old year into the others' goal. The stick
 drives. A bumps, and holding A charges a super-bump (hold it too long and it goes off by itself). B is
 your special thing from the shop, or the horn. Hit the ball right after your partner and it catches fire.
-There are as many rounds as the bigger team has members (55 s each), and the drivers change every time, so
+There are as many rounds as the bigger team has members (36 s each), and the drivers change every time, so
 everyone plays. The last round counts double. If it's level, there's a golden goal. Every goal is 500
 points, and winning is 2.000 more. If one team is more than 3.000 ahead by then, Kurt makes every goal worth
 more, for both teams: whoever is behind can still turn the whole evening by winning clearly.
@@ -390,12 +392,9 @@ If the wheel stops on *UDFORDRING*, the team has to do something in the living r
 it's done. `surprises: false` in `src/config.ts` turns them all off. Texts and challenges:
 `src/content/spil/kurve.ts`.
 
-**The 3D reveal.** The paper people are pumped up, and Kurt, who is still flat, needs everybody's help
-with the pump. If nobody pumps, it works by itself.
-
 **The shop isn't a shop.** When everyone thinks they're about to spend their points, **Kedezilla**
 arrives: a giant made of old PowerPoint slides, who wants the evening back to 2023. Kids and parents play
-*together*, four at a time, and everybody gets a turn. It takes about 8 minutes, and Next twice jumps to
+*together*, four at a time, and everybody gets a turn. It takes about 6½ minutes, and Next twice jumps to
 the next part. Both teams get 1.000 points, and Lille Kedezilla can be bought for the finale.
 
 **In the finale** the ball is the old year itself, and in the end it's fired out over the city.
@@ -405,11 +404,8 @@ face, who won by a hair. Nobody is told until the award show, where they are han
 Everybody gets a different one. The pictures only exist in this browser, and are deleted when you start
 from scratch.
 
-**After the credits**, somebody else comes to fetch Kedezilla.
-
-**At midnight** the teams work together: while you wait, everyone sends up rockets with the controllers and
-fills seven barrels of gunpowder for the big show, which goes off exactly at zero. The pictures you've taken
-with your phone rise in sky lanterns.
+**The last fireworks** are about the family: the whole family lights the fuse together, everybody's face is drawn
+in the sky, and the pictures of the evening (yours from the phone as well) rise in sky lanterns.
 
 </details>
 
@@ -424,9 +420,11 @@ All the texts are in Danish and easy to edit.
 | The order of the show, and how long each part takes | `src/running-order.ts` |
 | Kurt's lines in general | `src/content/lines.ts` |
 | Kurt's lines in each game, the surprises and the monster | `src/content/spil/` |
-| Meeting the teams, and the trial | `src/content/holdene.ts` |
-| The 3D reveal · the film trailer · the upgrades | `dybde.ts` · `trailer.ts` · `upgrades.ts` in `src/content/` |
-| The shop · the award show and its prizes · the credits and midnight | `shop.ts` · `kaaring.ts` · `nytaar.ts` in `src/content/` |
+| Meeting the teams, and the five rules | `src/content/holdene.ts` |
+| The way into 3D · the film trailer · the break · the upgrades | `dybde.ts` · `trailer.ts` · `pause.ts` · `upgrades.ts` in `src/content/` |
+| The shop · the award show and its prizes · the goodnight | `shop.ts` · `kaaring.ts` · `farvel.ts` in `src/content/` |
+| The curveballs and the graphics on the phone | `src/content/kaos.ts` |
+| The hats, clothes and colours to choose between | `src/figures/looks.ts` |
 | What the phone can do: Kurt's answers, jokes, headlines, draws | `src/content/magi.ts` |
 | Who speaks how | `src/content/stemmer.ts` |
 
@@ -439,7 +437,8 @@ Most used settings in `src/config.ts`:
 - `fairness`: the small help that makes 7-year-olds and grown-ups an even match, game by game.
 - `games`: how long each game takes, and what it takes to win.
 - `finale`: length and number of rounds, points for goals, the shop.
-- `schedule.doneBy`: when everything but the countdown should be over.
+- `schedule`: when you want to be done, and how long the dessert takes.
+- `look.shake` and `look.flash`: how much the picture shakes and flashes when something goes bang (0 = not at all).
 - `surprises`, and `look.quality` (see below).
 
 ### Fair play
@@ -474,7 +473,8 @@ in the table) or `?help=-1` (the parents get it) to the address.
 
 ### Picture quality
 
-The show measures the graphics card during the first grey slides and picks one of four levels: *lav, mellem,
+This is how many pixels and shadows the graphics card has to draw (what the picture *looks* like is up to you, under
+[Kaos](#-kaos)). The show measures the card during the first grey slides and picks one of four levels: *lav, mellem,
 høj, ultra*. If a game stutters anyway, that game is turned down a notch by itself. **H** shows the level.
 To lock it, set `look.quality` in `src/config.ts`, or add `?quality=mellem` to the address.
 
@@ -541,9 +541,8 @@ Handy for testing. Combine them with `&`, for example `http://localhost:5173/?sc
 | `?scene=boss` | Starts at a part (the ids are in `src/running-order.ts`) |
 | `?bots` | The computer plays for everybody |
 | `?surprise=hjul` | That surprise comes straight away on the board (`reklame strøm gammel gemme` · `dias hjul mor midnat skygge`) |
-| `?twist=mirror` · `?gen=2` | A certain KURVEBOLD, or generation of graphics (0–7), in the arcade games |
+| `?twist=mirror` · `?look=eightbit` | A certain KURVEBOLD in the games, or a certain graphics (the ids are in `src/content/kaos.ts`) |
 | `?world=slik` | Another world for the big games (`stue slik skov hav maane`) |
-| `?scene=midnight&midnight=60` | Rehearses the countdown, with midnight 60 seconds away |
 | `?quality=lav` | Locks the picture quality |
 | `?voices=openai` | The other set of voices |
 | `?laps=1` | Racerløbet with one lap |
