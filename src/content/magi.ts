@@ -79,7 +79,7 @@ export const BILLEDER: Record<PhotoUse, { icon: string; label: string; note: str
   efterlyst: { icon: '🤠', label: 'Efterlyst', note: 'Plakat i det vilde vesten' },
   kort: { icon: '🃏', label: 'Samlekort', note: 'Et ultra-sjældent Kurt-Kort' },
   kurt: { icon: '🤖', label: 'Kurts ansigt', note: 'Kurt får det på skærmen' },
-  himmel: { icon: '🎆', label: 'Fyrværkeri', note: 'Nu – og igen ved midnat' },
+  himmel: { icon: '🎆', label: 'Fyrværkeri', note: 'Nu – og igen helt til sidst' },
   album: { icon: '📖', label: 'Kun albummet', note: 'Dukker op senere i aften' },
 };
 
@@ -207,8 +207,6 @@ export const MAGI = {
   sneeze: ['Aa … aaa … aaatju! Undskyld.'],
   /** Værten kalder alle ind igen (eller tiden er gået). */
   call: ['Alle mand på sofaen! Pausen er slut!', 'Kom ind, alle sammen! Vi går i gang!'],
-  /** Det er pause, og det er snart midnat. */
-  late: ['Vågn op! Det er snart midnat! Kom ind, alle sammen!'],
 };
 
 // ── Pausen ──
@@ -372,8 +370,8 @@ export const STATUE_POINT = 200;
 export const SKALA = ['BALANCE', 'MOD', 'FJOLLETHED', 'DRAMA', 'KUNST'];
 
 export const MAGI_TEKST = {
-  /** Står kun på telefonen: lige op til midnat kan showet ikke vente. */
-  live: '🕛 Ikke lige nu – vi tæller ned!',
+  /** Står kun på telefonen: midt i det store fyrværkeri kan showet ikke vente. */
+  live: '🎆 Ikke lige nu – der er fyrværkeri!',
   /** … og fankameraet findes kun dér, hvor der er en storskærm. */
   noFans: '🏟️ Storskærmen hænger på stadion: prøv igen i finalen',
   paper: 'Kurt-Posten',
@@ -429,12 +427,9 @@ export const MAGI_TEKST = {
   winnerPoints: '+{POINT} point',
   pause: 'PAUSE',
   pauseSub: 'Vi er tilbage lige om lidt',
-  toMidnight: 'til midnat',
   /** Med tid på: "Vi fortsætter om 14:32". */
   pauseBack: 'Vi fortsætter om',
   pauseOver: ['KOM IND!', 'Vi går i gang nu'],
-  /** Mindre end tolv minutter i midnat. */
-  pauseLate: 'KOM TILBAGE!',
   pauseHelp: 'Grib en controller, og hjælp robotterne med at støvsuge!',
   pauseTurbo: 'turbo',
   pauseHop: 'hop',

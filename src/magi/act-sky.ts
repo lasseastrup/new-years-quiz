@@ -9,7 +9,8 @@ import { breathe, cut, namesOf, sheetOf } from './print.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  SOMEBODY IN THE SKY. A rocket goes up in front of the TV, and when it bursts,
-//  ten thousand sparks fly out to be a face. (And it comes back at midnight.)
+//  ten thousand sparks fly out to be a face. (And it comes back in
+//  the fireworks that end the evening.)
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** A photograph as something fire can draw: an oval, or a wide one if there are many in it. */

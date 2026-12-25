@@ -8,12 +8,12 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { CONFIG } from '../config.ts';
 import { DYBDE } from './dybde.ts';
+import { FARVEL } from './farvel.ts';
 import { HOLD, RET } from './holdene.ts';
 import { KAARING, PRISER } from './kaaring.ts';
 import { GRAFIK, HJOERNE, KURVEBOLDE } from './kaos.ts';
 import { LINES, SAY } from './lines.ts';
 import { MAGI, SVAR_LISTE, VITSER } from './magi.ts';
-import { MIDNAT, RULLE, TOENDER } from './nytaar.ts';
 import { ARKADE } from './spil/arkade.ts';
 import { DANS } from './spil/dans.ts';
 import { DUEL } from './spil/duel.ts';
@@ -49,8 +49,8 @@ export function spokenLines(): string[] {
     ...Object.values(LYNSPIL).map((l) => l.sig),
     // spillene i runde 2, monsteret og finalen
     ...all(SKAT), ...all(LOEB), ...all(KAST), ...all(FARVE), ...all(DUEL), ...all(KEGLE), ...all(KEDE), ...all(FINALE),
-    // prisuddelingen, rulleteksterne og midnat
-    ...all(KAARING), ...PRISER.map((p) => p.say), ...all(RULLE), ...all(MIDNAT), ...TOENDER.map((t) => t.say),
+    // prisuddelingen, fyrværkeriet og godnat
+    ...all(KAARING), ...PRISER.map((p) => p.say), ...all(FARVEL),
     // det, værten kan finde på med telefonen
     ...all(MAGI), ...SVAR_LISTE, ...VITSER.flat(),
     ...Object.values(GRAFIK).map((g) => g.say), ...Object.values(KURVEBOLDE).map((k) => k.say), HJOERNE,

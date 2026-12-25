@@ -11,7 +11,8 @@ import { clamp } from './util.ts';
 //  controllers on and stops laughing. So the plan starts out with what a field
 //  usually takes, looks at the clock every time one has been played, and tells
 //  the host (on the phone, and in the G menu) when each part will come and what
-//  time they are finished – and what to do about it if that's after midnight.
+//  time they are finished – and what to do about it if that's later than they
+//  wanted (`schedule.doneBy` in config.ts).
 //
 //  The two rounds are the only thing that can be made shorter without anybody
 //  missing anything: the host decides after how many fields a round ends, and
@@ -26,7 +27,7 @@ const LEAST: Record<BoardId, number> = { board1: 5, board2: 6 };
 const TRUST = 3;
 /** Minutes to spare that count as plenty of time … */
 const PLENTY = 15;
-/** … and minutes too late that don't matter: then there's less time to shoot rockets before the countdown. */
+/** … and minutes too late that don't matter. */
 const LATE = 8;
 /** A clock time on the phone only moves when it's wrong by this many minutes. */
 const STEADY = 4;
@@ -164,7 +165,7 @@ export class TimePlan {
   private rests(at: number): Rest[] {
     return this.show.scenes.map((def, i) => {
       const nothing: Rest = { talk: 0, board: null, left: 0, open: 0, per: 0, busy: 0 };
-      if (i < at || def.id === 'midnight') return nothing;
+      if (i < at) return nothing;
       const secs = def.secs ?? 60;
       const here = i === this.show.index;
       const spent = here ? this.awake - this.partFrom : 0;
@@ -178,11 +179,12 @@ export class TimePlan {
     });
   }
 
-  /** When everything before the countdown ought to be over (null = there's no hurry). */
+  /** When it ought to be over (null = there's no hurry). */
   private goal(): number | null {
     const [h, m] = CONFIG.schedule.doneBy.split(':').map(Number);
     const d = new Date();
-    if (d.getHours() < 6) return null;
+    // (after midnight there's nothing left to be in time for)
+    if (!Number.isFinite(h) || !Number.isFinite(m) || d.getHours() < 6) return null;
     d.setHours(h, m, 0, 0);
     return d.getTime();
   }
@@ -195,7 +197,7 @@ export class TimePlan {
     return hhmm(now);
   }
 
-  /** For the phone and the G menu. null = there's nothing left to plan. */
+  /** For the phone and the G menu. null = there's nothing left to plan (the last part goes on for as long as they like). */
   info(): PlanInfo | null {
     const t = performance.now();
     if (t - this.cache.at > 1000) this.cache = { at: t, info: this.work() };
@@ -205,13 +207,12 @@ export class TimePlan {
   private work(): PlanInfo | null {
     const { show } = this;
     const at = show.index;
-    if (at < 0 || show.scenes[at]?.id === 'midnight') return null;
+    if (at < 0 || at >= show.scenes.length - 1) return null;
     const now = Date.now();
     const rests = this.rests(at);
     const began = this.memory.began;
     let clock = now;
     const starts = show.scenes.map((def, i) => {
-      if (def.id === 'midnight') return '00.00';
       const t = i <= at ? began[def.id] : clock;
       const r = rests[i];
       clock += (r.talk + Math.max(0, r.left * r.per - r.busy)) * 1000;
@@ -273,18 +274,23 @@ export class TimePlan {
     this.cache.at = -Infinity;
     const here = rests[show.index]?.board;
     if (here) this.setLimit(this.limit(here.id));
-    else show.hud.whisper('Runderne er gjort kortere, så det passer med midnat', 3000);
+    else show.hud.whisper(`Runderne er gjort kortere, så I er færdige til ${this.by}`, 3000);
+  }
+
+  /** "kl. 23.30" */
+  private get by(): string {
+    return `kl. ${CONFIG.schedule.doneBy.replace(':', '.')}`;
   }
 
   private advice(spare: number, cut: Record<number, number> | null, at: number, rests: Rest[]): string {
     if (spare >= PLENTY) return `I har god tid: ca. ${lasting(spare)} til overs.`;
-    if (spare >= -LATE) return 'Det passer lige med midnat.';
+    if (spare >= -LATE) return `Det passer lige med at være færdig ${this.by}.`;
     const boards = Object.keys(cut ?? {}).map(Number).filter((i) => cut![i] < rests[i].left);
-    if (!boards.length) return 'I når det ikke helt før midnat, men det gør ikke noget: Showet går selv til nedtællingen, og bagefter fortsætter I, hvor I slap.';
+    if (!boards.length) return `Det bliver lidt senere end ${this.by}. Det gør ikke noget, hvis alle stadig er friske.`;
     const parts = boards.map((i) =>
       i === at ? `kun ${fields(cut![i])} mere i denne runde` : `ca. ${fields(cut![i])} i runde ${rests[i].board!.id === 'board1' ? 1 : 2}`,
     );
-    return `Der er ikke tid til alle felterne. Spil ${parts.join(' og ')}, så når I det hele før midnat.`;
+    return `Der er ikke tid til alle felterne. Spil ${parts.join(' og ')}, så er I færdige til ${this.by}.`;
   }
 
   /** For the start screen: how long it takes from part `from` on, and when they'd be finished. */

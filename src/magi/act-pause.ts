@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { CONFIG } from '../config.ts';
 import { MAGI, MAGI_TEKST as T } from '../content/magi.ts';
 import type { PadEvent } from '../engine/input.ts';
-import { newYear } from '../engine/newyear.ts';
 import type { Show } from '../engine/show.ts';
 import { ease, el, esc } from '../engine/util.ts';
 import { DEN_CHAIR } from '../games/worlds/stue-land-den.ts';
@@ -25,10 +24,6 @@ import { SetAct, TvAct } from './tv-act.ts';
 //  goes for a little walk now and then.
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** So close to midnight a break is a bad idea (seconds). */
-const LATE = 12 * 60;
-/** … and he says so again when this much is left. */
-const AGAIN = [LATE, 5 * 60, 2 * 60, 60];
 /** Seconds between two walks, and how long one takes. */
 const REST = 58;
 const WALK = 12;
@@ -64,8 +59,6 @@ export class Pause extends SetAct {
   /** When it goes on (null = when the host says so). */
   private until: number | null = null;
   private called = false;
-  /** How often he has said that it's nearly midnight. */
-  private alarms = 0;
   /** Everything runs by itself now. */
   private free = false;
   private playing = false;
@@ -107,7 +100,7 @@ export class Pause extends SetAct {
     this.den.clock.onCall = () => {
       this.sound('cuckoo', { vol: 0.8 });
     };
-    this.den.clock.time = newYear.now();
+    this.den.clock.time = new Date();
     this.lens.sway = 0.5;
     this.lens.cut(SHOTS.hello);
     this.sign();
@@ -147,10 +140,10 @@ export class Pause extends SetAct {
     for (let i = 0; ; ) {
       await s.pause(i ? 6 : 1.5, () => this.wantJoke);
       // (nobody reads jokes while the camera is somewhere else)
-      while (!this.wantJoke && (this.playing || this.walk > 0 || this.late)) await s.pause(0.4);
+      while (!this.wantJoke && (this.playing || this.walk > 0)) await s.pause(0.4);
       const asked = this.wantJoke;
       this.wantJoke = false;
-      const enough = () => this.wantJoke || (!asked && (this.playing || this.late));
+      const enough = () => this.wantJoke || (!asked && this.playing);
       const what = asked ? 'vits' : order[i++ % order.length];
       if (what === 'får') await dream.count(s, enough);
       else if (what === 'point' && this.show.current?.showScores !== false && document.body.dataset.level !== '0') {
@@ -288,41 +281,31 @@ export class Pause extends SetAct {
 
   // ── what the blackboard says ──
 
-  private get late(): boolean {
-    return newYear.left > 0 && newYear.left < LATE;
-  }
-
   private sign(): void {
-    const { late } = this;
     const left = this.until === null ? null : (this.until - Date.now()) / 1000;
     const { counts, stars, fresh } = this.sweep;
     const played = !fresh || stars.kids + stars.adults > 0;
     const over = this.called || (left !== null && left <= 0);
-    const mid = newYear.left;
-    // (in the afternoon of the thirty-first it begins to be interesting)
-    const far = mid > 0 && mid < 9 * 3600 ? `${Math.floor(mid / 3600)} t ${Math.floor(mid / 60) % 60} min ${T.toMidnight}` : '';
-    const big = late ? clock(mid) : left !== null && !over ? clock(left) : '';
-    const key = [late, over, big, played, played && `${counts.kids}|${counts.adults}|${stars.kids}|${stars.adults}`, far, over && Math.floor(this.time * 2) % 2].join('·');
-    this.den.slate.write(key, (g, w, h) => {
-      const alarm = late || over;
-      const blink = !over || Math.floor(this.time * 2) % 2 === 0;
-      chalkText(g, late ? T.pauseLate : over ? T.pauseOver[0] : T.pause, w / 2, 160, alarm ? 176 : 250, w * 0.9, late ? '#ff7a6b' : blink ? '#f7f5ea' : '#ffd23f', 700);
-      chalkWave(g, w / 2, 286, 520, late ? '#ff7a6b' : '#ff9f1c');
+    const big = left !== null && !over ? clock(left) : '';
+    const key = [over, big, played, played && `${counts.kids}|${counts.adults}|${stars.kids}|${stars.adults}`, over && Math.floor(this.time) % 2].join('·');
+    this.den.slate.write(key, (g, w) => {
+      const blink = !over || Math.floor(this.time) % 2 === 0;
+      chalkText(g, over ? T.pauseOver[0] : T.pause, w / 2, 160, over ? 176 : 250, w * 0.9, blink ? '#f7f5ea' : '#ffd23f', 700);
+      chalkWave(g, w / 2, 286, 520, '#ff9f1c');
       if (played) this.tally(g, w, 448);
       else chalkCup(g, w / 2, 490, 236);
       if (big) {
-        chalkText(g, late ? T.toMidnight : T.pauseBack, w / 2, late ? 870 : 682, 84, w * 0.86);
-        chalkText(g, big, w / 2, late ? 745 : 806, 190, w * 0.8, late ? '#ff7a6b' : '#ffd23f', 700);
+        chalkText(g, T.pauseBack, w / 2, 682, 84, w * 0.86);
+        chalkText(g, big, w / 2, 806, 190, w * 0.8, '#ffd23f', 700);
       } else {
         const words = over ? T.pauseOver[1] : T.pauseSub;
         const at = words.lastIndexOf(' ', Math.ceil(words.length * 0.62));
         chalkText(g, words.slice(0, at), w / 2, 700, 92, w * 0.86);
         chalkText(g, words.slice(at + 1), w / 2, 806, 92, w * 0.86);
       }
-      if (far && !late) chalkText(g, far, w / 2, h - 118, 62, w * 0.86, 'rgba(247,245,234,.8)');
     });
-    this.note = late ? `⚠️ ${clock(mid)} til midnat!` : over ? 'Tiden er gået. Tryk på ”Luk”, når alle er klar.' : big ? `Fortsætter om ${big}. Børnene kan styre robotstøvsugerne med controllerne.` : 'Børnene kan styre robotstøvsugerne med controllerne.';
-    this.chip.innerHTML = `⏸ ${esc(big && !late ? `${T.pause} · ${big}` : late ? `${big} ${T.toMidnight}` : T.pause)}`;
+    this.note = over ? 'Tiden er gået. Tryk på ”Luk”, når alle er klar.' : big ? `Fortsætter om ${big}. Børnene kan styre robotstøvsugerne med controllerne.` : 'Børnene kan styre robotstøvsugerne med controllerne.';
+    this.chip.innerHTML = `⏸ ${esc(big ? `${T.pause} · ${big}` : T.pause)}`;
   }
   /** Who has the most confetti in the bag, and how often they've won. */
   private tally(g: Pen, w: number, y: number): void {
@@ -371,7 +354,7 @@ export class Pause extends SetAct {
 
   protected move(dt: number): void {
     const { den, sweep, show, view } = this;
-    den.clock.time = newYear.now();
+    den.clock.time = new Date();
     sweep.update(dt);
     den.update(dt, this.free || this.time ? show.kurt.mouth : 0, show.kurt.speaking);
     if (!dt) return;
@@ -388,10 +371,7 @@ export class Pause extends SetAct {
     sweep.tags(dt);
 
     if (!this.free) return;
-    if (this.late && newYear.left < (AGAIN[this.alarms] ?? 0)) {
-      while (newYear.left < (AGAIN[this.alarms] ?? 0)) this.alarms++;
-      this.call(MAGI.late[0]);
-    } else if (this.until !== null && Date.now() >= this.until && !this.called) {
+    if (this.until !== null && Date.now() >= this.until && !this.called) {
       this.called = true;
       this.call(show.wand.line(MAGI.call));
     }

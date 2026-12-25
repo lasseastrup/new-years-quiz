@@ -15,7 +15,6 @@ import { quality } from './gfx/quality.ts';
 import { Photographer } from '../figures/portrait.ts';
 import { Curtain, type FieldLook } from '../ui/curtain.ts';
 import { Wand } from '../magi/wand.ts';
-import { Alarm } from '../ui/alarm.ts';
 import { Faint } from '../ui/faint.ts';
 import { TimePlan } from './timeplan.ts';
 
@@ -38,8 +37,6 @@ export class Show {
   readonly remote: Remote;
   /** What the phone can conjure up in front of the show. */
   readonly wand: Wand;
-  /** Sees to it that nobody misses midnight. */
-  readonly alarm: Alarm;
   /** Knows when they'll be finished. */
   readonly plan: TimePlan;
   /** What happens when the graphics card gives up. */
@@ -68,7 +65,6 @@ export class Show {
     this.curtain = new Curtain(this.stage.frame);
     this.kurt = new Kurt(this);
     this.wand = new Wand(this);
-    this.alarm = new Alarm(this);
     this.plan = new TimePlan(this);
     this.faint = new Faint(this);
     this.remote = new Remote(this);
@@ -201,7 +197,7 @@ export class Show {
 
   private mount(def: SceneDef): void {
     quality.enter(def.id);
-    fair.weigh(this.state, !!this.sub || def.id === 'bumper');
+    fair.weigh(this.state);
     const scene = def.create(this);
     this.current = scene;
     this.failures = 0;
@@ -355,7 +351,6 @@ export class Show {
     this.guard('Kurt', () => this.kurt.update(dt));
     this.guard('pointtavlen', () => this.hud.update(dt));
     this.guard('tæppet', () => this.curtain.update(dt));
-    this.guard('vækkeuret', () => this.alarm.update());
     this.guard('tidsplanen', () => this.plan.update());
   }
 
@@ -405,10 +400,6 @@ export class Show {
       return;
     }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (this.alarm.onKey(e)) {
-      e.preventDefault();
-      return;
-    }
     // (while something from the phone fills the picture, only the host's own keys below work)
     if (!this.wand.still && this.current?.onKey(e)) {
       e.preventDefault();
@@ -583,9 +574,6 @@ export class Show {
         <tr><td>E to gange</td><td>Afslut runden nu (på spillepladen)</td></tr>
         <tr><td>B</td><td>Ny bold (i Bumperbold, hvis bolden sidder fast)</td></tr>
         <tr><td>D</td><td>Gem plakaten – og én gang til: alle aftenens billeder (fra Kurt-Prisen og frem)</td></tr>
-        <tr><td>Shift+S</td><td>Prøv midnat om 15 sekunder (i nedtællingen)</td></tr>
-        <tr><td>− og +</td><td>Flyt midnat et sekund (i nedtællingen)</td></tr>
-        <tr><td>N eller Esc</td><td>Gå til nedtællingen, eller bliv (når vækkeuret ringer før midnat)</td></tr>
         <tr><td>P</td><td>Pointpanel (ret point og jokere, controllere på forkert hold)</td></tr>
         <tr><td>G</td><td>Tidsplan, og gå til en bestemt del af showet</td></tr>
         <tr><td>M</td><td>Lyd til/fra</td></tr>
@@ -605,8 +593,8 @@ export class Show {
 
 /**
  * Full screen. Chrome uses the first Esc to leave it again, and the show never
- * hears about that one ("Esc = we're staying", two minutes to midnight). So Esc
- * is ours, and one holds it down for a moment to get out.
+ * hears about that one – when the host only wanted to close a panel. So Esc is
+ * ours, and one holds it down for a moment to get out.
  */
 function fillScreen(): void {
   const { keyboard } = navigator as { keyboard?: { lock?: (keys: string[]) => Promise<void> } };

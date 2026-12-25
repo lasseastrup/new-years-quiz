@@ -60,7 +60,7 @@ export abstract class Scene {
   hostInfo(): SceneHostInfo | null {
     return null;
   }
-  /** Nothing can wait right now (it's a few seconds to midnight): what the phone conjures up mustn't stop the show. */
+  /** Nothing can wait right now (fireworks to music): what the phone conjures up mustn't stop the show. */
   get urgent(): boolean {
     return false;
   }

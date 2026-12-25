@@ -117,11 +117,12 @@ export const CONFIG = {
   },
 
   /**
-   * Tidsplanen: Så meget er klokken senest, når rulleteksterne er slut, og alle skal finde en stol.
-   * Telefonen og G-menuen siger til, hvis det ikke passer (hvor længe hver del varer, står i running-order.ts).
+   * Tidsplanen: Hvornår vil I senest være færdige med det hele? (Så er der en halv time til at finde overtøj og
+   * raketter frem.) Telefonen og G-menuen siger til, hvis det ikke passer, og kan gøre runderne kortere. '' = det er
+   * lige meget. (Hvor længe hver del varer, står i running-order.ts.)
    */
   schedule: {
-    doneBy: '23:45',
+    doneBy: '23:30',
     /**
      * Så mange minutter regner planen med til desserten mellem runde 1 og runde 2. Pausen varer, lige til værten
      * siger stop; tallet bruges kun til at regne ud, hvornår I er færdige.

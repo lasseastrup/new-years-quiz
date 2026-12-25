@@ -10,7 +10,7 @@ let peek = 0;
 const hush = (s: RemoteState): boolean => s.secret && performance.now() > peek;
 
 export function styr(): Tab {
-  const root = box('tab', '<section class="alarm"></section><section class="alarmgo"></section><section class="teams"></section><section class="now"></section><section class="main"></section><section class="extra"></section><section class="time"></section><section class="more"></section>');
+  const root = box('tab', '<section class="teams"></section><section class="now"></section><section class="main"></section><section class="extra"></section><section class="time"></section><section class="more"></section>');
   let last: RemoteState | null = null;
   const show = () => last && put(get(root, '.teams'), teams(last));
   get(root, '.teams').addEventListener('click', () => {
@@ -23,8 +23,6 @@ export function styr(): Tab {
     root,
     update(s) {
       last = s;
-      put(get(root, '.alarm'), s.alarm ? `<div class="card alarmcard"><h2>🕛 ${clock(s.alarm.left)} til midnat</h2><p>${s.alarm.jump === null ? 'Gå til nedtællingen, når I er klar. Bagefter kommer I tilbage hertil.' : `Showet går selv til nedtællingen om <b>${s.alarm.jump}</b> sek.`}</p></div>` : '');
-      put(get(root, '.alarmgo'), s.alarm ? `<div class="row"><button class="hot" data-cmd="midnight">🕛 Til nedtællingen</button>${s.alarm.jump === null ? '' : '<button data-cmd="stay">Bliv her</button>'}</div>` : '');
       put(get(root, '.teams'), teams(s));
       put(get(root, '.now'), now(s));
       put(get(root, '.main'), s.panel ? '' : main(s));
@@ -61,12 +59,6 @@ function now(s: RemoteState): string {
   if (s.game) return info(`🎮 ${esc(s.game.title)}`, s.stop ? playing : '');
   if (s.part.id === 'bumper' && s.stop) return info('🏒 Bumperbold', `${playing} Sidder bolden fast, så tryk <b>Ny bold</b>.`);
   if (s.part.id === 'shop' && s.stop) return info('🛒 Kurts butik', 'Holdene handler med deres controllere. Butikken lukker, når begge hold er færdige.');
-  if (s.clock) {
-    const c = s.clock;
-    if (c.left <= 0) return info(c.rehearsal ? '🎬 Det var en prøve' : '🎆 Godt nytår!', c.back ? `<b>Næste</b> går tilbage til ${esc(c.back)}.` : 'Tag det helt roligt. Raketterne virker stadig.');
-    const moved = c.shift ? ` Midnat er flyttet <b>${c.shift > 0 ? '+' : '−'}${Math.abs(c.shift)} sek.</b>` : '';
-    return info(`🕛 ${clock(c.left)} til midnat${c.rehearsal ? ' (prøve)' : ''}`, `Passer uret ikke med klokkerne i fjernsynet, så flyt midnat et sekund ad gangen.${moved}`);
-  }
   if (s.dessert) return dessert(s.dessert);
   if (s.turn) return info(`${s.teams[s.turn].emoji} ${esc(s.teams[s.turn].name)} vælger et felt`, 'De vælger selv med deres controller.');
   return '';
@@ -97,10 +89,6 @@ function extra(s: RemoteState): string {
   const time: string[] = [];
   if (s.newBall) b.push('<button data-key="KeyB">⚽ Ny bold</button>');
   if (s.stop) b.push(`<button class="warn" data-cmd="stop" data-confirm="${esc(s.stop.confirm)}">${esc(s.stop.label)}</button>`);
-  if (s.clock) {
-    if (s.clock.left > 0) time.push('<button data-cmd="clock" data-delta="-1">⏪ 1 sek. før</button>', '<button data-cmd="clock" data-delta="1">⏩ 1 sek. senere</button>');
-    if (s.clock.left > 150 || s.clock.left < 0 || s.clock.rehearsal) b.push('<button data-key="KeyS" data-confirm="Prøv midnat nu? Så ser alle ved TV’et hele fyrværkeriet på forhånd.">🎬 Prøv midnat om 15 sek.</button>');
-  }
   // (all of them are under Kaos: this is the quick one)
   if (s.curve?.live && !s.wand.act) time.push(`<button data-cmd="curve" data-id="${s.curve.on ?? 'any'}">${s.curve.on ? '✋ Stop kurvebolden' : '🎲 Kast en kurvebold'}</button>`);
   // (during dessert it is a pause already)
@@ -108,10 +96,10 @@ function extra(s: RemoteState): string {
   return `${time.length ? `<div class="row">${time.join('')}</div>` : ''}<div class="row">${b.join('')}</div>`;
 }
 
-/** Will they be finished before midnight? And how long is the round going to be? */
+/** Will they be finished in time? And how long is the round going to be? */
 function time(s: RemoteState): string {
   const p = s.plan;
-  if (!p || s.alarm) return '';
+  if (!p) return '';
   const fields = (n: number) => (n === 1 ? '1 felt' : `${n} felter`);
   const r = p.round;
   const left = r ? r.limit - r.played : 0;

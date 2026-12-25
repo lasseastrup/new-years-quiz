@@ -17,7 +17,7 @@ export type SfxName =
   | 'plop' | 'psst' | 'poweroff' | 'poweron' | 'gnaw' | 'scratch' | 'rattle' | 'flap' | 'step' | 'raspberry'
   | 'rimshot' | 'applause' | 'laugh' | 'boo' | 'trombone' | 'crickets' | 'moo' | 'cuckoo' | 'projector' | 'giant' | 'slide' | 'gavel' | 'shout' | 'glass';
 
-export type TrackName = 'lounge' | 'groove' | 'synthwave' | 'chiptune' | 'tension' | 'finale' | 'disko' | 'duel' | 'boss' | 'gala' | 'nyt' | 'vest' | 'museum' | 'tivoli' | 'hjem' | 'slag' | 'midnat' | 'trailer' | 'ret' | 'aquarium';
+export type TrackName = 'lounge' | 'groove' | 'synthwave' | 'chiptune' | 'tension' | 'finale' | 'disko' | 'duel' | 'boss' | 'gala' | 'nyt' | 'vest' | 'museum' | 'tivoli' | 'hjem' | 'midnat' | 'trailer' | 'ret' | 'aquarium';
 
 /** The music's intensity (see AudioEngine.setIntensity) in scenes that don't set their own. */
 export const DEFAULT_INTENSITY = 0.6;
@@ -34,7 +34,7 @@ const NOTE = (n: number) => 440 * Math.pow(2, (n - 69) / 12); // MIDI → Hz
 // ───────────────────────────── the balance ─────────────────────────────
 //  Set by measuring, not by ear (loudness as in ITU-R BS.1770). Kurt lies around
 //  -17 LUFS, so there's room above him for what is meant to be bigger than a
-//  voice: a cannon, a full stadium, the bells at midnight. The music lies about
+//  voice: a cannon, a full stadium, the last fireworks. The music lies about
 //  7 below him, and 16 below while he speaks.
 
 /** How loud the voice is … */
@@ -2761,7 +2761,7 @@ const FAIR = {
   ),
 };
 
-// midnight: a tune one can hum while one waits for it, and jump up and down to when it's there
+// the last fireworks: a tune one can hum, and jump up and down to when it's loud
 const BM = [47, 54, 59, 62];
 const GG = [43, 55, 59, 62];
 const DD = [50, 57, 62, 66];
@@ -2840,30 +2840,6 @@ const AQUARIUM = {
 };
 
 const TRACKS: Record<TrackName, TrackSpec> = {
-  // twelve strokes of the bell are exactly this long: it begins as a breath, and ends right before the first beat of the year
-  slag: {
-    bpm: 128,
-    verb: 1.8,
-    echo: 0.2,
-    gain: 1.1,
-    play(a, b) {
-      const { i, t, sd, bar, s } = b;
-      if (s >= 128) return;
-      const k = s / 128;
-      const chord = [BM, GG, DD, AA][bar >> 1];
-      if (i === 0 && bar % 2 === 0) {
-        a.pad(t, [...chord, ...chord.map((n) => n + 12)], sd * 30, 0.7 + k * 0.9, 600 + 3600 * k * k);
-        a.lead(t, [71, 74, 78, 81][bar >> 1], sd * 31, 0.7 + k * 0.8, STRINGS);
-        a.lead(t, [59, 62, 66, 69][bar >> 1], sd * 31, 0.8 + k * 0.5, SECTION);
-        a.bass(t, chord[0] - 12, sd * 26, 0.7, 'triangle');
-      }
-      // somebody has begun to roll on a very big drum
-      if (bar >= 3) a.tom(t, 38 + (i % 2 ? 0 : 1), (0.1 + 0.5 * ((s - 48) / 80) ** 2) * (i % 2 ? 0.7 : 1));
-      if (bar >= 6) a.snare(t, 0.06 + 0.5 * ((s - 96) / 32) ** 2);
-      if (bar >= 4 && i % 4 === 0) a.pluck(t, chord[1 + ((s >> 2) % 3)] + 24, sd * 3, 0.3 + k * 0.4, 'triangle', 5200);
-      if (bar === 6 && i === 0) a.riser(t, sd * 32, 1.3);
-    },
-  },
   trailer: {
     bpm: 120,
     verb: 1.7,

@@ -62,8 +62,6 @@ export interface SceneHostInfo {
   curve?: CurveInfo | null;
   /** They're having dessert. */
   dessert?: DessertInfo | null;
-  /** It's counting down: the host can move this computer's midnight a second at a time. */
-  clock?: ClockInfo | null;
 }
 
 /** The break between the rounds (src/scenes/pause/). */
@@ -76,19 +74,9 @@ export interface DessertInfo {
   over: boolean;
 }
 
-export interface ClockInfo {
-  /** Seconds to midnight (negative when it has been). */
-  left: number;
-  /** How much the host has moved it. */
-  shift: number;
-  rehearsal: boolean;
-  /** The show waits for "next" to go back to this part. */
-  back?: string | null;
-}
-
 /** The time plan (src/engine/timeplan.ts). Clock times are the show's own: "23.10". */
 export interface PlanInfo {
-  /** When they are finished (before the countdown), if they go on like this. */
+  /** When they are finished, if they go on like this. */
   end: string;
   /** Plenty of time, just enough, or too late. null = there's no hurry. */
   mood: 'god' | 'lige' | 'sent' | null;
@@ -132,10 +120,7 @@ export interface RemoteState {
   secret: boolean;
   curve: CurveInfo | null;
   dessert: DessertInfo | null;
-  clock: ClockInfo | null;
-  /** It's soon midnight, and the show is somewhere else: how many seconds until it goes there by itself (null = it won't). */
-  alarm: { left: number; jump: number | null } | null;
-  /** Will they be finished before midnight? */
+  /** Will they be finished in time? */
   plan: PlanInfo | null;
   /** Who gets a little help in the next game? (null = that would give the score away) */
   fair: FairInfo | null;
@@ -150,7 +135,7 @@ export interface RemoteState {
 }
 
 /** Host keys the phone may press (the same as on the keyboard). */
-export const REMOTE_KEYS = ['Space', 'ArrowLeft', 'KeyT', 'KeyB', 'KeyM', 'KeyS', 'KeyD', 'KeyN', 'Escape'] as const;
+export const REMOTE_KEYS = ['Space', 'ArrowLeft', 'KeyT', 'KeyB', 'KeyM', 'KeyD', 'Escape'] as const;
 export type RemoteKey = (typeof REMOTE_KEYS)[number];
 
 /** Phone → show. */
@@ -164,14 +149,10 @@ export type RemoteCmd =
   /** A bit more help for the children in the games, or a bit less. */
   | { type: 'fair'; delta: 1 | -1 }
   | { type: 'goto'; index: number }
-  /** Midnight comes a second earlier or later. */
-  | { type: 'clock'; delta: 1 | -1 }
   /** The round that's on ends when so many fields have been played in all. */
   | { type: 'fields'; total: number }
-  /** Make the rounds so short that they're finished before midnight. */
+  /** Make the rounds so short that they're finished in time. */
   | { type: 'fit' }
-  /** No, we'll stay here: don't go to midnight by itself. */
-  | { type: 'stay' }
   /** End what SceneHostInfo.stop names: "next" twice quickly. */
   | { type: 'stop' }
   /** End the board round now: E twice. */
@@ -280,7 +261,7 @@ export interface WandInfo {
   live: boolean;
   /** Kurt has been pumped up: from then on the pictures may be 3D. */
   round: boolean;
-  /** A picture can be seen in the sky (or it's kept for midnight). */
+  /** A picture can be seen in the sky (or it's kept for the fireworks at the end). */
   sky: boolean;
   /** Somebody's picture is on Kurt's face. */
   face: boolean;

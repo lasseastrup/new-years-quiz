@@ -1,14 +1,13 @@
 import { CONFIG, type TeamId } from '../config.ts';
 import { REMOTE_KEYS, type RemoteCmd, type RemoteExtra, type RemoteState, type ServerMsg, type TeamInfo } from '../remote/protocol.ts';
 import { fair } from './fair.ts';
-import { newYear } from './newyear.ts';
 import { TEAM_IDS } from './state.ts';
 import type { Show } from './show.ts';
 import { esc } from './util.ts';
 
 /** `key` values for the host keys the phone presses. */
 const KEY_CHAR: Record<string, string> = {
-  Space: ' ', ArrowLeft: 'ArrowLeft', KeyT: 't', KeyB: 'b', KeyM: 'm', KeyS: 's', KeyD: 'd', KeyE: 'e', KeyN: 'n', Escape: 'Escape',
+  Space: ' ', ArrowLeft: 'ArrowLeft', KeyT: 't', KeyB: 'b', KeyM: 'm', KeyD: 'd', KeyE: 'e', Escape: 'Escape',
 };
 
 /**
@@ -55,7 +54,7 @@ export class Remote {
 
   private onMessage(m: RemoteCmd | ServerMsg): void {
     if (m.type === 'remotes') {
-      // (only the first time: it comes back every time it has been asleep, and that's nothing to tell everybody in the middle of midnight)
+      // (only the first time: it comes back every time it has been asleep, and that's nothing to tell everybody in the middle of a game)
       if (m.count && !this.greeted) this.show.hud.toast('📱 Telefonen er forbundet', 2500);
       this.greeted ||= m.count > 0;
       if (m.count < this.phones) this.show.wand.letGo();
@@ -107,12 +106,6 @@ export class Remote {
           this.show.goto(m.index);
         }
         break;
-      case 'clock':
-        newYear.shift += m.delta > 0 ? 1 : -1;
-        break;
-      case 'stay':
-        this.show.alarm.stay();
-        break;
       case 'fields':
         if (Number.isFinite(m.total)) this.show.plan.setLimit(m.total);
         break;
@@ -146,7 +139,7 @@ export class Remote {
 
   /** Press and release a host key, exactly as if it came from the keyboard (S and E are also controller stand-ins). */
   private press(code: string): void {
-    const init = { code, key: KEY_CHAR[code] ?? code, shiftKey: code === 'KeyS', bubbles: true, cancelable: true };
+    const init = { code, key: KEY_CHAR[code] ?? code, bubbles: true, cancelable: true };
     window.dispatchEvent(new KeyboardEvent('keydown', init));
     window.dispatchEvent(new KeyboardEvent('keyup', init));
   }
@@ -178,8 +171,6 @@ export class Remote {
       secret: info?.secret ?? false,
       curve: info?.curve ?? null,
       dessert: info?.dessert ?? null,
-      clock: info?.clock ?? null,
-      alarm: show.alarm.info(),
       plan: show.plan.info(),
       fair: info?.secret ? null : fair.info(show.state),
       toast: toast && toast.until > performance.now() ? { id: toast.id, text: toast.text } : null,

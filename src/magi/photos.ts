@@ -5,8 +5,8 @@ import { breathe, cut } from './print.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  THE HOST'S OWN PHOTOGRAPHS. They come from the phone over the wifi, and all of
-//  them go into the evening's album, so they're there at the prize-giving, on the
-//  way home and at midnight.
+//  them go into the evening's album, so they're there at the prize-giving and when
+//  the lanterns go up at the very end.
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** The album's name for them. */
@@ -20,7 +20,7 @@ export interface HostPhoto {
   focus: [number, number];
   who: string[];
   snap: Snap | null;
-  /** It has been in the sky: it comes back at midnight. */
+  /** It has been in the sky: it comes back in the big fireworks at the end. */
   sky?: boolean;
   /** The family has seen it. (The others are still a secret, and may only be shown at the prize-giving.) */
   seen?: boolean;

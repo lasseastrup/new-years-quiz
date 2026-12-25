@@ -172,7 +172,7 @@ export function kamera(): Tab {
       put(
         get(root, '.uses'),
         PHOTO_USES.filter((u) => u !== 'fan' || s.fans).map((u) => {
-          const note = u === 'himmel' && !s.wand.sky ? 'Gemmes til midnat' : BILLEDER[u].note;
+          const note = u === 'himmel' && !s.wand.sky ? 'Gemmes til fyrværkeriet' : BILLEDER[u].note;
           return `<button data-use="${u}"${u === 'fan' ? ' class="yes"' : ''}><i>${BILLEDER[u].icon}</i>${BILLEDER[u].label}<small>${note}</small></button>`;
         }).join(''),
       );

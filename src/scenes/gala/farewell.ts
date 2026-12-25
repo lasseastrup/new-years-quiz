@@ -569,6 +569,11 @@ export class Farewell {
     await script.pause(90, () => !fire.running);
   }
 
+  /** It's on right now. */
+  get showing(): boolean {
+    return !!this.fire?.running;
+  }
+
   /** One of the battery's own, straight up into the dark. */
   private up(lean: number): void {
     const from = this.tube();
@@ -591,8 +596,9 @@ export class Farewell {
       g.stick.root.visible = false;
       g.star.fig.play(null);
     }
-    show.audio.setMusic('midnat', 0.8);
-    show.audio.setIntensity(0.16, 1.5);
+    // somebody winds up a music box
+    show.audio.setMusic('hjem', 1.4);
+    show.audio.setIntensity(0.08, 0);
   }
 
   // ───────────────────────────── 3 · good night ─────────────────────────────
@@ -620,6 +626,7 @@ export class Farewell {
     await script.pause(1.2);
     lamps.keep = KURT_NEAR.x;
     lamps.go();
+    show.audio.setIntensity(0.4, 6);
     world.autoFireworks = 0.7;
     world.autoFireworksFlash = 0.15;
     await script.pause(10.5);
@@ -642,6 +649,7 @@ export class Farewell {
     const { c } = this;
     const { hall, ui, world } = c;
     ui.shout(T.end, T.endSub);
+    c.show.audio.setIntensity(0.85, 0.6);
     hall.sound('tada');
     hall.cheer('all', 1);
     hall.party(9);
@@ -662,8 +670,8 @@ export class Farewell {
     const { lens } = hall;
     ui.shout(null);
     show.kurt.hide();
-    show.audio.setMusic('midnat', 0.8);
-    show.audio.setIntensity(0.16, 1);
+    show.audio.setMusic('hjem', 0.8);
+    show.audio.setIntensity(0.5, 8);
     this.kurtGo(KURT_STANDS, 0);
     hall.light.off();
     this.mood = 'sky';

@@ -73,7 +73,7 @@ export const KAARING = {
   picture3: 'Før … og efter. Jeg kan bedst lide efter!',
   noPicture: 'Hold da op, hvor ser I ud! Det bliver årets billede!',
   poster: 'Og her er jeres plakat! Den kan hænge på et køleskab. Hvis man har et.',
-  thanks: 'Tusind tak for i aften! Nu mangler vi kun én ting. Et helt nyt år!',
+  thanks: 'Tusind tak for i aften! Kig godt på plakaten. For når I er klar, mangler vi kun én ting. Og den siger BANG!',
 };
 
 /** En pris. */

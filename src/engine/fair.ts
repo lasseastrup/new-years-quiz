@@ -37,7 +37,6 @@ const TWICE = 3;
 const NUDGE = 0.4;
 
 const KEY = 'fair.own';
-const TIMES = 'fair.times';
 const mean = (list: readonly number[]): number => list.reduce((a, b) => a + b, 0) / Math.max(1, list.length);
 
 /** What the finale has given each team (if it's played once more, that's taken back again). */
@@ -57,8 +56,8 @@ export function goalWorth(state: GameState): number {
 }
 
 /** What there is to win at a time: a field on the board that's on (or comes next), and in the finale a goal. */
-const ROUND2 = ['update3', 'enter3d', 'trailer', 'pause', BOARD2.id];
-const FINALE = ['boss', 'shop', 'bumper', 'finale', 'credits', 'midnight'];
+const ROUND2 = ['trailer', 'pause', BOARD2.id];
+const FINALE = ['boss', 'shop', 'bumper', 'finale', 'farewell'];
 
 /** ?help=0 – the same amount all evening (for trying things out). */
 const asked = new URLSearchParams(location.search).get('help');
@@ -68,14 +67,9 @@ class Fair {
   /** How much help there is right now. */
   private k = 1;
 
-  /** Something begins (`game`: one where it matters): this is how it is until the next one. */
-  weigh(state: GameState, game: boolean): void {
+  /** Something begins: this is how it is until the next one. */
+  weigh(state: GameState): void {
     this.k = this.coming(state);
-    if (game && Math.abs(this.k) > 0.2) state.set(TIMES, this.times(state) + 1);
-  }
-  /** In so many games somebody has had a bit of help. (Kurt owns up to it in the credits.) */
-  times(state: GameState): number {
-    return state.get(TIMES, 0);
   }
 
   /** How far ahead are the children, and what does that mean for the next game? */

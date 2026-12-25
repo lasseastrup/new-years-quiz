@@ -16,12 +16,12 @@
 //  hurtigere eller langsommere.)
 // ─────────────────────────────────────────────────────────────────────────────
 import { DYBDE } from './dybde.ts';
+import { FARVEL } from './farvel.ts';
 import { RET } from './holdene.ts';
 import { KAARING } from './kaaring.ts';
 import { LINES } from './lines.ts';
 import { GRAFIK, HJOERNE, KURVEBOLDE } from './kaos.ts';
 import { MAGI } from './magi.ts';
-import { MIDNAT, RULLE } from './nytaar.ts';
 import { ARKADE } from './spil/arkade.ts';
 import { DANS } from './spil/dans.ts';
 import { DUEL } from './spil/duel.ts';
@@ -109,14 +109,6 @@ export const GAESTER: Gaest[] = [
       KEDE.m_pause, KEDE.m_over, KEDE.m_yawn, KEDE.m_next, KEDE.m_what, KEDE.m_fun, KEDE.m_join,
     ],
   },
-  {
-    hvem: 'Kedezillas mor',
-    stemme: 'pFZP5JQG7iQjIQuC4Bku',
-    navn: 'Lily',
-    regi: '[enormous, gentle monster mother, slow and loving]',
-    fart: 0.8,
-    siger: [RULLE.mum1, RULLE.mum2, RULLE.mum3],
-  },
 ];
 
 // ═══════════════════════════ REGIEN ═══════════════════════════
@@ -144,7 +136,7 @@ export const REGI: [regi: string, replikker: string[]][] = [
     FINALE.fire1, FINALE.fire2, FINALE.fire3,
   ]],
   ['[football commentator, ecstatic, voice breaking]', [FINALE.winKids, FINALE.winAdults, FINALE.winBoth, FINALE.goldenWalk]],
-  ['[shouting with overwhelming joy]', [KAARING.winKids, KAARING.winAdults, KAARING.winBoth, LINES.midnightGo, KURVE.mid2, KEDE.points]],
+  ['[shouting with overwhelming joy]', [KAARING.winKids, KAARING.winAdults, KAARING.winBoth, KURVE.mid2, KEDE.points]],
   ['[astonished, thrilled]', [DYBDE.vindue]],
   ['[game show host, thrilled]', [
     DYBDE.hal2, KURVE.wheel1, KURVE.wheelJackpot, HJOERNE, KEGLE.strike1, KEGLE.strike2, KEGLE.strike3,
@@ -155,7 +147,7 @@ export const REGI: [regi: string, replikker: string[]][] = [
     KANON.giant, KANON.kurt1, KAST.roll, VERDEN.maane_op, VERDEN.stue_op, SKAT.zorp1, SKAT.troll1, FARVE.wave1, FARVE.pin1,
     KEDE.jump, KEDE.light, KEDE.pie, KEDE.suck,
   ]],
-  ['[shouting, cheering them on]', [KEDE.change1, KEDE.change2, KEDE.final, KEDE.more, KEDE.smash, KURVE.oldAll, FINALE.lastPush, MAGI.late[0], LINES.midnightLast]],
+  ['[shouting, cheering them on]', [KEDE.change1, KEDE.change2, KEDE.final, KEDE.more, KEDE.smash, KURVE.oldAll, FINALE.lastPush]],
   ['[calling through a megaphone]', MAGI.call],
 
   // ── når Kurt spiller en rolle ──
@@ -169,7 +161,7 @@ export const REGI: [regi: string, replikker: string[]][] = [
   ['[pretentious art critic]', [FARVE.art1, FARVE.art2, FARVE.art3, KAARING.photo1, KAARING.photo3]],
   ['[dramatic, like the showdown in a western]', [DUEL.stue, DUEL.hav, DUEL.maane]],
   ['[rehearsing a speech, deeply moved by himself]', [KAARING.practise]],
-  ['[suspenseful]', [KAARING.to1, KAARING.to2, KAARING.to3, KAARING.to5, KAARING.to6, RULLE.photo1]],
+  ['[suspenseful]', [KAARING.to1, KAARING.to2, KAARING.to3, KAARING.to5, KAARING.to6]],
   ['[breathless with nerves]', [KAARING.to4, KAARING.close, KEDE.trash1]],
 
   // ── lyde og tilstande ──
@@ -184,7 +176,7 @@ export const REGI: [regi: string, replikker: string[]][] = [
   ['[a robot running out of power, slower and slower]', [KEDE.hang]],
   ['[in slow motion, very slow and drawn out]', [KURVEBOLDE.slow.say, MAGI.replay[0]]],
   ['[seasick, queasy]', [KURVEBOLDE.spin.say]],
-  ['[yelps in pain]', [KURVE.oldBite, PONG.kurtHit1, DANS.kurtHit1, KEDE.miss1, MIDNAT.fell]],
+  ['[yelps in pain]', [KURVE.oldBite, PONG.kurtHit1, DANS.kurtHit1, KEDE.miss1]],
 
   // ── følelser ──
   ['[embarrassed]', [KURVE.mom2, KURVE.mom3, KURVE.mom4, KURVE.mid4, KAARING.caught, KAARING.kurt2, DYBDE.ups, KURVE.wheelPants]],
@@ -198,9 +190,8 @@ export const REGI: [regi: string, replikker: string[]][] = [
   ['[heroic battle cry]', [KEDE.grow1, KEDE.grow2, KEDE.grow3]],
   ['[triumphant]', [KEDE.hit1, KEDE.hit2, KEDE.hit3, KEDE.perfect, ORME.popBig, DUEL.save1, DUEL.save2]],
   ['[relieved, happy]', [KURVE.darkOn, KEDE.restart, KEDE.out]],
-  ['[warm, gentle]', [KEDE.yes, KEDE.hat, MIDNAT.hug, MIDNAT.night, RULLE.bye, KAARING.thanks, LINES.outro2, LOEB.hjemme]],
-  ['[soft, full of wonder]', [MIDNAT.lanterns, MIDNAT.face]],
-  ['[cosy, quiet, outdoors at night]', [RULLE.walk, RULLE.zorp]],
+  ['[warm, gentle]', [KEDE.yes, KEDE.hat, FARVEL.night, FARVEL.last, LOEB.hjemme]],
+  ['[soft, full of wonder]', [FARVEL.lanterns, FARVEL.face]],
 
   // ── gæsterne, når de ikke er helt sig selv ──
   ['[weary infomercial narrator, full of sympathy]', [KURVE.ad1]],
@@ -214,13 +205,12 @@ export const REGI: [regi: string, replikker: string[]][] = [
 /** Midt i en replik: [replikken, lige før de her ord, hvordan resten skal siges]. */
 export const REGI_MIDT_I: [replik: string, foran: string, regi: string][] = [
   [SKAT.stue, 'Og sch!', '[whispers]'],
-  [MIDNAT.full, 'Nu må ingen nyse.', '[whispers]'],
   [HURLUM.thanks, 'Næsten.', '[whispers]'],
   [LINES.fair2, 'Næsten aldrig.', '[whispers]'],
   [KURVE.nib2, 'Det var bare', '[nervous laugh]'],
   [KURVE.mid3, 'Nå.', '[deflated]'],
   [KAARING.kurt1, 'Åh!', '[gasps, pretending to be surprised, in tears]'],
-  [RULLE.quake, 'Det var ikke', '[nervous]'],
+  [KAARING.thanks, 'Og den siger', '[mischievous whisper, then shouting the last word]'],
   [FINALE.horn, 'Undskyld', '[cheerful]'],
 ];
 

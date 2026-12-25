@@ -69,15 +69,6 @@ export const LINES = {
   lastFieldAdults: `Sidste felt i runden! Og det er ${V}, der vælger.`,
   double: 'DOBBELT OP! Det her felt giver dobbelt så mange point!',
   jokerOn: 'En joker! Hvis de vinder det her felt, får de dobbelt så mange point. Hvis …',
-
-  // ── Rulleteksterne (resten af dem står i content/nytaar.ts) ──
-  outro1: 'Tusind tak, fordi I spillede med! Alt i aften – spillene, musikken, figurerne, 3D-verdenen og alle mine dårlige jokes – er lavet af en AI.',
-  outro2: 'Men det sjoveste var nu jer. Mennesker er fantastiske. Lidt langsomme … men fantastiske! Godt nytår!',
-
-  // ── Nedtælling til midnat ──
-  midnight1: `Nu tæller vi ned til ${CONFIG.nextYear}! Find en stol, for når vi når nul, hopper vi alle sammen ned fra den!`,
-  midnightLast: 'Op på stolene, alle sammen! Nu er det lige om lidt!',
-  midnightGo: `GODT NYTÅR! Velkommen til ${CONFIG.nextYear}!`,
 };
 
 export type LineId = keyof typeof LINES;

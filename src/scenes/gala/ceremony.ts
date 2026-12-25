@@ -103,6 +103,10 @@ export class Ceremony extends Scene {
     super(show);
   }
 
+  /** The big show follows the music: nothing from the phone may stop it. */
+  override get urgent(): boolean {
+    return this.farewell?.showing ?? false;
+  }
   /** Still on. (Things that are made ready in the background ask before they go on.) */
   get here(): boolean {
     return this.alive;
