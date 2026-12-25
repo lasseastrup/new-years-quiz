@@ -570,7 +570,7 @@ export class Board3D extends BoardScene {
   // ───────────────────────────── KAOS-PAKKEN ─────────────────────────────
 
   private buildMeter(): HTMLElement {
-    const m = el('div', 'k3-meter', `<div class="k3-label"><span>🤯 KAOS-PAKKEN</span><b>Opdatering 5 af 4</b></div><div class="k3-slots"></div>`);
+    const m = el('div', 'k3-meter', `<div class="k3-label"><span>🤯 KAOS-PAKKEN</span><b>${KAOS.length} nytårsløjer</b></div><div class="k3-slots"></div>`);
     const box = m.querySelector('.k3-slots')!;
     this.slots = KAOS.map(() => box.appendChild(el('i')));
     return m;
@@ -583,7 +583,7 @@ export class Board3D extends BoardScene {
     });
   }
 
-  /** "Opdatering 5 af 4": a surprise update that's too big, so it installs one piece per field. */
+  /** Kurt has fetched a package that's far too big, so it installs one piece per field. */
   private async kaosIntro(): Promise<void> {
     const a = this.show.audio;
     a.play('glitch');
@@ -593,10 +593,10 @@ export class Board3D extends BoardScene {
       'div',
       'k3-inst',
       `<div class="inst-win">
-        <div class="inst-bar"><div class="inst-dots"><i></i><i></i><i></i></div>Kurt-Opdatering 5 af 4 ⚠️</div>
+        <div class="inst-bar"><div class="inst-dots"><i></i><i></i><i></i></div>nytaarskaos.exe ⚠️</div>
         <div class="inst-body">
           <div class="inst-title">KAOS-PAKKEN 🤯</div>
-          <div class="inst-sub">${KAOS.length} vanvittige opgraderinger · ikke testet · ingen garanti</div>
+          <div class="inst-sub">${KAOS.length} vanvittige nytårsløjer · ikke testet · ingen garanti</div>
           <div class="inst-progress"><div class="inst-fill"></div><div class="inst-pct">0 %</div></div>
           <div class="inst-log"></div>
         </div>
@@ -620,9 +620,9 @@ export class Board3D extends BoardScene {
     line('Tjekker, om computeren kan klare det … nej.');
     await this.wait(0.8);
     a.play('error');
-    line('⚠️ FEJL: For stor igen! Det er ved at blive en vane.', 'err');
+    line('⚠️ FEJL: Pakken er for stor. Den kan ikke komme ind ad døren.', 'err');
     await this.say(LINES.b2kaos2);
-    line('Plan B igen: Én opgradering, hver gang et felt er spillet ✔', 'ok');
+    line('Plan B: Én ting, hver gang et felt er spillet ✔', 'ok');
     a.play('install');
     await this.wait(0.9);
 

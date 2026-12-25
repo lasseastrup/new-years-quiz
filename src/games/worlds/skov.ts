@@ -166,7 +166,7 @@ function buildStage(ctx: Ctx): void {
   p.at();
   const tips: THREE.Vector3[] = [];
   const lit = { x: 28.8, z: -25.5, s: 0.9 };
-  grove.plant(ctx, bareTree({ h: 10, seed: 3, lod: 2, kind: 'beech', tips }), [{ x: lit.x, z: lit.z, y: top(lit.x, lit.z), rot: 0, scale: lit.s }], { h: 10, r: 3.4, shade: 'bare' });
+  grove.plant(ctx, bareTree({ h: 10, seed: 3, lod: 2, kind: 'beech', tips }), [{ x: lit.x, z: lit.z, y: top(lit.x, lit.z), rot: 0, scale: lit.s }], { h: 10, r: 3.4 });
   tips.forEach((t, i) => {
     const at: [number, number, number] = [lit.x + t.x * lit.s, top(lit.x, lit.z) + t.y * lit.s, lit.z + t.z * lit.s];
     paperLantern(p, at, i * 3 + (i >> 1), 0.3);

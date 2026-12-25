@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { ball, cone, cyl, dome, plate, ring, star, taper, turned, type Paint, type V3 } from '../../figures/shapes.ts';
-import { battery, building, goggles, inside, year, type Place } from './fest.ts';
+import { battery, building, bun, goggles, inside, year, type Place } from './fest.ts';
 import { Build, box, fade, heroGroup, stripes, type Ctx, type Hero } from './kit.ts';
 import { Fairy, board, lampWire, moonKit, partyHat, settle } from './maane-kit.ts';
 import { clearGlass } from './zorp.ts';
@@ -59,7 +59,7 @@ export function tallCake(b: Build, ctx: Ctx, at: V3, h: number, lamps: (p: THREE
   for (let i = 0; i < n; i++) {
     const r = h * (0.27 - (0.225 * i) / (n - 1));
     const up = y + h * 0.1 + t * (0.95 + i * 1.66);
-    b.add(crust, new THREE.TorusGeometry(r, t, 6, Math.round(seg * (0.55 + 0.45 * (1 - i / n)))).rotateX(Math.PI / 2), i % 2 ? pale : pale.clone().lerp(brown, 0.45), [x, up, z]);
+    b.add(crust, bun(r, t, Math.round(seg * (0.55 + 0.45 * (1 - i / n))), i === n - 1), i % 2 ? pale : pale.clone().lerp(brown, 0.45), [x, up, z]);
     if (!plain) {
       const m = Math.max(5, Math.round((r / t) * 2.4));
       const line = [...Array(m * 2 + 1).keys()].map((k): V3 => {

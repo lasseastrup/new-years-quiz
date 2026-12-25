@@ -46,9 +46,12 @@ export function made(who: object, of: (f: Fabric) => THREE.Material, put: (mat: 
   };
 }
 
-/** Into a Build, relative to where it stands just now. */
-export const building = (ctx: Ctx, b: Build): Place =>
-  made(ctx, (f) => ctx.mats.get(f === 'cake' ? 'sugar' : f), (mat, geo, paint, pos, rot, scale) => {
+/** Into a Build, relative to where it stands just now. `as` = fabrics that are drawn as another one. */
+export const building = (ctx: Ctx, b: Build, as: Partial<Record<Fabric, Fabric>> = {}): Place =>
+  made(ctx, (fabric) => {
+    const f = as[fabric] ?? fabric;
+    return ctx.mats.get(f === 'cake' ? 'sugar' : f);
+  }, (mat, geo, paint, pos, rot, scale) => {
     if (typeof paint !== 'function') return void b.add(mat, geo, paint, pos, rot, scale);
     // (paint sees its own coordinates, and Build those of the whole)
     const back = b.base.clone().invert();
@@ -59,11 +62,14 @@ export const building = (ctx: Ctx, b: Build): Place =>
     }, pos, rot, scale);
   });
 
-/** One piece of furniture made of what belongs to the evening. */
+/** One piece of furniture made of what belongs to the evening. It stands alone, and each of its materials is one more thing to draw: so it makes do with few. */
 export function festive(ctx: Ctx, parent: THREE.Object3D, build: (p: Place) => void): THREE.Mesh[] {
   const b = new Build();
-  build(building(ctx, b));
-  return b.into(parent);
+  build(building(ctx, b, { metal: 'gold', wood: 'gloss' }));
+  const all = b.into(parent);
+  // (what is printed lies flat on something that has a shadow already)
+  for (const m of all) if ((m.material as THREE.Material).name === 'print') m.userData.noCast = true;
+  return all;
 }
 
 /** Into the big living room. */
@@ -149,10 +155,10 @@ export function goggles(p: Place, w: number, color: string, one = false): void {
     const wide = one ? 1.9 : 1.04;
     p.add('gloss', ring(r, w * 0.045, 22, 6), color, [k * w * 0.25, 0, 0], O, [wide, 0.86, 1.7]);
     p.add('gloss', ball(r, 18, 6), (x, y, _z, out) => out.set('#9fe2ee').lerp(new THREE.Color('#e9fbff'), THREE.MathUtils.clamp(0.4 + (y - (x - k * w * 0.25) * 0.5) / r, 0, 1)), [k * w * 0.25, 0, 0], O, [wide, 0.86, 0.16]);
-    p.add('gloss', box(w * 0.07, w * 0.1, w * 0.06, 0.01, 1), color, [(k || 1) * w * 0.49, 0, -w * 0.02]);
+    p.add('gloss', new THREE.BoxGeometry(w * 0.07, w * 0.1, w * 0.06), color, [(k || 1) * w * 0.49, 0, -w * 0.02]);
   }
-  if (one) p.add('gloss', box(w * 0.07, w * 0.1, w * 0.06, 0.01, 1), color, [-w * 0.49, 0, -w * 0.02]);
-  else p.add('gloss', box(w * 0.12, w * 0.07, w * 0.07, 0.01, 1), color, [0, w * 0.03, 0]);
+  if (one) p.add('gloss', new THREE.BoxGeometry(w * 0.07, w * 0.1, w * 0.06), color, [-w * 0.49, 0, -w * 0.02]);
+  else p.add('gloss', new THREE.BoxGeometry(w * 0.12, w * 0.07, w * 0.07), color, [0, w * 0.03, 0]);
 }
 
 export const dannebrog: Draw = (c, w, h) => {
@@ -167,7 +173,7 @@ export const dannebrog: Draw = (c, w, h) => {
 export function flag(p: Place, h: number, w: number): void {
   const hh = w * 0.76;
   p.add('wood', cyl(h * 0.02, h * 0.02, h, 6), '#d9c49a', [0, h / 2, 0]);
-  p.add('gold', ball(h * 0.042, 7, 5), FEST.gold, [0, h, 0]);
+  p.add('gold', ball(h * 0.042, 6, 4), FEST.gold, [0, h, 0]);
   const { geo, mat } = p.plate(w, hh, dannebrog, 'flag', 6);
   const at = geo.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i < at.count; i++) at.setZ(i, Math.sin((at.getX(i) * 6.2) / w) * w * 0.054);
@@ -290,8 +296,8 @@ export function battery(p: Place, w: number, h: number, d: number, k: number): v
   for (let i = 0; i < nx; i++)
     for (let j = 0; j < nz; j++) {
       const [x, z] = [(i - (nx - 1) / 2) * r * 2.25, (j - (nz - 1) / 2) * r * 2.25];
-      p.add('matte', cyl(r, r, u * 0.08, 12, true), (i + j) % 2 ? band : FEST.cream, [x, h + u * 0.04, z]);
-      p.add('matte', new THREE.CircleGeometry(r * 0.98, 12).rotateX(-HALF), (i + j) % 2 ? dark(band, 0.2) : '#3a2c26', [x, h + u * 0.045, z]);
+      p.add('matte', cyl(r, r, u * 0.08, 10, true), (i + j) % 2 ? band : FEST.cream, [x, h + u * 0.04, z]);
+      p.add('matte', new THREE.CircleGeometry(r * 0.98, 10).rotateX(-HALF), (i + j) % 2 ? dark(band, 0.2) : '#3a2c26', [x, h + u * 0.045, z]);
     }
   print(p, w * 0.9, h * 0.84, label(GOODS[k % GOODS.length]), `goods${k % GOODS.length}`, [0, h / 2, d / 2 + u * 0.004]);
   p.add('matte', taper([[w * 0.3, h, d * 0.3], [w * 0.42, h + u * 0.2, d * 0.38], [w * 0.53, h * 0.92, d * 0.5], [w * 0.545, h * 0.6, d * 0.53]], [u * 0.022, u * 0.022], 6, 14), '#5a8f4a');
@@ -376,6 +382,18 @@ export function hands(): [number, number] {
 /** A point on the outside of a cake: at height t (0–1), in direction `a` (0 = towards +z), `out` further out. */
 export type Crust = (t: number, a: number, out?: number) => V3;
 
+/**
+ * One ring of a kransekage, `t` thick, lying down with its middle in the origin. Only the outside is there: the rest is hidden by the
+ * rings above and below. (`top`: the uppermost one, which one can look down into.)
+ */
+export function bun(r: number, t: number, seg: number, top = false): THREE.BufferGeometry {
+  const n = top ? 8 : 5;
+  return turned([...Array(n + 1).keys()].map((i): [number, number] => {
+    const a = -1.3 + (i / n) * (top ? 4.44 : 3);
+    return [r + Math.cos(a) * t, Math.sin(a) * t];
+  }), seg);
+}
+
 /** Kransekage as tall as a tree: `H` high, `R` wide at the bottom, on a cake stand with a foot of its own. */
 export function cakeTower(p: Place, H: number, R: number, foot = H * 0.12): Crust {
   p.add('gloss', turned([[0, 0], [R * 0.5, 0], [R * 0.52, foot * 0.12], [R * 0.3, foot * 0.3], [R * 0.13, foot * 0.5], [R * 0.16, foot * 0.72], [R * 0.6, foot * 0.86], [R * 1.12, foot * 0.92], [R * 1.17, foot * 1.04], [R * 1.13, foot * 1.06], [R * 1.1, foot], [0, foot]], 52), '#efe8da');
@@ -389,7 +407,7 @@ export function cakeTower(p: Place, H: number, R: number, foot = H * 0.12): Crus
     const [r, y0] = [wide(i), up(i)];
     const [x, z] = [(lot(i) - 0.5) * t * 0.14, (lot(i + 9) - 0.5) * t * 0.14];
     // it got more heat underneath than on top, and a little more on one side
-    p.add('cake', ring(r, t, Math.round(18 + (r / R) * 34), 10), (px, y, pz, out) => out.copy(pale).lerp(brown, THREE.MathUtils.clamp(0.34 - ((y - y0) / t) * 0.36 + Math.sin(Math.atan2(pz, px) + i) * 0.12, 0, 1)), [x, y0, z], [HALF, 0, 0]);
+    p.add('cake', bun(r, t, Math.round(18 + (r / R) * 34), i === n - 1), (px, y, pz, out) => out.copy(pale).lerp(brown, THREE.MathUtils.clamp(0.34 - ((y - y0) / t) * 0.36 + Math.sin(Math.atan2(pz, px) + i) * 0.12, 0, 1)), [x, y0, z]);
     // icing in zigzag, all the way round
     const m = Math.max(6, Math.round((r / t) * 3.3));
     const line = [...Array(m * 2 + 1).keys()].map((k): V3 => {
@@ -397,7 +415,7 @@ export function cakeTower(p: Place, H: number, R: number, foot = H * 0.12): Crus
       const q = r + t * (k % 2 ? 0.99 : 0.6);
       return [x + Math.cos(a) * q, y0 + t * (k % 2 ? -0.16 : 0.79), z + Math.sin(a) * q];
     });
-    p.add('gloss', taper(line, [t * 0.125, t * 0.125], 5, m * 4), '#fbf5e8');
+    p.add('gloss', taper(line, [t * 0.13, t * 0.13], 4, m * 4), '#fbf5e8');
   }
   return (at, a, out = 0) => {
     const i = at * (n - 1);
@@ -489,18 +507,18 @@ export function sentry(p: Place, glass: string, bow: string, arm: 'sparkler' | '
   }, 'sentry', [0, 6.1, 0], O, { round: 2.425 });
   // the face sits where the shoulders begin
   for (const k of [-1, 1]) {
-    p.add('gloss', ball(0.52, 16, 12), '#ffffff', [k * 0.72, 10.55, 1.98]);
-    p.add('gloss', ball(0.27, 12, 9), black, [k * 0.68, 10.52, 2.4]);
+    p.add('gloss', ball(0.52, 14, 9), '#ffffff', [k * 0.72, 10.55, 1.98]);
+    p.add('gloss', ball(0.27, 10, 7), black, [k * 0.68, 10.52, 2.4]);
     p.add('gloss', taper([[k * 0.35, 11.25, 2.02], [k * 0.75, 11.42, 1.94], [k * 1.18, 11.2, 1.7]], [0.08, 0.14, 0.05], 6, 8), black);
     // a moustache one could hang one's coat on
-    p.add('cloth', taper([[0, 9.52, 2.5], [k * 0.7, 9.36, 2.58], [k * 1.4, 9.62, 2.3], [k * 1.72, 10.02, 2.05]], [0.24, 0.32, 0.2, 0.05], 9, 14), black);
+    p.add('cloth', taper([[0, 9.52, 2.5], [k * 0.7, 9.36, 2.58], [k * 1.4, 9.62, 2.3], [k * 1.72, 10.02, 2.05]], [0.24, 0.32, 0.2, 0.05], 8, 11), black);
     // the bow tie
     p.add('gloss', cone(0.52, 1.05, 14), bow, [k * 0.55, 8.5, 2.6], [0, 0, k * HALF], [1, 1, 0.55]);
     // shoulders with gold on them, sleeves, white gloves
     p.add('gold', dome(1.02, 1.35, 18, 8), FEST.gold, [k * 2.5, 9.35, 0]);
     for (let i = 0; i < 9; i++) p.add('gold', cyl(0.08, 0.08, 0.6, 5), FEST.gold, [k * 2.5 + Math.cos(i * 0.7) * 0.94, 9.32, Math.sin(i * 0.7) * 0.94]);
-    p.add('cloth', taper([[k * 2.5, 9.3, 0], [k * 3.2, 7.6, 0.2], [k * 3.15, 6.1, 0.95]], [0.62, 0.58, 0.5], 12, 10), glass);
-    p.add('gloss', ball(0.68, 14, 10), '#fdf8ee', [k * 3.15, 5.75, 1.2]);
+    p.add('cloth', taper([[k * 2.5, 9.3, 0], [k * 3.2, 7.6, 0.2], [k * 3.15, 6.1, 0.95]], [0.62, 0.58, 0.5], 11, 8), glass);
+    p.add('gloss', ball(0.68, 12, 8), '#fdf8ee', [k * 3.15, 5.75, 1.2]);
   }
   p.add('gloss', ball(0.42, 14, 10), '#ff9a86', [0, 9.98, 2.56], O, [0.95, 1.05, 1]);
   p.add('gloss', ball(0.3, 12, 9), bow, [0, 8.5, 2.72]);

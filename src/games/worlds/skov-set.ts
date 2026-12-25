@@ -292,8 +292,8 @@ export class Grove {
       const g = new THREE.Group();
       for (const m of b.into(g)) {
         if (m.material === this.snow) this.paintLight(m.geometry);
-        // nobody misses the shadow of a door handle
-        if ((ctx.stage ? ['gloss', 'metal', 'glow'] : ['gloss', 'metal', 'glow', 'matte', 'stone']).includes((m.material as THREE.Material).name)) m.userData.noCast = true;
+        // nobody misses the shadow of a door handle, or of something printed
+        if ((ctx.stage ? ['gloss', 'metal', 'glow', 'print'] : ['gloss', 'metal', 'glow', 'print', 'matte', 'stone']).includes((m.material as THREE.Material).name)) m.userData.noCast = true;
       }
       ctx.add(g);
     }

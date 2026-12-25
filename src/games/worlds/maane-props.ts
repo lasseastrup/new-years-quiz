@@ -3,6 +3,7 @@ import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Clay } from '../../engine/gfx/clay.ts';
 import { ball, cone, cyl, plate, star, taper, turned, type Paint, type V3 } from '../../figures/shapes.ts';
 import { canvasTex, type Placement } from '../kit.ts';
+import { bun } from './fest.ts';
 import { Build, box, fade, stripes, type Ctx } from './kit.ts';
 import { rod } from './maane-craft.ts';
 import { board, crystal, moonKit, partyHat, sag, settle } from './maane-kit.ts';
@@ -313,7 +314,7 @@ export function partyTable(ctx: Ctx, at: Spot): void {
   for (let i = 0; i < 9; i++) {
     const r = 0.5 - i * 0.048;
     const y = 1.7 + i * 0.155;
-    b.add(wax, new THREE.TorusGeometry(r, 0.088, 7, 24), i % 2 ? '#dba45c' : '#e4b26c', [-0.3, y, 0], [Math.PI / 2, 0, 0]);
+    b.add(wax, bun(r, 0.088, 24, i === 8), i % 2 ? '#dba45c' : '#e4b26c', [-0.3, y, 0]);
     // icing that swings up and down round every ring
     const z: V3[] = [];
     for (let k = 0; k <= 30; k++) {

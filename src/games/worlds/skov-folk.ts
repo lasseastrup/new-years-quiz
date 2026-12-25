@@ -31,12 +31,21 @@ export interface GuestOpts {
   /** What the arms do: hang, hold on to a tree, hold something out in front, or wave. */
   arms?: 'down' | 'peek' | 'hold' | 'wave' | 'up';
   sits?: boolean;
+  /** All of one material, for those who stand far away: then they are only drawn once. */
+  plain?: boolean;
 }
+
+/** Turned straight towards you all over: then no snow settles on it, and it stays as dark as it is. */
+const facing = (g: THREE.BufferGeometry): THREE.BufferGeometry => {
+  const n = g.attributes.normal as THREE.BufferAttribute;
+  for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 0, 1);
+  return g;
+};
 
 /** A squirrel dressed for New Year's Eve, about 1.8 units high with its hat on: a warm coat, a party hat, and safety goggles. It faces +z. */
 export function guest(to: Collects, mats: Mats, o: GuestOpts = {}): void {
   const wool = stuff.cloth(mats);
-  const gloss = stuff.gloss(mats);
+  const gloss = o.plain ? wool : stuff.gloss(mats);
   const { coat = '#3c58b8', hat = ['#ffd23f', '#e8509a'], fur = '#c06a30', arms = 'down' } = o;
   const pale = '#f8e6cc';
   const low = o.sits ? -0.2 : 0;
@@ -52,7 +61,7 @@ export function guest(to: Collects, mats: Mats, o: GuestOpts = {}): void {
   }
   // the coat, its buttons, and a scarf
   to.add(wool, turned([[0.02, y(0.24)], [0.32, y(0.24)], [0.36, y(0.33)], [0.33, y(0.52)], [0.25, y(0.74)], [0.17, y(0.86)], [0.02, y(0.88)]], 16), coat);
-  for (let i = 0; i < 3; i++) to.add(gloss, ball(0.032, 7, 5), '#ffd23f', [0, y(0.4 + i * 0.14), 0.36 - i * 0.035]);
+  for (let i = 0; i < 3; i++) to.add(gloss, ball(0.032, 6, 4), '#ffd23f', [0, y(0.4 + i * 0.14), 0.36 - i * 0.035]);
   to.add(wool, ring(0.185, 0.062, 16, 7), hat[1], [0, y(0.84), 0.01], [Math.PI / 2 - 0.08, 0, 0]);
   to.add(wool, taper([[0.1, y(0.84), 0.2], [0.14, y(0.68), 0.31], [0.16, y(0.52), 0.35]], [0.05, 0.055, 0.05], 6, 6), hat[1]);
   const hands: Record<NonNullable<GuestOpts['arms']>, [V3, V3][]> = {
@@ -76,12 +85,16 @@ export function guest(to: Collects, mats: Mats, o: GuestOpts = {}): void {
   to.add(wool, ball(0.042, 8, 6), '#33201c', [0, y(1.02), 0.3], [0, 0, 0], [1.2, 0.85, 0.9]);
   to.add(gloss, box(0.075, 0.075, 0.025, 0.008, 1), '#ffffff', [0, y(0.885), 0.268], [0.2, 0, 0]);
   for (const s of [-1, 1]) {
-    to.add(gloss, ball(0.047, 9, 7), '#17120f', [s * 0.1, y(1.1), 0.225]);
+    if (o.plain) {
+      to.add(wool, facing(ball(0.056, 9, 7)), '#17120f', [s * 0.1, y(1.1), 0.225]);
+      to.add(wool, facing(ball(0.017, 5, 4)), '#ffffff', [s * 0.1 + 0.02, y(1.122), 0.274]);
+    } else to.add(gloss, ball(0.047, 9, 7), '#17120f', [s * 0.1, y(1.1), 0.225]);
     to.add(wool, cone(0.08, 0.26, 8), fur, [s * 0.185, y(1.3), -0.02], [0, 0, -s * 0.24]);
-    to.add(wool, cone(0.04, 0.15, 6), '#5a2f1c', [s * 0.222, y(1.455), -0.02], [0, 0, -s * 0.2]);
-    to.add(gloss, ring(0.088, 0.024, 16, 6), '#ffd23f', [s * 0.1, y(1.1), 0.245], [0, s * 0.2, 0]);
+    to.add(wool, cone(0.026, 0.17, 6), '#5a2f1c', [s * 0.219, y(1.44), -0.02], [0, 0, -s * 0.22]);
+    to.add(gloss, ring(0.088, 0.024, 14, 5), '#ffd23f', [s * 0.1, y(1.1), 0.245], [0, s * 0.2, 0]);
   }
-  to.add(gloss, ring(0.252, 0.02, 20, 5), '#2c2a44', [0, y(1.11), 0.02], [Math.PI / 2, 0, 0]);
+  // (the elastic goes round the back, not across the eyes)
+  to.add(gloss, new THREE.TorusGeometry(0.252, 0.02, 4, 14, Math.PI * 2 - 1.7).rotateZ(Math.PI / 2 + 0.85), '#2c2a44', [0, y(1.11), 0.02], [Math.PI / 2, 0, 0]);
   // (the stripes run straight across, however the hat sits)
   to.add(wool, cone(0.165, 0.46, 16), stripes([hat[0], hat[1]], 0.1, 'y'), [0.02, y(1.47), -0.01], [-0.06, 0, -0.1]);
   to.add(wool, ball(0.06, 9, 7), hat[0], [0.045, y(1.71), -0.025]);
@@ -101,7 +114,7 @@ export class Peepers {
     private shy: number,
   ) {
     const b = new Build();
-    guest(b, ctx.mats, { arms: 'peek', coat: '#c2468a', hat: ['#ffd23f', '#4a72e0'] });
+    guest(b, ctx.mats, { arms: 'peek', coat: '#c2468a', hat: ['#ffd23f', '#4a72e0'], plain: true });
     const all = b.many(places.map((p) => ({ x: p.at.x, y: p.at.y, z: p.at.z, rot: p.rot, scale: p.size })), ctx.rng, ['#ffffff', '#fff0e0', '#e6f0ff', '#ffe9e9']);
     this.parts = all.children as THREE.InstancedMesh[];
     this.who = places.map((p, i) => ({ ...p, side: V(Math.cos(p.rot), 0, -Math.sin(p.rot)).multiplyScalar(i % 2 ? 1 : -1), up: 1, down: false, t: ctx.rng.range(0, 5), hold: ctx.rng.range(2, 6) }));

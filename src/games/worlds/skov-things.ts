@@ -19,9 +19,9 @@ import { SNOW, fuse, lampFlicker, lumpGeo, pebble, white, type Piece } from './s
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
-/** What fest.ts builds, made of what everything else in the forest is made of. */
+/** What fest.ts builds, made of what everything else in the forest is made of. (Nothing shines much in this cold, and it's one material less to draw.) */
 const party = (p: Part): Place => {
-  const of = { matte: stuff.matte, gloss: stuff.gloss, cloth: stuff.cloth, gold: stuff.metal, metal: stuff.metal, wood: stuff.wood, cake: stuff.matte, glow: stuff.glow };
+  const of = { matte: stuff.matte, gloss: stuff.matte, cloth: stuff.cloth, gold: stuff.metal, metal: stuff.metal, wood: stuff.wood, cake: stuff.matte, glow: stuff.glow };
   return made(p.mats, (f) => of[f](p.mats), (mat, geo, paint, pos, rot, scale) => void p.add(mat, geo, paint, pos, rot, scale));
 };
 
@@ -219,9 +219,8 @@ export function kransekage(p: Part, x: number, y: number, z: number): THREE.Vect
   for (const a of [0.4, 1.9, 3.4, 5.1]) p.log([x + Math.sin(a) * 0.6, y + 0.35, z + Math.cos(a) * 0.6], [x + Math.sin(a) * 1.55, y - 0.2, z + Math.cos(a) * 1.55], 0.28, '#8f7258');
   p.snow([x - 0.25, y + 1.0, z - 0.35], 0.78, 0.3, 0.55, { lumps: 1.6 });
   const b: V3 = [x + 0.12, y + 1.08, z + 0.14];
-  const dish = stuff.gloss(mats);
-  const crust = stuff.matte(mats);
-  p.add(dish, turned([[0.01, 0], [0.34, 0], [0.36, 0.05], [0.14, 0.12], [0.13, 0.22], [0.74, 0.28], [0.77, 0.34], [0.72, 0.33], [0.01, 0.31]], 28), '#fbf6ea', b);
+  const paste = stuff.matte(mats);
+  p.add(paste, turned([[0.01, 0], [0.34, 0], [0.36, 0.05], [0.14, 0.12], [0.13, 0.22], [0.74, 0.28], [0.77, 0.34], [0.72, 0.33], [0.01, 0.31]], 28), '#fbf6ea', b);
   const [pale, brown] = [new THREE.Color('#e8b468'), new THREE.Color('#b26a2c')];
   const t = 0.115;
   for (let i = 0; i < 9; i++) {
@@ -229,14 +228,14 @@ export function kransekage(p: Part, x: number, y: number, z: number): THREE.Vect
     const h = b[1] + 0.41 + i * t * 1.62;
     // the third ring has had a visitor
     const bite = i === 2 ? 0.85 : 0;
-    p.add(crust, new THREE.TorusGeometry(r, t, 8, Math.round(12 + r * 16), Math.PI * 2 - bite), (_x, py, _z, out) => out.copy(pale).lerp(brown, THREE.MathUtils.clamp(0.45 - ((py - h) / t) * 0.45, 0, 1)), [b[0], h, b[2]], [-Math.PI / 2, 0, -1.2]);
+    p.add(paste, new THREE.TorusGeometry(r, t, 8, Math.round(12 + r * 16), Math.PI * 2 - bite), (_x, py, _z, out) => out.copy(pale).lerp(brown, THREE.MathUtils.clamp(0.45 - ((py - h) / t) * 0.45, 0, 1)), [b[0], h, b[2]], [-Math.PI / 2, 0, -1.2]);
     const n = Math.round((r / t) * 2.6);
     const line = [...Array(n * 2 + 1).keys()].map((k): V3 => {
       const a = (k / (n * 2)) * (Math.PI * 2 - bite) + 1.2;
       const q = r + t * (k % 2 ? 0.98 : 0.55);
       return [b[0] + Math.cos(a) * q, h + t * (k % 2 ? -0.1 : 0.84), b[2] - Math.sin(a) * q];
     });
-    p.add(dish, taper(line, [0.02, 0.02], 4, n * 4), '#fff9ee');
+    p.add(paste, taper(line, [0.02, 0.02], 4, n * 4), '#fff9ee');
   }
   const f = party(p);
   for (let i = 0; i < 7; i++) {
@@ -285,7 +284,7 @@ export function birdTable(p: Part, x: number, y: number, z: number): { at: THREE
     // what's left of somebody's cake
     for (let i = 0; i < 7; i++) p.add(stuff.matte(mats), box(0.13, 0.08, 0.1, 0.03, 1), i % 2 ? '#e8b468' : '#fff3dc', [s * (0.25 + (i % 4) * 0.17), 0.1, Math.sin(i * 2.4) * 0.42], [0, i, 0.1]);
   }
-  p.add(stuff.gloss(mats), ball(0.33, 16, 12), '#1d2036', [0, 0.95, 0]);
+  p.add(stuff.matte(mats), ball(0.33, 16, 12), '#1d2036', [0, 0.95, 0]);
   p.add(stuff.metal(mats), mirrors(0.345, 10), '#f0f3ff', [0, 0.95, 0]);
   p.add(wood, cyl(0.015, 0.015, 0.7, 4), '#e8d6b0', [0, 1.6, 0]);
   for (let i = 0; i < 6; i++) p.lamp([Math.sin(i * 1.3) * 0.3, 0.8 + (i % 3) * 0.16, 0.3], { power: 0, halo: 0.5, glow: 0.55, flicker: 0.8 });
