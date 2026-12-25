@@ -82,7 +82,7 @@ export class BigScreen {
     const gloss = mats.get('gloss');
     b.add(gloss, box(16.2, 8.7, 0.8, 0.35), '#232a5c');
     b.add(gloss, box(15.5, 8.0, 0.2, 0.08), '#0b0e26', [0, 0, 0.33]);
-    for (const x of [-1, 1]) b.add(gloss, cyl(0.42, 0.42, 8.6, 16), (_x, y, z, c) => c.set(Math.floor((y + z * 0.6 + x * 0.6) * 1.1) % 2 ? '#ffffff' : '#e4323f'), [x * 5.4, -8, -0.2]);
+    for (const x of [-1, 1]) b.add(gloss, cyl(0.42, 0.42, 8.6, 16), (_x, y, z, c) => c.set(Math.floor((y + z * 0.6 + x * 0.6) * 1.1) % 2 ? '#fff1d6' : '#d63f8c'), [x * 5.4, -8, -0.2]);
     b.into(this.root);
     this.root.add(face, this.haze);
     const [W, H] = BigScreen.FRAME;

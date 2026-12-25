@@ -8,12 +8,13 @@ import { pictureDots } from '../../engine/fire/pictures.ts';
 import { textCanvas } from '../../engine/textures.ts';
 
 const SKIN = '#f7b98d';
-const CAP = ['#7a3fd0', '#ffffff'];
+const STRIPES = ['#7a3fd0', '#ffffff'];
+const PAPER = ['#ffc62e', '#ff5fa8', '#27c4b4', '#5b7dff'];
 
-/** `r` = the radius of his face; with cap and beard he's about four times as tall. Happy ones wave as well. */
+/** `r` = the radius of his face; with hat and beard he's about four times as tall. Happy ones wave as well. */
 export function oldYear(c: CanvasRenderingContext2D, x: number, y: number, r: number, happy = false): void {
-  // (fire has no pale blue: up there his beard would be turquoise)
-  const WOOL = [happy ? '#e4e4e4' : '#eaf0ff', '#ffffff'];
+  // (up there only white shines: grey stars would be a hole in the sky)
+  const WOOL = happy ? ['#e4e4e4', '#ffffff'] : ['#aeaabf', '#c6c2d4'];
   c.save();
   c.translate(x, y);
   c.scale(r / 176, r / 176);
@@ -33,7 +34,7 @@ export function oldYear(c: CanvasRenderingContext2D, x: number, y: number, r: nu
   };
   if (happy) {
     // a hand in a striped sleeve: goodbye!
-    for (let i = 0; i < 4; i++) line(CAP[i % 2], 74, () => (c.moveTo(-196 - i * 13, 196 - i * 34), c.lineTo(-201 - i * 13, 184 - i * 34)));
+    for (let i = 0; i < 4; i++) line(STRIPES[i % 2], 74, () => (c.moveTo(-196 - i * 13, 196 - i * 34), c.lineTo(-201 - i * 13, 184 - i * 34)));
     for (const [a, l] of [[-0.95, 58], [-0.42, 74], [0.04, 78], [0.48, 68]]) line(SKIN, 31, () => (c.moveTo(-262, 22), c.lineTo(-262 + Math.sin(a) * l * 1.25, 22 - Math.cos(a) * l * 1.25)));
     dot(-262, 34, 50, 48, SKIN);
   }
@@ -59,30 +60,29 @@ export function oldYear(c: CanvasRenderingContext2D, x: number, y: number, r: nu
       c.fillStyle = '#eda478';
       c.fillRect(s * 62 - 44, -60, 88, 44);
     }
-    dot(s * 48, 72, 60, 24, '#ffffff', s * 0.25);
+    dot(s * 48, 72, 60, 24, happy ? '#ffffff' : '#dad7e4', s * 0.25);
     // the eyebrows: grumpy, or surprised that he's happy
-    line('#ffffff', 17, () => (happy ? c.arc(s * 66, -26, 44, Math.PI * 1.2, Math.PI * 1.8) : (c.moveTo(s * 104, -74), c.lineTo(s * 32, -54))));
+    line(happy ? '#ffffff' : '#dad7e4', 17, () => (happy ? c.arc(s * 66, -26, 44, Math.PI * 1.2, Math.PI * 1.8) : (c.moveTo(s * 104, -74), c.lineTo(s * 32, -54))));
   }
-  dot(0, 34, 36, 32, '#ee6a55');
-  // the nightcap
+  dot(0, 34, 36, 32, '#ee8a68');
+  // the paper hat, a little askew
+  c.translate(8, -108);
+  c.rotate(0.15);
   c.save();
   c.beginPath();
-  c.moveTo(-184, -92);
-  c.quadraticCurveTo(-120, -330, 90, -316);
-  c.quadraticCurveTo(250, -300, 246, -130);
-  c.quadraticCurveTo(190, -224, 176, -92);
+  c.moveTo(-142, 0);
+  c.quadraticCurveTo(0, 30, 142, 0);
+  c.lineTo(8, -186);
+  c.lineTo(-8, -186);
   c.closePath();
   c.clip();
-  for (let i = 0; i < 9; i++) {
-    c.fillStyle = CAP[i % 2];
-    c.fillRect(-200, -340 + i * 30, 480, 31);
+  for (let i = 0; i < 6; i++) {
+    c.fillStyle = STRIPES[i % 2];
+    c.fillRect(-150, 24 - (i + 1) * 36, 300, 37);
   }
   c.restore();
-  dot(246, -112, 36, 36, '#ffe9a8');
-  c.fillStyle = '#ffffff';
-  c.beginPath();
-  c.roundRect(-200, -122, 400, 56, 28);
-  c.fill();
+  line(PAPER[0], 18, () => (c.moveTo(-142, 0), c.quadraticCurveTo(0, 30, 142, 0)));
+  for (const [i, a] of [-1.7, -1.05, -0.45, 0.15, 0.75, 1.4].entries()) line(PAPER[i % 4], 14, () => (c.moveTo(0, -182), c.quadraticCurveTo(Math.sin(a) * 34, -186 - Math.cos(a) * 34, Math.sin(a) * 70, -178 - Math.cos(a) * 22)));
   c.restore();
 }
 

@@ -6,7 +6,7 @@ import type { Item } from './race-rules.ts';
 import { Toy, toyMaterial } from './race-toy.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  What was in the party boxes: seven things from a New Year's Eve, and the little
+//  What was in the boxes: seven things from a New Year's Eve, and the little
 //  pictures of them on the screen – photographs of the very same models.
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -227,10 +227,14 @@ export function drumGeometry(): THREE.BufferGeometry {
 /** The box that flies to the partner: it has grown wings. */
 export function parcelGeometry(): THREE.BufferGeometry {
   const t = new Toy();
-  t.add('gloss', brick(0.8, 0.66, 0.8), '#3350e0');
-  for (const r of [0, Math.PI / 2]) t.add('gloss', brick(0.2, 0.7, 0.84), '#ffd35c', [0, 0, 0], [0, r, 0]);
+  t.add('gloss', brick(0.8, 0.6, 0.8), '#3350e0', [0, -0.03, 0]);
+  t.add('gloss', brick(0.88, 0.14, 0.88), '#3350e0', [0, 0.27, 0]);
+  for (let i = 0; i < 4; i++) t.add('gloss', plate((q) => star(q, 0.23, 0.5), 0.03, 0.008), '#fff3da', [0.4 * S((i * TAU) / 4), -0.04, 0.4 * K((i * TAU) / 4)], [0, (i * TAU) / 4, 0]);
+  for (const [x, z, paper] of [[-0.18, 0.12, '#f6f1ff'], [0.19, 0.12, '#ffd23f'], [0, -0.2, '#f6f1ff']] as const) {
+    t.add('gloss', cyl(0.1, 0.1, 0.34, 12), paper, [x, 0.48, z]);
+    t.add('gloss', cone(0.155, 0.25, 12), '#ff3355', [x, 0.77, z]);
+  }
   for (const s of [-1, 1]) {
-    t.add('gloss', ring(0.17, 0.055, 14, 7), '#ffd35c', [s * 0.17, 0.48, 0], [0.3, 0, s * 0.6]);
     for (let i = 0; i < 3; i++) t.add('matte', ball(0.3, 10, 7), '#ffffff', [s * (0.62 + i * 0.12), 0.2 - i * 0.12, -0.05], [0, 0, s * (0.55 + i * 0.35)], [1.25 - i * 0.2, 0.34, 0.2]);
   }
   return t.done();

@@ -233,7 +233,7 @@ export class RaceHud {
           c.width = c.height = this.icons[k.item].width;
           c.getContext('2d')!.drawImage(this.icons[k.item], 0, 0);
           q.pic.replaceChildren(c);
-        } else if (has) q.pic.textContent = '🎁';
+        } else if (has) q.pic.textContent = '🎉';
       }
       // the partner
       this.partner(q, race, carts, i);

@@ -320,7 +320,7 @@ otherwise the most after 95 seconds. Someone carrying a chest may always finish.
 
 **🏎️ Racerløbet.** You drive a bathtub, a clog, an armchair and a hot dog, 3 laps, four screens in one.
 **The first team with both vehicles home wins**, so wait for each other. Hold B in the bends to drift, and
-let go for a turbo. A uses what was in the present: a champagne cork that chases, cracker traps, rockets,
+let go for a turbo. A uses what was in the box: a champagne cork that chases, cracker traps, rockets,
 a shooting star, whipped cream on the others' screen, glitter, a table bomb. Drive close to your partner to
 light the *lyskæde*: when all the bulbs are on, it slings the one at the back forward. The team that's far
 behind may melt together into one giant kart. On the last lap there's a champagne bottle to be fired out

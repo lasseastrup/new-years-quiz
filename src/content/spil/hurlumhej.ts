@@ -49,7 +49,7 @@ export const LYNSPIL: Record<string, { ord: string; hjaelp: string; ikon: string
   modsat: { ord: 'GØR DET MODSATTE!', hjaelp: 'Modsat pilen!', ikon: '🙃', sig: 'Gør det modsatte!' },
   find: { ord: 'FIND KURT!', hjaelp: 'Hold øje med bægeret', ikon: '🥤', sig: 'Find mig!' },
   skaenk: { ord: 'SKÆNK!', hjaelp: 'Hold A. Slip i det grønne!', ikon: '🥂', sig: 'Skænk op – og stop i det grønne!' },
-  balancer: { ord: 'BALANCÉR!', hjaelp: 'Venstre og højre', ikon: '🎁', sig: 'Hold balancen!' },
+  balancer: { ord: 'BALANCÉR!', hjaelp: 'Venstre og højre', ikon: '🤹', sig: 'Hold balancen!' },
   loeb: { ord: 'LØB!', hjaelp: 'Tryk A igen og igen', ikon: '🏃', sig: 'Løb!' },
   stille: { ord: 'LIST!', hjaelp: 'Hold A. Slip, når Kurt kigger!', ikon: '👁️', sig: 'List, når jeg ikke kigger!' },
   hamr: { ord: 'HAMR!', hjaelp: 'A, når den er i det grønne', ikon: '🔨', sig: 'Hamr til den!' },

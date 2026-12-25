@@ -161,7 +161,7 @@ export const KAARING_TEKST = {
     boss: ['KEDEZILLA', '🐲'],
     shop: ['BUTIKKEN', '🛒'],
     bumper: ['FINALEN', '⚽'],
-    other: ['LIDT AF HVERT', '🎁'],
+    other: ['LIDT AF HVERT', '🎉'],
   } as Record<string, [string, string]>,
   points: 'point',
   tie: 'ALLE VINDER',

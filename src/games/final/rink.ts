@@ -176,7 +176,7 @@ function exitSign(): THREE.CanvasTexture {
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     c.fillText(T.exit, w * 0.62, h * 0.54);
-    // the little man who's always leaving – here it's a ball with a nightcap
+    // the little man who's always leaving – here it's a ball with a party hat
     c.beginPath();
     c.arc(w * 0.15, h * 0.52, 26, 0, 7);
     c.fill();
@@ -190,9 +190,9 @@ function exitSign(): THREE.CanvasTexture {
     c.lineTo(w * 0.215, h * 0.8);
     c.stroke();
     c.beginPath();
-    c.moveTo(w * 0.105, h * 0.42);
-    c.lineTo(w * 0.045, h * 0.2);
-    c.lineTo(w * 0.17, h * 0.34);
+    c.moveTo(w * 0.108, h * 0.38);
+    c.lineTo(w * 0.142, h * 0.09);
+    c.lineTo(w * 0.186, h * 0.36);
     c.fill();
   });
 }

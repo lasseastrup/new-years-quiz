@@ -35,6 +35,8 @@ const T = FINALE_TEKST.shop;
 const CREAM = '#fff0d2';
 const GOLD = '#ffc53d';
 const TONE = [KIDS, ADULTS] as const;
+/** The stripes that belong to nobody (the rail round the ice has them too). */
+const PINK = '#d63f8c';
 const FLAT: CarLook = { x: 0, y: 0, z: 0, vx: 0, vz: 0, yaw: 0, charge: 0, dash: 0, power: 0, stun: 0, frozen: 0, magnet: 0, airborne: false };
 
 /** Where a team has its things (the kids to the left). */
@@ -693,7 +695,7 @@ export class Market {
       // the ledge, striped like everything here
       const [lx, lz] = onWall(a, 0.25);
       const tower = Math.abs(i) < 2;
-      if (!tower) b.add(gloss, box(wide + 0.16, 0.42, 1.5, 0.1), (px, _y, _z, c) => c.set(Math.floor((px + 40) * 1.1) % 2 ? '#e4323f' : CREAM), [lx, WALL.h, lz], [0, a, 0]);
+      if (!tower) b.add(gloss, box(wide + 0.16, 0.42, 1.5, 0.1), (px, _y, _z, c) => c.set(Math.floor((px + 40) * 1.1) % 2 ? PINK : CREAM), [lx, WALL.h, lz], [0, a, 0]);
       if (!tower) b.add(plaster, box(wide * 0.94, 0.2, 1.24, 0.09, 2), '#f3f7ff', [lx, WALL.h + 0.27, lz - 0.05], [0, a, 0]);
       for (let k = 0; k < 4 && !tower; k++) {
         const [bx, bz] = onWall(a + ((k - 1.5) / 4) * step, 1.02);
@@ -730,10 +732,10 @@ export class Market {
     b.add(plaster, box(15.4, 16.4, 1.6, 0.1), (_x, y, _z, c) => c.set('#2c2470').lerp(PURPLE, THREE.MathUtils.clamp(y / 16, 0, 1)), [0, 8.2, tz - 0.8]);
     for (const s of [-1, 1]) {
       b.add(gloss, turned([[0.75, 0], [0.8, 0.6], [0.5, 1]], 20), '#7a1d4e', [s * 7.7, 0, tz]);
-      b.add(gloss, pole(0.52, 0.5, 15.6), candy('#e4323f', 0.8, s * 7.7, tz), [s * 7.7, 8.8, tz]);
+      b.add(gloss, pole(0.52, 0.5, 15.6), candy(PINK, 0.8, s * 7.7, tz), [s * 7.7, 8.8, tz]);
       b.add(gloss, ball(0.95, 24, 16), GOLD, [s * 7.7, 17.3, tz]);
     }
-    b.add(gloss, box(15.6, 0.5, 2.2, 0.1), (px, _y, _z, c) => c.set(Math.floor((px + 40) * 1.1) % 2 ? '#e4323f' : CREAM), [0, 16.6, tz - 0.4]);
+    b.add(gloss, box(15.6, 0.5, 2.2, 0.1), (px, _y, _z, c) => c.set(Math.floor((px + 40) * 1.1) % 2 ? PINK : CREAM), [0, 16.6, tz - 0.4]);
     b.add(plaster, box(15, 0.36, 1.9, 0.16, 2), '#f3f7ff', [0, 16.95, tz - 0.4]);
     b.add(gloss, box(13.4, 3.5, 0.4, 0.2), '#1d1450', [0, 13.6, tz + 0.12]);
     b.into(this.root).forEach((o) => (o.userData.noCast = true));
@@ -949,7 +951,7 @@ export class Market {
     for (const s of [-1, 1]) {
       const [x, z] = [s * 12.6, -3.4];
       b.add(gloss, turned([[0.36, 0], [0.38, 0.3], [0.18, 0.5]], 16), '#7a1d4e', [x, 0, z]);
-      b.add(gloss, pole(0.16, 0.14, 8.4, 14), candy('#e4323f', 1.3, x, z), [x, 4.4, z]);
+      b.add(gloss, pole(0.16, 0.14, 8.4, 14), candy(PINK, 1.3, x, z), [x, 4.4, z]);
       b.add(gloss, ball(0.32, 18, 12), GOLD, [x, 8.8, z]);
       list.push(...string([[s * 3.3, 8.1, 0.4], [x, 8.4, z]], 0.55, 1.15, 0, tones));
       const [wx, wz] = onWall(s * 0.33, 1);

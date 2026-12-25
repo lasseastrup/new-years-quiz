@@ -4,7 +4,7 @@ export const LOEB = {
   // Reglerne (første gang), og det korte, når de har prøvet det før
   regel1: 'Det første hold med BEGGE vogne i mål vinder. Så vent på hinanden. I kalder det vist kærlighed.',
   regel2: 'Kør tæt på din makker, så springer der en lyskæde over. Når alle pærer lyser, slynger den jer frem.',
-  regel3: 'Hold B nede i svingene. Når I slipper, får I turbo! Med A bruger I det, der var i gaven. Bremsen har jeg spist.',
+  regel3: 'Hold B nede i svingene. Når I slipper, får I turbo! Med A bruger I det, der var i kassen. Bremsen har jeg spist.',
   igen: 'Begge vogne i mål, ellers tæller det ikke. Jeg har pudset målstregen. Med en kartoffel.',
 
   // De tre baner
@@ -24,7 +24,7 @@ export const LOEB = {
   snubl1: 'Viklet ind i en lyskæde! Den vogn ligner et diskotek på hjul.',
   snubl2: 'Man kører ikke igennem folks lyskæde. Man siger, at den er flot, og kører udenom.',
 
-  // Tingene fra gaverne
+  // Tingene fra kasserne med fyrværkeri
   prop: 'Champagneproppen jager den, der er foran. Den har øjne. Det har jeg klaget over.',
   bonbon: 'Nogen kørte over en knallert. Ikke sådan en, man kører på. Sådan en, der siger bang.',
   raket: 'Raketter bag på et møbel. Det frarådede de i vejledningen på nitten sprog.',
@@ -32,7 +32,7 @@ export const LOEB = {
   floede: 'Flødeskum på ruden! Vrik med pinden, så glider det af. Det hjælper ikke at slikke på indersiden.',
   skjold: 'Glimmer om begge vogne! Intet kommer igennem glimmer. Spørg støvsugeren i januar.',
   bombe: 'Bordbombe på vej! Den hører til på et bord, men vejen var nærmest.',
-  post: 'Hænderne var fulde, så gaven fløj over til makkeren. Der kan posten lære noget.',
+  post: 'Hænderne var fulde, så kassen fløj over til makkeren. Der kan posten lære noget.',
 
   // Kæmpekarten
   kaempe1: 'KÆMPEKART! De to, der er bagud, er blevet til én. Nu styrer de sammen. Held og lykke med det.',
@@ -67,7 +67,7 @@ export const LOEB = {
 export const LOEB_TEKST = {
   titel: 'RACERLØBET',
   under: 'Fire vogne, to hold, én regel: Begge skal i mål!',
-  hjaelp: ['Styr: vognen kører selv', 'Hold nede i sving, slip: TURBO', 'Brug det, du fandt i gaven', 'Kør tæt sammen: Lyskæden slynger jer frem'],
+  hjaelp: ['Styr: vognen kører selv', 'Hold nede i sving, slip: TURBO', 'Brug det, du fandt i kassen', 'Kør tæt sammen: Lyskæden slynger jer frem'],
   // Portens skilt
   start: 'START',
   omgang: ['1. OMGANG', '2. OMGANG', '3. OMGANG', '4. OMGANG', '5. OMGANG'],

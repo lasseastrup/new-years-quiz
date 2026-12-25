@@ -2,25 +2,28 @@ import * as THREE from 'three';
 import { CONFIG } from '../../config.ts';
 import { Clay } from '../../engine/gfx/clay.ts';
 import { FONT_FUN } from '../../engine/textures.ts';
-import { ball as orb, taper } from '../../figures/shapes.ts';
-import { canvasTex, merge } from '../kit.ts';
+import { ball as orb, cyl, ring, taper } from '../../figures/shapes.ts';
+import { Rng, canvasTex } from '../kit.ts';
 import { Eye } from '../worlds/creature.ts';
 import { Build, type Mats } from '../worlds/kit.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  THE OLD YEAR. It's a ball, and it's an old man: beard, big nose, bushy
-//  eyebrows, striped nightcap with the year on it. It has had a long day and
-//  doesn't want to go. It rolls for real; when it slows down it finds its feet
-//  and looks at us. It snores when nobody touches it, gets dizzy when it has
-//  rolled too far, and holds its breath in front of a goal.
+//  THE OLD YEAR. It's a ball, and it's an old man: grey beard, big nose, bushy
+//  eyebrows, and a paper hat with the year on it. It put that on for a party in
+//  January, the confetti is still in its beard, and it doesn't want to go. It
+//  rolls for real; when it slows down it finds its feet and looks at us. It
+//  snores when nobody touches it, gets dizzy when it has rolled too far, and
+//  holds its breath in front of a goal.
+//  (No nightcap with a white edge, and no white beard: that's a man who comes
+//  a week earlier.)
 //
 //  Built with radius 1, face towards +z; `root` is put where it is on the deck.
 // ─────────────────────────────────────────────────────────────────────────────
 
 const PI = Math.PI;
-/** Cap (two stripes), skin, hair: the old year, and the three before it. The one from three years ago is grey all over. */
+/** Hat (two stripes and an edge), skin, hair: the old year, and the three before it. The one from three years ago is grey all over. */
 const LOOKS = [
-  { a: '#6a35c8', b: '#fff0cf', skin: '#f2b691', nose: '#ea7f66', hair: '#fbf7ee', tip: '#ffc93c', iris: '#3f86d8', lid: '#e3a27f' },
+  { a: '#6a35c8', b: '#fff0cf', skin: '#f2b691', nose: '#e8967a', hair: '#bdb8cc', tip: '#ffc93c', iris: '#3f86d8', lid: '#e3a27f' },
   { a: '#0f9a6c', b: '#eafff2', skin: '#eeb48c', nose: '#e27a58', hair: '#e9c987', tip: '#ff6a4d', iris: '#3a9c5c', lid: '#dda078' },
   { a: '#e2316b', b: '#ffe6ef', skin: '#f7c3a4', nose: '#f0846e', hair: '#c9713a', tip: '#7ef0e0', iris: '#8a5a2a', lid: '#ecb08f' },
   { a: '#7c828f', b: '#a7adb8', skin: '#b4b7bd', nose: '#989ca4', hair: '#c9ccd2', tip: '#8b909b', iris: '#6f757f', lid: '#a3a7af' },
@@ -31,6 +34,11 @@ const axis = new THREE.Vector3();
 const q0 = new THREE.Quaternion();
 const q1 = new THREE.Quaternion();
 const UP = new THREE.Vector3(0, 1, 0);
+
+/** The paper hat is a cone: its brim, where somebody has sat on it, and its point. */
+const [BRIM, CREASE, POINT] = [0.62, 1.32, 2.02];
+const hatAt = (y: number): number => (0.81 * (POINT - y)) / (POINT - BRIM);
+const PAPER = ['#ffc93c', '#ff5fa8', '#27c4b4', '#5b7dff'];
 
 let clay: THREE.BufferGeometry[] | null = null;
 
@@ -80,8 +88,8 @@ function heads(): THREE.BufferGeometry[] {
   return clay;
 }
 
-/** The year on a curved label: across the back of the head, and on the cap. */
-function label(year: number, look: (typeof LOOKS)[number]): { geo: THREE.BufferGeometry; tex: THREE.CanvasTexture } {
+/** The year on two curved labels: across the back of the head, and on the hat. */
+function label(year: number, look: (typeof LOOKS)[number]): { back: THREE.BufferGeometry; hat: THREE.BufferGeometry; tex: THREE.CanvasTexture } {
   const tex = canvasTex(512, 256, (c, w, h) => {
     c.clearRect(0, 0, w, h);
     c.font = `700 190px ${FONT_FUN}`;
@@ -94,18 +102,23 @@ function label(year: number, look: (typeof LOOKS)[number]): { geo: THREE.BufferG
     c.fillStyle = '#ffffff';
     c.fillText(String(year), w / 2, h / 2 + 10);
   });
-  const patch = (r: number, wide: number, high: number, lat: number, turn: number) => {
+  const patch = (put: (u: number, v: number, o: THREE.Vector3) => void) => {
     const g = new THREE.PlaneGeometry(1, 1, 20, 6);
     const p = g.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < p.count; i++) {
-      const lon = p.getX(i) * wide;
-      const la = lat + p.getY(i) * high;
-      p.setXYZ(i, Math.sin(lon + turn) * Math.cos(la) * r, Math.sin(la) * r, Math.cos(lon + turn) * Math.cos(la) * r);
+      put(p.getX(i), p.getY(i), tmp);
+      p.setXYZ(i, tmp.x, tmp.y, tmp.z);
     }
     g.computeVertexNormals();
     return g;
   };
-  return { geo: merge(patch(1.17, 1.75, 0.92, -0.05, PI), patch(1.075, 1.12, 0.46, 0.98, 0)), tex };
+  const back = patch((u, v, o) => void o.set(-Math.sin(u * 1.75) * Math.cos(v * 0.92 - 0.05), Math.sin(v * 0.92 - 0.05), -Math.cos(u * 1.75) * Math.cos(v * 0.92 - 0.05)).multiplyScalar(1.17));
+  const hat = patch((u, v, o) => {
+    const y = 0.92 + v * 0.42;
+    const r = hatAt(y) + 0.014;
+    o.set(Math.sin(u * 1.3) * r, y, Math.cos(u * 1.3) * r);
+  });
+  return { back, hat, tex };
 }
 
 export interface BallLook {
@@ -196,34 +209,63 @@ export class BallView {
     this.mouth.userData.noCast = true;
     this.roll.add(this.mouth);
 
-    // the nightcap: a striped sock with a pompom; the top half hangs by itself
-    const a = new THREE.Color(l.a);
-    const b2 = new THREE.Color(l.b);
-    const strip = (_x: number, y: number, _z: number, c: THREE.Color) => c.copy(Math.floor((y + 0.02) * 6.4) % 2 ? b2 : a);
+    // the paper hat: a striped cone with a crease in the middle; the top half bends by itself
+    const bands = (into: Build, from: number, to: number, down: number, out: number, tones: readonly string[]) => {
+      const step = (to - from) / tones.length;
+      tones.forEach((tone, i) => into.add(cloth, cyl(hatAt(from + i * step) + out, hatAt(from + (i + 1) * step) + out, step, 40, true), tone, [0, from + (i + 0.5) * step - down, 0]));
+    };
     const cb = new Build();
-    cb.add(cloth, taper([[0, 0.44, -0.08], [0, 0.72, -0.1], [0.02, 0.98, -0.12], [0.06, 1.2, -0.16], [0.12, 1.36, -0.2]], [0.93, 0.79, 0.59, 0.42, 0.33], 28, 20), strip);
-    // the soft edge, in tufts
-    for (let i = 0; i < 20; i++) {
-      const w = (i / 20) * PI * 2;
-      cb.add(cloth, orb(0.155 + (i % 3) * 0.012, 12, 9), l.b, [Math.sin(w) * 0.89, 0.5 + Math.cos(w) * 0.07, -0.08 + Math.cos(w) * 0.89]);
-    }
+    bands(cb, BRIM, CREASE, 0, 0, [l.a, l.a, l.b, l.a]);
+    cb.add(cloth, orb(hatAt(CREASE), 24, 10), l.a, [0, CREASE, 0], [0, 0, 0], [1, 0.3, 1]);
+    cb.add(cloth, ring(hatAt(BRIM) + 0.005, 0.05, 44, 8), l.tip, [0, BRIM, 0], [PI / 2, 0, 0]);
     cb.into(this.cap)[0].name = 'cap';
     const tb = new Build();
-    tb.add(cloth, taper([[0, -0.06, 0], [0.12, 0.14, -0.04], [0.36, 0.2, -0.06], [0.62, 0.06, -0.04], [0.76, -0.22, 0]], [0.335, 0.29, 0.22, 0.15, 0.08], 20, 22), (x, _y, _z, c) => c.copy(Math.floor(x * 6.4 + 0.6) % 2 ? b2 : a));
-    for (let i = 0; i < 9; i++) {
-      const [u, w] = [(i / 9) * PI * 2, (i % 3) - 1];
-      tb.add(cloth, orb(0.12, 10, 8), l.tip, [0.78 + Math.cos(u) * 0.08, -0.34 + w * 0.07, Math.sin(u) * 0.08]);
+    bands(tb, CREASE - 0.1, POINT, CREASE, 0.02, [l.b, l.a, l.b, l.a]);
+    tb.add(cloth, ring(hatAt(CREASE - 0.1) + 0.015, 0.028, 36, 6), l.tip, [0, -0.1, 0], [PI / 2, 0, 0]);
+    // paper streamers at the very top
+    for (let i = 0; i < 11; i++) {
+      const w = i * 2.4;
+      const far = 0.24 + (i % 3) * 0.07;
+      const [x, z] = [Math.cos(w), Math.sin(w)];
+      tb.add(cloth, taper([[0, 0.64, 0], [x * far * 0.5, 0.82, z * far * 0.5], [x * far, 0.74 - (i % 2) * 0.08, z * far], [x * far * 1.25, 0.5 - (i % 2) * 0.08, z * far * 1.25]], [0.035, 0.045, 0.045, 0.02], 6, 10), n === 3 ? [l.tip, l.b][i % 2] : PAPER[i % 4]);
     }
     tb.into(this.tip);
-    this.tip.position.set(0.12, 1.36, -0.2);
+    this.tip.position.set(0, CREASE, 0);
     this.cap.add(this.tip);
+    // (it sits a little askew)
+    this.cap.rotation.set(-0.1, 0, -0.07);
     this.roll.add(this.cap);
+    // confetti, right where the beard sticks out the most
+    if (n < 3) {
+      const [p, nor] = [head.geometry.attributes.position, head.geometry.attributes.normal];
+      const rng = new Rng(7 + n);
+      const cf = new Build();
+      const e = new THREE.Euler();
+      for (let i = 0; i < 30; i++) {
+        const [lon, lat] = [rng.range(-1.4, 1.4), rng.range(-1.2, -0.38)];
+        if (Math.abs(lon) < 0.3 && lat > -0.66) continue;
+        axis.set(Math.sin(lon) * Math.cos(lat), Math.sin(lat), Math.cos(lon) * Math.cos(lat));
+        let [best, far] = [-1, 0];
+        for (let k = 0; k < p.count; k++) {
+          const r = tmp.fromBufferAttribute(p, k).length();
+          if (r > far && tmp.dot(axis) > r * 0.996) [best, far] = [k, r];
+        }
+        if (best < 0) continue;
+        tmp.fromBufferAttribute(nor, best);
+        e.setFromQuaternion(q0.setFromUnitVectors(Z, tmp).multiply(q1.setFromAxisAngle(Z, rng.range(0, 3))));
+        cf.add(cloth, i % 3 ? new THREE.BoxGeometry(0.13, 0.075, 0.022) : cyl(0.055, 0.055, 0.022, 12).rotateX(PI / 2), PAPER[i % 4], [p.getX(best) + tmp.x * 0.012, p.getY(best) + tmp.y * 0.012, p.getZ(best) + tmp.z * 0.012], [e.x, e.y, e.z]);
+      }
+      for (const m of cf.into(this.roll)) m.userData.noCast = true;
+    }
 
     const lab = label(year, l);
     this.tex = lab.tex;
-    const tag = new THREE.Mesh(lab.geo, new THREE.MeshStandardMaterial({ map: lab.tex, alphaTest: 0.4, roughness: 0.8, side: THREE.DoubleSide }));
-    tag.userData.noCast = true;
-    this.roll.add(tag);
+    const print = new THREE.MeshStandardMaterial({ map: lab.tex, alphaTest: 0.4, roughness: 0.8, side: THREE.DoubleSide });
+    for (const [geo, on] of [[lab.back, this.roll], [lab.hat, this.cap]] as const) {
+      const tag = new THREE.Mesh(geo, print);
+      tag.userData.noCast = true;
+      on.add(tag);
+    }
 
     this.flame = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 26), flame);
     this.flame.visible = false;
@@ -341,7 +383,7 @@ export class BallView {
     this.root.position.set(s.x, s.y + r * this.size * (1 - q * 0.55), s.z);
     this.roll.scale.setScalar(z);
     this.root.scale.set(1 + q * 0.5, 1 - q, 1 + q * 0.5);
-    // ── the nightcap: soft, so it folds when it's underneath, and swings when it isn't ──
+    // ── the hat: only paper, so it folds when it's underneath, and swings when it isn't ──
     const up = tmp.copy(UP).applyQuaternion(this.roll.quaternion).y;
     const fold = THREE.MathUtils.clamp((-up + 0.1) / 0.9, 0, 1);
     this.cap.scale.set(1 + fold * 0.1, 1 - fold * 0.42, 1 + fold * 0.1);
@@ -356,7 +398,7 @@ export class BallView {
       this.droop.x = THREE.MathUtils.clamp(this.droop.x + this.droopV.x * dt, -1.1, 1.1);
       this.droop.y = THREE.MathUtils.clamp(this.droop.y + this.droopV.y * dt, -1.1, 1.1);
     }
-    this.tip.rotation.set(-this.droop.y * 0.6, 0, this.droop.x * 0.6 + (sleepy ? breath * 0.05 : 0));
+    this.tip.rotation.set(-this.droop.y * 0.36, 0, this.droop.x * 0.36 - 0.2 + (sleepy ? breath * 0.05 : 0));
 
     // ── fire: a tail of flames, away from where it's going ──
     this.hot += ((s.fire > 0 || f === 'out' ? 1 : 0) - this.hot) * (1 - Math.exp(-dt * 10));

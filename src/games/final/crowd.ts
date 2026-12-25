@@ -5,8 +5,8 @@ import { merge } from '../kit.ts';
 import { ADULTS, KIDS } from './ice.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  THE AUDIENCE. Hundreds of snowmen, gingerbread people, penguins, small
-//  Kurts, elves and hares, each with a scarf in its team's colour. They bob to
+//  THE AUDIENCE. Hundreds of snowmen, kransekager, penguins, small Kurts,
+//  rockets and hares, each with a scarf in its team's colour. They bob to
 //  the music, turn their heads after the ball, throw their arms up when it goes
 //  in, and do the wave. All of it happens on the graphics card: one drawing
 //  per kind, however many there are.

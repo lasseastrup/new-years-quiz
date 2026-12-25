@@ -112,6 +112,9 @@ export function partyCake(c: Ctx): THREE.Group {
   return g;
 }
 
+/** How far one ring of the kransekage lies above the next. */
+export const RING_UP = 0.17 * 1.62;
+
 /** Almond rings, smaller and smaller, with icing in zigzag. `userData.rings` from the bottom up. */
 export function kransekage(c: Ctx, n: number): THREE.Group {
   const g = new THREE.Group();
@@ -139,7 +142,7 @@ export function kransekage(c: Ctx, n: number): THREE.Group {
       pts.push(new THREE.Vector3(Math.cos(a) * (r + Math.sin(u) * tube * 1.03), Math.cos(u) * tube * 1.03, Math.sin(a) * (r + Math.sin(u) * tube * 1.03)));
     }
     o.add(ring, mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), waves * 14, 0.028, 6, true), icing));
-    o.position.y = 0.09 + tube + i * tube * 1.62;
+    o.position.y = 0.09 + tube + i * RING_UP;
     g.add(o);
     rings.push(o);
   }

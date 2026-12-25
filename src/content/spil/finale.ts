@@ -80,7 +80,7 @@ export const FINALE = {
 
   // De andre gamle år falder ned fra himlen
   years: 'Hov! De andre gamle år vil også med! De tæller alle sammen!',
-  year1: `${stort(aar(Y - 1))} er tilbage! Det havde glemt sin hue!`,
+  year1: `${stort(aar(Y - 1))} er tilbage! Det havde glemt sin hat!`,
   year2: skud ? `${stort(aar(Y - 2))}! Det var et skudår! Derfor hopper det!` : `${stort(aar(Y - 2))} er her også! Hvem har givet den adressen?`,
   year3: `Åh nej. ${stort(aar(Y - 3))}. Publikum gaber allerede.`,
   yearOut1: 'Og ud røg det år også!',
@@ -302,7 +302,7 @@ export const FINALE_TEKST = {
   ads: [
     'KURTS KEBAB · Åbent nu. Nok.',
     'BØRGES BRUGTE SNEBOLDE',
-    'RØDKÅL TIL ALLE!',
+    'KOGT TORSK TIL ALLE!',
     `${CONFIG.year - 3}: Nu også som sovepille`,
     'HER KUNNE DIN REKLAME STÅ',
     'KRANSEKAGE A/S – vi er på toppen',
@@ -311,7 +311,7 @@ export const FINALE_TEKST = {
     'BIRTHES OTTEARMEDE MASSAGE',
     'KURT PLUS · Som Kurt. Men dyrere.',
     'ZORPS FLYTTEFIRMA · Vi løfter alt',
-    'BRUNEDE KARTOFLER · Nu med mere brunt',
+    'PROPPER A/S · Nu med mere pop!',
   ],
   /** Det løbende bånd på storskærmen, når der ikke sker andet. */
   board: ['HUSK VANTER', 'BØRGE, SÆT DIG NED', 'TILBUD: GAMMELT ÅR', 'HEJ MOR', 'KURT! KURT! KURT!'],

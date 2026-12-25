@@ -4,7 +4,7 @@ import { BUMP } from '../../engine/gfx/surface.ts';
 import type { Paint, V3 } from '../../figures/shapes.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  What the vehicles, the wheels and the things from the presents are made of.
+//  What the vehicles, the wheels and the things from the boxes are made of.
 //
 //  There are four pictures, and each of them draws everything. So a whole
 //  bathtub – enamel, brass, foam, rubber duck – is one single piece: every

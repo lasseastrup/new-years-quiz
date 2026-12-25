@@ -4,7 +4,7 @@ import type { RaceWorld } from './race-track.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  What there is in Racerløbet: the numbers one can turn, the things from the
-//  presents, everything that can happen to somebody, and what's known about a
+//  boxes, everything that can happen to somebody, and what's known about a
 //  kart. What it all does to each other is in race-sim.ts.
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -229,7 +229,7 @@ export class Kart {
   // ── what it has ──
   item: Item | null = null;
   ammo = 0;
-  /** Seconds until the present has been unwrapped. */
+  /** Seconds until the box is open. */
   unwrap = 0;
   /** A thing on its way from the partner. */
   mail = 0;
@@ -311,7 +311,7 @@ export interface RaceOpts {
 export const otherSide = (t: TeamId): TeamId => (t === 'kids' ? 'adults' : 'kids');
 export const SIDES: readonly TeamId[] = ['kids', 'adults'];
 
-/** Where the presents of a row stand, half a pad's width, and half the bottle's. */
+/** Where the boxes of a row stand, half a pad's width, and half the bottle's. */
 export const GIFT_LATS = [-5.2, -2.6, 0, 2.6, 5.2] as const;
 export const PAD_HALF = 2.4;
 export const BOTTLE_HALF = 2.05;

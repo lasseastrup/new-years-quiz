@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ball, cyl, plate, ring, taper, turned, type V3 } from '../../figures/shapes.ts';
+import { ball, cone, cyl, plate, ring, star, taper, turned, type V3 } from '../../figures/shapes.ts';
 import { box } from '../worlds/kit.ts';
 import { FESTIVE } from '../worlds/hav-props.ts';
 import { Sweets } from '../worlds/slik-sweets.ts';
@@ -12,7 +12,7 @@ import type { Track } from './race-track.ts';
 //  What stands along the road: ropes of marshmallow between candy canes,
 //  striped windbreaks, the railing of a pier, snow sticks and fences of logs,
 //  arrows where it bends – and what lies on it: the pads that throw you
-//  forward, the ramps, and the party boxes.
+//  forward, the ramps, and the boxes of fireworks.
 //
 //  All of it is bent along with the road and baked into one piece per stretch
 //  and material, so that a camera draws no more of it than it sees.
@@ -539,13 +539,13 @@ function buildRamps(site: Site, lay: Lay): void {
   }
 }
 
-/** What they are wrapped in: the evening's colours. */
-const WRAPS = ['#f0368a', '#ffb81f', '#3350e0', '#19b8ae', '#8a4ddb', '#ff7a2a'];
+/** What they are painted in: the evening's colours. */
+const PAINTS = ['#f0368a', '#ffb81f', '#3350e0', '#19b8ae', '#8a4ddb', '#ff7a2a'];
 
-/** The party boxes that stand across the road in rows. */
+/** The boxes of fireworks that stand across the road in rows, each with something useful in it. */
 export class Gifts {
   private readonly box: THREE.InstancedMesh;
-  private readonly bow: THREE.InstancedMesh;
+  private readonly trim: THREE.InstancedMesh;
   private readonly light: THREE.InstancedMesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
   private readonly at: { p: THREE.Vector3; yaw: number; size: number }[] = [];
   private readonly m = new THREE.Matrix4();
@@ -560,24 +560,26 @@ export class Gifts {
     const b = new Heap();
     const gloss = mats.get('gloss');
     b.add(gloss, box(1.32, 1.0, 1.32, 0.09, 2), '#ffffff', [0, 0.5, 0]);
-    b.add(gloss, box(1.44, 0.26, 1.44, 0.07, 2), '#ffffff', [0, 1.06, 0]);
+    b.add(gloss, box(1.46, 0.22, 1.46, 0.07, 2), '#ffffff', [0, 0.98, 0]);
     const body = pieces(b)[0][1];
-    // confetti on all four sides
-    for (let i = 0; i < 40; i++) {
-      const a = ((i % 4) * Math.PI) / 2;
-      const [x, y] = [(i % 8 < 4 ? 1 : -1) * (0.25 + ((i * 0.618) % 1) * 0.31), 0.1 + ((i * 0.381 + 0.2) % 1) * 0.74];
-      b.add(gloss, new THREE.CircleGeometry(i % 3 ? 0.07 : 0.045, 7), '#fff3da', [x * Math.cos(a) + 0.668 * Math.sin(a), y, 0.668 * Math.cos(a) - x * Math.sin(a)], [0, a, 0]);
+    // a star on all four sides, and sparks around it
+    const wall = (geo: THREE.BufferGeometry, x: number, y: number, a: number) => b.add(gloss, geo, '#fff3da', [x * Math.cos(a) + 0.664 * Math.sin(a), y, 0.664 * Math.cos(a) - x * Math.sin(a)], [0, a, 0]);
+    for (let i = 0; i < 4; i++) wall(plate((q) => star(q, 0.36, 0.5), 0.03, 0.008), 0, 0.45, (i * Math.PI) / 2);
+    for (let i = 0; i < 32; i++) wall(new THREE.CircleGeometry(i % 3 ? 0.06 : 0.04, 7).translate(0, 0, 0.004), (i % 8 < 4 ? 1 : -1) * (0.4 + ((i * 0.618) % 1) * 0.17), 0.1 + ((i * 0.381 + 0.2) % 1) * 0.7, ((i % 4) * Math.PI) / 2);
+    // three rockets stick up out of it
+    b.add(gloss, box(1.2, 0.04, 1.2, 0.01, 1), '#2a1d3c', [0, 1.09, 0]);
+    const rockets = [['#f6f1ff', '#ff3355', -0.32, 0.16, 0.12], ['#2f7bff', '#ffd23f', 0.32, 0.24, -0.14], ['#ffd23f', '#ff3355', 0.02, -0.34, 0.02]] as const;
+    for (const [paper, nose, x, z, lean] of rockets) {
+      b.at([x, 1.08, z], [z * 0.25, 0, lean]);
+      b.add(gloss, cyl(0.17, 0.17, 0.56, 12), paper, [0, 0.26, 0]);
+      b.add(gloss, cyl(0.178, 0.178, 0.09, 12), nose, [0, 0.16, 0]);
+      b.add(gloss, cone(0.25, 0.4, 12), nose, [0, 0.73, 0]);
     }
-    for (const r of [0, Math.PI / 2]) b.add(gloss, box(0.3, 1.24, 1.47, 0.03, 1), '#fff3da', [0, 0.6, 0], [0, r, 0]);
-    for (const s of [-1, 1]) {
-      b.add(gloss, ring(0.27, 0.085, 14, 7), '#fff3da', [s * 0.28, 1.42, 0], [0.35, 0, s * 0.6], [1, 1, 1.6]);
-      b.add(gloss, box(0.16, 0.05, 0.5, 0.02, 1), '#fff3da', [s * 0.2, 1.22, 0.38], [0.35, s * 0.5, 0]);
-    }
-    b.add(gloss, ball(0.14, 9, 7), '#fff3da', [0, 1.3, 0]);
-    const ribbon = pieces(b)[0][1];
+    b.at();
+    const trim = pieces(b)[0][1];
     const n = track.def.gifts.length * GIFT_LATS.length;
     this.box = new THREE.InstancedMesh(body, gloss, n);
-    this.bow = new THREE.InstancedMesh(ribbon, gloss, n);
+    this.trim = new THREE.InstancedMesh(trim, gloss, n);
     this.light = new THREE.InstancedMesh(
       new THREE.PlaneGeometry(3.6, 3.6).rotateX(-Math.PI / 2),
       new THREE.ShaderMaterial({
@@ -603,13 +605,13 @@ export class Gifts {
       GIFT_LATS.forEach((lat, j) => {
         const s = track.at(share);
         this.at.push({ p: track.point(s, lat, 0.05), yaw: track.yawAt(s), size: 1 });
-        col.set(WRAPS[(row * 2 + j) % WRAPS.length]);
+        col.set(PAINTS[(row * 2 + j) % PAINTS.length]);
         this.box.setColorAt(i, col);
         this.light.setColorAt(i, col);
         i++;
       }),
     );
-    for (const m of [this.box, this.bow, this.light]) {
+    for (const m of [this.box, this.trim, this.light]) {
       m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       m.frustumCulled = false;
       m.userData.sieve = true;
@@ -635,11 +637,11 @@ export class Gifts {
       this.e.set(Math.sin(this.t * 1.7 + i) * 0.1, g.yaw + this.t * 1.1 + i, Math.cos(this.t * 1.9 + i) * 0.1);
       this.m.compose(this.v.copy(g.p).setY(g.p.y + 0.42 + beat * 0.13), this.q.setFromEuler(this.e), this.z.set(pop * (1 - beat * 0.03), pop * (1 + beat * 0.05), pop * (1 - beat * 0.03)));
       this.box.setMatrixAt(i, this.m);
-      this.bow.setMatrixAt(i, this.m);
+      this.trim.setMatrixAt(i, this.m);
       this.m.compose(this.v.copy(g.p).setY(g.p.y + 0.06), this.q.identity(), this.z.setScalar(pop));
       this.light.setMatrixAt(i, this.m);
     });
-    for (const m of [this.box, this.bow, this.light]) m.instanceMatrix.needsUpdate = true;
+    for (const m of [this.box, this.trim, this.light]) m.instanceMatrix.needsUpdate = true;
   }
 }
 

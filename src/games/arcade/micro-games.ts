@@ -5,7 +5,7 @@ import type { SfxName } from '../../engine/audio.ts';
 import { clamp, ease, rand, shuffle } from '../../engine/util.ts';
 import { canvasTex, lathe, stripeTex } from '../kit.ts';
 import type { Player } from './arcade.ts';
-import { hazardTex, kransekage, partyCake, tableCloth, tinyKurt } from './micro-props.ts';
+import { RING_UP, hazardTex, kransekage, partyCake, tableCloth, tinyKurt } from './micro-props.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  The tiny games of Hurlumhej. Each is a function that sets up its things on
@@ -1554,29 +1554,31 @@ function skaenk(c: Ctx): Run {
 // ═════════════════════════════ BALANCÉR! ═════════════════════════════
 
 function balancer(c: Ctx): Run {
-  // (no higher: a fifth one would stand in front of the words on the screen)
-  const wraps: [string, string][] = [['#ff3d6a', '#ffe14d'], ['#3d8bff', '#ffffff'], ['#ffb300', '#7a3cff'], ['#a04cff', '#5cff9d']];
-  const n = wraps.length;
-  const h = 0.8;
+  // a whole kransekage on one's head, in pieces of two rings
+  // (no higher: it would stand in front of the words on the screen)
+  const n = 5;
+  const size = 0.95;
+  const h = 2 * RING_UP * size;
   const base = 4.98;
   const S = c.stands.map((s) => {
     s.p.fig.hat.visible = false;
-    const boxes = wraps.map(([a, b], i) => {
-      const w = 1.35 - i * 0.12;
-      const paper = c.skin('papir' + i, () => new THREE.MeshStandardMaterial({ map: wrapTex(a, b, i), roughness: 0.42 }));
-      const bow = c.mat(b, 0.3);
-      const g = group(mesh(box(w, h * 0.96, w, 0.05), paper, 0, h / 2, 0), mesh(box(w * 1.02, h * 0.98, 0.2, 0.04), bow, 0, h / 2, 0), mesh(box(0.2, h * 0.98, w * 1.02, 0.04), bow, 0, h / 2, 0));
-      if (i === n - 1) for (const x of [-1, 1]) g.add(mesh(new THREE.TorusGeometry(0.2, 0.075, 10, 24), bow, x * 0.21, h + 0.14, 0, 0.3, 0, x * 0.5));
+    const cake = kransekage(c, n * 2);
+    const rings = cake.userData.rings as THREE.Object3D[];
+    const dish = cake.children[0];
+    const bits = Array.from({ length: n }, (_, i) => {
+      const g = group(...(i ? [] : [dish]), ...rings.slice(i * 2, i * 2 + 2));
+      for (const r of rings.slice(i * 2, i * 2 + 2)) r.position.y -= i * 2 * RING_UP;
+      g.scale.setScalar(size);
       return c.put(s, g, 0, base + i * h, 0.05);
     });
     s.v = (Math.random() < 0.5 ? -1 : 1) * rand(0.03, 0.07);
-    return { boxes, fall: false, vel: boxes.map(() => new THREE.Vector3()), gust: rand(0.8, 1.4) };
+    return { bits, fall: false, vel: bits.map(() => new THREE.Vector3()), gust: rand(0.8, 1.4) };
   });
   const draw = () =>
     c.screen((g, w, hh) => {
       g.fillStyle = '#0b6b6b';
       g.fillRect(0, 0, w, hh);
-      // (all of it in the middle: the piles of presents stand in front of the rest)
+      // (all of it in the middle: the cakes stand in front of the rest)
       const lean = Math.sin(c.t * 3.2);
       thumbStick(g, w / 2, hh / 2, 118, lean);
       arrow(g, w / 2 - 226, hh / 2, 74 + 10 * clamp(-lean), 0, ARROW_COLORS[0]);
@@ -1608,8 +1610,8 @@ function balancer(c: Ctx): Run {
           s.v += s.w * dt;
           const lean = Math.abs(s.v);
           let [x, y] = [f.body.position.x * SIZE, base + f.body.position.y * SIZE];
-          q.boxes.forEach((b, i) => {
-            const a = -s.v * (0.35 + i * 0.36);
+          q.bits.forEach((b, i) => {
+            const a = -s.v * (0.35 + i * 0.27);
             b.position.set(x, y, 0.05);
             b.rotation.z = a;
             x += Math.sin(-a) * h;
@@ -1626,7 +1628,7 @@ function balancer(c: Ctx): Run {
             c.sfx('thud', { vol: 0.7, delay: 0.55 });
           }
         } else {
-          q.boxes.forEach((b, i) => {
+          q.bits.forEach((b, i) => {
             const v = q.vel[i];
             v.y -= 22 * dt;
             b.position.addScaledVector(v, dt);
@@ -1635,7 +1637,7 @@ function balancer(c: Ctx): Run {
             const ground = Math.hypot(b.position.x, b.position.z) < 2.5 ? TOP : 0;
             if (b.position.y < ground + 0.1 && v.y < 0) {
               b.position.y = ground + 0.1;
-              if (v.y < -4) c.fx('bits', s.x + b.position.x, b.position.y + 0.3, b.position.z, { count: 7, spread: 3, vel: [0, 3, 0], gravity: 12, colors: ['#ffe14d', '#ff4fa0'], size: [0.1, 0.24], life: [0.3, 0.7] });
+              if (v.y < -4) c.fx('bits', s.x + b.position.x, b.position.y + 0.3, b.position.z, { count: 9, spread: 3, vel: [0, 3, 0], gravity: 12, colors: ['#e8b46a', '#fff6e2', '#c98a4b'], size: [0.1, 0.24], life: [0.3, 0.7] });
               v.y *= -0.3;
               v.x *= 0.6;
               v.z *= 0.6;
@@ -1665,21 +1667,6 @@ function glassMaterial(): THREE.ShaderMaterial {
         float shine = (1.0 - smoothstep(0.0, 0.03, abs(n.x - 0.42) - 0.05)) + (1.0 - smoothstep(0.0, 0.02, abs(n.x + 0.62) - 0.03)) * 0.6;
         gl_FragColor = vec4(vec3(0.82, 0.93, 1.0) * (0.75 + shine * 0.5), 0.1 + f * 0.7 + shine * 0.42);
       }`,
-  });
-}
-function wrapTex(a: string, b: string, i: number): THREE.Texture {
-  return canvasTex(256, 256, (g, w) => {
-    g.fillStyle = a;
-    g.fillRect(0, 0, w, w);
-    g.fillStyle = b;
-    g.globalAlpha = 0.55;
-    if (i % 3 === 0) for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) { g.beginPath(); g.arc(x * 56 + (y % 2) * 28, y * 56 + 20, 13, 0, 7); g.fill(); }
-    else if (i % 3 === 1) for (let x = -w; x < w; x += 52) { g.beginPath(); g.moveTo(x, w); g.lineTo(x + 22, w); g.lineTo(x + 22 + w, 0); g.lineTo(x + w, 0); g.fill(); }
-    else {
-      g.font = `52px ${EMOJI}`;
-      g.globalAlpha = 1;
-      for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { write(g, '★', x * 68 + 26 + (y % 2) * 30, y * 68 + 32, 46, b, ''); }
-    }
   });
 }
 

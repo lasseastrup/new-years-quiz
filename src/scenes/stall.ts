@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { enableShadows } from '../engine/gfx/light.ts';
 import { FONT_FUN } from '../engine/textures.ts';
-import { Bag, ball, cone, cyl, dome, plate, ring, star, taper, turned, type Kind } from '../figures/shapes.ts';
+import { Bag, ball, cone, cyl, dome, plate, ring, star, turned, type Kind } from '../figures/shapes.ts';
 import { canvasTex, stripeTex } from '../games/kit.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -18,6 +18,10 @@ const WIDE = 10.4;
 /** How bright the lamp under the awning is. */
 const LAMP = 13;
 const RED = '#ff2f55';
+/** The cloth and the poles: a fun fair on New Year's Eve (red and white would be a stick of Christmas candy). */
+const PINK = '#e2308c';
+const VIOLET = '#5634c8';
+const GOLD = '#ffcb45';
 const CREAM = '#fff4e2';
 
 interface Piece {
@@ -92,7 +96,7 @@ export class Stall {
   }
 
   private buildPosts(): void {
-    const map = stripeTex([RED, CREAM], 1, 'd');
+    const map = stripeTex([VIOLET, GOLD], 1, 'd');
     map.wrapS = map.wrapT = THREE.RepeatWrapping;
     map.repeat.set(1, 7);
     const mat = new THREE.MeshPhysicalMaterial({ map, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.1 });
@@ -122,7 +126,7 @@ export class Stall {
       col.push(c.r * k, c.g * k, c.b * k);
     };
     for (let i = 0; i < n; i++) {
-      shade.set(i % 2 ? CREAM : RED);
+      shade.set(i % 2 ? CREAM : PINK);
       const x0 = -WIDE / 2 + i * w;
       const x1 = x0 + w;
       for (let j = 0; j < 8; j++) {
@@ -201,7 +205,7 @@ export class Stall {
     return [mat, bulbs];
   }
 
-  /** What's for sale: a rocket, a golden hat, a snow globe, a present and a trophy that isn't. */
+  /** What's for sale: a rocket, a golden hat, a snow globe and a big bottle. */
   private buildGoods(): void {
     const top = 1.86;
     const tag = (g: THREE.Object3D, price: string, x: number) => {
@@ -254,22 +258,35 @@ export class Stall {
     g.add(glass);
     tag(g, '500', 0);
 
-    // a present, a trophy
+    // a big bottle for twelve o'clock
     g = at(4.0, -0.1);
     b = new Bag();
-    b.add(new RoundedBoxGeometry(0.95, 0.8, 0.95, 4, 0.06), '#2f7bff', [0, 0.4, 0], [0, 0.3, 0], 1, 'skin').add(new RoundedBoxGeometry(1, 0.84, 0.2, 3, 0.03), '#ffe14d', [0, 0.41, 0], [0, 0.3, 0]).add(new RoundedBoxGeometry(0.2, 0.84, 1, 3, 0.03), '#ffe14d', [0, 0.41, 0], [0, 0.3, 0]);
-    for (const s of [-1, 1]) b.add(taper([[0, 0, 0], [s * 0.3, 0.3, 0], [s * 0.46, 0.12, 0.06], [0, 0, 0.02]], [0.06, 0.1, 0.1, 0.05], 10, 20), '#ffe14d', [0, 0.84, 0], [0, 0.3, 0]);
+    b.add(turned([[0, 0], [0.34, 0.01], [0.38, 0.06], [0.38, 0.92], [0.33, 1.14], [0.16, 1.42], [0.14, 1.72], [0.19, 1.75], [0.19, 1.88], [0.12, 1.96], [0, 1.98]], 36), (_x, y, _z, c) => void c.set(y > 1.3 ? '#ffcf3a' : '#1f7a4d'), [0, 0, 0], [0, 0, 0], 1, 'skin');
+    b.add(cyl(0.39, 0.39, 0.46, 36, true), CREAM, [0, 0.52, 0], [0, 0, 0], 1.01);
+    b.add(plate((s) => star(s, 0.15, 0.5), 0.02), '#ffb52e', [0, 0.52, 0.4], [0, 0, 0], 1, 'metal');
     this.build(b, g);
     tag(g, '750', 0.1);
 
-    // little things on strings under the awning
+    // little things on strings under the awning: paper lanterns and stars (glass balls belong to another feast)
+    const paper = turned(
+      Array.from({ length: 25 }, (_, i): [number, number] => {
+        const a = (i / 24) * Math.PI;
+        return [Math.max(0.09, Math.sin(a) * 0.3 * (1 - 0.07 * Math.abs(Math.sin((i * Math.PI) / 4)))), -Math.cos(a) * 0.25];
+      }),
+      28,
+    );
     b = new Bag();
     g = this.piece(0, 5.3, 1.5);
     for (const [i, x] of [-3.9, -2.6, 2.6, 3.9].entries()) {
       b.add(cyl(0.012, 0.012, 0.62, 6), '#d8dbe6', [x, -0.32, 0]);
       if (i % 2) b.add(plate((s) => star(s, 0.3, 0.5), 0.1), '#ffd23f', [x, -0.86, 0], [0, 0.3, 0.1], 1, 'metal');
-      else b.add(ball(0.24, 22, 16), i ? '#ff4fa3' : '#35d07f', [x, -0.82, 0], [0, 0, 0], 1, 'skin').add(cyl(0.07, 0.07, 0.09, 12), '#ffd23f', [x, -0.58, 0], [0, 0, 0], 1, 'metal');
+      else {
+        b.add(paper.clone(), i ? '#ff5fa8' : '#27c4b4', [x, -0.86, 0]);
+        for (const y of [-0.62, -1.1]) b.add(cyl(0.1, 0.1, 0.05, 16), '#ffd23f', [x, y, 0], [0, 0, 0], 1, 'metal');
+        b.add(cone(0.045, 0.24, 10), '#ffd23f', [x, -1.22, 0]);
+      }
     }
+    paper.dispose();
     this.build(b, g);
   }
 

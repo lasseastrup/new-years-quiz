@@ -6,7 +6,7 @@ import type { RaceWorld, Track } from './race-track.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  Racerløbet without a picture: the driving, the string of lights, the things
-//  from the presents, the giant, the job after the finish, and who wins. It
+//  from the boxes, the giant, the job after the finish, and who wins. It
 //  knows nothing about models, sounds or cameras: it tells what happens
 //  (`tell`), and race.ts shows it. So a thousand races can be driven in a
 //  minute, to see whether they're close.
@@ -28,7 +28,7 @@ export class Race {
   readonly len: number;
   readonly goal: number;
   time = 0;
-  /** When each present is back. */
+  /** When each box is back. */
   readonly gifts: number[][];
   readonly corks: Cork[] = [];
   readonly traps: Trap[] = [];
@@ -450,7 +450,7 @@ export class Race {
     k.vy = clamp(lerp(k.vy, rise, 0.5), -9, 9);
   }
 
-  /** Pads, presents, puddles, the bottle. */
+  /** Pads, boxes, puddles, the bottle. */
   private touch(k: Kart): void {
     const T = this.track;
     const s = T.wrap(k.dist);
@@ -669,7 +669,7 @@ export class Race {
     this.o.tell({ t: 'snap', team, who });
   }
 
-  // ───────────────────────────── presents ─────────────────────────────
+  // ───────────────────────────── boxes ─────────────────────────────
 
   /** 0 = has everything going for it, 1 = needs all the help there is. */
   need(k: Kart): number {

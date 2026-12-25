@@ -38,7 +38,7 @@ export interface TrackDef {
   wall: number;
   /** Boost pads: where, and how far to the side. */
   pads: readonly [number, number][];
-  /** Rows of presents. */
+  /** Rows of boxes. */
   gifts: readonly number[];
   ramps: readonly Ramp[];
   /** Where the road stands on posts: from, to. */

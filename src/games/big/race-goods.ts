@@ -143,7 +143,7 @@ export class Goods {
     }
   }
 
-  /** A present grows wings and flies to the partner. */
+  /** A box grows wings and flies to the partner. */
   pass(from: Cart, to: Cart): void {
     this.posts.push({ from, to, t: 0 });
   }
