@@ -35,6 +35,7 @@ export class Hall {
   /** Carpet, lamps and machines. */
   private readonly set = new THREE.Group();
   readonly sun: THREE.DirectionalLight;
+  private readonly sky: THREE.HemisphereLight;
   readonly shadow: SunShadow;
   private env: { dispose(): void };
   private screens: THREE.InstancedMesh | null = null;
@@ -43,7 +44,7 @@ export class Hall {
   private t = 0;
 
   constructor(
-    view: ArcadeView,
+    private view: ArcadeView,
     renderer: THREE.WebGLRenderer,
     private o: HallOpts = {},
   ) {
@@ -71,13 +72,12 @@ export class Hall {
     });
     this.env = env;
     scene.environment = env.texture;
-    scene.environmentIntensity = o.ambient ?? 0.55;
 
-    const k = o.light ?? 1;
-    this.root.add(new THREE.HemisphereLight('#cfd6ff', '#5a3a78', 0.6 * k));
-    const sun = new THREE.DirectionalLight('#fff3e0', 2.1 * k);
+    const sun = new THREE.DirectionalLight('#fff3e0');
     this.sun = sun;
-    this.root.add(sun, sun.target);
+    this.sky = new THREE.HemisphereLight('#cfd6ff', '#5a3a78');
+    this.lit = 1;
+    this.root.add(this.sky, sun, sun.target);
     this.shadow = new SunShadow(sun, new THREE.Vector3(-0.35, 1, 0.42), { range: o.shadows ?? (o.hx ?? 16) + 3, softness: 3, strength: 0.8, depth: 60 });
     this.shadow.focus(new THREE.Vector3());
 
@@ -145,6 +145,14 @@ export class Hall {
       im.computeBoundingSphere();
       this.set.add(im);
     }
+  }
+
+  /** How much light there is on the field (1 = as it was built). */
+  set lit(k: number) {
+    const all = (this.o.light ?? 1) * k;
+    this.sun.intensity = 2.1 * all;
+    this.sky.intensity = 0.6 * all;
+    this.view.scene.environmentIntensity = (this.o.ambient ?? 0.55) * k;
   }
 
   /** The arcade around the game: not there yet on the oldest computers. */

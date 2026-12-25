@@ -8,7 +8,7 @@ import { SLOTS, type Btn, type PadEvent, type Slot } from '../../engine/input.ts
 import { Scene } from '../../engine/scene.ts';
 import type { Show } from '../../engine/show.ts';
 import { TEAM_IDS, otherTeam, type Member } from '../../engine/state.ts';
-import { ease, el, esc, pick } from '../../engine/util.ts';
+import { clamp, ease, el, esc, pick } from '../../engine/util.ts';
 import { quality } from '../../engine/gfx/quality.ts';
 import { Figure } from '../../figures/figure.ts';
 import type { Look } from '../../figures/looks.ts';
@@ -483,10 +483,24 @@ export abstract class ArcadeGame extends Scene {
   private dress(style: StyleName): void {
     const d = DRESS[style];
     this.view.pipe.bloomK = d.glow;
-    if (this.hall) this.hall.open = d.hall;
+    const dark = this.isDark(style);
+    if (this.hall) {
+      this.hall.open = d.hall;
+      this.hall.lit = dark ? 0.3 : 1;
+    }
+    this.view.style.lamps = dark ? 1 : 0;
+    for (const p of this.players) p.fig.dim(dark ? 6 : 1);
     this.floor?.dress(d.glow, d.plain);
     this.soft?.dress(d.glow, d.plain);
     if (this.built) this.onDress(style);
+  }
+  /**
+   * In the look with the light tubes everything is only an outline, and one can't
+   * find oneself among all the things. So the light over the field goes out, and
+   * those who play shine in their own colours.
+   */
+  protected isDark(style: StyleName): boolean {
+    return style === 'vector' && !!this.hall;
   }
   /** The look changed: games may simplify their own things too. */
   protected onDress(_style: StyleName): void {}
@@ -1167,9 +1181,11 @@ export abstract class ArcadeGame extends Scene {
     if (!s.visible) return;
     const d = el('div', `ar-pop ${cls}`, text);
     if (color) d.style.color = color;
-    d.style.left = `${s.x.toFixed(0)}px`;
-    d.style.top = `${s.y.toFixed(0)}px`;
     this.layer.appendChild(d);
+    // never cut at the edge, and not on top of the scoreboard
+    const half = d.offsetWidth / 2 + 16;
+    d.style.left = `${clamp(s.x, half, 1920 - half).toFixed(0)}px`;
+    d.style.top = `${clamp(s.y, 230, 1060).toFixed(0)}px`;
     window.setTimeout(() => d.remove(), 1200);
   }
 

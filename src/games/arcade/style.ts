@@ -34,6 +34,7 @@ const FRAG = /* glsl */ `
   uniform vec3 uTeamA;
   uniform float uSharp;
   uniform float uFine;    // smaller pixels in the oldest looks, for games full of small things
+  uniform float uLamps;   // 1 = in the light tubes' look, what shines by itself is filled with light (and not just outlined)
 
   float lum(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
   float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -175,6 +176,11 @@ const FRAG = /* glsl */ `
     float line = smoothstep(0.16, 0.55, e);
     vec3 col = c * c * 0.14 + vec3(0.012, 0.004, 0.03);
     col += h * (line * 1.05 + smoothstep(0.1, 1.0, g1) * 0.55 + g2 * 0.3) + vec3(line * line * 0.35);
+    if (uLamps > 0.0) {
+      vec3 s = src(uv, 0.0);
+      float top = max(s.r, max(s.g, s.b));
+      col = mix(col, pow(s / max(top, 0.02), vec3(2.4)) * top * 1.05, smoothstep(0.8, 0.96, top) * uLamps);
+    }
     return col * (0.94 + 0.06 * sin(uv.y * uRes.y * 1.5));
   }
 
@@ -399,6 +405,7 @@ export class StylePass {
       uTeamA: { value: new THREE.Color('#ff9f1c') },
       uSharp: { value: 0.35 },
       uFine: { value: 1 },
+      uLamps: { value: 0 },
     },
   });
   private readonly quad = new FullScreenQuad(this.mat);
@@ -415,6 +422,10 @@ export class StylePass {
   /** How fine the pixels of the oldest looks are (1 = as coarse as they were). */
   set fine(k: number) {
     this.mat.uniforms.uFine.value = k;
+  }
+  /** In the look with the light tubes: does what shines by itself keep its light? (Only in a dark hall, or all light things do.) */
+  set lamps(k: number) {
+    this.mat.uniforms.uLamps.value = k;
   }
   /** Where the picture is on the screen: the centre (0–1) and the size (1 = everywhere). */
   readonly window = { x: 0.5, y: 0.5, size: 1 };

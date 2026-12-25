@@ -490,7 +490,7 @@ export class BombGame extends ArcadeGame {
     this.tone(this.cakes[0], night ? '#4a4a4a' : '#5c5c5c');
     this.tone(this.cakes[1], night ? '#8a8a8a' : '#a0a0a0');
     for (const { fig } of this.players) {
-      fig.dim(this.stark ? 7 : 1);
+      if (this.stark) fig.dim(7);
       fig.outline(this.stark ? '#000000' : null, night ? 0.075 : 0.05);
     }
   }

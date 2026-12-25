@@ -368,7 +368,11 @@ export class WormGame extends ArcadeGame {
 
   protected onDress(style: StyleName): void {
     const old = !!DRESS[style].plain;
-    for (const w of this.worms) (w.balls.material as THREE.MeshStandardMaterial).roughness = old ? 0.9 : w.p ? 0.32 : 0.18;
+    for (const w of this.worms) {
+      const m = w.balls.material as THREE.MeshStandardMaterial;
+      m.roughness = old ? 0.9 : w.p ? 0.32 : 0.18;
+      m.color.setScalar(this.isDark(style) ? 7 : 1);
+    }
   }
 
   // ═════════════════════════════ playing ═════════════════════════════

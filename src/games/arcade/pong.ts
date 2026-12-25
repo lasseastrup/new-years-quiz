@@ -41,6 +41,7 @@ interface Bat {
   base: number;
   group: THREE.Group;
   bar: THREE.Mesh;
+  cap: THREE.MeshStandardMaterial;
   mat: THREE.MeshStandardMaterial;
   /** Seconds left of the swing, and until the next one. */
   swing: number;
@@ -204,7 +205,7 @@ export class PongGame extends ArcadeGame {
       const mat = new THREE.MeshStandardMaterial({ color: p.color, emissive: p.color, emissiveIntensity: 0.5, roughness: 0.3 });
       const bar = new THREE.Mesh(new RoundedBoxGeometry(0.5, 1.15, 2, 4, 0.22), mat);
       bar.position.y = 0.66;
-      const cap = new THREE.Mesh(new RoundedBoxGeometry(0.62, 0.2, 2.06, 3, 0.1), new THREE.MeshStandardMaterial({ color: '#c9cfe6', roughness: 0.3 }));
+      const cap = new THREE.Mesh(new RoundedBoxGeometry(0.62, 0.2, 2.06, 3, 0.1), new THREE.MeshStandardMaterial({ color: '#c9cfe6', roughness: 0.3, emissive: p.color, emissiveIntensity: 0 }));
       cap.position.y = 1.22;
       bar.add(cap);
       cap.position.y = 0.56;
@@ -220,7 +221,7 @@ export class PongGame extends ArcadeGame {
       p.fig.shadow.visible = false;
       group.add(p.fig.root);
       field.add(group);
-      const b: Bat = { p, side, x: far - side * 0.4, z: 0, vx: 0, vz: 0, x0: Math.min(near, far), x1: Math.max(near, far), len: base, base, group, bar, mat, swing: 0, cool: 0, hit: 0, frozen: 0, ice, phase: Math.random() * 6, err: 0, thinkT: 0 };
+      const b: Bat = { p, side, x: far - side * 0.4, z: 0, vx: 0, vz: 0, x0: Math.min(near, far), x1: Math.max(near, far), len: base, base, group, bar, cap: cap.material, mat, swing: 0, cool: 0, hit: 0, frozen: 0, ice, phase: Math.random() * 6, err: 0, thinkT: 0 };
       this.bats.push(b);
       this.placeBat(b);
     }
@@ -321,7 +322,13 @@ export class PongGame extends ArcadeGame {
       m.emissiveIntensity = dark ? 0 : (b.gold ? 1.3 : 1.15) * Math.max(0.5, this.glowK);
       b.trail.mesh.visible = !dark;
     }
-    for (const b of this.bats) b.mat.color.set(dark ? '#15131f' : b.p.color);
+    const tubes = this.isDark(style);
+    for (const b of this.bats) {
+      b.mat.color.set(dark ? '#15131f' : b.p.color);
+      // (the cap is what one sees from above)
+      b.cap.color.set(tubes ? '#000000' : '#c9cfe6');
+      b.cap.emissiveIntensity = tubes ? 1.6 : 0;
+    }
   }
 
   protected begin(): void {
