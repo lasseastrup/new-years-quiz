@@ -13,6 +13,8 @@ export const HOLD = {
   // ── Controllerne ──
   styr1: 'Først skal vi have styr på controllerne. Tag en controller, og skub pinden over mod jeres eget hold. Tryk så på A!',
   styr2: 'Har I kun én controller, så del den! Den ene tager venstre side, og den anden tager højre side.',
+  /** Kun, når nogen har en PlayStation-controller: på den er der ikke noget A. */
+  styrPS: 'Til jer med PlayStation-controller: Når jeg siger A, mener jeg krydset. Og når jeg siger B, mener jeg cirklen. Sådan er vi forskellige.',
   styrIngen: 'Øh … jeg kan ikke få øje på nogen controllere. Tænd dem, og tryk på en knap, så de vågner!',
   styrKlar: 'Perfekt! Så er der styr på det.',
 
@@ -95,6 +97,8 @@ export const HOLD_TEKST = {
   controllere: 'TAG EN CONTROLLER!',
   controllereSmaa: 'Skub pinden mod jeres hold – og tryk på A',
   ingen: 'Tænd controllerne, og tryk på en knap …',
+  /** Knapperne sættes ind, hvor der er {} */
+  kryds: 'På PlayStation er {A} krydset {✕}, og {B} er cirklen {○}',
   lav: 'LAV JERES FIGURER!',
   pumpe: 'PUMP!',
   pumpeSmaa: 'Tryk løs på A!',

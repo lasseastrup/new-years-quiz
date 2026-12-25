@@ -233,7 +233,7 @@ export const box = (w: number, h: number, r: number) => (s: THREE.Shape): void =
 const disc = (r: number) => (s: THREE.Shape): void => void s.absarc(0, 0, r, 0, Math.PI * 2, false);
 
 /** What stands for a controller: a pad, a phone, or a team's keys on the keyboard. */
-export type PadLook = 'pad' | 'phone' | 'keys';
+export type PadLook = 'pad' | 'nintendo' | 'phone' | 'keys';
 
 /** A controller cut out of card. It hangs on a string and does whatever the real one does. */
 export class PaperPad {
@@ -267,7 +267,7 @@ export class PaperPad {
     };
     const col = PAD_COLORS[n % PAD_COLORS.length];
     const dark = col === '#33305a';
-    if (look === 'pad') {
+    if (look === 'pad' || look === 'nintendo') {
       put(theatre.sheet(padShape(1.09), '#ffffff', 0.07), 0, 0, -0.08);
       put(theatre.sheet(padShape(1), col, 0.1), 0, 0, 0);
       const well = dark ? '#4a4678' : '#cfc8ea';
@@ -283,7 +283,11 @@ export class PaperPad {
       }, dark ? '#fbf7ff' : '#4a4470', 0.08);
       put(cross, -0.48, -0.2, 0.1);
       this.buttons.push({ o: cross, i: [12, 13, 14, 15], v: 0 });
-      for (const [i, x, y, c] of [[0, 1.06, -0.06, '#2fd15a'], [1, 1.32, 0.2, '#ff4b4b'], [2, 0.8, 0.2, '#2f9bff'], [3, 1.06, 0.46, '#ffc928']] as const) {
+      // (the green one is A, and on a Nintendo controller it's the one on the right)
+      const at = look === 'nintendo' ? [1, 0, 3, 2] : [0, 1, 2, 3];
+      const colours = ['#2fd15a', '#ff4b4b', '#2f9bff', '#ffc928'];
+      for (const [i, x, y] of [[0, 1.06, -0.06], [1, 1.32, 0.2], [2, 0.8, 0.2], [3, 1.06, 0.46]] as const) {
+        const c = colours[at[i]];
         const b = put(theatre.sheet(disc(0.14), c, 0.09, { emissive: c, k: 0.25 }), x, y, 0.1);
         this.buttons.push({ o: b, i: [i], v: 0 });
       }

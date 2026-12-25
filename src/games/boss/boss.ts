@@ -414,6 +414,7 @@ export class BossGame extends ArcadeGame {
     this.breakOff(SKIP);
     this.glides = [];
     this.film(false);
+    this.layer.classList.remove('low');
     this.calm();
   }
   /** Like at the cinema: black bars, no numbers and no names. */
@@ -699,6 +700,11 @@ export class BossGame extends ArcadeGame {
     const turns = nextTurns(this.show.state, this.players);
     this.clearUp();
     this.changing = true;
+    if (n === 2) {
+      // (somebody may have jumped out of the slide show with its muffled music still on)
+      this.show.audio.setAge(0);
+      this.show.audio.setMusic('boss', 0.3);
+    }
     try {
       await this.part(async () => {
         if (n === 2) await this.cameOut();
@@ -1034,7 +1040,10 @@ export class BossGame extends ArcadeGame {
     this.now = 'flat';
     a.setMusic('lounge', 0.2);
     a.setAge(0.72, 0.05);
-    a.setTempo(112);
+    // (once the new music is on)
+    void this.tl.wait(0.3).then(() => {
+      if (this.flat === f && f.colour < 0.5) a.setTempo(112);
+    });
     // ── HEJ OG VELKOMMEN ──
     f.show(FLAT[0], 'zoom');
     await this.pause(1.6);
@@ -1502,7 +1511,7 @@ export class BossGame extends ArcadeGame {
     k.face.set('huh');
     await this.pause(1.3);
     this.sound('error', { vol: 0.9 });
-    const box = el('div', 'kg-hang', `<div class="kd-bar"><span>${esc(T.hangTitle)}</span><em>✕</em></div><div class="in"><i></i><div><b>${esc(T.hangTitle)}</b><p>${esc(T.hangText)}</p><div class="pr"><u></u></div></div></div>`);
+    const box = el('div', 'kg-hang', `<div class="kd-bar"><span>${esc(T.hangTitle)}</span><em>✕</em></div><div class="in"><i></i><div><b>${esc(T.hangTitle)}</b><p>${esc(this.show.input.words(T.hangText))}</p><div class="pr"><u></u></div></div></div>`);
     this.layer.appendChild(box);
     const fill = box.querySelector<HTMLElement>('.pr u')!;
     const h = (this.hammer = { n: 0, heat: 0 });

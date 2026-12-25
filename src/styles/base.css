@@ -28,7 +28,7 @@ body > .fit { pointer-events: none; }
 .hidden { display: none !important; }
 
 :root {
-  --fun: Fredoka, "Arial Rounded MT Bold", Arial, sans-serif;
+  --fun: Fredoka, "Kurts knapper", "Arial Rounded MT Bold", Arial, sans-serif;
   --pixel: "Press Start 2P", ui-monospace, monospace;
   --emoji: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
   --pink: #ff4d8d; --yellow: #ffd23f; --cyan: #3ddcff; --green: #4ce0a0; --purple: #a66bff; --orange: #ff9f1c;

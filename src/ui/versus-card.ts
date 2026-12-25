@@ -56,7 +56,7 @@ export class VersusCard {
   private readonly hows = el('div', 'vc-hows');
   private hinted = '';
   /** "Is the wrong one lighting up?", when controllers have come or gone. */
-  private readonly mix = el('div', 'vc-mix', '<span>🎮 Forkert hold? Skub pinden mod jeres egen side, og tryk på A</span>');
+  private readonly mix = el('div', 'vc-mix', '<span></span>');
   private done: (() => void) | null = null;
 
   constructor(
@@ -101,6 +101,8 @@ export class VersusCard {
     // a screen that isn't 16:9: the card fills it all (and until it has arrived, there's nothing to see there)
     parent.classList.add('wide');
     show.stage.bars(1);
+    // a controller the browser doesn't know, that came too late for "Mød holdene": here they press A as well
+    show.input.asking = (pad) => !show.input.knows(pad);
     this.refresh();
   }
 
@@ -144,6 +146,9 @@ export class VersusCard {
   refresh(): void {
     this.hints();
     this.mix.hidden = !this.show.input.shaken;
+    const how = `🎮 ${this.show.input.words('Forkert hold? Skub pinden mod jeres egen side, og tryk på A')}`;
+    const at = this.mix.firstElementChild!;
+    if (at.textContent !== how) at.textContent = how;
     for (const r of this.rows) {
       if (r.ready) continue;
       const t = r.p.member.team;
@@ -219,6 +224,7 @@ export class VersusCard {
 
   /** The two halves fly apart, and the game is behind them. */
   out(): void {
+    this.show.input.asking = null;
     this.root.classList.add('out');
     this.show.stage.bars(0);
     window.setTimeout(() => {

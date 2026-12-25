@@ -373,7 +373,7 @@ export class MicroGame extends ArcadeGame implements Ctx {
     this.wordBox.className = `mi-word on${w.ord.length > 10 ? ' long' : ''}`;
     this.push(0, 0, -1.6);
     this.bar.querySelector('.mi-ico')!.textContent = w.ikon;
-    this.bar.querySelector('.mi-hint')!.textContent = w.hjaelp || w.ord;
+    this.bar.querySelector('.mi-hint')!.textContent = this.show.input.words(w.hjaelp || w.ord);
     this.sound('thud', { vol: 0.7, pitch: 1.2 });
     this.sound('swoosh-up', { vol: 0.35 });
     if (this.time > this.busy) void this.show.kurt.say(w.sig, { bubble: false });
@@ -400,14 +400,15 @@ export class MicroGame extends ArcadeGame implements Ctx {
     u.uK.value = 0;
   }
 
-  protected press(p: Player, btn: Btn): void {
+  protected press(p: Player, btn: Btn, spot: Btn): void {
     if (this.phase !== 'play') return;
     const s = this.stands.find((q) => q.p === p);
     if (!s) return;
     // the round buttons are directions too, for those who hold that half
-    if (btn === 'X') s.flick = 0;
-    else if (btn === 'Y') s.flick = 2;
-    if (btn === 'A') {
+    if (btn !== 'A') {
+      if (spot === 'X') s.flick = 0;
+      else if (spot === 'Y') s.flick = 2;
+    } else {
       if (this.step === 'play' && s.ok === 0) this.act.press?.(s);
       else if (this.step === 'word') s.p.fig.mood('wow', 0.4);
     }

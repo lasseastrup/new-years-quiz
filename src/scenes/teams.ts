@@ -232,18 +232,21 @@ export class TeamsScene extends Scene {
     audio.play('paper', { pitch: 0.7 });
     this.move(ALL, 0.9);
     for (const t of TEAM_IDS) this.signs[t].y = 6.25;
-    this.setTitle(HOLD_TEKST.controllere, HOLD_TEKST.controllereSmaa);
+    this.setTitle(HOLD_TEKST.controllere, input.words(HOLD_TEKST.controllereSmaa));
     kurt.hide();
     input.autoBind = false;
+    // a controller the browser doesn't know shows us which button is A: the one they press for their own team
+    input.asking = (pad) => !!input.teamOfPad(pad) && this.pads.some((p) => p.pad === pad && !p.gone && !p.ready);
     this.padBox = el('div', 'tm-pads');
     this.layer.appendChild(this.padBox);
     await this.wait(0.5);
     this.doing = 'pads';
     this.padsQuiet = 0;
-    void this.talk(input.connectedCount() > 0 ? [HOLD.styr1, HOLD.styr2] : [HOLD.styrIngen, HOLD.styr1, HOLD.styr2]);
+    void this.explainPads();
     await this.players();
     this.doing = 'nothing';
     input.autoBind = true;
+    input.asking = null;
     input.shaken = false;
     audio.play('tada');
     for (const p of this.pads) p.jump();
@@ -254,6 +257,25 @@ export class TeamsScene extends Scene {
     await this.wait(0.7);
     this.padBox.remove();
     this.padBox = null;
+  }
+
+  /** How it's done. And those with a cross and a circle on their controller are told what A and B are, as soon as we see one. */
+  private async explainPads(): Promise<void> {
+    const { input } = this.show;
+    let told = false;
+    const crosses = async () => {
+      if (told || !input.crosses) return;
+      told = true;
+      await this.talk([HOLD.styrPS]);
+    };
+    if (!input.connectedCount()) await this.talk([HOLD.styrIngen]);
+    await this.talk([HOLD.styr1]);
+    await crosses();
+    await this.talk([HOLD.styr2]);
+    while (this.alive && this.doing === 'pads' && !told) {
+      await this.wait(0.4);
+      await crosses();
+    }
   }
 
   /** Where a team's controllers hang. */
@@ -270,12 +292,16 @@ export class TeamsScene extends Scene {
     const here = input.connected();
     for (const gp of here) {
       if (this.pads.some((p) => p.pad === gp.index && !p.gone)) continue;
-      this.addPad(gp.index, gp.index >= 100 ? 'phone' : 'pad');
+      this.addPad(gp.index, gp.index >= 100 ? 'phone' : input.kindOf(gp) === 'nintendo' ? 'nintendo' : 'pad');
       audio.play('pop', { pitch: 1.2 });
     }
     for (const p of this.pads) if (p.pad >= 0 && !here.some((gp) => gp.index === p.pad)) p.gone = true;
     this.hangPads();
     this.drawPadBox();
+    // (the button's own name, when all of them call it the same)
+    const small = this.title?.querySelector('small');
+    const how = input.words(HOLD_TEKST.controllereSmaa);
+    if (small && small.textContent !== how) small.textContent = how;
     const mine = this.pads.filter((p) => p.team && !p.gone);
     const ready = mine.length > 0 && mine.every((p) => p.ready);
     const both = TEAM_IDS.every((t) => mine.some((p) => p.team === t));
@@ -350,10 +376,15 @@ export class TeamsScene extends Scene {
         text = `<b>1 ${name}: I deler den!</b><div class="tm-halves"><div><u>◀ Venstre side</u>pind + ${dot('A', 0)} ${dot('B', 0)}</div><div><u>Højre side ▶</u>pind + ${dot('A', 1)} ${dot('B', 1)}</div></div>`;
       else if (n > 1) text = `<b>${n} ${name === 'telefon' ? 'telefoner' : 'controllere'}: én hver!</b>`;
       return `<div class="tm-pad ${n && list.every((p) => p.ready) ? 'ok' : ''}" style="--team:${CONFIG.teams[t].color}">${text}</div>`;
-    }).join('') + (this.pads.some((p) => !p.gone) ? '' : `<div class="tm-none">${esc(HOLD_TEKST.ingen)}</div>`);
+    }).join('') + (this.pads.some((p) => !p.gone) ? '' : `<div class="tm-none">${esc(HOLD_TEKST.ingen)}</div>`) + (input.crosses ? `<div class="tm-cross">${this.crossNote()}</div>` : '');
     if (html === this.padText) return;
     this.padText = html;
     this.padBox!.innerHTML = html;
+  }
+
+  private crossNote(): string {
+    const colour: Record<string, string> = { A: BTN_COLORS.A!, '✕': BTN_COLORS.A!, B: BTN_COLORS.B!, '○': BTN_COLORS.B! };
+    return esc(HOLD_TEKST.kryds).replace(/\{(.)\}/g, (_, b: string) => `<span class="btn-dot" style="--c:${colour[b]}">${b}</span>`);
   }
 
   // ═════════════════════════════ what do you want to look like? ═════════════════════════════
@@ -722,7 +753,7 @@ export class TeamsScene extends Scene {
     }
     await this.wait(0.55);
     for (const c of this.crews) for (const h of c.hoses) h.mesh.visible = true;
-    this.setTitle(HOLD_TEKST.pumpe, HOLD_TEKST.pumpeSmaa);
+    this.setTitle(HOLD_TEKST.pumpe, this.show.input.words(HOLD_TEKST.pumpeSmaa));
     for (const c of this.crews) c.mash.classList.add('in');
     // whoever can't wait may begin while he talks
     this.doing = 'pump';
@@ -854,7 +885,7 @@ export class TeamsScene extends Scene {
       d.fig.play(POSES[(i * 5) % POSES.length]);
       d.hop(4);
     });
-    this.setTitle(HOLD_TEKST.foto, HOLD_TEKST.fotoSmaa);
+    this.setTitle(HOLD_TEKST.foto, this.show.input.words(HOLD_TEKST.fotoSmaa));
     this.doing = 'pose';
     await this.say(HOLD.foto, { bubble: false });
     kurt.hide();
@@ -1085,6 +1116,7 @@ export class TeamsScene extends Scene {
   exit(): void {
     const { input, audio } = this.show;
     input.autoBind = true;
+    input.asking = null;
     audio.setIntensity(DEFAULT_INTENSITY, 0);
     for (const p of this.pads) p.dispose();
     for (const d of this.dolls) d.dispose();

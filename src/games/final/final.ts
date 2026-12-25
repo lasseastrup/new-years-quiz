@@ -50,8 +50,9 @@ export class FinaleGame extends Match {
   protected parties = 0;
   protected replaysAll = 0;
   protected swaps: { p: Player; from: Mate; to: Mate; stays: boolean }[] = [];
-  /** (When it was last asked: bots answer after a moment.) */
-  protected asking = 0;
+  /** The cards are up: who has which half of which controller? */
+  protected asking = false;
+  /** (Bots answer after a moment.) */
   protected readonly botFound = new Map<number, number>();
   /** The last thing of all: how hard everybody pushes (0–1), or −1. */
   protected shove = -1;
@@ -660,6 +661,7 @@ export class FinaleGame extends Match {
     }, 9, 1.2);
     await this.pause(1.15);
     hud.swap(this.swaps.map((s) => ({ p: s.p, to: s.to.member, stays: s.stays })));
+    this.asking = true;
     this.sound('swoosh-up');
     // … out …
     const leaving = this.swaps.filter((s) => !s.stays);
@@ -674,7 +676,6 @@ export class FinaleGame extends Match {
     this.sound('swoosh-up', { vol: 0.6, pitch: 1.3 });
     await this.pause(1.35);
     // everybody shows that they've found the right half of the right controller
-    this.asking = this.time;
     for (const s of this.swaps) if (s.p.bot) this.botFound.set(s.p.index, 0.5 + Math.random() * 1.5);
     await this.pause(i === 1 ? 9 : 7.5, () => hud.allFound);
     await this.pause(0.45);
@@ -694,6 +695,7 @@ export class FinaleGame extends Match {
       p.fig = to.fig;
     }
     this.swaps = [];
+    this.asking = false;
     this.botFound.clear();
     this.takeSeats();
     for (const t of TEAM_IDS) this.screenText.crew(t, this.players.filter((p) => p.team === t));
@@ -739,7 +741,7 @@ export class FinaleGame extends Match {
 
   protected press(p: Player, btn: Btn): void {
     // (it says B, so that everybody knows where it is; but whoever presses A holds the right one too)
-    if (this.swaps.length && this.asking && (btn === 'B' || btn === 'A')) this.honk(p);
+    if (this.asking && (btn === 'B' || btn === 'A')) this.honk(p);
     if (this.playback && btn === 'A') this.hammer++;
   }
 

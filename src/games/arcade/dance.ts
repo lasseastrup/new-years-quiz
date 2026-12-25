@@ -31,7 +31,7 @@ const WORTH = 20;
 const HELD = 0.5;
 const DONE = 0.35;
 
-/** The four ways, in the order of the lanes: ← ↓ ↑ →, coloured like the buttons X A Y B. */
+/** The four ways, in the order of the lanes: ← ↓ ↑ →, coloured like the buttons X A Y B. (By where they sit: left is left.) */
 const COLORS = ['#2f9bff', '#2fd673', '#ffd12e', '#ff4660'];
 const BUTTONS: Btn[] = ['X', 'A', 'Y', 'B'];
 const TURN = [Math.PI / 2, Math.PI, 0, -Math.PI / 2];
@@ -280,7 +280,7 @@ export class DanceGame extends ArcadeGame {
   private keys(p: Player): string {
     const inp = this.show.input;
     if (p.bot || (this.perTeam === 2 && p.slot === 0 && inp.shared(p.team))) return '';
-    return BUTTONS.map((b, i) => `<u style="--c:${COLORS[i]}">${esc(inp.label(p.team, b, p.slot))}</u>`).join('');
+    return BUTTONS.map((b, i) => `<u style="--c:${COLORS[i]}">${esc(inp.label(p.team, b, p.slot, true))}</u>`).join('');
   }
 
   private kurtFace(): THREE.Texture {
@@ -534,8 +534,8 @@ export class DanceGame extends ArcadeGame {
 
   // ═════════════════════════════ playing ═════════════════════════════
 
-  protected press(p: Player, btn: Btn): void {
-    const dir = BUTTONS.indexOf(btn);
+  protected press(p: Player, _btn: Btn, spot: Btn): void {
+    const dir = BUTTONS.indexOf(spot);
     if (dir < 0) return;
     // the half with the stick has no such buttons: its shoulder button means nothing here
     if (this.perTeam === 2 && p.slot === 0 && this.show.input.shared(p.team)) return;
@@ -576,7 +576,7 @@ export class DanceGame extends ArcadeGame {
   private holding(t: Track, dir: number): boolean {
     if (t.p.bot) return true;
     if (t.stick === dir) return true;
-    return this.show.input.held(t.p.team, BUTTONS[dir], t.p.slot);
+    return this.show.input.held(t.p.team, BUTTONS[dir], t.p.slot, true);
   }
 
   private windows(t: Track): [number, number, number] {

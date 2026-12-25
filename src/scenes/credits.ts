@@ -151,7 +151,11 @@ export class Credits extends Scene {
     this.leader = new Leader(this.root);
     this.keep = new Keepsakes(show, this.html('cr-keep'));
     void this.script.run(() => this.evening());
-    void this.build().catch((e) => console.error(e));
+    void this.build().catch((e) => {
+      console.error(e);
+      // (no lake: the film stays stuck, but "Next" goes on to midnight)
+      this.over = true;
+    });
   }
 
   override exit(): void {

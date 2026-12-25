@@ -244,7 +244,7 @@ export class RaceGame extends BigGame {
       smoke: this.smoke,
       sound: (n, o) => this.sound(n, o),
       comment: (t, force) => this.comment(t, force),
-      message: (t, cls, secs, small) => this.message(t, cls, secs, small),
+      message: (t, cls, secs, small) => this.message(t, cls, secs, small && this.show.input.words(small)),
       boom: (at, o) => this.boom(at, o),
       rumble: (k, strong, weak, ms) => {
         const p = this.players.find((x) => x.index === k.index);

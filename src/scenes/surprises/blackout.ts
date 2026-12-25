@@ -62,6 +62,8 @@ export class Blackout extends Surprise<FlatHome> {
   private gnaw = 0;
   private bots = new URLSearchParams(location.search).has('bots');
   private cut = false;
+  /** The music stops a moment before the picture. */
+  private stopped = false;
 
   protected async script(): Promise<void> {
     const a = this.show.audio;
@@ -150,6 +152,7 @@ export class Blackout extends Surprise<FlatHome> {
     b.style.opacity = '';
     b.innerHTML = '<i class="top"></i><i class="bot"></i><i class="line"></i>';
     const [top, bot, line] = [...b.children] as HTMLElement[];
+    this.stopped = true;
     this.show.audio.setMusic(null, 0.01);
     this.show.kurt.hide();
     this.sound('poweroff');
@@ -235,8 +238,8 @@ export class Blackout extends Surprise<FlatHome> {
   }
 
   private lights(): void {
-    if (!this.cut) return;
-    this.cut = false;
+    if (!this.cut && !this.stopped) return;
+    this.cut = this.stopped = false;
     this.show.hud.setVisible(true);
     this.home.hide(false);
   }

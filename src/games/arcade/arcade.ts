@@ -212,7 +212,7 @@ export abstract class ArcadeGame extends Scene {
   /** Every frame, always (also behind the card and during the celebration). */
   protected idle(_dt: number): void {}
   /** A player pressed a button. */
-  protected press(_p: Player, _btn: Btn): void {}
+  protected press(_p: Player, _btn: Btn, _spot: Btn): void {}
   /** The computer plays for `p` (tests, or nobody has that controller): fill in p.move, p.a and p.b. */
   protected abstract think(p: Player, dt: number): void;
   /** The clock has run out. The default: most points wins; a draw plays on until someone leads. */
@@ -1235,7 +1235,7 @@ export abstract class ArcadeGame extends Scene {
     }
     if (e.btn === 'B' && this.ads.length && this.closeAd()) return;
     const p = this.players.find((x) => x.team === e.team && this.slotOf(x) === e.slot);
-    if (p && !p.bot) this.press(p, e.btn);
+    if (p && !p.bot) this.press(p, e.btn, e.spot ?? e.btn);
   }
 
   /** The opponents of a team. */

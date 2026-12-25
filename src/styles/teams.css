@@ -39,6 +39,8 @@
 .tm-pad.ok .tm-halves div { background: rgba(255, 255, 255, .2); }
 .tm-halves u { display: block; text-decoration: none; font-size: 27px; opacity: .8; }
 .btn-dot.sq { width: auto; padding: 0 .4em; border-radius: .5em; background: #4b4763; color: #fff; }
+.tm-cross { position: absolute; left: 50%; top: -92px; translate: -50% 0; padding: 8px 30px 12px; font-size: 34px; font-weight: 600; background: #fffaf0; color: #3a2168; border-radius: 12px; box-shadow: 0 6px 0 rgba(30, 10, 60, .3), 0 14px 22px rgba(20, 6, 50, .4); transform: rotate(-.4deg); white-space: nowrap; }
+.tm-cross .btn-dot { font-size: .9em; vertical-align: -.06em; }
 .tm-none { position: absolute; left: 50%; top: -330px; translate: -50% 0; padding: 14px 40px 18px; font-size: 46px; font-weight: 700; background: #fffaf0; color: #3a2168; border-radius: 14px; box-shadow: 0 8px 0 rgba(30, 10, 60, .3), 0 20px 28px rgba(20, 6, 50, .42); animation: tm-breathe 1.4s ease-in-out infinite; white-space: nowrap; }
 @keyframes tm-breathe { 50% { transform: scale(1.04) rotate(1deg); } }
 

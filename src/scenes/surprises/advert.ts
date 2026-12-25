@@ -408,7 +408,9 @@ export class Advert extends Surprise {
       await this.until(() => this.first !== null, trap ? 1.25 : 3.2);
       this.live = 'none';
       this.btn = null;
-      const by = this.first as TeamId | null;
+      // (whoever pressed just before it went is still in time, also if the press was being held back)
+      const by = (this.first as TeamId | null) ?? (this.late as { team: TeamId } | null)?.team ?? null;
+      this.late = null;
       if (by) {
         hits++;
         b.classList.add('hit');

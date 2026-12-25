@@ -1,5 +1,7 @@
 /* The letters for things that are printed: Kurt-Posten, wanted posters, the museum,
    the film. (The fonts are in src/assets/fonts, with their licences.) */
+/* The four signs on a PlayStation controller, as fat and round as the letters: every computer draws them differently, and most of them far too small. */
+@font-face { font-family: 'Kurts knapper'; font-weight: 100 900; font-display: block; src: url('../assets/fonts/kurts-knapper.woff2') format('woff2'); unicode-range: U+25A1, U+25B3, U+25CB, U+2715; }
 @font-face { font-family: 'UnifrakturMaguntia'; font-weight: 400; font-display: block; src: url('../assets/fonts/unifrakturmaguntia-latin-400-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Playfair Display'; font-weight: 900; font-display: block; src: url('../assets/fonts/playfair-display-latin-900-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Playfair Display'; font-weight: 700; font-style: italic; font-display: block; src: url('../assets/fonts/playfair-display-latin-700-italic.woff2') format('woff2'); }

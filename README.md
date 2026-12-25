@@ -111,9 +111,16 @@ From the finale on, the total score is secret until the award show.
 
 ## Controllers
 
-Xbox, PlayStation or Switch Pro, by USB or Bluetooth: up to **two per team**. They are paired in
+Xbox, PlayStation or Nintendo Switch, by USB or Bluetooth: up to **two per team**. They are paired in
 *Mød holdene*, and Kurt says how. The screen always shows whose turn it is and the right button names.
 Kurt picks who plays, and keeps count, so everyone gets the same number of turns.
+
+- **PlayStation:** when Kurt says A, it's ✕, and B is ○. He explains that too.
+- **Nintendo:** A is the button marked A. A pair of Joy-Cons counts as one controller, so two players can hold
+  one each, upright.
+- **Other controllers** usually work as well. If the browser doesn't know one, the show learns which button is A
+  the first time you press it in *Mød holdene*. Did it learn the wrong one? Push the stick to the other side
+  and back, and press the right one.
 
 **Two players on one controller:** hold it together, one hand each.
 

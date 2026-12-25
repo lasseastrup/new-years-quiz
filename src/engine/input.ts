@@ -1,12 +1,10 @@
 import { CONFIG, type TeamId } from '../config.ts';
+import { NINTENDO, OddPad, STANDARD } from './oddpad.ts';
 import { TEAM_IDS } from './state.ts';
 
 export type Btn =
   | 'A' | 'B' | 'X' | 'Y' | 'LB' | 'RB' | 'LT' | 'RT'
   | 'SELECT' | 'START' | 'LS' | 'RS' | 'UP' | 'DOWN' | 'LEFT' | 'RIGHT' | 'HOME';
-
-/** W3C "standard" gamepad mapping order. A/B/X/Y are *positions* (bottom/right/left/top). */
-const STANDARD: Btn[] = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'SELECT', 'START', 'LS', 'RS', 'UP', 'DOWN', 'LEFT', 'RIGHT', 'HOME'];
 
 export type PadKind = 'xbox' | 'playstation' | 'nintendo' | 'generic' | 'phone' | 'keyboard';
 
@@ -19,7 +17,10 @@ export interface PadEvent {
   team: TeamId | null;
   /** Which of the team's players pressed it (always 0 while each team plays with one). */
   slot: Slot;
+  /** What the button is called: Kurt says "press A", and then it had better be the one with an A on it. */
   btn: Btn;
+  /** Where it sits, named after an Xbox controller (A = at the bottom). Only a Nintendo controller is any different. */
+  spot?: Btn;
   /** Gamepad index (100+ = a phone), or -1 for keyboard emulation. */
   pad: number;
 }
@@ -28,6 +29,8 @@ export interface PadEvent {
 export interface PadLike {
   readonly index: number;
   readonly id: string;
+  /** 'standard', or '' when the browser has no idea what this is. */
+  readonly mapping?: string;
   readonly connected: boolean;
   readonly axes: readonly number[];
   readonly buttons: readonly { readonly pressed: boolean; readonly value: number }[];
@@ -62,11 +65,10 @@ const LABELS: Record<Exclude<PadKind, 'keyboard'>, Partial<Record<Btn, string>>>
   generic: { A: 'A', B: 'B', X: 'X', Y: 'Y', LB: 'LB', RB: 'RB' },
   phone: { A: 'A', B: 'B', X: 'X', Y: 'Y', LB: 'L', RB: 'R' },
   playstation: { A: '✕', B: '○', X: '□', Y: '△', LB: 'L1', RB: 'R1' },
-  // Nintendo layout: bottom = B, right = A, left = Y, top = X
-  nintendo: { A: 'B', B: 'A', X: 'Y', Y: 'X', LB: 'L', RB: 'R' },
+  nintendo: { A: 'A', B: 'B', X: 'X', Y: 'Y', LB: 'L', RB: 'R' },
 };
 
-/** Quiz colours by button *position* (bottom/right/left/top). */
+/** The buttons' colours all through the show. */
 export const BTN_COLORS: Partial<Record<Btn, string>> = {
   A: '#2fd15a',
   B: '#ff4b4b',
@@ -77,14 +79,19 @@ export const BTN_COLORS: Partial<Record<Btn, string>> = {
 function kindFromId(id: string): PadKind {
   const s = id.toLowerCase();
   if (s.startsWith('telefon')) return 'phone';
-  if (/054c|playstation|dualshock|dualsense|wireless controller/.test(s)) return 'playstation';
+  if (/054c|playstation|dualshock|dualsense/.test(s)) return 'playstation';
+  // (on a Mac it says "Xbox Wireless Controller")
+  if (/045e|x-?box|xinput/.test(s)) return 'xbox';
   if (/057e|nintendo|switch|pro controller|joy-con/.test(s)) return 'nintendo';
-  if (/045e|xbox|xinput/.test(s)) return 'xbox';
+  // that's all a PlayStation 4 controller has to say for itself
+  if (/wireless controller/.test(s)) return 'playstation';
   return 'generic';
 }
 
 const DEADZONE = 0.24;
 const SAVE_KEY = 'nytaarsquiz-pads2';
+/** Which button is A on the controllers the browser doesn't know, by model. */
+const LEARNT_KEY = 'nytaarsquiz-pads-a';
 
 /**
  * Two players sharing one controller, each holding their own half: the left
@@ -147,6 +154,14 @@ export class Input {
   private pads = new Map<number, PadLike>();
   /** Phones used as controllers (see remote.ts), by index 100 and up. */
   readonly phones = new Map<number, PadLike>();
+  /** Controllers the browser doesn't know, translated. */
+  private readonly odd = new Map<number, OddPad>();
+  /**
+   * Everybody has been asked to press A, so a controller the browser doesn't
+   * know can show us which button that is. Says for which ones the next press
+   * is the answer.
+   */
+  asking: ((pad: number) => boolean) | null = null;
 
   constructor() {
     window.addEventListener('keydown', (e) => {
@@ -282,7 +297,7 @@ export class Input {
   poll(): void {
     const before = new Set(this.pads.keys());
     this.pads.clear();
-    for (const gp of navigator.getGamepads ? navigator.getGamepads() : []) if (gp && gp.connected) this.pads.set(gp.index, gp);
+    for (const gp of navigator.getGamepads ? navigator.getGamepads() : []) if (gp && gp.connected) this.pads.set(gp.index, gp.mapping === '' ? this.translate(gp) : gp);
     for (const [i, p] of this.phones) if (p.connected) this.pads.set(i, p);
     if (this.perTeam === 2) this.watch(before);
     for (const gp of this.pads.values()) {
@@ -290,7 +305,8 @@ export class Input {
       const now: boolean[] = [];
       for (let i = 0; i < gp.buttons.length; i++) now[i] = gp.buttons[i].pressed || gp.buttons[i].value > 0.5;
       this.prevButtons.set(gp.index, now);
-      for (let i = 0; i < now.length && i < STANDARD.length; i++) if (now[i] && !prev[i]) this.press(gp, STANDARD[i], false);
+      const names = this.namesOf(gp);
+      for (let i = 0; i < now.length && i < STANDARD.length; i++) if (now[i] && !prev[i]) this.press(gp, names[i], false, STANDARD[i]);
       // The sticks also work as d-pads for menus (edge-triggered).
       for (const k of [0, 1]) {
         const ax = gp.axes[k * 2] ?? 0;
@@ -308,6 +324,32 @@ export class Input {
         });
       }
     }
+  }
+
+  private translate(gp: Gamepad): OddPad {
+    let o = this.odd.get(gp.index);
+    if (!o || o.id !== gp.id) {
+      o = new OddPad(gp.index, gp.id, this.learnt()[gp.id] ?? null);
+      this.odd.set(gp.index, o);
+    }
+    if (o.read(gp, this.asking?.(gp.index) ?? false))
+      try {
+        localStorage.setItem(LEARNT_KEY, JSON.stringify({ ...this.learnt(), [gp.id]: o.a }));
+      } catch {
+        /* ignore */
+      }
+    return o;
+  }
+  private learnt(): Record<string, number> {
+    try {
+      return (JSON.parse(localStorage.getItem(LEARNT_KEY) ?? '{}') as Record<string, number> | null) ?? {};
+    } catch {
+      return {};
+    }
+  }
+  /** Do we know which button is A on this controller? */
+  knows(pad: number): boolean {
+    return this.odd.get(pad)?.a !== null;
   }
 
   /** Nobody is in the middle of anything: those who have a controller now share what there is, at once. */
@@ -334,7 +376,7 @@ export class Input {
       }
   }
 
-  private press(gp: PadLike, btn: Btn, rightStick: boolean): void {
+  private press(gp: PadLike, btn: Btn, rightStick: boolean, spot = btn): void {
     let team = this.teamOfPad(gp.index);
     if (team === null && this.autoBind) {
       const kids = this.padsOf('kids').length;
@@ -345,19 +387,19 @@ export class Input {
       }
     }
     if (team === null) {
-      if (!rightStick) this.emit({ team, slot: 0, btn, pad: gp.index });
+      if (!rightStick) this.emit({ team, slot: 0, btn, spot, pad: gp.index });
       return;
     }
     if (this.shared(team)) {
       if (rightStick) this.emit({ team, slot: 1, btn, pad: gp.index });
       else if (LEFT_HALF[btn]) this.emit({ team, slot: 0, btn: LEFT_HALF[btn], pad: gp.index });
-      else if (RIGHT_HALF[btn]) this.emit({ team, slot: 1, btn: RIGHT_HALF[btn], pad: gp.index });
+      else if (RIGHT_HALF[btn]) this.emit({ team, slot: 1, btn: RIGHT_HALF[btn], spot: RIGHT_HALF[spot], pad: gp.index });
       return;
     }
     // the right stick is no d-pad when you have the controller to yourself
     if (rightStick) return;
     const slot: Slot = this.perTeam === 2 && this.places(team).indexOf(gp.index) === 1 ? 1 : 0;
-    this.emit({ team, slot, btn, pad: gp.index });
+    this.emit({ team, slot, btn, spot, pad: gp.index });
   }
 
   /** The controllers that steer a player, and which half of them. */
@@ -426,14 +468,15 @@ export class Input {
     return false;
   }
 
-  /** Is a button currently held down? */
-  held(team: TeamId, btn: Btn, slot: Slot = 0): boolean {
+  /** Is a button currently held down? (`bySpot`: the one that sits there, whatever it's called.) */
+  held(team: TeamId, btn: Btn, slot: Slot = 0, bySpot = false): boolean {
     if (this.key(team, slot, btn)) return true;
     const { pads, half } = this.source(team, slot);
     const map = half === 'left' ? LEFT_HALF : half === 'right' ? RIGHT_HALF : null;
     for (const gp of pads) {
-      for (let i = 0; i < STANDARD.length; i++) {
-        const b = map ? map[STANDARD[i]] : STANDARD[i];
+      const names = bySpot ? STANDARD : this.namesOf(gp);
+      for (let i = 0; i < names.length; i++) {
+        const b = map ? map[names[i]] : names[i];
         if (b === btn && gp.buttons[i]?.pressed) return true;
       }
     }
@@ -442,15 +485,39 @@ export class Input {
 
   kind(team: TeamId, slot: Slot = 0): PadKind {
     const gp = this.source(team, slot).pads[0];
-    if (!gp) return 'keyboard';
+    return gp ? this.kindOf(gp) : 'keyboard';
+  }
+  kindOf(gp: PadLike): PadKind {
     if (CONFIG.controllerLabels !== 'auto' && gp.index < 100) return CONFIG.controllerLabels;
     return kindFromId(gp.id);
   }
+  /** What its buttons are called, place by place. */
+  private namesOf(gp: PadLike): readonly Btn[] {
+    if (gp instanceof OddPad) return gp.names;
+    return this.kindOf(gp) === 'nintendo' ? NINTENDO : STANDARD;
+  }
 
-  /** What to print on screen for a button, e.g. "A", "✕" or the keyboard key. */
-  label(team: TeamId, btn: Btn, slot: Slot = 0): string {
+  /**
+   * A text on the screen that says A or B. When everybody has a PlayStation
+   * controller, those buttons have other names. (Kurt still says A. He has
+   * explained what he means, in "Mød holdene".)
+   */
+  words(text: string): string {
+    const all = [...this.pads.values()];
+    if (!all.length || !all.every((gp) => this.kindOf(gp) === 'playstation')) return text;
+    return text.replace(/\b[AB]\b/g, (b) => LABELS.playstation[b as Btn]!);
+  }
+
+  /** Is there a PlayStation controller, with crosses and circles instead of letters? */
+  get crosses(): boolean {
+    return [...this.pads.values()].some((gp) => this.kindOf(gp) === 'playstation');
+  }
+
+  /** What to print on screen for a button, e.g. "A", "✕" or the keyboard key. (`bySpot`: for the one that sits there.) */
+  label(team: TeamId, btn: Btn, slot: Slot = 0, bySpot = false): string {
     const k = this.kind(team, slot);
     if (k === 'keyboard') return KEY_LABEL[team][slot][btn] ?? btn;
+    if (bySpot) btn = this.namesOf(this.source(team, slot).pads[0])[STANDARD.indexOf(btn)];
     // the left player of a shared controller acts with the shoulder button, and by pressing the stick itself
     if (this.shared(team) && slot === 0 && btn === 'A') return LABELS[k].LB ?? 'LB';
     if (this.shared(team) && slot === 0 && btn === 'B') return 'pind-klik';

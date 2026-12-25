@@ -193,6 +193,7 @@ export class Show {
     this._kurt3d?.reset();
     // the games may have two players on each team; everywhere else a team is one
     this.input.perTeam = 1;
+    this.input.asking = null;
     this.state.flush();
     this.current = null;
   }
@@ -529,7 +530,7 @@ export class Show {
   /** The controllers have ended up on the wrong teams: they can be moved on the rule card (see VersusCard.move). */
   mixPads(): void {
     this.input.shaken = true;
-    this.hud.toast('🎮 Byttet om? På det næste regelkort: <b>Skub pinden mod jeres egen side, og tryk på A</b>', 5600, 'pad');
+    this.hud.toast(`🎮 Byttet om? På det næste regelkort: <b>${this.input.words('Skub pinden mod jeres egen side, og tryk på A')}</b>`, 5600, 'pad');
   }
 
   private openMenu(): void {
