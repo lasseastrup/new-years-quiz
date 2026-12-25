@@ -191,6 +191,12 @@ export class MicroGame extends ArcadeGame implements Ctx {
     this.studio(two ? 25.5 : 24.6);
 
     this.layer.classList.add('micro');
+    // (a tablecloth, sprinkles and a glass are like nothing else here: one lot of each ready now, or the picture stops when they turn up)
+    for (const m of MICROS.filter((q) => q.id === 'pust' || q.id === 'skaenk')) {
+      m.make(this);
+      this.inStock(...this.stands.flatMap((s) => [...s.prop.children]));
+      this.reset();
+    }
     this.idleScreen();
   }
 

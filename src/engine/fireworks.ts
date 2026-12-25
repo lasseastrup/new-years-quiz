@@ -573,7 +573,7 @@ export class Fireworks {
 
     this.flashLevel *= Math.exp(-Math.abs(dt) * 3.2);
     this.lit += (this.flashLevel - this.lit) * (1 - Math.exp(-Math.abs(dt) * 9));
-    const k = 1 - Math.exp(-Math.abs(dt) * 6);
+    const k = 1 - Math.exp(-Math.abs(dt) * 2.8);
     this.flash.position.lerp(this.litAt, k);
     this.flash.color.lerp(this.litColor, k);
     this.flash.intensity = this.lit * 700 * (0.2 + 0.8 * CONFIG.look.flash);

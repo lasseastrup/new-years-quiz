@@ -183,6 +183,8 @@ const HOT_ALONE = 12;
 const DOUBLE = 5;
 /** How high a figure's middle is above its feet. */
 const BELLY = 1.62;
+/** So many different things stand in the way. */
+const HURDLES = 12;
 const RACKS: Rack[] = ['plain', 'sway', 'tower', 'gold', 'wall', 'run', 'giant', 'plain', 'run', 'tower', 'gold', 'giant'];
 const FACES: Face[] = ['calm', 'scared', 'goldCalm', 'goldScared'];
 const PARTY = ['#ff4d6d', '#ffd23f', '#3ddcff', '#7dff6a', '#ffffff'];
@@ -295,6 +297,9 @@ export class BowlGame extends BigGame {
     v1.set(0, 3.2, PIN_Z + 14).sub(v0).setLength(four ? 28 : 17).add(v0); // (sharp on those who stand there)
     this.setHome(v0.clone(), v1.clone(), 44);
     for (const l of this.lanes) this.nextBall(l, true);
+    // (hurdles and presents come later on: all of them ready now, or the picture stops when they do)
+    for (let k = 0; k < HURDLES; k++) this.inStock(this.aHurdle(k));
+    for (const k of ['big', 'three', 'bomb'] as const) this.inStock(this.aPresent(k));
   }
 
   /** The n'th ball's obstacles: a little more each time. */
@@ -514,9 +519,22 @@ export class BowlGame extends BigGame {
     this.go(l, first ? 'aim' : 'back');
   }
 
+  private aHurdle(kind: number): THREE.Object3D {
+    return this.copy(`rock${kind}`, () => {
+      const o = hurdle(this.place, this.land.mats, kind);
+      const w = warning();
+      w.position.y = 3;
+      o.add(w);
+      return o;
+    });
+  }
+  private aPresent(kind: 'big' | 'three' | 'bomb'): THREE.Object3D {
+    const colors = { big: ['#dc3d94', '#ffd76a'], three: ['#2a9fb8', '#fff3dc'], bomb: ['#2b2f3c', '#ff8a2a'] }[kind] as [string, string];
+    return this.copy(kind, () => presentBox(this.land.mats, colors));
+  }
+
   private layCourse(l: Lane): void {
     for (const t of [...l.rocks, ...l.boosts, ...(l.gift ? [l.gift] : [])]) t.o.removeFromParent();
-    const { mats } = this.land;
     const put = (o: THREE.Object3D, u: number, z: number, lift = 0): Thing => {
       const m = u * -l.side; // mirrored, so both teams have it equally hard
       const slope = Math.atan2(runY(z - 0.4) - runY(z + 0.4), 0.8);
@@ -525,14 +543,7 @@ export class BowlGame extends BigGame {
       return { o, u: m, z, v: new THREE.Vector3(), t: -1 };
     };
     l.rocks = l.course.rocks.map((r, i) => {
-      const kind = (i + l.n) % 12;
-      const t = put(this.copy(`rock${kind}`, () => {
-        const o = hurdle(this.place, mats, kind);
-        const w = warning();
-        w.position.y = 3;
-        o.add(w);
-        return o;
-      }), r.u, r.z);
+      const t = put(this.aHurdle((i + l.n) % HURDLES), r.u, r.z);
       t.o.userData.warn = t.o.children.find((o) => (o as THREE.Sprite).isSprite);
       return t;
     });
@@ -540,8 +551,7 @@ export class BowlGame extends BigGame {
     const g = l.course.gift;
     l.gift = null;
     if (!g) return;
-    const ribbon = { big: ['#c93a46', '#ffd76a'], three: ['#2f8f5b', '#fff3dc'], bomb: ['#2b2f3c', '#ff8a2a'] }[g.kind] as [string, string];
-    l.gift = put(this.copy(g.kind, () => presentBox(mats, ribbon)), g.u, g.z);
+    l.gift = put(this.aPresent(g.kind), g.u, g.z);
     l.gift.o.scale.setScalar(0.8);
   }
 

@@ -403,7 +403,8 @@ export class TeamsScene extends Scene implements Room {
       this.signs[t].y = 8.6;
       this.signs[t].on = 1;
     }
-    void this.fly([0, 5.1, BACK_Z - 0.4], 1.2);
+    // (in the middle of the gap between the signs, and one name is longer than the other)
+    void this.fly([(this.signs.kids.width - this.signs.adults.width) / 4, 5.1, BACK_Z - 0.4], 1.2);
     this.lens.go(PADS, 1.2);
     this.setTitle(HOLD_TEKST.controllere, input.words(HOLD_TEKST.controllereSmaa));
     await this.wait(0.7);

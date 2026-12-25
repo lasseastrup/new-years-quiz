@@ -154,6 +154,7 @@ export class TeamSign {
   private swingV = 0;
   /** 0–1: how much of it is lit. */
   on = 0;
+  readonly width: number;
   private level = 0;
   private t = Math.random() * 9;
 
@@ -163,7 +164,7 @@ export class TeamSign {
     const o = { height, depth: 0.2, gap: 0.1 };
     const body = letters(text, o);
     const front = letters(text, { ...o, depth: 0.03, bevel: 0 });
-    const w = body.reduce((a, l) => Math.max(a, Math.abs(l.x) + l.w / 2), 0) * 2 + 1.5;
+    const w = (this.width = body.reduce((a, l) => Math.max(a, Math.abs(l.x) + l.w / 2), 0) * 2 + 1.5);
     const h = 2.1;
     const b = new Build();
     b.add(mats.get('gloss'), box(w, h, 0.3, 0.14), '#1c1238', [0, height / 2, -0.32]);
