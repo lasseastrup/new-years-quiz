@@ -190,7 +190,8 @@ Wi-Fi, and nothing goes over the internet.
 A big **Næste** button, back, skip a line, pause, and the [time plan](#when-will-we-be-done).
 Below that: points, jokers, passing the controller, [who gets a little help](#fair-play), and jumping to
 any part. While a game is running, Næste is locked, so two quick taps can't end it by accident; a stop
-button asks first. Now and then Kurt whispers something that only shows on the phone.
+button asks first. Now and then Kurt whispers something that only shows on the phone. During dessert there are
+buttons for a countdown to round 2 (5 or 10 minutes, on the TV) and for *Pausen er slut*.
 
 **⏸️ Pause** is a break with a show of its own: Kurt tucks himself up in his armchair and mumbles in his
 sleep while robot vacuum cleaners tidy up. The phone has buttons for vacuum cleaners, jokes and calling
@@ -270,6 +271,7 @@ Everything happens on the TV while you do it on the phone.
 | *Port 5173 is already in use* | The show is already running in another terminal window. Use that one, or close it and try again |
 | Parts are skipped, the mouse moves by itself, or one controller counts as two | Close Steam and DS4Windows completely |
 | A game is stuck, or nobody wants to play it | Next twice quickly. Nobody gets the points, and a joker is given back |
+| The TV says *Noget gik i stykker* | Press Next once more, and the show goes on. The points are safe |
 | Kurt shuts his eyes and says *Øjeblik!* | The graphics card has restarted. The game waits, and goes on after a few seconds. If it doesn't, Kurt asks you to press Space |
 | The picture stutters | Plug the computer into the wall, and close other programs. If that's not enough, turn down the [picture quality](#picture-quality) |
 | No sound | Press M. Then check the volume on the TV, and that the computer sends its sound there. If the TV has been off, or the speaker ran out of battery, the show starts its sound again by itself, in the right place in the music |
@@ -394,7 +396,7 @@ it's done. `surprises: false` in `src/config.ts` turns them all off. Texts and c
 
 **The shop isn't a shop.** When everyone thinks they're about to spend their points, **Kedezilla**
 arrives: a giant made of old PowerPoint slides, who wants the evening back to 2023. Kids and parents play
-*together*, four at a time, and everybody gets a turn. It takes about 6½ minutes, and Next twice jumps to
+*together*, four at a time, and everybody gets a turn. It takes about 7 minutes, and Next twice jumps to
 the next part. Both teams get 1.000 points, and Lille Kedezilla can be bought for the finale.
 
 **In the finale** the ball is the old year itself, and in the end it's fired out over the city.
