@@ -185,7 +185,8 @@ export class Input {
     window.addEventListener('blur', () => this.kbHeld.clear());
     window.addEventListener('gamepadconnected', (e) => {
       console.info(`🎮 Controller ${e.gamepad.index} tilsluttet: ${e.gamepad.id}`);
-      if (e.gamepad.mapping !== '') this.shaken = true;
+      // (one the browser doesn't know: only if it's a controller for sure)
+      if (e.gamepad.mapping !== '' || this.odd.get(e.gamepad.index)?.alive) this.shaken = true;
     });
     window.addEventListener('gamepaddisconnected', (e) => {
       // it keeps its place on the team: a controller that fell asleep comes back with the same number
@@ -363,6 +364,10 @@ export class Input {
   /** Do we know which button is A on this controller? */
   knows(pad: number): boolean {
     return this.odd.get(pad)?.a !== null;
+  }
+  /** Something isn't right: next time they are asked, they may show us once more which button is A. */
+  forget(): void {
+    for (const o of this.odd.values()) o.a = null;
   }
 
   /** Nobody is in the middle of anything: those who have a controller now share what there is, at once. */

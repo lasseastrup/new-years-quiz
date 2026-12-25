@@ -531,6 +531,7 @@ export class Show {
   /** The controllers have ended up on the wrong teams: they can be moved on the rule card (see VersusCard.move). */
   mixPads(): void {
     this.input.shaken = true;
+    this.input.forget();
     this.hud.toast(`🎮 Byttet om? På det næste regelkort: <b>${this.input.words('Skub pinden mod jeres egen side, og tryk på A')}</b>`, 5600, 'pad');
   }
 

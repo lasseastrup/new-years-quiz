@@ -121,8 +121,8 @@ Kurt picks who plays, and keeps count, so everyone gets the same number of turns
 - **Close Steam** (and DS4Windows) before you start. They turn controllers into a keyboard and a mouse, or make
   a copy of each one. If you forget, the show notices, says so, and ignores the keys they press.
 - **Other controllers** usually work as well. If the browser doesn't know one, the show learns which button is A
-  the first time you press it in *Mød holdene*. Did it learn the wrong one? Push the stick to the other side
-  and back, and press the right one.
+  the first time you press it in *Mød holdene*. Did it learn the wrong one? Press the right one twice in a row
+  there. Later in the evening: **P** and then **B**, and press it on the card before the next game.
 
 **Two players on one controller:** hold it together, one hand each.
 

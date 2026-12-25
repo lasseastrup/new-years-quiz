@@ -81,7 +81,8 @@ export class Photographer {
         c = document.createElement('canvas');
         c.width = c.height = 8;
       }
-      this.album.set(key, c);
+      // (the graphics card has just gone missing: a blank picture isn't worth keeping)
+      if (!this.renderer.getContext().isContextLost()) this.album.set(key, c);
     }
     return c;
   }

@@ -236,7 +236,8 @@ export class TeamsScene extends Scene {
     kurt.hide();
     input.autoBind = false;
     // a controller the browser doesn't know shows us which button is A: the one they press for their own team
-    input.asking = (pad) => !!input.teamOfPad(pad) && this.pads.some((p) => p.pad === pad && !p.gone && !p.ready);
+    // (two may share it, and the one on the left has said hello with a shoulder button: then we still don't know)
+    input.asking = (pad) => !!input.teamOfPad(pad) && this.pads.some((p) => p.pad === pad && !p.gone && (!p.ready || !input.knows(pad)));
     this.padBox = el('div', 'tm-pads');
     this.layer.appendChild(this.padBox);
     await this.wait(0.5);
@@ -264,14 +265,14 @@ export class TeamsScene extends Scene {
     const { input } = this.show;
     let told = false;
     const crosses = async () => {
-      if (told || !input.crosses) return;
+      if (told || !input.crosses || this.doing !== 'pads') return;
       told = true;
-      await this.talk([HOLD.styrPS]);
+      await this.talk([HOLD.styrPS], 'pads');
     };
-    if (!input.connectedCount()) await this.talk([HOLD.styrIngen]);
-    await this.talk([HOLD.styr1]);
+    if (!input.connectedCount()) await this.talk([HOLD.styrIngen], 'pads');
+    await this.talk([HOLD.styr1], 'pads');
     await crosses();
-    await this.talk([HOLD.styr2]);
+    await this.talk([HOLD.styr2], 'pads');
     while (this.alive && this.doing === 'pads' && !told) {
       await this.wait(0.4);
       await crosses();
@@ -371,17 +372,33 @@ export class TeamsScene extends Scene {
   }
 
   /** The last press, whether another controller did the same at once, and how many times in a row that has happened. */
-  private echo = { btn: '', pad: -1, at: 0, heard: true, n: 0 };
-  /** Two controllers that do exactly the same every time are one controller, and a program that makes a copy of it. */
+  private echo = { btn: '', pad: -1, at: 0, heard: true, n: 0, kinds: new Set<string>(), twin: new Map<number, number>(), told: false };
+  /**
+   * Two controllers that do exactly the same every time are one controller, and a
+   * program that makes a copy of it. When two children hammer on A, they often hit
+   * it at the same time too. But a copy does it with the stick as well as with the
+   * buttons, and it always copies the same one.
+   */
   private listenForCopies(e: PadEvent): void {
     const o = this.echo;
     const now = performance.now();
+    const again = () => {
+      o.n = 0;
+      o.kinds.clear();
+      o.twin.clear();
+    };
     if (!o.heard && o.btn === e.btn && o.pad !== e.pad && now - o.at < 40) {
       o.heard = true;
-      if (++o.n === 3) this.show.hud.toast(HOLD_TEKST.kopi, 12000, 'kopi');
+      if ((o.twin.get(o.pad) ?? e.pad) !== e.pad || (o.twin.get(e.pad) ?? o.pad) !== o.pad) again();
+      o.twin.set(o.pad, e.pad).set(e.pad, o.pad);
+      o.kinds.add(e.btn);
+      if (++o.n >= 3 && o.kinds.size > 1 && !o.told) {
+        o.told = true;
+        this.show.hud.toast(HOLD_TEKST.kopi, 12000, 'kopi');
+      }
       return;
     }
-    if (!o.heard) o.n = 0;
+    if (!o.heard) again();
     Object.assign(o, { btn: e.btn, pad: e.pad, at: now, heard: false });
   }
 
@@ -455,9 +472,12 @@ export class TeamsScene extends Scene {
     await this.wait(0.8);
     this.doing = 'make';
     this.since = 0;
+    // (half a controller that hasn't shown us its A yet: everybody presses A to begin here, too)
+    if (input.connected().some((p) => !input.knows(p.index))) input.asking = (pad) => !input.knows(pad);
     if (round === 0) void this.talk([HOLD.lav2]);
     await this.players();
     this.doing = 'nothing';
+    input.asking = null;
     for (const s of this.seats) {
       if (s.state !== 'done') this.finishSeat(s, true);
       state.setLook(s.team, s.member.index, s.look);
@@ -1059,9 +1079,8 @@ export class TeamsScene extends Scene {
     });
   }
 
-  /** Kurt talks while the players are busy. He stops if they finish first. */
-  private async talk(lines: string[]): Promise<void> {
-    const what = this.doing;
+  /** Kurt talks while the players are busy with something. He stops if they finish first. */
+  private async talk(lines: string[], what = this.doing): Promise<void> {
     for (const l of lines) {
       if (!this.alive || this.doing !== what) return;
       await this.show.kurt.say(l, { bubble: false });

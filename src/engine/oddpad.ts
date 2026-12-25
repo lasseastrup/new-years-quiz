@@ -35,7 +35,7 @@ function orderOf(a: number, n: number, nintendo: boolean): readonly number[] {
 /** Can this be the button they mean by A? (Not the shoulder buttons, and not the one with the logo.) */
 const canBeA = (i: number, n: number): boolean => i < 4 || (i === 14 && n >= 17);
 
-/** The right stick is one of these pairs. */
+/** The right stick is one of these pairs. (The last one only if there's nothing else: both triggers may share number 2.) */
 const STICKS = [[2, 5], [3, 4], [2, 3]] as const;
 const crossIsLast = (axes: readonly number[]): boolean => axes.length === 6 || axes.length === 8;
 
@@ -69,8 +69,10 @@ export class OddPad implements PadLike {
   private order: readonly number[] = [];
   private count = -1;
   private was: boolean[] | null = null;
-  private readonly seen: { trigger: boolean; moved: boolean; calm: number }[] = [];
+  private readonly seen: { stick: boolean; moved: boolean; calm: number }[] = [];
   private at = 0;
+  /** We know which one is A, and then they pressed this one instead. */
+  private tried = -1;
 
   constructor(index: number, id: string, a: number | null) {
     this.index = index;
@@ -78,7 +80,12 @@ export class OddPad implements PadLike {
     this.a = a;
   }
 
-  /** Once a frame. `asked`: they have been asked to press A. Returns true if they just showed us which one that is. */
+  /**
+   * Once a frame. `asked`: they have been asked to press A. Returns true if they
+   * just showed us which one that is. If we know that already (from last time), a
+   * child who tries another button first mustn't turn everything round for the
+   * whole evening: then it takes the same one twice in a row.
+   */
   read(gp: Pick<Gamepad, 'axes' | 'buttons' | 'vibrationActuator'>, asked: boolean, now = performance.now()): boolean {
     const raw = gp.buttons.map((b) => b.pressed || b.value > 0.5);
     let learnt = false;
@@ -86,9 +93,12 @@ export class OddPad implements PadLike {
     if (asked && this.was) {
       const i = raw.findIndex((on, k) => on && !this.was![k] && canBeA(k, raw.length));
       if (i >= 0) {
-        learnt = true;
-        this.a = i;
-        this.count = -1;
+        learnt = i !== this.a && (this.a === null || i === this.tried);
+        this.tried = learnt || i === this.a ? -1 : i;
+        if (learnt) {
+          this.a = i;
+          this.count = -1;
+        }
       }
     }
     this.was = raw;
@@ -153,27 +163,27 @@ export class OddPad implements PadLike {
     return [y === -1, y === 1, x === -1, x === 1];
   }
 
-  /** Which two numbers are the right stick? The ones that have been moved, and that aren't triggers. */
+  /** Which two numbers are the right stick? The ones that rest in the middle, and that have been moved. */
   private rightStick(axes: readonly number[], now: number): readonly [number, number] {
     const dt = Math.min(100, now - this.at);
     this.at = now;
     const end = axes.length > 9 ? 9 : axes.length - (crossIsLast(axes) ? 2 : 0);
     for (let i = 2; i < end; i++) {
       const v = axes[i];
-      // a trigger that nobody touches sits at -1 from the first time we see it
-      const s = (this.seen[i] ??= { trigger: v < -0.9, moved: false, calm: 0 });
-      if (!s.trigger) s.moved ||= Math.abs(v) > 0.35 && Math.abs(v) <= 1;
-      else {
-        // (unless somebody was holding the stick just then: one that rests in the middle is no trigger)
-        s.calm = Math.abs(v) < 0.12 ? s.calm + dt : 0;
-        if (s.calm > 1500) s.trigger = false;
-      }
+      // (exactly nothing: we haven't heard from it yet, and it may be a trigger that sits at -1)
+      if (!v && !this.seen[i]) continue;
+      // a stick rests in the middle when nobody touches it, and a trigger never does
+      const s = (this.seen[i] ??= { stick: false, moved: false, calm: 0 });
+      s.calm = Math.abs(v) < 0.24 ? s.calm + dt : 0;
+      s.stick ||= s.calm > 250;
+      s.moved ||= Math.abs(v) > 0.35 && Math.abs(v) <= 1;
     }
     let best: readonly [number, number] = [none, none];
-    let most = -1;
+    let most = 0;
     for (const p of STICKS) {
-      if (p.some((i) => !this.seen[i] || this.seen[i].trigger)) continue;
-      const k = p.filter((i) => this.seen[i].moved).length;
+      // (somebody who only pushes it sideways hasn't told us about the other half yet: that's fine)
+      if (p.some((i) => i >= end || this.seen[i]?.stick === false) || (p === STICKS[2] && most)) continue;
+      const k = p.reduce((n, i) => n + (this.seen[i] ? 10 + Number(this.seen[i].moved) : 0), 0);
       if (k > most) {
         most = k;
         best = p;
