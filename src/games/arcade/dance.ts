@@ -740,7 +740,8 @@ export class DanceGame extends ArcadeGame {
     const mult = t.strip.querySelector<HTMLElement>('.da-mult')!;
     mult.textContent = m > 1 ? `×${m}` : '';
     const combo = t.strip.querySelector<HTMLElement>('.da-combo')!;
-    combo.textContent = t.combo >= 4 ? `${t.combo} i træk` : '';
+    // (short as soon as there's a multiplier as well: or two partners' signs run into each other)
+    combo.textContent = t.combo < 4 ? '' : m > 1 ? `🔥 ${t.combo}` : `${t.combo} i træk`;
   }
 
   private roll(t: Track, dt: number): void {
