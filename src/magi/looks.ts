@@ -16,6 +16,8 @@ import '../styles/looks.css';
 
 /** Seconds the sign with the new look's name is there. */
 const SIGN = 5.2;
+/** In the middle of a game (where somebody may be standing behind it). */
+const SIGN_IN_GAME = 3.4;
 
 /** What the pages' own things (text, cards, buttons) look like: 0–1 for red, green and blue, from dark to light. */
 type Steps = [r: number[], g: number[], b: number[]];
@@ -110,7 +112,7 @@ export class Looks {
     // (at the bottom of the boards Kurt is talking, and in the dance the arrows are there)
     this.sign.classList.toggle('high', !this.show.subId || this.show.subId.startsWith('dance'));
     this.dom.appendChild(this.sign);
-    this.signT = SIGN;
+    this.signT = this.show.subId ? SIGN_IN_GAME : SIGN;
   }
 
   tick(dt: number): void {

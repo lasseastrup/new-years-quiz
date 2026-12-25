@@ -11,7 +11,7 @@ import { RINK, type Side, type Team } from './sim.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  THE RINK. A tray of ice on a wooden floor, with boards full of adverts, a
-//  fat candy-striped rail round the edge, and two goals that are really exits:
+//  fat striped rail round the edge, and two goals that are really exits:
 //  the old year has to go out through the door. All of it lies on one `deck`,
 //  so somebody big enough can lift the whole thing.
 //
@@ -30,6 +30,8 @@ const POST_H = 2.55;
 const WOOD = '#8a5a3c';
 const NIGHT = '#27306a';
 const SNOW = '#e2eafa';
+/** The rail's stripes, as on the tall poles outside. (Red and white is a candy cane, and Christmas is over.) */
+const VIOLET = '#6238cf';
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 
 export interface Step {
@@ -472,7 +474,7 @@ export class Rink {
     this.deck.add(boards);
 
     // ── the rail: fat and soft, striped like a paper straw ──
-    const stripes = stripeTex(['#fff1d6', '#d63f8c'], 1, 'd');
+    const stripes = stripeTex(['#fff1d6', VIOLET], 1, 'd');
     stripes.wrapS = stripes.wrapT = THREE.RepeatWrapping;
     stripes.repeat.set(26, 1);
     const pipe = (y: number, r: number) => round(0.24, y, r, -Math.PI * 0.5, Math.PI * 1.5, 11).reverse();
@@ -491,7 +493,7 @@ export class Rink {
       // one unit long; its thickness always points out of the rink
       panel.at([left ? -HL : HL, 0, 0], [0, left ? Math.PI : 0, 0]);
       panel.add(gloss, new THREE.BoxGeometry(0.44, FAR * 0.86, 1).translate(0.24, FAR * 0.43, 0.5), tone);
-      panel.add(gloss, new THREE.CylinderGeometry(0.24, 0.24, 1, 12).rotateX(Math.PI / 2).translate(0.24, FAR * 0.86, 0.5), '#d63f8c');
+      panel.add(gloss, new THREE.CylinderGeometry(0.24, 0.24, 1, 12).rotateX(Math.PI / 2).translate(0.24, FAR * 0.86, 0.5), VIOLET);
     }
     this.slides = panel.into(this.deck)[0];
     this.slides.frustumCulled = false;

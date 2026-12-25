@@ -99,7 +99,15 @@ export abstract class Surprise<H extends Home = Home> {
     const end = this.time + most;
     while (!cond() && this.time < end) await this.tl.wait(0.03);
   }
-  protected async say(line: string, o?: SayOpts): Promise<void> {
+  protected say(line: string, o?: SayOpts): Promise<void> {
+    const said = this.utter(line, o);
+    // (nobody waits for a line that's said beside the script, if the surprise is over in the meantime: that's no error)
+    said.catch((e) => {
+      if (e !== STOP) console.error(e);
+    });
+    return said;
+  }
+  private async utter(line: string, o?: SayOpts): Promise<void> {
     if (this.over) throw STOP;
     await this.show.kurt.say(line, o);
     if (this.over) throw STOP;

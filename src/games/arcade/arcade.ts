@@ -1231,10 +1231,10 @@ export abstract class ArcadeGame extends Scene {
         j = -1; // (it may meet another one up there)
       }
     });
-    // (not up behind the scoreboard: then the ones in front move down instead)
-    for (let i = set.length - 1; i > 0; i--) {
+    // (nobody's name goes up behind the scoreboard: the ones in front move down instead)
+    for (let i = set.length - 1; i >= 0; i--) {
       const t = set[i].t;
-      t.at = Math.max(t.at, Math.min(t.y, 184));
+      t.at = Math.max(t.at, 184);
       for (let j = 0; j < i; j++) {
         const o = set[j].t;
         const need = Math.max(t.tall, o.tall) * size;

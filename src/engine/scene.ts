@@ -117,7 +117,15 @@ export abstract class Scene {
   }
 
   /** Kurt says a line; throws (stopping the script) if the scene is gone. */
-  async say(text: string, o?: SayOpts): Promise<void> {
+  say(text: string, o?: SayOpts): Promise<void> {
+    const said = this.speak(text, o);
+    // (nobody waits for a line that's said beside the script, if the scene goes in the meantime: that's no error)
+    said.catch((e) => {
+      if (e !== DEAD) console.error(e);
+    });
+    return said;
+  }
+  private async speak(text: string, o?: SayOpts): Promise<void> {
     if (!this.alive) throw DEAD;
     await this.show.kurt.say(text, o);
     if (!this.alive) throw DEAD;

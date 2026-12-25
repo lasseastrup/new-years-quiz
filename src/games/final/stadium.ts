@@ -82,7 +82,7 @@ export class BigScreen {
     const gloss = mats.get('gloss');
     b.add(gloss, box(16.2, 8.7, 0.8, 0.35), '#232a5c');
     b.add(gloss, box(15.5, 8.0, 0.2, 0.08), '#0b0e26', [0, 0, 0.33]);
-    for (const x of [-1, 1]) b.add(gloss, cyl(0.42, 0.42, 8.6, 16), (_x, y, z, c) => c.set(Math.floor((y + z * 0.6 + x * 0.6) * 1.1) % 2 ? '#fff1d6' : '#d63f8c'), [x * 5.4, -8, -0.2]);
+    for (const x of [-1, 1]) b.add(gloss, cyl(0.42, 0.42, 8.6, 16), (_x, y, z, c) => c.set(Math.floor((y + z * 0.6 + x * 0.6) * 1.1) % 2 ? '#fff1d6' : '#6238cf'), [x * 5.4, -8, -0.2]);
     b.into(this.root);
     this.root.add(face, this.haze);
     const [W, H] = BigScreen.FRAME;
@@ -490,7 +490,7 @@ export class Stadium {
     const gloss = mats.get('gloss');
     const b = new Build();
     for (const [x, z] of MASTS) {
-      b.add(gloss, turned([[0.75, 0], [0.8, 0.5], [0.5, 0.9], [0.4, 10], [0.32, MAST - 1], [0.3, MAST]], 14), (px, y, pz, c) => c.set(y < 0.9 ? NIGHT : Math.floor(y * 0.72 + Math.atan2(pz - z, px - x) * 0.32 + 20) % 2 ? '#fff1d6' : '#d63f8c'), [x, 0, z]);
+      b.add(gloss, turned([[0.75, 0], [0.8, 0.5], [0.5, 0.9], [0.4, 10], [0.32, MAST - 1], [0.3, MAST]], 14), (px, y, pz, c) => c.set(y < 0.9 ? NIGHT : Math.floor(y * 0.72 + Math.atan2(pz - z, px - x) * 0.32 + 20) % 2 ? '#fff1d6' : '#6238cf'), [x, 0, z]);
       const m = new THREE.Matrix4().lookAt(new THREE.Vector3(x * 0.16, 0, z > 0 ? 2 : -3), new THREE.Vector3(x, MAST, z), new THREE.Vector3(0, 1, 0));
       const e = new THREE.Euler().setFromRotationMatrix(m);
       b.add(gloss, box(5.4, 3.9, 0.7, 0.28), '#2c3570', [x, MAST, z], [e.x, e.y, e.z]);

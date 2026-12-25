@@ -309,10 +309,12 @@ export class BombGame extends ArcadeGame {
     spare.visible = false;
     this.field.add(spare);
     this.view.scene.add(this.field);
+    this.layer.classList.add('kanonslag');
     hall.shadows(this.field);
     this.view.pipe.setBloom([0.42, 0.5, 1.6]);
     if (this.row >= 1) this.giantAt = this.row === 1 ? [11, 28, 45] : [17, 41];
-    this.frame({ hx: W + 0.9, hz: H + 0.8, pitch: 57, fov: 26, y: 0.4 });
+    // (so far down that whoever stands in the top row has their head and their name below the scoreboard)
+    this.frame({ hx: W + 0.9, hz: H + 0.8, pitch: 57, fov: 26, y: 0.4, top: 0.6 });
   }
 
   /** Kransekage from 2023: rings of marzipan with icing, and a little flag on top. */
