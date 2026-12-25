@@ -38,6 +38,10 @@ interface Brush {
   shoes: number;
   brush: THREE.Object3D;
   roller: THREE.Object3D;
+  /** The arm's own angles (the walking swings the arm in every frame, and gliding from there would make the brush shake). */
+  ax: number;
+  az: number;
+  turn: number;
   /** Where the trail got its last blot. */
   lastX: number;
   lastZ: number;
@@ -189,7 +193,7 @@ export class PaintGame extends CourtGame {
         this.plant(t, r.p.fig.arms[1]);
       }
       o.visible = false;
-      this.brushes.set(r, { reload: 0, charge: -1, swing: 0, mega: false, wide: 0, shoes: 0, brush: b, roller: o, lastX: r.pos.x, lastZ: r.pos.z, wet: 0, blobs: [], jumped: false, botA: 0.5, botB: 3 });
+      this.brushes.set(r, { reload: 0, charge: -1, swing: 0, mega: false, wide: 0, shoes: 0, brush: b, roller: o, ax: 0.32, az: 0.5, turn: 0, lastX: r.pos.x, lastZ: r.pos.z, wet: 0, blobs: [], jumped: false, botA: 0.5, botB: 3 });
       this.floor2.splat(r.pos.x, r.pos.z, 1.5, r.p.team, 1);
     }
     this.ball = new BigBall(1.35, place === 'hav' ? 'beach' : place === 'slik' ? 'mint' : 'disco', { kids: this.color('kids'), adults: this.color('adults') });
@@ -317,6 +321,11 @@ export class PaintGame extends CourtGame {
     }
     if (!this.able(r) || this.rolling(r)) {
       b.charge = -1;
+      // (from here the arm goes on when it's back on its feet)
+      const arm = r.p.fig.arms[1].rotation;
+      b.ax = arm.x;
+      b.az = arm.z;
+      b.turn = 0;
       return;
     }
     if (r.p.a && b.reload <= 0) b.charge = Math.min(1, Math.max(0, b.charge) + dt / 0.85);
@@ -929,7 +938,7 @@ export class PaintGame extends CourtGame {
     let z = wide ? -0.35 : 0.5;
     let turn = 0;
     if (b.charge >= 0) {
-      x = -3.3 - b.charge * 0.4 + Math.sin(this.time * 42) * 0.06 * b.charge;
+      x = -3.3 - b.charge * 0.4;
       z = 0.3;
       turn = -0.5 * (0.5 + b.charge * 0.5);
     } else if (b.swing > 0) {
@@ -938,9 +947,12 @@ export class PaintGame extends CourtGame {
       z = 0.2;
       turn = -0.45 + t * 0.9;
     }
-    arm.rotation.x += (x - arm.rotation.x) * k;
-    arm.rotation.z += (z - arm.rotation.z) * k;
-    f.body.rotation.y += turn;
+    b.ax += (x - b.ax) * k;
+    b.az += (z - b.az) * k;
+    b.turn += (turn - b.turn) * k;
+    arm.rotation.x = b.ax;
+    arm.rotation.z = b.az;
+    f.body.rotation.y += b.turn;
     b.brush.rotation.x = b.charge >= 0 || b.swing > 0 ? 0 : -0.15;
     const s = b.mega ? 1.5 + Math.sin(this.time * 12) * 0.08 : 1 + Math.max(0, b.charge) * 0.45;
     b.brush.scale.setScalar(b.brush.scale.x + (s - b.brush.scale.x) * k);

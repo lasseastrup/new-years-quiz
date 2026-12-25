@@ -3,9 +3,12 @@
 /* the field's colour, until the two halves have covered it */
 .vc.from:not(.out) { background: radial-gradient(ellipse at 50% 38%, color-mix(in srgb, var(--cat) 42%, #1a0b3d) 0%, color-mix(in srgb, var(--cat) 10%, #07031a) 78%); }
 .vc.from-plain:not(.out) { background: #212121; }
+/* One line parts the two halves: from (1064, 0) down to (856, 1080). Both sides are cut along it,
+   and the glowing bolt lies on it: change one, and the other two must follow.
+   (the children's half goes 2px on underneath, so that no gap shows) */
 .vc-side { position: absolute; top: 0; bottom: 0; width: 1130px; }
-.vc-side.kids { left: 0; clip-path: polygon(0 0, 100% 0, 81.5% 100%, 0 100%); animation: vc-l .55s cubic-bezier(.2, 1.1, .3, 1) both; }
-.vc-side.adults { right: 0; clip-path: polygon(18.5% 0, 100% 0, 100% 100%, 0 100%); animation: vc-r .55s cubic-bezier(.2, 1.1, .3, 1) both; }
+.vc-side.kids { left: 0; clip-path: polygon(0 0, 1066px 0, 858px 100%, 0 100%); animation: vc-l .55s cubic-bezier(.2, 1.1, .3, 1) both; }
+.vc-side.adults { right: 0; clip-path: polygon(274px 0, 100% 0, 100% 100%, 66px 100%); animation: vc-r .55s cubic-bezier(.2, 1.1, .3, 1) both; }
 @keyframes vc-l { from { transform: translateX(-105%); } }
 @keyframes vc-r { from { transform: translateX(105%); } }
 .vc-bg {
@@ -44,7 +47,17 @@
 .n2 .vc-p + .vc-p { margin-left: -14px; }
 @keyframes vc-up { from { transform: translateY(700px); } }
 .vc-pic { width: 470px; height: 627px; margin-bottom: -84px; animation: vc-breathe 2.4s ease-in-out calc(var(--i) * -.9s) infinite; transform-origin: 50% 90%; }
-.vc-pic canvas { width: 100%; height: 100%; filter: drop-shadow(0 0 0 #fff) drop-shadow(5px 0 0 #fff) drop-shadow(-5px 0 0 #fff) drop-shadow(0 5px 0 #fff) drop-shadow(0 -5px 0 #fff) drop-shadow(0 18px 18px rgba(0, 0, 0, .32)); }
+/* (they stand in the room: a light behind them and a shadow at their feet) */
+.vc-p::before {
+  content: ''; position: absolute; left: 50%; top: -30px; width: 520px; height: 640px; margin-left: -260px;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, .5), rgba(255, 255, 255, .16) 55%, transparent);
+}
+.vc-pic { position: relative; }
+.vc-pic::before {
+  content: ''; position: absolute; left: 50%; bottom: 22px; width: 300px; height: 62px; margin-left: -150px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(20, 8, 50, .62), transparent);
+}
+.vc-pic canvas { position: relative; width: 100%; height: 100%; filter: drop-shadow(0 14px 16px rgba(20, 8, 50, .38)); }
 @keyframes vc-breathe { 50% { transform: translateY(-9px) scale(1.012, .992); } }
 .vc-name {
   position: relative; font-size: 74px; line-height: 1; font-weight: 700; white-space: nowrap; color: #fff;
@@ -71,9 +84,10 @@
 .vc-side.adults .vc-joker { right: 64px; rotate: 4deg; }
 @keyframes vc-joker { from { transform: translateY(-300px) rotate(160deg) scale(2); opacity: 0; } }
 
-.vc-mid { position: absolute; left: 50%; top: 54%; width: 0; height: 0; }
+/* (on the line, 583px down) */
+.vc-mid { position: absolute; left: 951.7px; top: 583px; width: 0; height: 0; }
 .vc-bolt {
-  position: absolute; left: -9px; top: -740px; width: 18px; height: 1500px; background: #fff; transform: rotate(10.9deg);
+  position: absolute; left: -9px; top: -900px; width: 18px; height: 1800px; background: #fff; transform: rotate(10.9deg);
   box-shadow: 0 0 34px 8px rgba(255, 255, 255, .85); animation: vc-fade .3s .45s both;
 }
 .vc-vs {

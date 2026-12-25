@@ -52,6 +52,10 @@ export interface Arm {
   triple: number;
   shoes: number;
   held: THREE.Object3D;
+  /** The arm's own angles. (The walking swings the arm in every frame: gliding from there, the pillow would shake whenever two frames aren't equally long.) */
+  ax: number;
+  az: number;
+  turn: number;
   aim: Runner | null;
   /** For the computer: when it lets go, and when it may dodge again. */
   botHold: number;
@@ -179,7 +183,7 @@ export abstract class ThrowGame extends CourtGame {
       held.traverse((m) => {
         if ((m as THREE.Mesh).isMesh) m.castShadow = m.receiveShadow = true;
       });
-      this.arms.set(r, { reload: 0, charge: -1, swing: 0, mega: false, triple: 0, shoes: 0, held, aim: null, botHold: -1, botRoll: 0 });
+      this.arms.set(r, { reload: 0, charge: -1, swing: 0, mega: false, triple: 0, shoes: 0, held, ax: -0.35, az: 0.25, turn: 0, aim: null, botHold: -1, botRoll: 0 });
     }
     this.frame({ hx: this.hx + 0.3, hz: this.hz + 0.3, pitch: 23.5, fov: 41, y: 0.4, top: 0.13 });
   }
@@ -231,6 +235,11 @@ export abstract class ThrowGame extends CourtGame {
     }
     if (!this.able(r) || this.rolling(r)) {
       a.charge = -1;
+      // (from here the arm goes on when it's back on its feet)
+      const arm = r.p.fig.arms[1].rotation;
+      a.ax = arm.x;
+      a.az = arm.z;
+      a.turn = 0;
       return;
     }
     if (this.giants && a.reload <= 0) a.mega = true;
@@ -493,7 +502,7 @@ export abstract class ThrowGame extends CourtGame {
     let turn = 0;
     if (a.charge >= 0) {
       // winding up, over the shoulder
-      x = -3.35 - a.charge * 0.35 + Math.sin(this.time * 40) * 0.05 * a.charge;
+      x = -3.35 - a.charge * 0.35;
       z = 0.35;
       turn = -0.55 * (0.5 + a.charge * 0.5);
     } else if (a.swing > 0) {
@@ -506,9 +515,12 @@ export abstract class ThrowGame extends CourtGame {
       x = -2.75;
       z = 0.42;
     }
-    arm.rotation.x += (x - arm.rotation.x) * k;
-    arm.rotation.z += (z - arm.rotation.z) * k;
-    f.body.rotation.y += turn;
+    a.ax += (x - a.ax) * k;
+    a.az += (z - a.az) * k;
+    a.turn += (turn - a.turn) * k;
+    arm.rotation.x = a.ax;
+    arm.rotation.z = a.az;
+    f.body.rotation.y += a.turn;
     if (a.charge > 0) f.body.rotation.x -= a.charge * 0.18;
     const show = a.reload <= 0 && a.swing < 0.5;
     const size = (a.mega ? 1.5 : 0.6 + Math.max(0, a.charge) * 0.4) * (a.mega ? 1 + Math.sin(this.time * 12) * 0.05 : 1);

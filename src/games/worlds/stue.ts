@@ -958,7 +958,8 @@ const stage: Stage = {
     { kind: 'lamp', x: 52, z: -72 },
     { kind: 'window', x: 0, z: -104 },
     { kind: 'tv', x: -112, z: -20, rot: 1.35 },
-    { kind: 'rug', x: 0, z: -2, scale: 40 },
+    // (sunk into the floor: what stands on this stage stands at height 0, and the rug is half a unit thick)
+    { kind: 'rug', x: 0, z: -2, y: -0.43, scale: 40 },
   ],
   tour: [
     shot([-86, 34, 26], [-40, 28, -60], 52),

@@ -6,6 +6,7 @@ import { disposeObject } from '../../engine/textures.ts';
 import type { Pose } from '../../figures/figure.ts';
 import { ball, cone, cyl, pill, plate, ring, star, taper, turned } from '../../figures/shapes.ts';
 import type { Player } from '../arcade/arcade.ts';
+import { Bubble } from '../bubble.ts';
 import { Build, box, type Mats } from '../worlds/kit.ts';
 import type { Loot } from './hunt-chests.ts';
 import type { HuntField } from './hunt-field.ts';
@@ -136,6 +137,8 @@ export class Folk {
   private readonly tongue: THREE.Mesh;
   private readonly snow = new THREE.Group();
   private readonly stars = new THREE.Group();
+  /** Around it while nobody can touch it. */
+  private readonly bubble = new Bubble(1.36);
   /** The bulb and the coil: glass with a light in it. */
   readonly lamp: THREE.MeshPhysicalMaterial;
   private readonly antenna = new THREE.Group();
@@ -168,7 +171,8 @@ export class Folk {
     this.buildSnow(mats);
     this.buildStars();
     fig.body.add(this.tool, this.spade);
-    fig.root.add(this.snow);
+    this.bubble.mesh.position.y = 1.12;
+    fig.root.add(this.snow, this.bubble.mesh);
     for (const o of [this.tool, this.spade, this.snow]) enableShadows(o);
   }
 
@@ -540,8 +544,8 @@ export class Folk {
     for (const l of [...fig.legs, ...fig.arms]) l.visible = this.mode !== 'snow';
     this.showTools(dt, time);
     this.showStars(time);
-    // blinks while nobody can touch it
-    body.visible = still || this.safe <= 0 || this.mode !== 'run' || S(time * 34) > -0.4;
+    // nobody can touch it yet
+    this.bubble.show(still || this.mode !== 'run' ? 0 : Math.min(1, this.safe / 0.45), time);
   }
 
   private poseDive(time: number): void {
@@ -751,7 +755,7 @@ export class Folk {
     this.stunt.stand(this.pos.x, this.pos.y, this.pos.z, this.face);
     this.set('run');
     fig.body.scale.setScalar(1);
-    fig.body.visible = true;
+    this.bubble.show(0, 0);
     fig.body.position.set(0, 0, 0);
     fig.hat.scale.setScalar(1);
     for (const l of [...fig.legs, ...fig.arms]) l.visible = true;

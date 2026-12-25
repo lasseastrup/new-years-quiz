@@ -6,6 +6,7 @@ import type { Player } from '../arcade/arcade.ts';
 import { pick } from '../../engine/util.ts';
 import { ball, cyl, plate, ring, star } from '../../figures/shapes.ts';
 import { Build, box, type Mats } from '../worlds/kit.ts';
+import { Bubble } from '../bubble.ts';
 import { BigGame } from './big.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -49,6 +50,8 @@ export interface Runner {
   /** How fast it can run right now (1 = normal). */
   pace: number;
   stars: THREE.Group;
+  /** Around it while nobody can hit it. */
+  bubble: Bubble;
   /** Where a bot is going, and for how long. */
   goal: THREE.Vector3;
   goalT: number;
@@ -127,6 +130,9 @@ export abstract class CourtGame extends BigGame {
       for (let i = 0; i < 4; i++) stars.add(new THREE.Mesh(starGeo, gold));
       stars.visible = false;
       this.view.scene.add(stars);
+      const bubble = new Bubble(1.36);
+      bubble.mesh.position.y = 1.12;
+      p.fig.root.add(bubble.mesh);
       const r: Runner = {
         p,
         pos: new THREE.Vector3(x, this.groundAt(x, z), z),
@@ -151,6 +157,7 @@ export abstract class CourtGame extends BigGame {
         squashV: 0,
         pace: 1,
         stars,
+        bubble,
         goal: new THREE.Vector3(x, 0, z),
         goalT: 0,
       };
@@ -243,7 +250,6 @@ export abstract class CourtGame extends BigGame {
     r.vy = vy;
     r.p.fig.root.rotation.set(0, r.face, 0);
     r.p.fig.body.scale.setScalar(1);
-    r.p.fig.body.visible = true;
   }
 
   protected onStruck(p: Player, at: THREE.Vector3): void {
@@ -448,15 +454,15 @@ export abstract class CourtGame extends BigGame {
         s.rotation.y = this.time * 6 + i;
       });
     }
-    // blinks while nobody can hit it
-    fig.body.visible = r.safe <= 0 || r.down > 0 || r.flat > 0 || Math.sin(this.time * 34) > -0.35;
+    // back on its feet, and nobody can hit it yet
+    r.bubble.show(r.down > 0 || r.flat > 0 ? 0 : Math.min(1, r.safe / 0.45), this.time);
     this.tagAt(r.p, v0.set(r.pos.x, r.pos.y + r.y + (r.flat > 0 ? 1.6 : r.down > 0 ? 2 : 2.95 * this.size), r.pos.z));
   }
 
   protected onWon(): void {
     for (const r of this.runners) {
       r.stars.visible = false;
-      r.p.fig.body.visible = true;
+      r.bubble.show(0, 0);
       r.p.fig.body.scale.setScalar(1);
       r.p.fig.body.position.set(0, 0, 0);
       r.down = r.flat = r.y = r.vy = 0;
