@@ -226,19 +226,20 @@ const FRAG = /* glsl */ `
     return mix(c, vec3(1.0, 1.0, 0.86), smoothstep(0.68, 0.95, l));
   }
   vec3 ascii(vec2 uv) {
-    Px p = grid(uv, 66.0);
+    Px p = grid(uv, 66.0 * min(uFine, 1.3));
     p.n.x = floor(p.n.x * 1.7);
     vec2 g = uv * p.n;
     p.id = floor(g);
     p.f = g - p.id;
     p.uv = (p.id + 0.5) / p.n;
     vec3 c = src(p.uv, p.lod);
-    float l = clamp(lum(c) * 1.25 + abs(team(c)) * 0.25, 0.0, 0.999);
+    float l = clamp(lum(c) * 1.5 + abs(team(c)) * 0.3, 0.0, 0.999);
     float ch = floor(l * 12.0);
     float on = textureLod(tGlyphs, vec2((ch + p.f.x) / 12.0, p.f.y), 0.0).r;
     float m = max(c.r, max(c.g, c.b));
     vec3 tint = mix(vec3(0.3, 1.0, 0.45), c / max(m, 0.1), smoothstep(0.15, 0.4, abs(team(c))));
-    return vec3(0.0, 0.03, 0.012) + tint * on * (0.5 + 0.9 * l);
+    // (light things are filled in behind the letters too, so that one can see what they are)
+    return vec3(0.0, 0.03, 0.012) + tint * (on * (0.6 + 0.8 * l) + l * l * 0.42 * (1.0 - on));
   }
   vec3 pencil(vec2 uv) {
     float k = uRes.y / 1080.0;
@@ -261,10 +262,10 @@ const FRAG = /* glsl */ `
     return mix(col, col * mix(vec3(1.0), normalize(c + 0.05) * 1.7, 0.85), smoothstep(0.1, 0.35, t) * 0.9);
   }
   vec3 bricks(vec2 uv) {
-    Px p = grid(uv, 60.0);
-    vec3 c = src(p.uv, p.lod);
+    Px p = grid(uv, 80.0 * min(uFine, 1.25));
+    vec3 c = src(p.uv, p.lod - 0.6);
     float l = lum(c);
-    c = clamp(mix(vec3(l), c, 1.3), 0.0, 1.0);
+    c = clamp(mix(vec3(l), c, 1.35), 0.0, 1.0);
     c = floor(c * 5.0 + 0.5) / 5.0;
     vec2 d = p.f - 0.5;
     float r = length(d);
