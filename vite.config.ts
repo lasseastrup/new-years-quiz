@@ -14,6 +14,9 @@ export default defineConfig({
   server: { port: 5173, strictPort: true },
   build: {
     target: 'es2022',
+    // The CSS stays as it's written: the minifier throws `translate` and `rotate` away when the same
+    // rule has a `transform`, and then the scoreboard is half outside the picture, but only online.
+    cssMinify: false,
     chunkSizeWarningLimit: 2000,
     rolldownOptions: { input: { main: page('./index.html'), remote: page('./remote.html') } },
   },
