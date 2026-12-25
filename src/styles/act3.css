@@ -39,7 +39,7 @@
   text-shadow: 0 8px 0 #ff4d8d, 0 0 60px #ffd23f; animation: pop-in .6s cubic-bezier(.2, 1.6, .4, 1) both;
 }
 
-/* ───────────── Runde 2: KAOS-PAKKEN ("Opdatering 5 af 4") ───────────── */
+/* ───────────── Runde 2: KAOS-PAKKEN ───────────── */
 .k3-meter {
   position: absolute; top: 20px; left: 50%; translate: -50% 0; z-index: 4;
   display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 8px 18px 11px;

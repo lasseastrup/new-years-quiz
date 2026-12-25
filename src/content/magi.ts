@@ -258,7 +258,7 @@ export const OVERSKRIFTER = {
     '{NAVN} ER OFFICIELT DEN SEJESTE I STUEN',
     'SENSATION: {NAVN} SPISTE KUN ÉN CHIP',
     'EKSPERT: ”{NAVN} ER 100 % ÆGTE”',
-    '{NAVN} FORLANGER JULEAFTEN HVER UGE',
+    '{NAVN} FORLANGER NYTÅRSAFTEN HVER UGE',
     'KRANSEKAGE FORSVUNDET – {NAVN} SMILER',
     'NY FORSKNING: {NAVN} ER SJOV',
     '{NAVN} VIL VÆRE STATSMINISTER INDEN KL. 12',
@@ -283,7 +283,7 @@ export const OVERSKRIFTER = {
   ],
   /** Små nyheder ved siden af. */
   små: [
-    'Printer nægter at printe. ”Det er jul”, siger den.',
+    'Printer nægter at printe. ”Det er nytår”, siger den.',
     'Vejret: Mørkt indtil i morgen. Derefter lyst.',
     'Kurts mor: ”Han har altid været firkantet.”',
     'Raket fandt vej til månen. Der var lukket.',
@@ -362,7 +362,7 @@ export const LOD = [
 
 /** Fotokonkurrencen: det, holdene skal bygge af deres egne kroppe. (Først et billede, så et mellemrum, så ordene.) */
 export const STATUER = [
-  '🦢 En svane', '🎄 Et juletræ', '🏍️ En motorcykel', '🐘 En elefant', '⛲ Et springvand', '🎂 En kransekage', '🎢 En rutsjebane', '🐙 En blæksprutte', '🚀 Et rumskib', '🐉 En drage', '🎸 Et rockband', '⛵ Et vikingeskib', '🦋 En sommerfugl',
+  '🦢 En svane', '🎆 Et fyrværkeri', '🏍️ En motorcykel', '🐘 En elefant', '⛲ Et springvand', '🎂 En kransekage', '🎢 En rutsjebane', '🐙 En blæksprutte', '🚀 Et rumskib', '🐉 En drage', '🎸 Et rockband', '⛵ Et vikingeskib', '🦋 En sommerfugl',
 ];
 /** Så mange sekunder får de. */
 export const STATUE_TID = 30;

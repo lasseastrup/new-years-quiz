@@ -92,7 +92,7 @@ export const CONFIG = {
 
   /** Spillene på spillepladerne. */
   games: {
-    /** Racerløbet: antal omgange (Slikland får én mere, for banen er kort dér). */
+    /** Racerløbet: antal omgange. */
     raceLaps: 3,
     /** Racerløbet: længste spilletid i sekunder (så vinder holdet, hvis bageste vogn er længst fremme). */
     raceSeconds: 180,

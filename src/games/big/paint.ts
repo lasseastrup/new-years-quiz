@@ -111,7 +111,7 @@ export class PaintGame extends CourtGame {
   private readonly floorY = 0.42;
   private squelch = 0;
 
-  protected readonly giftKinds: Record<string, [string, string]> = { mega: ['#c93a46', '#ffd76a'], wide: ['#7a4fc0', '#ffe27a'], shoes: ['#2f8f5b', '#fff3dc'] };
+  protected readonly giftKinds: Record<string, [string, string]> = { mega: ['#dc3d94', '#ffd76a'], wide: ['#7a4fc0', '#ffe27a'], shoes: ['#3468c0', '#ffd0dc'] };
 
   constructor(...a: ConstructorParameters<typeof CourtGame>) {
     super(...a);

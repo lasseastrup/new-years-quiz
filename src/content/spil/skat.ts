@@ -12,7 +12,7 @@ export const SKAT = {
   // hvad der er særligt ved hvert sted
   maane: 'Skattejagt på Månen, to mod to! Her hopper man højt, og nogen har gravet skatte ned. Jeg siger ikke hvem.',
   skov: 'Skattejagt i Skoven, to mod to! Børge vil gerne være med. Han kaster efter dem, der bærer.',
-  stue: 'Skattejagt i Stuen, to mod to! Skattene ligger i julepapiret. Og sch! Katten sover. Gå på tæer!',
+  stue: 'Skattejagt i Stuen, to mod to! Skattene ligger i festpapiret. Og sch! Katten sover. Gå på tæer!',
 
   // graveriet
   dig1: 'Det bipper! Grav, grav, grav!',

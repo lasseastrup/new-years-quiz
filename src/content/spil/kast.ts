@@ -15,7 +15,7 @@ export const KAST = {
   hit1: 'Lige i kasketten!',
   hit2: 'Avs! Den sad!',
   hit3: 'Det bliver man vågen af!',
-  hit4: 'Sådan én får man ikke i julegave.',
+  hit4: 'Sådan én får man ikke i fødselsdagsgave.',
   both: 'Begge to på gulvet! Det giver et ekstra point!',
   catch1: 'Grebet! Nu bliver nogen nervøse.',
   catch2: 'Sikke en gribning! Tænk, hvis du også kunne gribe opvasken.',

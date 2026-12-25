@@ -203,8 +203,9 @@ export class DuelGame extends BigGame {
     this.forced = (new URLSearchParams(location.search).get('duel') ?? '').split(',').filter(Boolean) as Kind[];
   }
 
-  protected eventTimes(): number[] {
-    return []; // (between the rounds instead: see match)
+  /** (A curveball from the phone has to wait until the round is over: see match) */
+  protected get catching(): boolean {
+    return false;
   }
 
   protected costume(look: Look): Look {
@@ -421,9 +422,9 @@ export class DuelGame extends BigGame {
   }
 
   private async match(): Promise<void> {
-    const every = this.row >= 1 ? 3 : 4;
     for (let n = 0; this.phase === 'play'; n++) {
-      if (n > 0 && n % every === every - 1) {
+      // (whoever has to watch for the signal can't have anything thrown at them)
+      if (this.pitched) {
         this.release(3);
         await this.curveball();
         await this.rest(1.2);

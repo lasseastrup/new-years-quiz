@@ -82,18 +82,20 @@ const KINDS: (() => THREE.BufferGeometry)[] = [
       ...[-1, 1].map((s) => ({ geo: at(cyl(0.03, 0.022, 0.55, 5), s * 0.52, 0.98, 0, 0, 0, s * -1.25), color: '#6b4730', arm: s })),
       ...[-1, 1].map((s) => ({ geo: at(ball(0.09, 7, 5), s * 0.8, 1.07, 0), color: '#ffffff', arm: s, tint: true })),
     ]),
-  // a gingerbread man
+  // a kransekage: the almond ring tower one eats on New Year's Eve, with a flag on top
   () =>
     model([
-      { geo: at(pill(0.27, 0.32, 10), 0, 0.68, 0, 0, 0, 0, [1.1, 1, 0.55]), color: '#b8713a' },
-      { geo: at(ball(0.32, 13, 9), 0, 1.28, 0, 0, 0, 0, [1.05, 1, 0.5]), color: '#b8713a' },
-      ...[-1, 1].map((s) => ({ geo: at(pill(0.13, 0.26, 7), s * 0.17, 0.24, 0, 0, 0, s * 0.18, [1, 1, 0.8]), color: '#a8622f' })),
-      ...[-1, 1].map((s) => ({ geo: at(pill(0.12, 0.34, 7), s * 0.45, 0.92, 0, 0, 0, s * -1.1, [1, 1, 0.8]), color: '#b8713a', arm: s })),
-      ...[-1, 1].map((s) => ({ geo: at(ring(0.115, 0.024, 8, 4), s * 0.62, 1.0, 0, 0, s * 1.2, 0), color: '#fff8ec', arm: s })),
-      ...eyes(1.34, 0.15, 0.11, 0.045, '#fff8ec'),
-      { geo: at(new THREE.TorusGeometry(0.12, 0.024, 4, 9, PI), 0, 1.24, 0.15, 0, 0, PI), color: '#fff8ec' },
-      ...[0.52, 0.72].map((y) => ({ geo: at(ball(0.05, 6, 5), 0, y, 0.17), color: '#ff4b5e' })),
-      ...scarf(1.02, 0.2, 1.1),
+      ...[0, 1, 2, 3, 4].map((i) => ({ geo: at(ring(0.38 - i * 0.065, 0.13, 11, 6), 0, 0.13 + i * 0.225, 0, PI / 2), color: i % 2 ? '#dc9d52' : '#cf8f45' })),
+      ...[0, 1, 2].map((i) => ({ geo: at(ring(0.4 - i * 0.065, 0.03, 11, 3), 0, 0.235 + i * 0.225, 0, PI / 2), color: '#fffaf0' })),
+      { geo: at(ball(0.17, 9, 7), 0, 1.2, 0), color: '#dc9d52' },
+      ...eyes(1.0, 0.24, 0.11, 0.095, '#ffffff'),
+      ...eyes(1.0, 0.32, 0.105, 0.045),
+      { geo: at(new THREE.TorusGeometry(0.09, 0.022, 4, 8, PI), 0, 0.83, 0.33, 0, 0, PI), color: '#6b3a1a' },
+      ...scarf(0.62, 0.4),
+      { geo: at(cyl(0.014, 0.014, 0.5, 4), 0, 1.55, 0), color: '#fff8ec' },
+      { geo: at(new THREE.BoxGeometry(0.36, 0.24, 0.03), 0.19, 1.67, 0), color: '#ffffff', tint: true },
+      ...[-1, 1].map((s) => ({ geo: at(pill(0.075, 0.3, 6), s * 0.46, 0.86, 0, 0, 0, s * 0.6), color: '#cf8f45', arm: s })),
+      ...[-1, 1].map((s) => ({ geo: at(ball(0.095, 7, 5), s * 0.6, 0.68, 0), color: '#fffaf0', arm: s })),
     ]),
   // a penguin
   () =>
@@ -121,19 +123,22 @@ const KINDS: (() => THREE.BufferGeometry)[] = [
       ...scarf(0.95, 0.2),
       ...[-1, 1].map((s) => ({ geo: at(pill(0.08, 0.26, 6), s * 0.46, 0.72, 0, 0, 0, s * 0.5), color: '#c9d0f2', arm: s })),
     ]),
-  // an elf
+  // a rocket, and it wears its safety goggles all evening
   () =>
     model([
-      { geo: at(cone(0.4, 0.95, 12), 0, 0.5, 0), color: '#b3283c' },
-      { geo: at(ball(0.23, 11, 8), 0, 1.06, 0.02), color: '#f4bd98' },
-      { geo: at(cone(0.2, 0.46, 8), 0, 0.84, 0.13, PI - 0.3, 0, 0, [1, 1, 0.7]), color: '#f6f4ee' },
-      { geo: at(cone(0.27, 0.72, 11), 0, 1.5, -0.04, -0.14, 0, 0.06), color: '#ffffff', tint: true },
-      { geo: at(ring(0.23, 0.06, 11, 5), 0, 1.18, 0, PI / 2 - 0.12, 0, 0), color: '#ffffff' },
-      { geo: at(ball(0.075, 7, 5), 0.05, 1.88, -0.1), color: '#ffffff' },
-      { geo: at(ball(0.06, 7, 5), 0, 1.06, 0.25), color: '#ef8468' },
-      ...eyes(1.12, 0.21, 0.085, 0.026),
-      ...[-1, 1].map((s) => ({ geo: at(pill(0.085, 0.3, 6), s * 0.36, 0.74, 0.03, 0, 0, s * 0.55), color: '#b3283c', arm: s })),
-      ...[-1, 1].map((s) => ({ geo: at(ball(0.09, 7, 5), s * 0.5, 0.55, 0.03), color: '#ffffff', arm: s, tint: true })),
+      { geo: at(cyl(0.26, 0.26, 0.9, 12), 0, 0.8, 0), color: '#3a2f86' },
+      ...[0.42, 0.66].map((y) => ({ geo: at(cyl(0.272, 0.272, 0.1, 12), 0, y, 0), color: '#ffcf4a' })),
+      { geo: at(cone(0.36, 0.56, 12), 0, 1.52, 0), color: '#ffffff', tint: true },
+      { geo: at(ball(0.07, 7, 5), 0, 1.82, 0), color: '#ffcf4a' },
+      ...[0, 1, 2, 3].map((i) => ({ geo: at(new THREE.BoxGeometry(0.05, 0.34, 0.24), Math.sin((i + 0.5) * PI / 2) * 0.33, 0.32, Math.cos((i + 0.5) * PI / 2) * 0.33, 0, (i + 0.5) * PI / 2, 0), color: '#e0489a' })),
+      { geo: at(cyl(0.035, 0.035, 0.5, 5), 0, 0.12, 0), color: '#d8b27a' },
+      { geo: at(cyl(0.272, 0.272, 0.07, 12), 0, 1.06, 0), color: '#1a1d2b' },
+      ...[-1, 1].map((s) => ({ geo: at(ring(0.115, 0.034, 10, 4), s * 0.125, 1.06, 0.26, 0, s * 0.3, 0), color: '#ff8a2a' })),
+      ...eyes(1.06, 0.215, 0.125, 0.1, '#ffffff'),
+      ...eyes(1.06, 0.3, 0.12, 0.045),
+      { geo: at(new THREE.TorusGeometry(0.08, 0.022, 4, 8, PI), 0, 0.86, 0.265, 0, 0, PI), color: '#ffffff' },
+      ...[-1, 1].map((s) => ({ geo: at(pill(0.075, 0.3, 6), s * 0.4, 0.78, 0, 0, 0, s * 0.55), color: '#3a2f86', arm: s })),
+      ...[-1, 1].map((s) => ({ geo: at(ball(0.1, 7, 5), s * 0.53, 0.58, 0), color: '#ffffff', arm: s, tint: true })),
     ]),
   // a hare
   () =>

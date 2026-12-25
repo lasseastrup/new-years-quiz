@@ -111,7 +111,7 @@ export const VOKSENSNAK = [
 /** Lykkehjulets udfordringer. Værten trykker "næste", når holdet har gjort det. */
 export const UDFORDRINGER = [
   'Hele holdet står på ét ben, mens de andre tæller til tyve.',
-  'Syng første vers af en julesang – som robotter.',
+  'Syng en fødselsdagssang for Kurt – som robotter.',
   'Giv alle på det andet hold en high five.',
   'Tal som pirater, til næste felt er spillet.',
   'Sig ”rødgrød med fløde” ti gange – så hurtigt I kan.',

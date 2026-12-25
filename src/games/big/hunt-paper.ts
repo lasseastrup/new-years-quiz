@@ -6,10 +6,10 @@ import type { HuntField } from './hunt-field.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  SKATTEJAGT in the living room: nobody digs holes in a wooden floor. The
-//  treasures lie in the heaps of wrapping paper that are left over from
-//  Christmas Eve. There are many more heaps than treasures, and only the
+//  treasures lie in the heaps of party paper that are left over from all the
+//  table bombs. There are many more heaps than treasures, and only the
 //  detector knows which ones are worth tearing apart. A heap that has been
-//  torn apart is flat for a while; then somebody unwraps another present.
+//  torn apart is flat for a while; then somebody lets off another one.
 //
 //  One can run right through them, and that is meant to be fun: they rustle,
 //  they get trodden flat and puff up again, and scraps fly.

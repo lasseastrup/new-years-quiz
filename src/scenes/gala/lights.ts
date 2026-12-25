@@ -32,6 +32,8 @@ export class Follow {
   readonly color = new THREE.Color('#fff4dc');
   /** How much of the beam one sees in the air. */
   air = 1;
+  /** How soft the edge of the circle is (0–1). */
+  soft = 0.18;
   /** One lamp alone needs to be stronger than two together. */
   strong = 1;
   readonly at = new THREE.Vector3(0, 0, 0);
@@ -61,7 +63,7 @@ export class Follow {
       const far = v.copy(lamp.position).distanceTo(this.at);
       lamp.target.position.lerp(this.at, Math.min(1, k * 3));
       lamp.angle = THREE.MathUtils.lerp(lamp.angle, Math.atan(this.wide / far), Math.min(1, k * 3));
-      lamp.penumbra = THREE.MathUtils.lerp(0.75, 0.18, k);
+      lamp.penumbra = THREE.MathUtils.lerp(0.75, this.soft, k);
       lamp.intensity += power * k * more * this.strong;
       lamp.color.set('#fff0d4').lerp(this.color, k);
       this.beam.aim(lamp.position, this.at);
@@ -116,6 +118,7 @@ export class GalaLight {
   off(): void {
     this.left.on = this.right.on = 0;
     this.left.strong = this.right.strong = 1;
+    this.left.soft = this.right.soft = 0.18;
   }
   /** How dark it is right now. */
   get night(): number {

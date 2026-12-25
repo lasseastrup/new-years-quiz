@@ -261,6 +261,8 @@ export class Stadium {
   readonly streaks: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private readonly shaftM: THREE.ShaderMaterial;
   private readonly lampM: THREE.MeshBasicMaterial;
+  /** Everything that stands or hangs between us and the sky. */
+  private readonly high: THREE.Object3D[] = [];
   private readonly flashes: THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>;
   private readonly textures: THREE.Texture[] = [];
   private power = 1;
@@ -318,6 +320,7 @@ export class Stadium {
     }
     this.lamps = new THREE.Mesh(merge(...heads), this.lampM);
     this.lamps.userData.noShadow = true;
+    this.high.push(this.lamps);
     this.root.add(this.lamps);
     const soft = canvasTex(64, 256, (c, w, h) => {
       const img = c.createImageData(w, h);
@@ -487,13 +490,14 @@ export class Stadium {
     const gloss = mats.get('gloss');
     const b = new Build();
     for (const [x, z] of MASTS) {
-      b.add(gloss, turned([[0.75, 0], [0.8, 0.5], [0.5, 0.9], [0.4, 10], [0.32, MAST - 1], [0.3, MAST]], 14), (px, y, pz, c) => c.set(y < 0.9 ? NIGHT : Math.floor(y * 0.72 + Math.atan2(pz - z, px - x) * 0.32 + 20) % 2 ? '#ffffff' : '#e4323f'), [x, 0, z]);
+      b.add(gloss, turned([[0.75, 0], [0.8, 0.5], [0.5, 0.9], [0.4, 10], [0.32, MAST - 1], [0.3, MAST]], 14), (px, y, pz, c) => c.set(y < 0.9 ? NIGHT : Math.floor(y * 0.72 + Math.atan2(pz - z, px - x) * 0.32 + 20) % 2 ? '#fff1d6' : '#d63f8c'), [x, 0, z]);
       const m = new THREE.Matrix4().lookAt(new THREE.Vector3(x * 0.16, 0, z > 0 ? 2 : -3), new THREE.Vector3(x, MAST, z), new THREE.Vector3(0, 1, 0));
       const e = new THREE.Euler().setFromRotationMatrix(m);
       b.add(gloss, box(5.4, 3.9, 0.7, 0.28), '#2c3570', [x, MAST, z], [e.x, e.y, e.z]);
     }
     for (const o of b.into(this.root)) {
       o.name = 'masts';
+      this.high.push(o);
       // (the shadow of a lamp on the ice would only be in the way)
       o.userData.noCast = true;
     }
@@ -503,7 +507,9 @@ export class Stadium {
     // (those at the back are hooked on to the big screen's corners: right across it nobody could read what it says)
     const at = this.screen.root.position;
     const hook = (side: number): THREE.Vector3Tuple => [side * (BigScreen.FRAME[0] + 0.35), at.y + BigScreen.FRAME[1] + 0.1, at.z + 0.6];
-    this.root.add(bulbs([...string([a, hook(-1)], 1.5, 3.4, 0, tones), ...string([hook(1), c], 1.5, 3.4, 14, tones), ...string([d, a], 1.5, 5.5, 40, tones), ...string([c, e], 1.5, 5.5, 80, tones), ...string([d, c], 1.7, 6, 120, tones), ...string([a, e], 1.7, 6, 170, tones)], 0.22));
+    const hung = bulbs([...string([a, hook(-1)], 1.5, 3.4, 0, tones), ...string([hook(1), c], 1.5, 3.4, 14, tones), ...string([d, a], 1.5, 5.5, 40, tones), ...string([c, e], 1.5, 5.5, 80, tones), ...string([d, c], 1.7, 6, 120, tones), ...string([a, e], 1.7, 6, 170, tones)], 0.22);
+    this.high.push(hung);
+    this.root.add(hung);
   }
 
   private benches(mats: Mats): void {
@@ -604,6 +610,10 @@ export class Stadium {
     part(this.shafts.geometry, MASTS.length);
     part(this.streaks.geometry, MASTS.filter(([, z]) => z < 0).length);
     this.share = Math.max(0, to - from) / MASTS.length;
+  }
+  /** Away with the masts and what hangs between them: something is going to happen in the sky. */
+  openSky(): void {
+    for (const o of this.high) o.visible = false;
   }
   /** Point the floodlights somewhere (x, z on the ground). */
   aim(x: number, z: number, wide = 0.66): void {

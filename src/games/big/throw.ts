@@ -184,7 +184,7 @@ export abstract class ThrowGame extends CourtGame {
     this.frame({ hx: this.hx + 0.3, hz: this.hz + 0.3, pitch: 23.5, fov: 41, y: 0.4, top: 0.13 });
   }
 
-  protected readonly giftKinds = { mega: ['#c93a46', '#ffd76a'], triple: ['#2f8f5b', '#fff3dc'], shoes: ['#3468c0', '#ffd0dc'] } as Record<string, [string, string]>;
+  protected readonly giftKinds = { mega: ['#dc3d94', '#ffd76a'], triple: ['#7a4fc0', '#ffe27a'], shoes: ['#3468c0', '#ffd0dc'] } as Record<string, [string, string]>;
 
   protected begin(): void {}
 

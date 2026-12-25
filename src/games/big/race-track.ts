@@ -53,8 +53,6 @@ export interface TrackDef {
   strikes: readonly number[];
   /** On the last lap a cannon stands here, a little to one side. It shoots you to `to`. */
   cannon: { at: number; lat: number; to: number; secs: number; high: number };
-  /** One lap more than the others get, because it's a short one. */
-  more?: number;
   /** How far out the world is decorated. */
   extent: number;
   /** The flight in; the start grid comes last. */
@@ -82,7 +80,6 @@ export const TRACKS: Record<RaceWorld, TrackDef> = {
     strikes: [0.05, 0.07, 0.09],
     // (lands right in front of the doughnut, and goes on through the hole)
     cannon: { at: 0.24, lat: 5.4, to: 0.4, secs: 3.6, high: 21 },
-    more: 1,
     extent: 130,
     tour: () => [shot([-12, 30, 118], [-20, 2, 20], 50), shot([-86, 17, 34], [-52, 7, -6], 52), shot([-30, 7, 26], [-6, 3, 52], 54), shot([4, 5.4, 66], [31, 6, 84], 50)],
   },

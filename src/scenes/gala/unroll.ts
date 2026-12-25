@@ -83,7 +83,7 @@ const ALL = shot([0, 5.7, 18.9], [0, 5.72, 0], 34);
 const READ = [8.55, 6.15, 3.42].map((y) => shot([0, y + 0.05, Z + 6.1], [0, y, Z], 34));
 
 export class Unroll {
-  private readonly root = new THREE.Group();
+  readonly root = new THREE.Group();
   private readonly rod: THREE.Mesh;
   private readonly paper: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   private canvas: HTMLCanvasElement | null = null;

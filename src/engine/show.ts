@@ -104,7 +104,7 @@ export class Show {
 
   /** Is Kurt himself to be seen on the TV right now (round, or in his flat box)? */
   get kurtHere(): boolean {
-    return (!!this._kurt3d?.root.visible && this.stage.mode === 'world' && !this.stage.covered) || this.kurt.visible;
+    return (!!this._kurt3d?.root.visible && this.stage.mode === 'world' && !this.stage.covered) || this.kurt.visible || !!this.current?.hasKurt;
   }
 
   /** Start screen for the host (needed anyway: browsers only allow sound after a key press). */
@@ -208,7 +208,6 @@ export class Show {
     scene.root.dataset.scene = def.id;
     this.stage.sceneLayer.appendChild(scene.root);
     this.stage.setMode(scene.mode);
-    this.stage.backdrop.resetExtras();
     this.stage.bars(0);
     this.stage.fx.enabled = true;
     if (this.stage.hasWorld && !scene.keepSpectacle) this.stage.world.spectacle.clear();
@@ -236,6 +235,22 @@ export class Show {
     this.state.save();
     this.mount(def);
     console.info(`▶ [${i}] ${def.id} – ${def.title}`);
+  }
+
+  /**
+   * The scene has turned into the next one in the running order by itself, without
+   * a cut: it goes on, but a reload (and "back") now belongs to that part.
+   */
+  become(id: string): void {
+    const i = this.scenes.findIndex((s) => s.id === id);
+    if (i < 0 || this.sub || !this.current) return;
+    this.index = i;
+    this.state.sceneIndex = i;
+    this.state.part = id;
+    this.plan.part(id);
+    this.state.save();
+    this.current.root.dataset.scene = id;
+    console.info(`▶ [${i}] ${id} – ${this.scenes[i].title}`);
   }
 
   /**

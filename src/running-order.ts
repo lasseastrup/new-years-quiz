@@ -30,9 +30,9 @@ export const RUNNING_ORDER: SceneDef[] = [
   // ── AKT 1: Farver ──
   { id: 'teams', title: 'Mød holdene + controllere', secs: 190, create: (s) => new TeamsScene(s) },
   { id: 'fairplay', title: 'Kurts fair-play-regler', secs: 62, create: (s) => new FairPlay(s) },
-  // ── AKT 2: RUNDE 1 (spilleplade i 2D, 100–400 point) ──
-  // Pladen starter som et gråt 2023-dias. "Opdatering 2" installerer sig selv
-  // undervejs: én opgradering for hvert felt, der bliver spillet.
+  // ── AKT 2: RUNDE 1 (fem spillemaskiner i Kurts spillehal, 200–400 point) ──
+  // Kurt hiver lagnerne af maskinerne, én efter én. Så vælger holdene på skift et
+  // felt, og de, der vinder det, får deres ansigter på det.
   { id: 'board1', title: 'Runde 1: Spillepladen', secs: 85, fieldSecs: 150, create: (s) => new BoardHall(s) },
   // ── FØR DESSERTEN: Kurt viser en film om det, der kommer bagefter ──
   // (teksterne står i src/content/trailer.ts)
@@ -60,6 +60,10 @@ export const RUNNING_ORDER: SceneDef[] = [
   // Alle får en pris, de hemmelige billeder bliver afsløret, og så tælles
   // aftenens point op (tekster: content/kaaring.ts).
   { id: 'finale', title: 'Kurt-Prisen: Hvem vinder?', secs: 500, create: (s) => new Ceremony(s) },
+  // Plakaten hænger, så længe I vil kigge på den. Et tryk mere, så går det over i
+  // aftenens sidste nummer uden et klip (tekster: content/farvel.ts). Bagefter er
+  // der fri raketskydning, lige så længe I har lyst.
+  { id: 'farewell', title: 'Fyrværkeri og godnat', secs: 130, create: (s) => new Ceremony(s, true) },
   { id: 'credits', title: 'Rulletekster', secs: 260, create: (s) => new Credits(s) },
   // Følger det rigtige ur, uanset hvad. S = prøv det hele med midnat om 15 sekunder.
   // (Er I midt i noget andet, når klokken nærmer sig, siger alarmen til: ui/alarm.ts)

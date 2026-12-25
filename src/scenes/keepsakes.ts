@@ -47,6 +47,11 @@ export class Keepsakes {
     this.chip.classList.add('on');
   }
 
+  /** The sign is in the way for a while (the key goes on working). */
+  hush(): void {
+    this.chip.classList.remove('on');
+  }
+
   private label(): void {
     this.chip.innerHTML = this.busy ? esc(T.keeping) : `<kbd>D</kbd>${esc(this.what === 'poster' ? T.keepPoster : T.keepPhotos)}`;
   }

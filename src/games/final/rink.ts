@@ -471,8 +471,8 @@ export class Rink {
     shell[0].name = 'shell';
     this.deck.add(boards);
 
-    // ── the rail: a fat soft candy cane ──
-    const stripes = stripeTex(['#ffffff', '#e4323f'], 1, 'd');
+    // ── the rail: fat and soft, striped like a paper straw ──
+    const stripes = stripeTex(['#fff1d6', '#d63f8c'], 1, 'd');
     stripes.wrapS = stripes.wrapT = THREE.RepeatWrapping;
     stripes.repeat.set(26, 1);
     const pipe = (y: number, r: number) => round(0.24, y, r, -Math.PI * 0.5, Math.PI * 1.5, 11).reverse();
@@ -491,7 +491,7 @@ export class Rink {
       // one unit long; its thickness always points out of the rink
       panel.at([left ? -HL : HL, 0, 0], [0, left ? Math.PI : 0, 0]);
       panel.add(gloss, new THREE.BoxGeometry(0.44, FAR * 0.86, 1).translate(0.24, FAR * 0.43, 0.5), tone);
-      panel.add(gloss, new THREE.CylinderGeometry(0.24, 0.24, 1, 12).rotateX(Math.PI / 2).translate(0.24, FAR * 0.86, 0.5), '#e4323f');
+      panel.add(gloss, new THREE.CylinderGeometry(0.24, 0.24, 1, 12).rotateX(Math.PI / 2).translate(0.24, FAR * 0.86, 0.5), '#d63f8c');
     }
     this.slides = panel.into(this.deck)[0];
     this.slides.frustumCulled = false;

@@ -53,6 +53,8 @@ export class Hall {
   readonly title: THREE.Group;
   readonly cup: THREE.Group;
   readonly cloth: THREE.Mesh;
+  private readonly carpet: THREE.Object3D;
+  private readonly desk: THREE.Object3D;
   readonly stars: Star[];
   readonly glow = new Particles(1600, 'glow', 1, 90);
   readonly bits = new Particles(1800, 'confetti', 1, 60);
@@ -106,7 +108,7 @@ export class Hall {
     this.cloth = cloth(mats, 2.6, 6.6);
     this.cup.visible = this.cloth.visible = false;
     this.podium.lift.add(this.cup, this.cloth);
-    root.add(this.podium.root, this.fan.root, this.press.root, this.towers.kids.root, this.towers.adults.root, this.title, carpet(mats), desk(mats));
+    root.add(this.podium.root, this.fan.root, this.press.root, this.towers.kids.root, this.towers.adults.root, this.title, (this.carpet = carpet(mats)), (this.desk = desk(mats)));
     this.stars = given.map((g) => new Star(show.state, mats, g, root));
     for (const t of TEAM_IDS) {
       const team = this.stars.filter((s) => s.team === t);
@@ -136,6 +138,13 @@ export class Hall {
     const k = this.show.kurt3d.root;
     k.position.set(DESK.x - Math.sin(0.42) * 0.55, FLOOR + 0.5, DESK.z - Math.cos(0.42) * 0.55);
     k.rotation.set(0, 0.42 + turn, 0);
+  }
+
+  /** Everything that has been put on the stage for the prizes is carried off it. */
+  strip(): void {
+    for (const o of [this.podium.root, this.fan.root, this.towers.kids.root, this.towers.adults.root, this.title, this.carpet, this.desk]) o.visible = false;
+    this.beam.opacity = 0;
+    this.stadium.openSky();
   }
 
   sound(n: SfxName, o: { vol?: number; pitch?: number; delay?: number } = {}): void {

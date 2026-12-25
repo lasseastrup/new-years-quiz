@@ -41,12 +41,16 @@ export interface LaunchOpts {
   height?: number;
   /** How long a word or a picture stays. */
   hold?: number;
+  /** Flat things are made for whoever sits here (otherwise for the camera that's on right now). */
+  seat?: THREE.Camera;
   /** The word glows in its own colours instead of sparkling (what sparkles looks white from far away). */
   calm?: boolean;
   /** Strength of the light flash (default 1). Use ~0 for rockets close to the camera. */
   flash?: number;
   /** Seconds in the air before it bursts. */
   flight?: number;
+  /** So many sparks (default 1). Fewer when a lot is going on at once: there's only room for so many. */
+  plenty?: number;
   /** Thickness of the rocket's own tail (default 1, 0 = one only sees the burst). */
   tail?: number;
   /** How loud (default 1). */
@@ -402,14 +406,15 @@ export class Fireworks {
     // flat shapes face the viewer
     const right = new THREE.Vector3(1, 0, 0);
     const up = new THREE.Vector3(0, 1, 0);
-    if (this.camera) {
-      right.setFromMatrixColumn(this.camera.matrixWorld, 0).normalize();
-      up.setFromMatrixColumn(this.camera.matrixWorld, 1).normalize();
+    const eye = o.seat ?? this.camera;
+    if (eye) {
+      right.setFromMatrixColumn(eye.matrixWorld, 0).normalize();
+      up.setFromMatrixColumn(eye.matrixWorld, 1).normalize();
     }
     this.shine(at, colors[0], size * (o.flash ?? 1));
 
     const s = this.sheet.begin(this.time, at);
-    s.plenty = Math.min(1.25, 0.35 + 0.65 * quality.tier.density);
+    s.plenty = Math.min(1.25, 0.35 + 0.65 * quality.tier.density) * (o.plenty ?? 1);
     if (o.text || o.picture) {
       const tall = o.picture ? (o.height ?? 40) : (o.textScale ?? 40) * size;
       this.form(o.picture ? pictureDots(o.picture) : wordDots(o.text!, colors), right, up, tall, o.hold ?? 3, o.picture || o.calm ? TWINKLE : SPARKLE, o.calm ? 1.35 : 1);

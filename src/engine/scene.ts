@@ -77,6 +77,10 @@ export abstract class Scene {
   dessert(_what: number | null | 'over'): void {}
   /** The phone throws a curveball (only the games can catch them). */
   throwCurve(_id: CurveId | 'any'): void {}
+  /** The scene has a Kurt of its own in the picture right now (not show.kurt3d): then he's the one who says what the phone wants said. */
+  get hasKurt(): boolean {
+    return false;
+  }
   /** Kurt has something to say about what the phone has done. True = the scene lets him say it; otherwise he pops up in a corner. */
   letKurtSay(_line: string): boolean {
     return false;

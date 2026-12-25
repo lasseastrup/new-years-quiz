@@ -22,7 +22,7 @@ export const VERDEN = {
 
 /** Navneskiltet, når vi flyver ind i en verden. */
 export const VERDEN_TEKST: Record<'stue' | 'slik' | 'skov' | 'hav' | 'maane', { navn: string; under: string; beboer: string; advarsel: string }> = {
-  stue: { navn: 'STUEN', under: 'Kl. 22.47. Ingen har ryddet op.', beboer: 'Misser', advarsel: 'PAS PÅ POTEN! 🐾' },
+  stue: { navn: 'STUEN', under: 'Efter middagen. Ingen har ryddet op.', beboer: 'Misser', advarsel: 'PAS PÅ POTEN! 🐾' },
   slik: { navn: 'SLIKLAND', under: 'Tandlægen fraråder dette sted.', beboer: 'Vingummi-Viggo', advarsel: 'VIGGO HOPPER! 🧸' },
   skov: { navn: 'SKOVEN', under: '−4 grader og nordlys.', beboer: 'Børge', advarsel: 'KÆMPESNEBOLD! ☃️' },
   hav: { navn: 'HAVET', under: 'Vandet er 26 grader. I december!', beboer: 'Birthe', advarsel: 'PAS PÅ ARMEN! 🐙' },

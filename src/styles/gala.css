@@ -124,3 +124,44 @@
 
 /* a white flash, and the dark */
 .ga-flash { position: absolute; inset: -2000px; background: #fff; opacity: 0; }
+
+/* ───────────── fireworks, and good night (farewell.ts) ───────────── */
+
+/* hold on, all of you! */
+.fv-hold { position: absolute; left: 44px; top: 40px; width: 740px; box-sizing: border-box; padding: 16px 40px 28px; white-space: nowrap; border-radius: 44px; background: rgba(24, 11, 50, .86); border: 6px solid rgba(255, 210, 63, .9); box-shadow: 0 18px 50px rgba(0, 0, 0, .45); color: #fff; text-align: center; transform: translateY(-330px); transition: transform .45s cubic-bezier(.5, -.2, .8, .5); }
+.fv-hold.on { transform: none; transition: transform .55s cubic-bezier(.2, 1.4, .4, 1); }
+.fv-hold b { font: 700 66px/1.1 var(--fun); color: #ffd23f; }
+.fv-hold span { display: block; margin-top: 4px; font: 500 40px/1.1 var(--fun); }
+.fv-hold p { margin: 16px 0 0; height: 34px; border-radius: 99px; background: #100626; border: 4px solid #6b4fb0; overflow: hidden; }
+.fv-hold u { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, #ff6a2a, #ffd23f 88%, #fff); }
+
+.fv-help { position: absolute; left: 0; right: 0; top: 30px; margin: 0 auto; width: fit-content; display: flex; gap: 38px; padding: 12px 36px 15px; border-radius: 99px; background: rgba(16, 12, 40, .74); border: 4px solid rgba(255, 255, 255, .2); font: 500 33px/1.2 var(--fun); color: rgba(255, 255, 255, .92); opacity: 0; transform: translateY(-130px); transition: opacity .35s, transform .5s cubic-bezier(.3, 1.2, .5, 1); }
+.fv-help.on { opacity: 1; transform: none; }
+.fv-help div { display: flex; align-items: center; gap: 13px; white-space: nowrap; padding: 0 22px 0 8px; border-left: 9px solid var(--t); padding-left: 20px; border-radius: 9px; }
+.fv-help .btn-dot { width: auto; min-width: 1.6em; padding: 0 .35em; box-sizing: border-box; border-radius: .9em; font-style: normal; font-size: 32px; height: 1.6em; line-height: 1; display: inline-grid; place-items: center; }
+.fv-help small { font-size: 26px; color: rgba(255, 255, 255, .65); margin-right: 16px; }
+
+/* everybody's own cross in the sky */
+.fv-aims { position: absolute; inset: 0; pointer-events: none; }
+.fv-aim { position: absolute; left: 0; top: 0; width: 0; height: 0; --k: 0; transition: opacity .5s; }
+.fv-aim svg { position: absolute; left: -60px; top: -60px; width: 120px; height: 120px; overflow: visible; filter: drop-shadow(0 0 7px rgba(0, 0, 0, .8)); transform: rotate(-90deg) scale(calc(1 + var(--k) * .5)); }
+.fv-aim circle { fill: none; stroke-width: 7; }
+.fv-aim .a { stroke: var(--c); stroke-dasharray: 52.4 26.14; stroke-dashoffset: 26.2; opacity: .95; }
+.fv-aim .c { stroke: #fff; stroke-width: 11; stroke-dasharray: 100; stroke-dashoffset: calc(100 - var(--k) * 100); opacity: calc(var(--k) * 6); }
+.fv-aim i { position: absolute; left: -40px; top: -40px; width: 80px; height: 80px; display: grid; place-items: center; font: normal 43px/1 var(--emoji); filter: drop-shadow(0 0 5px rgba(0, 0, 0, .7)); transform: scale(calc(1 + var(--k) * .45)); }
+.fv-aim.new i { animation: fv-new .34s cubic-bezier(.3, 1.8, .5, 1); }
+.fv-aim.bang svg { animation: fv-bang .42s ease-out; }
+.fv-aim.full svg { animation: fv-full .5s ease-in-out infinite alternate; }
+.fv-aim.full .c { stroke: #ffd23f; }
+.fv-aim.away { opacity: 0; }
+@keyframes fv-new { 0% { transform: scale(.2) rotate(-90deg); } }
+@keyframes fv-bang { 0% { transform: rotate(-90deg) scale(1.75); opacity: .3; } }
+@keyframes fv-full { 0% { transform: rotate(-90deg) scale(1.5); } 100% { transform: rotate(-78deg) scale(1.62); } }
+
+/* a word in the middle */
+.fv-words { position: absolute; inset: 0; pointer-events: none; }
+.fv-word { position: absolute; left: 0; right: 0; top: 210px; text-align: center; animation: fv-word .5s cubic-bezier(.2, 1.7, .4, 1) both; }
+.fv-word b { font: 700 176px/.94 var(--fun); color: #fff; letter-spacing: .01em; paint-order: stroke; -webkit-text-stroke: 26px #2a0f4a; text-shadow: 0 14px 0 #2a0f4a, 0 26px 60px rgba(0, 0, 0, .5); }
+.fv-word.out { animation: fv-gone .35s ease-in both; }
+@keyframes fv-word { 0% { transform: scale(2.4) rotate(-6deg); opacity: 0; } }
+@keyframes fv-gone { 100% { transform: scale(.6); opacity: 0; } }

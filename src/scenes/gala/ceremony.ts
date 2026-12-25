@@ -19,6 +19,7 @@ import { prizes } from './awards.ts';
 import { HOLD, type Star } from './cast.ts';
 import { type Entrance, entrances } from './entrances.ts';
 import { Family } from './family.ts';
+import { Farewell } from './farewell.ts';
 import { Hall } from './hall.ts';
 import { Roses } from './roses.ts';
 import { Score } from './score.ts';
@@ -36,6 +37,8 @@ import { Unroll } from './unroll.ts';
 //    3 Seven prizes, seven ways of coming in – and one for Kurt.
 //    4 The big one: the points of the whole evening (score.ts).
 //    5 A family picture, before and after (family.ts), and a poster (unroll.ts).
+//    6 Fireworks, and good night (farewell.ts). In the running order that's a
+//      part of its own, so that the host can jump to it.
 //
 //  "Next" cuts Kurt short; pressed again right after it jumps to the next part.
 //  Whoever has a controller is never just looking on: the buttons beat the drum,
@@ -43,7 +46,7 @@ import { Unroll } from './unroll.ts';
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** What the buttons are good for. */
-export type Pads = 'off' | 'drum' | 'throw' | 'snap' | 'hop' | 'pose';
+export type Pads = 'off' | 'drum' | 'throw' | 'snap' | 'hop' | 'pose' | 'sky';
 
 const PI = Math.PI;
 /** Kurt at his desk, from two sides. */
@@ -59,6 +62,7 @@ export class Ceremony extends Scene {
   override level = 5;
   override showScores = false;
 
+  declare readonly show: Show;
   readonly script = new Script();
   hall!: Hall;
   ui!: Ui;
@@ -70,6 +74,7 @@ export class Ceremony extends Scene {
   private score!: Score;
   family!: Family;
   poster!: Unroll;
+  private farewell!: Farewell;
   private keep!: Keepsakes;
   private lastNext = -9;
   /** There's something to look at, and one press on "next" is enough. */
@@ -90,8 +95,17 @@ export class Ceremony extends Scene {
   private white!: HTMLElement;
   private fancam!: FanCam;
 
-  constructor(show: Show) {
+  /** (The farewell in the running order is this scene without everything that comes before it.) */
+  constructor(
+    show: Show,
+    readonly onlyEnd = false,
+  ) {
     super(show);
+  }
+
+  /** Still on. (Things that are made ready in the background ask before they go on.) */
+  get here(): boolean {
+    return this.alive;
   }
 
   override enter(): void {
@@ -109,6 +123,7 @@ export class Ceremony extends Scene {
     this.score = new Score(this);
     this.family = new Family(this);
     this.poster = new Unroll(this);
+    this.farewell = new Farewell(this);
     this.keep = new Keepsakes(show, this.ui.root);
     this.envelope = this.makeEnvelope();
     show.kurt3d.handR.add(this.envelope);
@@ -119,12 +134,19 @@ export class Ceremony extends Scene {
     hall.update(1 / 60);
     show.stage.prepare(show.stage.world.scene, show.stage.world.camera);
     this.fancam = new FanCam(hall.stadium.screen, this.root);
+    if (this.onlyEnd) {
+      this.told = true;
+      this.clearStage();
+      void this.script.run(() => this.goodNight());
+      return;
+    }
     void this.develop();
     void this.script.run(() => this.evening());
   }
 
   /** The host takes a picture of somebody in the living room: there they are, on the big screen. */
   override onPhoto(photo: HostPhoto, as: PhotoUse): boolean {
+    if (as === 'himmel') return this.farewell.photo(photo);
     if (as !== 'fan') return false;
     this.fancam.add(photo);
     this.show.audio.play('sparkle', { vol: 0.8 });
@@ -142,6 +164,7 @@ export class Ceremony extends Scene {
     this.envelope.removeFromParent();
     for (const l of this.lines) for (const t of l.textures) t.dispose();
     this.poster.dispose();
+    this.farewell.dispose();
     this.hall.exit();
     this.show.kurt3d.puppet(null);
     this.show.audio.setIntensity(DEFAULT_INTENSITY, 0);
@@ -172,9 +195,38 @@ export class Ceremony extends Scene {
     const { poster } = this;
     await script.part(() => poster.play(), () => poster.done());
     this.keep.offer();
+    void this.farewell.prepare();
+    // it hangs there for as long as they want to look at it
+    await script.part(async () => {
+      script.aside(async () => {
+        await script.pause(14);
+        this.ui.help(null);
+      });
+      await this.linger(3600);
+    });
+    this.show.become('farewell');
+    await this.goodNight();
+  }
+
+  // ───────────────────────────── 6 · fireworks, and good night ─────────────────────────────
+
+  private async goodNight(): Promise<void> {
+    const { farewell, script } = this;
+    this.keep.hush();
+    await script.part(() => farewell.burn(), () => farewell.burnt());
+    this.pads = 'sky';
+    await script.part(() => farewell.show(), () => farewell.shown());
+    await script.part(() => farewell.night(), () => farewell.over());
+    this.keep.offer();
     this.over = true;
-    await script.pause(12);
-    this.ui.help(null);
+  }
+  /** The prizes have been given: away with everything that was only there for them. */
+  clearStage(): void {
+    const { hall } = this;
+    this.ui.clear();
+    this.poster.root.visible = false;
+    hall.strip();
+    hall.light.air = 1;
   }
 
   /** Kurt says something; it's over when he has said it. */
@@ -235,7 +287,9 @@ export class Ceremony extends Scene {
       hall.sound('shutter', { vol: 0.25, pitch: 0.9 + Math.random() * 0.4 });
     } else if (this.pads === 'hop') {
       this.mine(team, slot, btn)?.hop();
-      if (this.over && Math.random() < 0.2) hall.flash();
+      if (this.lingering && Math.random() < 0.2) hall.flash();
+    } else if (this.pads === 'sky') {
+      this.farewell.press(team, slot, btn);
     } else if (this.pads === 'pose') this.onPose(team, slot, btn);
   }
   /** (family.ts) */
@@ -888,6 +942,7 @@ export class Ceremony extends Scene {
     this.fancam.update(dt);
     this.family.update();
     this.poster.update(dt);
+    this.farewell.update(dt);
   }
 }
 

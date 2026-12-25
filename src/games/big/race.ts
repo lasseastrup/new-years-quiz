@@ -141,11 +141,6 @@ export class RaceGame extends BigGame {
     };
   }
 
-  /** (No curveballs: the race has its own.) */
-  protected eventTimes(): number[] {
-    return [];
-  }
-
   // ═════════════════════════════ the place ═════════════════════════════
 
   protected build(): void {
@@ -177,7 +172,7 @@ export class RaceGame extends BigGame {
     enableShadows(site.root);
 
     // ── the race ──
-    const laps = Math.max(1, Number(new URLSearchParams(location.search).get('laps')) || CONFIG.games.raceLaps + (track.def.more ?? 0));
+    const laps = Math.max(1, Number(new URLSearchParams(location.search).get('laps')) || CONFIG.games.raceLaps);
     this.race = new Race(track, { world, laps, perTeam: this.perTeam, strikeSecs: LOCAL[world].secs, tell: (e) => this.tell(e) });
     this.brains = this.race.karts.map(() => new RaceBot(Math.random, 0.74 + Math.random() * 0.2));
     toyRim(...RIM[world]);

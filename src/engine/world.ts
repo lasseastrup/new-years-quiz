@@ -62,7 +62,8 @@ const SKY_FRAG = /* glsl */ `
     if (uAurora > 0.0 && h > 0.02) {
       vec3 au = curtain(a, h, 0.3, 0.0, vec3(0.1, 0.95, 0.5), vec3(0.45, 0.2, 0.95));
       au += curtain(a * 1.15 + 1.4, h, 0.4, 4.2, vec3(0.08, 0.7, 0.65), vec3(0.75, 0.2, 0.75)) * 0.65;
-      col += au * uAurora * smoothstep(0.02, 0.12, h);
+      // (straight behind the city the angle starts over: there it has faded out)
+      col += au * uAurora * smoothstep(0.02, 0.12, h) * (1.0 - smoothstep(2.3, 3.05, abs(a)));
     }
 
     // thin clouds, lit by the moon
@@ -184,7 +185,7 @@ export class World3D {
 
   /** The moonlight's shadows. Scenes far from the middle move it with shadow.focus(). */
   readonly shadow: SunShadow;
-  /** The KAOS upgrades of round 2 (a snowman, a Ferris wheel, a dragon …). */
+  /** The KAOS upgrades of round 2 (a table bomb, a Ferris wheel, a dragon …). */
   readonly spectacle: Spectacle;
   private readonly view: PipeView;
   private windows: THREE.MeshStandardMaterial;
