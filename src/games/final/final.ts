@@ -302,15 +302,15 @@ export class FinaleGame extends Match {
     const cues: Cue[] = [];
     const add = (k: number, fn: () => void) => cues.push({ at: k * len, fn });
     if (kind === 'years' || (kind === 'more' && this.leg % 2 === 1)) {
-      add(0.17, () => {
+      add(0.12, () => {
         this.kurtSays.line(F.years, 2);
         this.message(T.yearsIn, 'warn', 1.6);
         this.sound('svup', { pitch: 0.6 });
         this.stadium.crowd.startWave(1);
       });
       add(0.21, () => this.dropYear(1, F.year1));
-      add(0.38, () => this.dropYear(2, F.year2));
-      add(0.55, () => this.dropYear(3, F.year3));
+      add(0.42, () => this.dropYear(2, F.year2));
+      add(0.63, () => this.dropYear(3, F.year3));
     }
     if (kind === 'tilt' || (kind === 'more' && this.leg % 2 === 0)) {
       const hold = (from: number, to: number, side: 0 | 1, line: string) => {
@@ -344,7 +344,7 @@ export class FinaleGame extends Match {
     }
     if (kind === 'last') {
       cues.push({
-        at: len - 20.5,
+        at: len - 17.5,
         fn: () => {
           this.sound('clunk', { pitch: 0.8 });
           this.sound('poweroff');

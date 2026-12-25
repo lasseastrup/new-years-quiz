@@ -7,10 +7,9 @@ export const ORME = {
   rule3: 'Det hold, der har de længste orme til sidst, vinder. Hold A nede for at suse, men det koster lidt af halen!',
 
   // hvad der er særligt ved hvert felt
-  row1: 'Orm mod orm i en lagkage. Den længste vinder!',
-  row2: 'Ormefest to mod to! Din makker kan du kravle lige igennem. De andre … knap så meget. Og hold øje med chili og sakse!',
-  row3: 'Ormefest med gaffel! Der er nogen, der gerne vil smage på kagen. Øh … det er mig.',
-  row4: 'Nu kommer Kurt-ormen! Han er stor, han er sulten, og han er lavet af metal. Kan I få ham til at sige pop?',
+  row1: 'Ormefest to mod to! Din makker kan du kravle lige igennem. De andre … knap så meget. Og hold øje med chili og sakse!',
+  row2: 'Ormefest med gaffel! Der er nogen, der gerne vil smage på kagen. Øh … det er mig.',
+  row3: 'Nu kommer Kurt-ormen! Han er stor, han er sulten, og han er lavet af metal. Kan I få ham til at sige pop?',
 
   // undervejs
   pop1: 'Pop! Så blev det til slik.',

@@ -53,9 +53,9 @@ const heatColor = (k: number, out: THREE.Color): THREE.Color => {
 };
 
 /** The golden one comes when this much time is left. */
-const GOLD_AT = 23;
+const GOLD_AT = 20;
 /** How long somebody may go on carrying when the time is up, and how long a draw can go on. */
-const LAST_RUN = 12;
+const LAST_RUN = 10;
 const TIE_MAX = 80;
 
 const SUB = { stue: 'I Stuen, midt i julepapiret', slik: 'I Slikland', skov: 'I Skoven, hvor Børge bor', hav: 'Ved Havet', maane: 'På Månen, under Zorp' } as const;
@@ -316,7 +316,7 @@ export class HuntGame extends BigGame {
   protected begin(): void {
     this.sim.open();
     this.message(SKAT_TEKST.find, 'good', 1.7);
-    this.calls = [27, 66, 98].map((t) => t + Math.random() * 6);
+    this.calls = [18, 46].map((t) => t + Math.random() * 5);
     this.show.audio.setIntensity(0.5, 1);
   }
 

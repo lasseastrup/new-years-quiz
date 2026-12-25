@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { TeamId } from '../../config.ts';
+import { CONFIG, type TeamId } from '../../config.ts';
 import { HURLUM, LYNSPIL, TALE_TITEL } from '../../content/spil/hurlumhej.ts';
 import type { SfxName } from '../../engine/audio.ts';
 import { fair } from '../../engine/fair.ts';
@@ -7,17 +7,38 @@ import type { Btn } from '../../engine/input.ts';
 import { Kurt3D } from '../../engine/kurt3d.ts';
 import { enableShadows } from '../../engine/gfx/light.ts';
 import { disposeObject } from '../../engine/textures.ts';
-import { el, esc, pick } from '../../engine/util.ts';
+import { ease, pick } from '../../engine/util.ts';
 import { canvasTex } from '../kit.ts';
 import { ArcadeGame, type ArcadeSpec, type Player } from './arcade.ts';
 import type { StyleName } from './gens.ts';
-import { DANCE_POSES, MICROS, SIZE, TOP, kurtFace, type Ctx, type FxOpts, type Micro, type Run, type Stand } from './micro-games.ts';
+import { DANCE_POSES, FUN, MICROS, SIZE, TOP, kurtFace, type Ctx, type FxOpts, type Micro, type Run, type Stand } from './micro-games.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  HURLUMHEJ. A storm of tiny games: a word, five seconds, next! Everybody
 //  stands right up close, so this is where you really see your own figure.
 //  The tiny games themselves are in micro-games.ts.
+//
+//  Everything there is to read is on the big screen behind them, and nowhere
+//  else: first the word fills all of it, then the word moves up into a strip
+//  along the top – with what to do, and how long there is – and the tiny game
+//  has the rest.
 // ─────────────────────────────────────────────────────────────────────────────
+
+/** The big screen (world units, and pixels), and how high the strip along its top is. */
+const TV = { w: 15, h: 6, y: 8.3, z: -6, px: 1400, py: 560 };
+const STRIP = 118;
+/** With so few pixels only one thing at a time can be read. */
+const COARSE: StyleName[] = ['onebit', 'gameboy', 'eightbit', 'crt', 'ascii'];
+
+/** A word that has just come flying. */
+interface Slam {
+  icon: string;
+  word: string;
+  /** It counts double. */
+  double: boolean;
+  color: string;
+  t: number;
+}
 
 type Step = 'wait' | 'word' | 'play' | 'result' | 'boss' | 'over';
 
@@ -41,16 +62,24 @@ export class MicroGame extends ArcadeGame implements Ctx {
   private back!: THREE.ShaderMaterial;
   private tv!: THREE.CanvasTexture;
   private tvG!: CanvasRenderingContext2D;
+  /** What the tiny game has drawn: everything under the strip. */
+  private page!: CanvasRenderingContext2D;
   private tvUsed = false;
+  /** The screen has to be put together again. */
+  private fresh = true;
+  private slam: Slam | null = null;
+  /** What to do, in a few words. */
+  private tip = '';
+  /** What this round has given so far. */
+  private gain: Record<TeamId, number> = { kids: 0, adults: 0 };
   private stark = false;
+  private coarse = false;
   private glass!: THREE.MeshBasicMaterial;
   private bulbs!: THREE.InstancedMesh;
   private kurt!: Kurt3D;
-  private bar!: HTMLElement;
-  private wordBox!: HTMLElement;
   private marks!: { ok: THREE.Texture; no: THREE.Texture };
   private mats = new Map<string, THREE.Material>();
-  private boss = { i: -1, t: 0, D: 2.3, dir: 0, real: true, n: 10, said: 0 };
+  private boss = { i: -1, t: 0, D: 2.3, dir: 0, real: true, n: 7, said: 0 };
   private said = new Set<string>();
   /** Kurt is busy with a remark until then. */
   private busy = 0;
@@ -60,16 +89,16 @@ export class MicroGame extends ArcadeGame implements Ctx {
     return {
       title: 'HURLUMHEJ',
       icon: '🤪',
-      sub: ['Fem sekunder ad gangen', 'To mod to i fuld fart', 'Læs nu rigtigt!', 'Kurt holder nytårstale'][r],
-      perTeam: r === 0 ? 1 : 2,
+      sub: ['Fem sekunder ad gangen', 'Læs nu rigtigt!', 'Kurt holder nytårstale'][r],
+      perTeam: 2,
       howTo: [
         { icon: '👀', text: 'Læs ordet på skærmen' },
         { icon: 'stick', text: 'Brug pinden …' },
         { icon: 'A', text: '… eller A. Skynd dig!' },
       ],
-      rules: [HURLUM.rule1, HURLUM.rule2, r > 1 ? [HURLUM.row3, HURLUM.row4][r - 2] : HURLUM.rule3],
-      variant: [HURLUM.row1, HURLUM.row2, HURLUM.row3, HURLUM.row4][r],
-      seconds: [72, 78, 78, 72][r],
+      rules: [HURLUM.rule1, HURLUM.rule2, r > 0 ? [HURLUM.row2, HURLUM.row3][r - 1] : HURLUM.rule3],
+      variant: [HURLUM.row1, HURLUM.row2, HURLUM.row3][r],
+      seconds: 50,
     };
   }
 
@@ -119,12 +148,16 @@ export class MicroGame extends ArcadeGame implements Ctx {
     this.reset();
 
     // the big screen, framed by bulbs
-    const S = { w: 11.8, h: 5.33, y: 7.72, z: -6 };
-    const c = document.createElement('canvas');
-    c.width = 1240;
-    c.height = 560;
-    this.tvG = c.getContext('2d')!;
-    this.tv = new THREE.CanvasTexture(c);
+    const S = TV;
+    const canvas = () => {
+      const c = document.createElement('canvas');
+      c.width = S.px;
+      c.height = S.py;
+      return c.getContext('2d')!;
+    };
+    this.tvG = canvas();
+    this.page = canvas();
+    this.tv = new THREE.CanvasTexture(this.tvG.canvas);
     this.tv.colorSpace = THREE.SRGBColorSpace;
     this.tv.anisotropy = 8;
     const frame = new THREE.Mesh(new THREE.BoxGeometry(S.w + 1, S.h + 1, 0.6), this.mat('#d8203f', 0.35));
@@ -154,23 +187,22 @@ export class MicroGame extends ArcadeGame implements Ctx {
     hall.shadows(this.field);
     this.studio(two ? 25.5 : 24.6);
 
-    this.wordBox = el('div', 'mi-word');
-    this.bar = el('div', 'mi-bar', '<span class="mi-ico"></span><span class="mi-hint"></span><div class="mi-fuse"><i></i><b></b></div>');
     this.layer.classList.add('micro');
-    this.layer.append(this.wordBox, this.bar);
     this.idleScreen();
   }
 
   protected onDress(style: StyleName): void {
     this.stark = style === 'onebit' || style === 'gameboy';
+    this.coarse = COARSE.includes(style);
+    this.fresh = true;
     this.glass.color.setScalar(this.stark ? 0.95 : 0.66);
     this.view.style.fine = 1.7;
     if (this.step === 'wait') this.idleScreen();
   }
 
-  /** The camera stands low, in front of them. */
+  /** The camera stands low, in front of them: they're at the bottom of the picture, and the screen has the rest. */
   private studio(dist: number): void {
-    this.setHome(new THREE.Vector3(0, 5.6, dist), new THREE.Vector3(0, 4.55, 0), 30);
+    this.setHome(new THREE.Vector3(0, 5.6, dist), new THREE.Vector3(0, 5.6, 0), 30);
   }
 
   // ───────────────────────────── for the tiny games ─────────────────────────────
@@ -237,21 +269,162 @@ export class MicroGame extends ArcadeGame implements Ctx {
     s.flag = true;
     this.fling(s.p, () => this.home1(s));
   }
+  get a(): string {
+    return this.show.input.words('A');
+  }
+  hint(text: string): void {
+    this.tip = this.show.input.words(text);
+  }
   screen(draw: (g: CanvasRenderingContext2D, w: number, h: number) => void): void {
-    const { width: w, height: h } = this.tvG.canvas;
-    this.tvG.save();
-    draw(this.tvG, w, h);
-    this.tvG.restore();
+    const g = this.page;
+    // (the strip is only there during a tiny game)
+    const h = this.now ? TV.py - STRIP : TV.py;
+    g.save();
+    g.beginPath();
+    g.rect(0, 0, TV.px, h);
+    g.clip();
+    draw(g, TV.px, h);
+    g.restore();
+    this.tvUsed = this.fresh = true;
+  }
+
+  // ───────────────────────────── the big screen ─────────────────────────────
+
+  private compose(): void {
+    const g = this.tvG;
+    g.save();
+    if (this.slam) this.drawSlam(g, this.slam);
+    else if (this.now) {
+      g.drawImage(this.page.canvas, 0, 0, TV.px, TV.py - STRIP, 0, STRIP, TV.px, TV.py - STRIP);
+      this.drawStrip(g);
+    } else {
+      g.drawImage(this.page.canvas, 0, 0);
+      // Kurt's orders have a time too
+      const { t, D } = this.boss;
+      if (this.step === 'boss' && t >= 0) this.timeBar(g, 480, 372, 640, 24, 1 - t / D);
+    }
+    g.restore();
     if (this.stark) {
       // two or four shades: only the strongest contrasts can be read
-      this.tvG.save();
-      this.tvG.globalCompositeOperation = 'copy';
-      this.tvG.filter = 'grayscale(1) contrast(2.8) brightness(1.15)';
-      this.tvG.drawImage(this.tvG.canvas, 0, 0);
-      this.tvG.restore();
+      g.save();
+      g.globalCompositeOperation = 'copy';
+      g.filter = 'grayscale(1) contrast(2.8) brightness(1.15)';
+      g.drawImage(g.canvas, 0, 0);
+      g.restore();
     }
     this.tv.needsUpdate = true;
-    this.tvUsed = true;
+    this.fresh = false;
+  }
+
+  /** The word fills the whole screen, with what to do under it. */
+  private drawSlam(g: CanvasRenderingContext2D, s: Slam): void {
+    const [w, h] = [TV.px, TV.py];
+    g.fillStyle = '#1b0f3d';
+    g.fillRect(0, 0, w, h);
+    g.translate(w / 2, h / 2);
+    g.globalAlpha = 0.34;
+    g.fillStyle = s.color;
+    for (let i = 0; i < 18; i += 2) {
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.arc(0, 0, 800, (i / 9) * Math.PI + s.t * 0.12, ((i + 1) / 9) * Math.PI + s.t * 0.12);
+      g.fill();
+    }
+    // it comes flying from the front, and settles
+    const k = Math.min(1, s.t / 0.26);
+    const size = 1 + (1 - ease.outBack(k)) * 0.8;
+    g.globalAlpha = Math.min(1, k * 3);
+    g.scale(size, size);
+    g.textBaseline = 'middle';
+    g.lineJoin = 'round';
+    g.font = `168px ${FUN}`;
+    const icon = g.measureText(s.icon).width;
+    const gap = 40;
+    const room = w - 110 - icon - gap;
+    // (a long one is easier to read in two lines)
+    let lines = [s.word];
+    const width = (size: number) => ((g.font = `700 ${size}px ${FUN}`), Math.max(...lines.map((l) => g.measureText(l).width)));
+    const cut = s.word.lastIndexOf(' ');
+    if (cut > 0 && width(150) > room) lines = [s.word.slice(0, cut), s.word.slice(cut + 1)];
+    const two = lines.length > 1;
+    const most = two ? 138 : 196;
+    const px = Math.min(most, (most * room) / width(most));
+    const wide = width(px);
+    const left = -(icon + gap + wide) / 2;
+    // (all of it high up: there are tall hats in front of the bottom of the screen)
+    const mid = s.double ? -70 : !this.tip ? -40 : two ? -122 : -150;
+    g.textAlign = 'left';
+    g.font = `168px ${FUN}`;
+    g.fillStyle = '#ffffff';
+    g.fillText(s.icon, left, mid + 8);
+    g.textAlign = 'center';
+    lines.forEach((l, i) => {
+      const y = mid + 8 + (i - (lines.length - 1) / 2) * px * 0.98;
+      g.font = `700 ${px}px ${FUN}`;
+      g.fillStyle = '#0b0420';
+      g.fillText(l, left + icon + gap + wide / 2, y + px * 0.05);
+      g.fillStyle = '#ffffff';
+      g.fillText(l, left + icon + gap + wide / 2, y);
+    });
+    if (this.tip) this.fit(g, this.tip, 0, mid + (two ? 168 : 148), 74, w - 110, '#ffe14d');
+    if (s.double) {
+      g.fillStyle = '#ffc21f';
+      g.beginPath();
+      g.roundRect(-210, -h / 2 + 14, 420, 78, 39);
+      g.fill();
+      this.fit(g, 'DOBBELT OP!', 0, -h / 2 + 55, 58, 380, '#1b0f3d');
+    }
+  }
+
+  /** The strip: the word, what to do, and the time that's left. */
+  private drawStrip(g: CanvasRenderingContext2D): void {
+    const w = TV.px;
+    const m = this.now!;
+    const { ikon, ord } = LYNSPIL[m.id];
+    g.fillStyle = '#1b0f3d';
+    g.fillRect(0, 0, w, STRIP);
+    const y = 50;
+    if (this.step === 'result') {
+      // … and afterwards: what it gave
+      for (const [i, t] of (['kids', 'adults'] as const).entries()) {
+        const c = CONFIG.teams[t];
+        this.fit(g, `${c.name}  +${this.gain[t]}`, i ? w - 48 : 48, y + 8, 70, w / 2 - 80, c.color, i ? 'right' : 'left');
+      }
+      return;
+    }
+    const word = `${ikon} ${ord}`;
+    if (this.coarse) this.fit(g, this.tip || word, w / 2, y, 88, w - 70, '#ffffff');
+    else if (!this.tip) this.fit(g, word, w / 2, y, 72, w - 90, '#ffffff');
+    else {
+      const wide = this.fit(g, word, 40, y, 68, w * 0.52, '#ffffff', 'left');
+      this.fit(g, this.tip, w - 44, y, 58, w - wide - 130, '#ffe14d', 'right');
+    }
+    // the time: a bar that runs out
+    this.timeBar(g, 0, STRIP - 20, w, 20, this.step === 'play' ? 1 - this.t / this.T : 1);
+  }
+
+  private timeBar(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, left: number): void {
+    g.fillStyle = 'rgba(255,255,255,.16)';
+    g.fillRect(x, y, w, h);
+    const gr = g.createLinearGradient(x, 0, x + w, 0);
+    gr.addColorStop(0, '#ff3d5a');
+    gr.addColorStop(0.35, '#ff8a3d');
+    gr.addColorStop(1, '#ffe14d');
+    g.fillStyle = gr;
+    g.fillRect(x, y, w * Math.max(0, left), h);
+  }
+
+  /** One line of text, smaller if it has to be. Returns how wide it became. */
+  private fit(g: CanvasRenderingContext2D, text: string, x: number, y: number, px: number, room: number, color: string, align: CanvasTextAlign = 'center'): number {
+    g.font = `700 ${px}px ${FUN}`;
+    const wide = g.measureText(text).width;
+    const k = Math.min(1, room / wide);
+    if (k < 1) g.font = `700 ${px * k}px ${FUN}`;
+    g.textAlign = align;
+    g.textBaseline = 'middle';
+    g.fillStyle = color;
+    g.fillText(text, x, y);
+    return wide * k;
   }
 
   yes(s: Stand): void {
@@ -267,7 +440,9 @@ export class MicroGame extends ArcadeGame implements Ctx {
     // points at once: that's half the fun
     const mates = this.stands.filter((q) => q.p.team === s.p.team);
     const both = mates.length > 1 && mates.every((q) => q.ok === 1);
-    this.addPoints(s.p.team, (both ? 2 : 1) * (this.double ? 2 : 1));
+    const n = (both ? 2 : 1) * (this.double ? 2 : 1);
+    this.gain[s.p.team] += n;
+    this.addPoints(s.p.team, n);
   }
   no(s: Stand): void {
     if (s.ok) return;
@@ -336,7 +511,7 @@ export class MicroGame extends ArcadeGame implements Ctx {
       this.stop();
       return;
     }
-    if (this.row === 3 && this.left < 36 && this.boss.i < 0) {
+    if (this.row === 2 && this.left < 27 && this.boss.i < 0) {
       this.startBoss();
       return;
     }
@@ -346,7 +521,7 @@ export class MicroGame extends ArcadeGame implements Ctx {
   private play1(): void {
     if (!this.bag.length) {
       const seen = this.now;
-      const list = MICROS.filter((m) => (m.min ?? 0) <= this.row && m !== seen);
+      const list = MICROS.filter((m) => m !== seen);
       for (let i = list.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [list[i], list[j]] = [list[j], list[i]];
@@ -360,20 +535,19 @@ export class MicroGame extends ArcadeGame implements Ctx {
     this.now = this.bag.shift()!;
     this.round++;
     const was = this.speed;
-    this.speed = Math.min(1.85, 1 + this.row * 0.1 + Math.floor((this.round - 1) / 3) * [0.11, 0.12, 0.15, 0.17][this.row]);
+    this.speed = Math.min(1.85, 1.1 + this.row * 0.1 + Math.floor((this.round - 1) / 2) * [0.11, 0.14, 0.16][this.row]);
     if (this.round > 1 && this.speed > was) this.quip(this.speed > 1.35 ? 'faster2' : 'faster1', this.speed > 1.35 ? HURLUM.faster2 : HURLUM.faster1);
-    this.double = this.row >= 2 && this.round % 4 === 0;
+    this.double = this.row >= 1 && this.round % 3 === 0;
     this.reset();
     this.t = 0;
     const m = this.now;
     this.T = m.secs / Math.pow(this.speed, 0.75);
     this.paint(m.colors);
     const w = LYNSPIL[m.id];
-    this.wordBox.innerHTML = `<div class="mi-w"><span>${w.ikon}</span>${esc(w.ord)}</div>${this.double ? '<div class="mi-x2">DOBBELT OP!</div>' : ''}`;
-    this.wordBox.className = `mi-word on${w.ord.length > 10 ? ' long' : ''}`;
+    this.gain = { kids: 0, adults: 0 };
+    this.hint(w.hjaelp);
+    this.slam = { icon: w.ikon, word: w.ord, double: this.double, color: m.colors[0], t: 0 };
     this.push(0, 0, -1.6);
-    this.bar.querySelector('.mi-ico')!.textContent = w.ikon;
-    this.bar.querySelector('.mi-hint')!.textContent = this.show.input.words(w.hjaelp || w.ord);
     this.sound('thud', { vol: 0.7, pitch: 1.2 });
     this.sound('swoosh-up', { vol: 0.35 });
     if (this.time > this.busy) void this.show.kurt.say(w.sig, { bubble: false });
@@ -386,7 +560,6 @@ export class MicroGame extends ArcadeGame implements Ctx {
   private go(step: Step): void {
     this.step = step;
     this.stepT = 0;
-    this.bar.classList.toggle('on', step === 'word' || step === 'play');
   }
 
   private paint([c1, c2, pattern]: [string, string, number]): void {
@@ -419,7 +592,7 @@ export class MicroGame extends ArcadeGame implements Ctx {
     for (const s of this.stands) this.readStick(s);
     if (this.step === 'word') {
       if (this.stepT > 1.35 / Math.sqrt(this.speed)) {
-        this.wordBox.className = 'mi-word off';
+        this.slam = null;
         this.go('play');
       }
     } else if (this.step === 'play' && this.now) {
@@ -503,14 +676,18 @@ export class MicroGame extends ArcadeGame implements Ctx {
     this.go('boss');
     this.paint(['#7a2bd8', '#5a16b0', 0]);
     this.show.audio.setIntensity(0.8, 1);
-    this.wordBox.innerHTML = `<div class="mi-w"><span>🎙️</span>KURT SIGER</div><div class="mi-x2">${esc(TALE_TITEL)}</div>`;
-    this.wordBox.className = 'mi-word on';
+    const slam: Slam = { icon: '🎙️', word: 'KURT SIGER', double: false, color: '#7a2bd8', t: 0 };
+    this.tip = TALE_TITEL;
+    this.slam = slam;
     this.sound('fanfare', { vol: 0.5 });
     void this.show.kurt.say(HURLUM.speech, { bubble: false }).then(() => {
       // the first order comes when he has finished (or been skipped)
       if (this.boss.i === 0) this.boss.t = Math.max(this.boss.t, -0.7);
     });
-    void this.tl.wait(2.2).then(() => (this.wordBox.className = 'mi-word off'));
+    void this.tl.wait(2.2).then(() => {
+      if (this.slam === slam) this.slam = null;
+      this.fresh = true;
+    });
     this.boss.i = 0;
     this.drawBoss('');
   }
@@ -524,7 +701,7 @@ export class MicroGame extends ArcadeGame implements Ctx {
       b.said = b.i;
       b.dir = Math.floor(Math.random() * 4);
       b.real = b.i === 0 || Math.random() < 0.68;
-      b.D = Math.max(1.35, 2.35 - b.i * 0.1);
+      b.D = Math.max(1.35, 2.35 - b.i * 0.14);
       const line = (b.real ? [HURLUM.left, HURLUM.down, HURLUM.up, HURLUM.right] : [HURLUM.trapLeft, HURLUM.trapDown, HURLUM.trapUp, HURLUM.trapRight])[b.dir];
       void this.show.kurt.say(line, { bubble: false });
       for (const s of this.stands) {
@@ -631,11 +808,14 @@ export class MicroGame extends ArcadeGame implements Ctx {
     u.uK.value = Math.min(1, u.uK.value + dt * 1.9);
     this.kurt.update(dt, this.show.kurt.mouth, this.show.kurt.speaking);
     const two = this.stands.length > 2;
-    this.kurt.root.position.set((two ? -9.4 : -8.6) + Math.sin(t * 0.8) * 0.3, 6.1 + Math.sin(t * 1.6) * 0.25, -4.5);
-    this.kurt.root.rotation.y = 0.42;
+    this.kurt.root.position.set((two ? -11.3 : -10.9) + Math.sin(t * 0.8) * 0.2, 6.9 + Math.sin(t * 1.6) * 0.25, -4.5);
+    this.kurt.root.rotation.y = 0.5;
+    // (a slow wave of light all the way round)
     const c = new THREE.Color();
-    for (let i = 0; i < this.bulbs.count; i++) this.bulbs.setColorAt(i, c.set((i + Math.floor(t * 5)) % 3 ? '#7a4a12' : '#ffd76a').multiplyScalar((i + Math.floor(t * 5)) % 3 ? 0.8 : 2.1));
+    for (let i = 0; i < this.bulbs.count; i++) this.bulbs.setColorAt(i, c.set('#ffc65a').multiplyScalar(1.05 + 0.55 * Math.sin(t * 1.6 - (i / this.bulbs.count) * Math.PI * 6)));
     if (this.bulbs.instanceColor) this.bulbs.instanceColor.needsUpdate = true;
+    if (this.slam) this.slam.t += dt;
+    if (this.fresh || this.slam || ((this.now || this.step === 'boss') && this.phase === 'play')) this.compose();
     if (this.phase === 'won' || this.phase === 'outro') return;
     for (const s of this.stands) {
       if (s.mark.visible) {
@@ -647,12 +827,6 @@ export class MicroGame extends ArcadeGame implements Ctx {
       // (in front of the platform, but right under the middle of it, as the camera sees it)
       if (this.phase === 'play') this.tagAt(s.p, V.set(s.x * (1 - 2.8 / this.view.cam.position.z), 0.02, 2.8));
     }
-    if (this.step === 'play' || this.step === 'word') {
-      const k = this.step === 'word' ? 0 : Math.min(1, this.t / this.T);
-      const f = this.bar.querySelector<HTMLElement>('.mi-fuse')!;
-      f.style.setProperty('--k', `${((1 - k) * 100).toFixed(1)}%`);
-      f.classList.toggle('low', k > 0.7);
-    }
     if (this.step === 'result' && !this.tvUsed) this.idleScreen();
   }
 
@@ -662,13 +836,12 @@ export class MicroGame extends ArcadeGame implements Ctx {
     return this.stands.length > 2 ? 0.26 : 0.34;
   }
   protected extraSpots(free: THREE.Vector3[]): void {
-    const at = this.view.inPicture(V.set(0, 7.72, -6));
+    const at = this.view.inPicture(V.set(0, TV.y, TV.z));
     free[0].set(at.x, at.y, 0.3);
   }
 
   protected onWon(): void {
-    this.bar.remove();
-    this.wordBox.remove();
+    this.slam = this.now = null;
     for (const s of this.stands) {
       this.clear(s);
       s.mark.visible = false;

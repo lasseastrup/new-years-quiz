@@ -109,16 +109,16 @@ export class PongGame extends ArcadeGame {
     return {
       title: 'PONG-KRIGEN',
       icon: '🏓',
-      sub: ['Én mod én', 'To mod to – og Kurt går en tur', 'Boldstorm!', 'Vanvids-pong uden vægge'][r],
-      perTeam: r === 0 ? 1 : 2,
+      sub: ['Kurt går en tur', 'Boldstorm!', 'Vanvids-pong uden vægge'][r],
+      perTeam: 2,
       howTo: [
         { icon: 'stick', text: 'Løb' },
         { icon: 'A', text: 'Smash, lige når den rammer' },
-        { icon: r === 3 ? '🎁' : '🥅', text: r === 3 ? 'Skyd på kasserne' : 'Flest mål vinder' },
+        { icon: r === 2 ? '🎁' : '🥅', text: r === 2 ? 'Skyd på kasserne' : 'Flest mål vinder' },
       ],
-      rules: [PONG.rule1, PONG.rule2, r > 0 ? [PONG.row2, PONG.row3, PONG.row4][r - 1] : PONG.rule3],
-      variant: [PONG.row1, PONG.row2, PONG.row3, PONG.row4][r],
-      seconds: 75,
+      rules: [PONG.rule1, PONG.rule2, [PONG.row1, PONG.row2, PONG.row3][r]],
+      variant: [PONG.row1, PONG.row2, PONG.row3][r],
+      seconds: 48,
     };
   }
 
@@ -166,7 +166,7 @@ export class PongGame extends ArcadeGame {
     field.add(pillar);
 
     // the long walls: light tubes that flash when the ball hits (portals on the last field)
-    const portal = this.row === 3;
+    const portal = this.row === 2;
     for (const s of [-1, 1]) {
       const base = new THREE.Color(portal ? (s < 0 ? '#37a7ff' : '#ff8a1f') : '#8d5cff').multiplyScalar(1.25);
       const mat = new THREE.MeshBasicMaterial({ color: base.clone() });
@@ -226,7 +226,7 @@ export class PongGame extends ArcadeGame {
       this.placeBat(b);
     }
 
-    if (this.row === 1) {
+    if (this.row === 0) {
       this.kurt = new Kurt3D();
       this.kurt.root.visible = true;
       this.kurt.root.scale.setScalar(0.72);
@@ -333,7 +333,7 @@ export class PongGame extends ArcadeGame {
 
   protected begin(): void {
     this.balls[0].wait = 0.4;
-    if (this.row === 2) this.addBall(2.2);
+    if (this.row === 1) this.addBall(2.2);
   }
 
   // ═════════════════════════════ playing ═════════════════════════════
@@ -355,8 +355,8 @@ export class PongGame extends ArcadeGame {
       this.balls = this.balls.filter((b) => !b.dead);
     }
     if (this.kurt) this.walkKurt(dt);
-    if (this.row === 2) this.storm(dt);
-    if (this.row === 3) this.surprises(dt);
+    if (this.row === 1) this.storm(dt);
+    if (this.row === 2) this.surprises(dt);
     // the tension rises with the rally
     const r = Math.max(0, ...this.balls.map((b) => b.rally));
     if (r > this.maxRally) {
@@ -418,7 +418,7 @@ export class PongGame extends ArcadeGame {
     b.z += b.vz * dt;
     // walls – or the way round
     const edge = H - b.r;
-    if (this.row === 3) {
+    if (this.row === 2) {
       if (Math.abs(b.z) > H + 0.2) {
         const s = Math.sign(b.z);
         this.wallHit(b, s);
@@ -486,7 +486,7 @@ export class PongGame extends ArcadeGame {
 
   private wallHit(b: Ball, s: number): void {
     this.walls[s < 0 ? 0 : 1].hit = 1;
-    if (this.row !== 3) this.floor?.ring(b.x, s * H, '#a88bff', 0.75);
+    if (this.row !== 2) this.floor?.ring(b.x, s * H, '#a88bff', 0.75);
     this.glow.emit(new THREE.Vector3(b.x, BALL_Y, s * (H - 0.1)), { count: 7, spread: 3, vel: new THREE.Vector3(b.vx * 0.2, 2, -s * 3), gravity: 9, colors: ['#c9b4ff', '#ffffff'], size: [0.16, 0.3], life: [0.2, 0.45] });
   }
 
@@ -567,7 +567,7 @@ export class PongGame extends ArcadeGame {
     // the ball comes back in the middle – unless there are plenty
     this.serveTo = scorer;
     const others = this.balls.filter((x) => x !== b && !x.dead && !x.gold).length;
-    if (b.gold || (this.row !== 2 && others >= 1)) b.dead = true;
+    if (b.gold || (this.row !== 1 && others >= 1)) b.dead = true;
     else {
       b.wait = 1.1;
       b.mesh.visible = false;
@@ -835,7 +835,7 @@ export class PongGame extends ArcadeGame {
       goal = best.z + best.vz * eta;
       // bounces on the way
       const L = H * 2;
-      if (this.row === 3) goal = ((((goal + H) % L) + L) % L) - H;
+      if (this.row === 2) goal = ((((goal + H) % L) + L) % L) - H;
       else {
         goal = ((((goal + H) % (2 * L)) + 2 * L) % (2 * L)) - H;
         if (goal > H) goal = 2 * H - goal;

@@ -7,10 +7,9 @@ export const DANS = {
   rule3: 'Rammer I mange i træk, bliver pointene ganget op. Og ja: Det er jeres egen figur, der danser!',
 
   // hvad der er særligt ved hvert felt
-  row1: 'Dans én mod én. Stille og roligt. Vi varmer lige hofterne op.',
-  row2: 'Dans to mod to! Rammer I begge to perfekt på samme tid, er I synkrone, og det giver ekstra point.',
-  row3: 'Dans med sabotage! Ram guldpilene, så går der kludder i de andres dansegulv.',
-  row4: 'Nu er det mig, der styrer musikken, og jeg skruer op! Og husk: Rør ikke ved noderne med mit ansigt på!',
+  row1: 'Dans to mod to! Rammer I begge to perfekt på samme tid, er I synkrone, og det giver ekstra point.',
+  row2: 'Dans med sabotage! Ram guldpilene, så går der kludder i de andres dansegulv.',
+  row3: 'Nu er det mig, der styrer musikken, og jeg skruer op! Og husk: Rør ikke ved noderne med mit ansigt på!',
 
   // undervejs
   speed1: 'Jeg skruer lige lidt op!',

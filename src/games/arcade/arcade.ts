@@ -121,7 +121,7 @@ export abstract class ArcadeGame extends Scene {
   protected played = 0;
   protected left = Infinity;
   protected readonly bots: boolean;
-  /** 0–3: how wild this field is (100, 200, 300, 400 points). */
+  /** 0–2: how wild this field is (the cheapest, the middle one and the dearest). */
   protected readonly row: number;
   /** Twists that would ruin this game. */
   readonly noTwists: string[] = [];
@@ -209,7 +209,7 @@ export abstract class ArcadeGame extends Scene {
     this.show2D = show;
     const q = new URLSearchParams(location.search);
     this.bots = q.has('bots');
-    this.row = Math.max(0, Math.min(3, Number(cell.key.split('-')[1] ?? 0) || 0));
+    this.row = Math.max(0, Math.min(2, Number(cell.key.split('-')[1] ?? 0) || 0));
   }
 
   // ═════════════════════════════ what each game adds ═════════════════════════════

@@ -93,6 +93,8 @@ export interface Trip {
   /** What happens up there, if it isn't the usual bang. */
   bang?: (at: THREE.Vector3) => void;
 }
+/** So many seconds without a goal, and the goals begin to grow. */
+const DRY = 16;
 /** A lot of white in a lot of light: only the lamps themselves may glow. */
 export const BLOOM: [number, number, number] = [0.5, 0.5, 1.25];
 /** Where a car drives by itself. */
@@ -387,7 +389,7 @@ export abstract class Match extends ArcadeGame {
       this.dry += dt;
       while (this.cues.length && this.cues[0].at <= this.spent) this.cues.shift()!.fn();
       sim.widen(this.width());
-      if (this.legKind !== 'golden' && this.dry > 24 && this.dry - dt <= 24) {
+      if (this.legKind !== 'golden' && this.dry > DRY && this.dry - dt <= DRY) {
         this.kurtSays.on('impatient', 1);
         this.message(T.impatient, 'info', 1.5);
       }
@@ -457,7 +459,7 @@ export abstract class Match extends ArcadeGame {
 
   /** How wide the goals are now: they grow for as long as nobody scores. */
   protected width(): number {
-    return this.legKind === 'golden' ? 1 + clamp(this.spent / (26 * this.slow)) * 1.1 : 1 + clamp((this.dry - 24) / 20) * 0.5;
+    return this.legKind === 'golden' ? 1 + clamp(this.spent / (26 * this.slow)) * 1.1 : 1 + clamp((this.dry - DRY) / 14) * 0.5;
   }
 
   /** After a minute the ball has had enough, and walks out by itself. In the end nothing can stop it. */

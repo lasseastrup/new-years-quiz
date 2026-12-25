@@ -131,16 +131,16 @@ export class DanceGame extends ArcadeGame {
     return {
       title: 'DISKODYSTEN',
       icon: '🕺',
-      sub: ['Vi varmer op', 'To mod to i takt', 'Dans og sabotage', 'DJ Kurt skruer op'][r],
-      perTeam: r === 0 ? 1 : 2,
+      sub: ['To mod to i takt', 'Dans og sabotage', 'DJ Kurt skruer op'][r],
+      perTeam: 2,
       howTo: [
         { icon: 'stick', text: 'Tryk samme vej som pilen' },
         { icon: '🎯', text: 'Lige når den rammer ringen' },
         { icon: '🔥', text: 'Mange i træk giver flere point' },
       ],
-      rules: [DANS.rule1, DANS.rule2, r > 1 ? [DANS.row3, DANS.row4][r - 2] : DANS.rule3],
-      variant: [DANS.row1, DANS.row2, DANS.row3, DANS.row4][r],
-      seconds: 78,
+      rules: [DANS.rule1, DANS.rule2, r > 0 ? [DANS.row2, DANS.row3][r - 1] : DANS.rule3],
+      variant: [DANS.row1, DANS.row2, DANS.row3][r],
+      seconds: 50,
     };
   }
 
@@ -449,7 +449,7 @@ export class DanceGame extends ArcadeGame {
   // ═════════════════════════════ the music ═════════════════════════════
 
   protected begin(): void {
-    this.bpm = [104, 114, 120, 112][this.row];
+    this.bpm = [114, 120, 112][this.row];
     this.show.audio.setTempo(this.bpm);
     this.follow(0);
     // the first arrow on the first beat of a bar
@@ -470,13 +470,13 @@ export class DanceGame extends ArcadeGame {
 
   /** Writes the next phrases: new ones for everybody, now and then the same for two partners. */
   private write(): void {
-    const total = ((this.spec.seconds || 78) * this.bpm) / 60;
+    const total = ((this.spec.seconds || 50) * this.bpm) / 60;
     while (this.tracks[0].until < this.pos + AHEAD + 3) {
       const at = this.tracks[0].until;
       const n = Math.round((at - this.first) / PHRASE);
       const far = Math.min(1, (at - this.first) / total);
       // gold when it can be used for something
-      const star = this.row >= 1 && n % 4 === 2;
+      const star = n % 4 === 2;
       for (const team of TEAM_IDS) {
         const same = this.perTeam === 2 && (n % 3 === 1 || Math.random() < 0.25);
         let shared = '';
@@ -491,7 +491,7 @@ export class DanceGame extends ArcadeGame {
 
   private phrase(team: TeamId, far: number, n: number): string {
     // the kids' are easier (as long as they need it), and it gets harder the further we get
-    const lv = 0.15 + 0.7 * (1 - fair.help(team)) + this.row * 0.34 + far * 0.95 - (n === 0 ? 0.7 : 0);
+    const lv = 0.49 + 0.7 * (1 - fair.help(team)) + this.row * 0.34 + far * 0.95 - (n === 0 ? 0.7 : 0);
     const r = lv + (Math.random() - 0.5) * 0.7;
     let s = pick(r < 0.7 ? EASY : r < 1.75 ? MIDDLE : HARD);
     const swap = (a: string, b: string) => (s = s.replace(/./g, (c) => (c === a ? b : c === b ? a : c)));
@@ -521,7 +521,7 @@ export class DanceGame extends ArcadeGame {
       n.worth = (WORTH / all) * (star ? 2 : 1);
       n.part = 1 / made.length;
     }
-    if (this.row === 3 && !star && Math.random() < 0.75) {
+    if (this.row === 2 && !star && Math.random() < 0.75) {
       // Kurt's own face, somewhere there's room for it
       const free = Array.from({ length: 7 }, (_, i) => at + 1.5 + i).filter((b) => made.every((n) => Math.abs(n.b - b) >= 0.5 && !(n.len && b > n.b && b < n.b + n.len + 0.5)));
       if (free.length) made.push({ b: pick(free), dir: Math.floor(Math.random() * 4), len: 0, kind: 'kurt', st: 0, worth: 0, part: 0, slip: Math.random() < 0.07 ? 0 : 99 });
@@ -546,12 +546,12 @@ export class DanceGame extends ArcadeGame {
   protected tick(dt: number): void {
     this.follow(dt);
     this.write();
-    if (this.row === 3) this.turnUp();
+    if (this.row === 2) this.turnUp();
     for (const t of this.tracks) {
       this.readStick(t);
       this.roll(t, dt);
       if (t.stars.of && this.pos > t.stars.end) {
-        if (t.stars.hit / t.stars.of >= 0.7 && this.row >= 2) this.sabotage(t);
+        if (t.stars.hit / t.stars.of >= 0.7 && this.row >= 1) this.sabotage(t);
         t.stars.of = 0;
       }
     }
@@ -813,7 +813,7 @@ export class DanceGame extends ArcadeGame {
 
   private turnUp(): void {
     const at = [0.24, 0.48, 0.72][this.speedStep];
-    if (at === undefined || this.played < (this.spec.seconds || 78) * at) return;
+    if (at === undefined || this.played < (this.spec.seconds || 50) * at) return;
     // on the first beat of a bar
     if (Math.floor(this.pos) % 4 !== 0) return;
     this.speedStep++;

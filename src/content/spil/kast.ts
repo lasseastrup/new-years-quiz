@@ -45,8 +45,8 @@ export const KAST = {
   rolled: 'Den tog dem med! De ligner rosiner i en bolle.',
   tree: 'Sikke et læs! Stå aldrig under et grantræ i en sneboldkamp.',
 
-  // de sidste femten sekunder
-  giants: 'Femten sekunder tilbage! Og nu er ALTING kæmpestort!',
+  // slutspurten
+  giants: 'Slutspurt! Og nu er ALTING kæmpestort!',
 };
 
 /** Det, der popper op på skærmen. */
@@ -56,7 +56,7 @@ export const KAST_TEKST = {
   shoes: { stue: 'HURTIGE SOKKER!', hav: 'SVØMMEFØDDER!', skov: 'SNEKÆDER!' },
   /** De sidste sekunder: alt, hvad der bliver kastet, er kæmpestort. */
   giants: { stue: 'KÆMPEPUDER TIL ALLE!', hav: 'KÆMPEBALLONER TIL ALLE!', skov: 'KÆMPESNEBOLDE TIL ALLE!' },
-  giantsUnder: 'De sidste 15 sekunder',
+  giantsUnder: 'Slutspurt!',
   both: 'BEGGE TO!',
   wipe: 'BEGGE ER SNEMÆND!',
   vac: 'STØVSUGER! 🧹',

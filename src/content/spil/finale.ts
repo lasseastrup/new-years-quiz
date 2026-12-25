@@ -95,7 +95,7 @@ export const FINALE = {
   shake: 'De ryster den! Vi er ikke en snekugle, Børge!',
 
   // Sidste runde
-  dark: 'Hvem slukkede lyset?! Tyve sekunder! Tænd forlygterne!',
+  dark: 'Hvem slukkede lyset?! Skynd jer! Tænd forlygterne!',
   ten: 'Ti sekunder! Nu skal der ske noget!',
 
   // Gyldent mål

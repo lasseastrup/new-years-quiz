@@ -65,7 +65,7 @@ export interface Ctx {
   readonly T: number;
   /** 1 at first, up to about 1.85. */
   readonly speed: number;
-  /** 0–3: which row of the board. */
+  /** 0–2: how wild the field is. */
   readonly hard: number;
   kid(s: Stand): boolean;
   /** How much help this team gets (0 = none, 1 = what the children normally get, see engine/fair.ts). */
@@ -84,6 +84,11 @@ export interface Ctx {
   pop(s: Stand, text: string, cls?: 'good' | 'bad' | 'info'): void;
   quip(key: string, line: string): void;
   blow(s: Stand): void;
+  /** What the A button is called on their controllers. */
+  readonly a: string;
+  /** Change what the strip over the picture says one has to do. */
+  hint(text: string): void;
+  /** Draw everything that's on the big screen (under the strip). */
   screen(draw: (g: CanvasRenderingContext2D, w: number, h: number) => void): void;
 }
 
@@ -98,8 +103,6 @@ export interface Micro {
   secs: number;
   /** The wallpaper: two colours and a pattern (0 sun, 1 stripes, 2 dots, 3 checks, 4 zigzag, 5 rings, 6 swirl). */
   colors: [string, string, number];
-  /** First row it appears in. */
-  min?: number;
   /** What it means to have done nothing when the time is up. */
   end?: 'win' | 'lose';
   /** The game moves the figures itself, also after it's settled. */
@@ -114,7 +117,7 @@ const damp = (k: number, dt: number) => 1 - Math.exp(-k * dt);
 const at = (s: Stand, x: number, y: number, z: number) => new THREE.Vector3(s.x + x, y, z);
 const box = (w: number, h: number, d: number, r = 0.08) => new RoundedBoxGeometry(w, h, d, 3, r);
 const EMOJI = '"Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
-const FUN = 'Fredoka, sans-serif';
+export const FUN = `Fredoka, ${EMOJI}`;
 const GOLD: [string, number, number] = ['#ffc23d', 0.24, 0.9];
 
 function mesh(geo: THREE.BufferGeometry, mat: THREE.Material | THREE.Material[], x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0): THREE.Mesh {
@@ -141,6 +144,48 @@ function write(g: CanvasRenderingContext2D, text: string, x: number, y: number, 
   }
   g.fillStyle = fill;
   g.fillText(text, x, y);
+}
+/** The round button itself, pressed so far down (0–1). For those who haven't learnt to read this fast yet. */
+function roundButton(g: CanvasRenderingContext2D, label: string, x: number, y: number, r: number, down: number): void {
+  const disc = (cy: number, k: number, color: string) => {
+    g.fillStyle = color;
+    g.beginPath();
+    g.arc(x, y + cy * r, r * k, 0, 7);
+    g.fill();
+  };
+  const top = 0.17 * down;
+  disc(0.2, 1.1, 'rgba(12,5,36,.55)');
+  disc(0.2, 0.94, '#0b7a3b');
+  disc(top, 0.94, '#22c55e');
+  g.fillStyle = 'rgba(255,255,255,.3)';
+  g.beginPath();
+  g.ellipse(x - r * 0.3, y + (top - 0.5) * r, r * 0.4, r * 0.18, -0.45, 0, 7);
+  g.fill();
+  write(g, label, x, y + (top + 0.06) * r, r * 1.12, '#ffffff', 'rgba(4,58,26,.6)');
+}
+/** The stick, from above, leaning to one side (−1 to 1). */
+function thumbStick(g: CanvasRenderingContext2D, x: number, y: number, r: number, lean: number): void {
+  const disc = (cx: number, k: number, color: string) => {
+    g.fillStyle = color;
+    g.beginPath();
+    g.arc(x + cx * r, y, r * k, 0, 7);
+    g.fill();
+  };
+  disc(0, 1.12, '#ffffff');
+  disc(0, 1, '#1d1530');
+  disc(lean * 0.36, 0.62, '#0b0718');
+  disc(lean * 0.44, 0.6, '#54496e');
+  disc(lean * 0.44, 0.42, '#6d618a');
+}
+/** Again and again: pressed three times a second. */
+const again = (t: number): number => clamp(Math.sin(t * P * 6) * 1.6);
+/** A big picture on the screen. */
+function emoji(g: CanvasRenderingContext2D, e: string, x: number, y: number, px: number): void {
+  g.font = `${px}px ${EMOJI}`;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillStyle = '#ffffff';
+  g.fillText(e, x, y);
 }
 /** An arrow in a round button: 0 left, 1 down, 2 up, 3 right. */
 export function arrow(g: CanvasRenderingContext2D, x: number, y: number, r: number, dir: number, color: string, ink = '#ffffff'): void {
@@ -244,7 +289,7 @@ function hop(c: Ctx): Run {
   const velvet = c.mat('#c21f45', 0.72);
   const dark = c.mat('#8d1231', 0.8);
   const gold = c.mat(...GOLD);
-  const seat = 1.42;
+  const seat = 1.1;
   for (const s of c.stands) {
     const ch = group(
       mesh(box(2.35, 0.44, 1.75, 0.2), velvet, 0, seat - 0.2, 0),
@@ -264,7 +309,7 @@ function hop(c: Ctx): Run {
   }
   // the hand may hesitate at the very last second, for those who can't wait
   const step = 0.42 / Math.sqrt(c.speed);
-  const slow = c.hard > 0 && Math.random() < 0.4 ? rand(0.45, 1) : 0;
+  const slow = Math.random() < 0.4 ? rand(0.45, 1) : 0;
   const strike = Math.min(c.T - 0.75, step * (4 + Math.floor(rand(0, 4))) + slow);
   let tick = -1;
   let rang = false;
@@ -301,9 +346,9 @@ function hop(c: Ctx): Run {
       }
       // roofs, and the town hall's tower
       g.fillStyle = '#0c0b2c';
-      for (let i = 0; i < 16; i++) {
+      for (let i = 0; i < 18; i++) {
         const x = i * 84 - 20;
-        const y = 420 + Math.sin(i * 12.9) * 45;
+        const y = h - 120 + Math.sin(i * 12.9) * 45;
         g.beginPath();
         g.moveTo(x, h);
         g.lineTo(x, y);
@@ -316,7 +361,7 @@ function hop(c: Ctx): Run {
       g.fillRect(w / 2 - 262, 20, 524, h);
       g.fillStyle = '#5c1f27';
       for (let y = 40; y < h; y += 26) for (let x = 0; x < 9; x++) g.fillRect(w / 2 - 262 + x * 62 + ((y / 26) % 2) * 31, y, 54, 3);
-      const [cx, cy, r] = [w / 2, h / 2 + 6, 236];
+      const [cx, cy, r] = [w / 2, h / 2, h * 0.445];
       g.fillStyle = '#e9b949';
       g.beginPath();
       g.arc(cx, cy, r + 18, 0, 7);
@@ -327,7 +372,7 @@ function hop(c: Ctx): Run {
       g.fill();
       ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'].forEach((n, i) => {
         const a = (i / 12) * P * 2 - P / 2;
-        write(g, n, cx + Math.cos(a) * r * 0.8, cy + Math.sin(a) * r * 0.8, i ? 38 : 56, i ? '#2a2140' : '#d8203f', '');
+        write(g, n, cx + Math.cos(a) * r * 0.8, cy + Math.sin(a) * r * 0.8, i ? 34 : 50, i ? '#2a2140' : '#d8203f', '');
       });
       const hand = (a: number, len: number, wide: number, col: string) => {
         g.save();
@@ -354,8 +399,8 @@ function hop(c: Ctx): Run {
       g.arc(cx, cy, 16, 0, 7);
       g.fill();
       if (rang) {
-        write(g, 'GODT', 178, h / 2 - 20, 104, '#ffe14d');
-        write(g, 'NYTÅR!', w - 186, h / 2 - 20, 84, '#ffe14d');
+        write(g, 'GODT', 220, h / 2 - 30, 112, '#ffe14d');
+        write(g, 'NYTÅR!', w - 224, h / 2 - 30, 96, '#ffe14d');
       }
     });
   draw(0);
@@ -374,7 +419,7 @@ function hop(c: Ctx): Run {
         c.sfx('bell', { vol: 1.1, pitch: 0.7 });
         c.sfx('crackle', { vol: 0.5, delay: 0.15 });
         c.jolt(0.25);
-        for (let i = 0; i < 7; i++) shells.push({ x: i % 2 ? rand(860, 1200) : rand(40, 380), y: rand(80, 330), h: rand(0, 360), t: t + i * 0.13 });
+        for (let i = 0; i < 7; i++) shells.push({ x: i % 2 ? rand(1010, 1360) : rand(40, 390), y: rand(70, 260), h: rand(0, 360), t: t + i * 0.13 });
       }
       draw(t);
       for (const s of c.stands) {
@@ -454,17 +499,14 @@ function duk(c: Ctx): Run {
     for (const x of [-1, 1]) cart.add(mesh(new THREE.TorusGeometry(0.42, 0.11, 12, 32), foil, x * 0.78, -0.42, -0.5, 0, P / 2, 0));
     gun.add(cart);
     const slot = order.indexOf(s.i) / Math.max(1, c.stands.length - 1);
-    return { b, plug, pop: 0.7 + slot * (c.T - fly - 1.5) * 0.85 + rand(0, 0.3), gone: false, done: false, from: new THREE.Vector3(), z: 0, out: new THREE.Vector3(), fake: c.hard > 1 && Math.random() < 0.5 };
+    return { b, plug, pop: 0.7 + slot * (c.T - fly - 1.5) * 0.85 + rand(0, 0.3), gone: false, done: false, from: new THREE.Vector3(), z: 0, out: new THREE.Vector3(), fake: c.hard > 0 && Math.random() < 0.5 };
   });
   c.screen((g, w, h) => {
     g.fillStyle = '#0d4a2c';
     g.fillRect(0, 0, w, h);
-    g.font = `210px ${EMOJI}`;
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillText('🍾', w / 2, h / 2 - 10);
-    write(g, 'PAS PÅ!', w * 0.2, h / 2, 110, '#ffe14d');
-    write(g, 'PAS PÅ!', w * 0.8, h / 2, 110, '#ffe14d');
+    emoji(g, '🍾', w / 2 - 190, h / 2 - 10, 230);
+    write(g, '=', w / 2 + 10, h / 2 - 14, 150);
+    roundButton(g, c.a, w / 2 + 200, h / 2 - 24, 112, 0);
   });
   const p = new THREE.Vector3();
   return {
@@ -570,8 +612,17 @@ function pust(c: Ctx): Run {
     });
     return { flames, need: Math.max(5, Math.round(c.T * (2.75 - 0.5 * c.help(s)))), out: 0 };
   });
+  const draw = () =>
+    c.screen((g, w, h) => {
+      g.fillStyle = '#7c1d57';
+      g.fillRect(0, 0, w, h);
+      emoji(g, '🎂', w / 2 - 170, h / 2 - 12, 240);
+      roundButton(g, c.a, w / 2 + 170, h / 2 - 24, 126, again(c.t));
+    });
+  draw();
   return {
     tick(dt) {
+      draw();
       for (const s of c.stands) {
         const q = S[s.i];
         const f = s.p.fig;
@@ -671,8 +722,8 @@ function button(c: Ctx, not: boolean): Run {
       g.beginPath();
       g.ellipse(215, h / 2 - 52, 66, 34, -0.5, 0, 7);
       g.fill();
-      write(g, not ? 'TRYK IKKE!' : 'TRYK!', 790, h / 2 - (not ? 44 : 0), not ? 128 : 190, '#17121f', '');
-      if (not && c.t > 0.7) write(g, lines[line], 790, h / 2 + 96, 78, '#f01532', '');
+      write(g, not ? 'TRYK IKKE!' : 'TRYK!', 868, h / 2 - (not ? 42 : 0), not ? 142 : 200, '#17121f', '');
+      if (not && c.t > 0.7) write(g, lines[line], 868, h / 2 + 88, 78, '#f01532', '');
     });
   draw();
   let hint = 0;
@@ -779,15 +830,16 @@ function thing(g: CanvasRenderingContext2D, e: string, x: number, y: number, px:
 
 function tael(c: Ctx): Run {
   const [what, ...others] = shuffle([...THINGS]);
-  const right = Math.floor(rand(3, 6 + c.hard + (c.speed > 1.3 ? 1 : 0)));
-  const mix = c.hard === 0 ? 0 : 1 + c.hard;
+  const right = Math.floor(rand(3, 7 + c.hard + (c.speed > 1.3 ? 1 : 0)));
+  const mix = 2 + c.hard;
   // three answers in a row, the right one anywhere
   const low = Math.max(1, right - Math.floor(rand(0, 3)));
   const options = [low, low + 1, low + 2];
-  const area = { x: 60, y: 100, w: 1120, h: 292 };
+  const area = { x: 60, y: 4, w: 1280, h: 272 };
+  c.hint(`Hvor mange ${what}?`);
   const all = [...Array.from({ length: right }, () => what), ...Array.from({ length: mix }, (_, i) => others[i % 2])].map((e) => {
     const a = rand(0, 7);
-    const v = 60 * c.speed + c.hard * 34;
+    const v = 60 * c.speed + 34 + c.hard * 34;
     return { e, x: rand(area.x + 60, area.x + area.w - 60), y: rand(area.y + 50, area.y + area.h - 50), vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: rand(-0.3, 0.3) };
   });
   // not on top of each other
@@ -817,9 +869,6 @@ function tael(c: Ctx): Run {
       bg.addColorStop(1, '#160b45');
       g.fillStyle = bg;
       g.fillRect(0, 0, w, h);
-      write(g, 'Hvor mange', w / 2 - 90, 56, 60, '#ffffff', '');
-      thing(g, what, w / 2 + 138, 58, 66);
-      write(g, '?', w / 2 + 206, 56, 62, '#ffffff', '');
       let n = 0;
       for (const o of all) {
         if (!reveal) {
@@ -838,15 +887,15 @@ function tael(c: Ctx): Run {
       }
       options.forEach((v, i) => {
         // (close together, and the numbers furthest in: there's somebody's tall hat in front of either end)
-        const x = w / 2 + (i - 1) * 272;
+        const x = w / 2 + (i - 1) * 232;
         const side = i === 2 ? -1 : 1;
         const good = reveal && v === right;
         g.fillStyle = good ? '#17c964' : 'rgba(255,255,255,.14)';
         g.beginPath();
-        g.roundRect(x - 128, h - 150, 256, 128, 34);
+        g.roundRect(x - 111, h - 158, 222, 124, 34);
         g.fill();
-        arrow(g, x - 62 * side, h - 86, 48, [0, 2, 3][i], good ? '#0c8a43' : ARROW_COLORS[[0, 2, 3][i]]);
-        write(g, String(v), x + 54 * side, h - 82, 104, '#ffffff', '');
+        arrow(g, x - 50 * side, h - 96, 46, [0, 2, 3][i], good ? '#0c8a43' : ARROW_COLORS[[0, 2, 3][i]]);
+        write(g, String(v), x + 52 * side, h - 92, 104, '#ffffff', '');
       });
     });
   draw(0, false);
@@ -918,12 +967,12 @@ function grib(c: Ctx): Run {
   const Z = 1.35;
   const wicker = c.skin('kurv', () => new THREE.MeshStandardMaterial({ map: wickerTex(), roughness: 0.85, side: THREE.DoubleSide }));
   const rim = c.mat('#a5672f', 0.8);
-  const n = c.hard > 0 ? 6 : 5;
+  const n = 6;
   const need = 3;
   const fall = 1.25 / Math.pow(c.speed, 0.6);
   const S = c.stands.map((s) => {
     const basket = c.put(s, group(mesh(lathe([[0.0, 0], [0.62, 0.02], [0.8, 0.3], [0.92, 0.72]], 36), wicker), mesh(new THREE.TorusGeometry(0.93, 0.085, 10, 40).rotateX(P / 2), rim, 0, 0.74, 0)), 0, 2.35, Z);
-    const boots = c.hard > 0 ? shuffle([0, 1, 2, 3, 4, 5]).slice(0, 2) : [];
+    const boots = shuffle([0, 1, 2, 3, 4, 5]).slice(0, 2);
     let last = 0;
     const drops = Array.from({ length: n }, (_, i) => {
       const bad = boots.includes(i);
@@ -942,13 +991,12 @@ function grib(c: Ctx): Run {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.font = `150px ${EMOJI}`;
-    const y = h / 2 - (c.hard ? 92 : 0);
+    const y = h / 2 - 88;
     g.fillText('🧁', w * 0.14, y);
     g.fillText('🧁', w * 0.86, y);
     write(g, `GRIB ${need}!`, w / 2, y, 170, '#ffffff', '#b8237a');
-    if (!c.hard) return;
     // (big, dark and with a picture: it has to be read with 160 pixels in four shades of green, too)
-    const [bx, by, r] = [w * 0.21, h / 2 + 128, 74];
+    const [bx, by, r] = [w * 0.26, h / 2 + 96, 74];
     g.font = `112px ${EMOJI}`;
     g.fillText('🥾', bx, by + 6);
     g.strokeStyle = '#e4002b';
@@ -1083,16 +1131,17 @@ function spis(c: Ctx): Run {
     const tower = c.put(s, kransekage(c, N), 0, TOP + high, z0);
     return { rings: tower.userData.rings as THREE.Object3D[], need: Math.max(6, Math.round(c.T * (2.6 - 0.5 * c.help(s)))), eaten: 0 };
   });
-  c.screen((g, w, h) => {
-    g.fillStyle = '#ffe9c2';
-    g.fillRect(0, 0, w, h);
-    arrow(g, w * 0.27, h / 2, 130, 0, ARROW_COLORS[0]);
-    arrow(g, w * 0.73, h / 2, 130, 3, ARROW_COLORS[3]);
-    g.font = `230px ${EMOJI}`;
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillText('😋', w / 2, h / 2 + 8);
-  });
+  const draw = () =>
+    c.screen((g, w, h) => {
+      g.fillStyle = '#7a4a10';
+      g.fillRect(0, 0, w, h);
+      // left, right, left, right
+      const k = Math.sin(c.t * P * 4);
+      arrow(g, w / 2 - 290, h / 2, 118 + 18 * clamp(-k), 0, ARROW_COLORS[0]);
+      arrow(g, w / 2 + 290, h / 2, 118 + 18 * clamp(k), 3, ARROW_COLORS[3]);
+      emoji(g, '😋', w / 2 + k * 14, h / 2 + 6, 230);
+    });
+  draw();
   const bite = (s: Stand, dir: number) => {
     const q = S[s.i];
     s.n++;
@@ -1117,6 +1166,7 @@ function spis(c: Ctx): Run {
   };
   return {
     tick(dt) {
+      draw();
       for (const s of c.stands) {
         const f = s.p.fig;
         if (s.ok === 0 && (s.flick === 0 || s.flick === 3)) {
@@ -1148,7 +1198,7 @@ function spis(c: Ctx): Run {
 // ═════════════════════════════ GØR SOM KURT! and the opposite ═════════════════════════════
 
 function follow(c: Ctx, not: boolean): Run {
-  const n = c.hard > 1 ? 4 : 3;
+  const n = c.hard > 0 ? 4 : 3;
   const dirs: number[] = [];
   for (let i = 0; i < n; i++) {
     let d = Math.floor(rand(0, 4));
@@ -1181,16 +1231,15 @@ function follow(c: Ctx, not: boolean): Run {
       const d = dirs[Math.min(k, n - 1)];
       const e = Math.exp(-since * 9);
       const [mx, my] = [[-1, 0], [0, 1], [0, -1], [1, 0]][d];
-      kurtFace(g, w * 0.25 + mx * 46 * (1 - e), h / 2 + 4 + my * 34 * (1 - e), 1.35, not ? '#ff9ad5' : '#7ff6ff', 0, 'glad');
-      arrow(g, w * 0.66 + mx * e * -60, h / 2 - 30 + my * e * -50, 178 * (1 + e * 0.2), d, ARROW_COLORS[d]);
-      write(g, NAMES[d], w * 0.66, h - 62, 76, '#ffffff');
+      kurtFace(g, w * 0.17 + mx * 40 * (1 - e), h / 2 + 4 + my * 34 * (1 - e), 1.35, not ? '#ff9ad5' : '#7ff6ff', 0, 'glad');
+      arrow(g, w / 2 + mx * e * -60, h / 2 - 46 + my * e * -30, 146 * (1 + e * 0.12), d, ARROW_COLORS[d]);
+      write(g, NAMES[d], w / 2, h - 62, 76, '#ffffff');
       for (let i = 0; i < n; i++) {
         g.fillStyle = i < k ? '#5cff9d' : i === k ? '#ffe14d' : 'rgba(255,255,255,.3)';
         g.beginPath();
-        g.arc(w - 60, 90 + i * 74, 22, 0, 7);
+        g.arc(w - 60, 70 + i * 74, 22, 0, 7);
         g.fill();
       }
-      if (not) write(g, 'MODSAT!', w * 0.25, h - 58, 76, '#ffe14d');
     });
   draw();
   return {
@@ -1292,8 +1341,8 @@ function find(c: Ctx): Run {
       if (phase < 2) {
         kurtFace(g, w / 2 + Math.sin(c.t * 8) * 60, h / 2, 1.5, '#7ff6ff', 0);
       } else {
-        write(g, 'HVOR ER JEG?', w / 2, 120, 118, '#ffffff');
-        [0, 2, 3].forEach((q, i) => arrow(g, w / 2 + (i - 1) * 280, h / 2 + 90, 108, q, ARROW_COLORS[q]));
+        write(g, 'HVOR ER JEG?', w / 2, 92, 112, '#ffffff');
+        [0, 2, 3].forEach((q, i) => arrow(g, w / 2 + (i - 1) * 270, h / 2 + 74, 98, q, ARROW_COLORS[q]));
       }
     });
   draw();
@@ -1301,7 +1350,10 @@ function find(c: Ctx): Run {
     tick(dt) {
       const was = phase;
       phase = c.t < down ? 0 : c.t < down + swaps * d ? 1 : 2;
-      if (phase === 2 && was !== 2) c.sfx('bell', { vol: 0.5, pitch: 1.4 });
+      if (phase === 2 && was !== 2) {
+        c.sfx('bell', { vol: 0.5, pitch: 1.4 });
+        c.hint('Vælg med pinden');
+      }
       if (phase !== was || phase < 2) draw();
       for (const s of c.stands) {
         const q = S[s.i];
@@ -1408,13 +1460,33 @@ function skaenk(c: Ctx): Run {
     s.p.fig.root.position.x = s.x - 1.15;
     return { liquid, top, line, bottle, jet, tol, tip: 0, aim: 0, spill: 0, held: false };
   });
-  c.screen((g, w, h) => {
-    g.fillStyle = '#3a1466';
-    g.fillRect(0, 0, w, h);
-    write(g, 'STOP I DET GRØNNE!', w / 2, h / 2 - 6, 116, '#5cff9d', '#160830');
-  });
+  const draw = () =>
+    c.screen((g, w, h) => {
+      g.fillStyle = '#3a1466';
+      g.fillRect(0, 0, w, h);
+      emoji(g, '🥂', w / 2 - 190, h / 2 - 8, 230);
+      // held down while the ring fills, and let go in the green
+      const [x, y, r] = [w / 2 + 190, h / 2 - 14, 104];
+      const u = (c.t % 2.1) / 1.7;
+      const at = (k: number) => k * P * 2 - P / 2;
+      g.lineWidth = 26;
+      g.lineCap = 'butt';
+      const ring = (from: number, to: number, color: string) => {
+        g.strokeStyle = color;
+        g.beginPath();
+        g.arc(x, y, r + 62, at(from), at(to));
+        g.stroke();
+      };
+      ring(0, 1, 'rgba(255,255,255,.16)');
+      ring(0.7, 0.92, '#1f9d55');
+      ring(0, clamp(u, 0, 0.82), '#ffe14d');
+      if (u >= 0.82) ring(0.7, 0.92, '#5cff9d');
+      roundButton(g, c.a, x, y - 8, r, u > 0.02 && u < 0.82 ? 1 : 0);
+    });
+  draw();
   return {
     tick(dt) {
+      draw();
       for (const s of c.stands) {
         const q = S[s.i];
         const f = s.p.fig;
@@ -1482,8 +1554,9 @@ function skaenk(c: Ctx): Run {
 // ═════════════════════════════ BALANCÉR! ═════════════════════════════
 
 function balancer(c: Ctx): Run {
-  const wraps: [string, string][] = [['#ff3d6a', '#ffe14d'], ['#3d8bff', '#ffffff'], ['#22b573', '#ff4fa0'], ['#ffb300', '#7a3cff'], ['#a04cff', '#5cff9d']];
-  const n = 5;
+  // (no higher: a fifth one would stand in front of the words on the screen)
+  const wraps: [string, string][] = [['#ff3d6a', '#ffe14d'], ['#3d8bff', '#ffffff'], ['#ffb300', '#7a3cff'], ['#a04cff', '#5cff9d']];
+  const n = wraps.length;
   const h = 0.8;
   const base = 4.98;
   const S = c.stands.map((s) => {
@@ -1499,17 +1572,20 @@ function balancer(c: Ctx): Run {
     s.v = (Math.random() < 0.5 ? -1 : 1) * rand(0.03, 0.07);
     return { boxes, fall: false, vel: boxes.map(() => new THREE.Vector3()), gust: rand(0.8, 1.4) };
   });
-  c.screen((g, w, hh) => {
-    g.fillStyle = '#0b6b6b';
-    g.fillRect(0, 0, w, hh);
-    // (all of it in the middle: the piles of presents stand in front of the rest)
-    write(g, 'HOLD DEN', w / 2, hh * 0.2, 98, '#ffffff', '#043f3f');
-    write(g, 'OPPE!', w / 2, hh * 0.44, 98, '#ffffff', '#043f3f');
-    arrow(g, w * 0.385, hh * 0.76, 82, 0, ARROW_COLORS[0]);
-    arrow(g, w * 0.615, hh * 0.76, 82, 3, ARROW_COLORS[3]);
-  });
+  const draw = () =>
+    c.screen((g, w, hh) => {
+      g.fillStyle = '#0b6b6b';
+      g.fillRect(0, 0, w, hh);
+      // (all of it in the middle: the piles of presents stand in front of the rest)
+      const lean = Math.sin(c.t * 3.2);
+      thumbStick(g, w / 2, hh / 2, 118, lean);
+      arrow(g, w / 2 - 226, hh / 2, 74 + 10 * clamp(-lean), 0, ARROW_COLORS[0]);
+      arrow(g, w / 2 + 226, hh / 2, 74 + 10 * clamp(lean), 3, ARROW_COLORS[3]);
+    });
+  draw();
   return {
     tick(dt) {
+      draw();
       for (const s of c.stands) {
         const q = S[s.i];
         const f = s.p.fig;
@@ -1632,15 +1708,20 @@ function loeb(c: Ctx): Run {
     s.v = 0.62;
     return { ball, roll, rate: (3.35 - 0.65 * c.help(s)) * Math.pow(c.speed, 0.5), step: 0, flat: 0, z: far };
   });
-  c.screen((g, w, h) => {
-    g.fillStyle = '#79c8ff';
-    g.fillRect(0, 0, w, h);
-    g.fillStyle = '#ffffff';
-    for (let i = 0; i < 26; i++) g.fillRect(rand(0, w), rand(0, h), rand(60, 220), 7);
-    write(g, 'LØB LØB LØB LØB!', w / 2, h / 2, 136, '#ffffff', '#1f5fb8');
-  });
+  const wind = Array.from({ length: 22 }, () => [Math.random(), Math.random(), rand(60, 220), rand(500, 900)]);
+  const draw = () =>
+    c.screen((g, w, h) => {
+      g.fillStyle = '#1f6fb8';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = 'rgba(255,255,255,.35)';
+      for (const [x, y, long, v] of wind) g.fillRect((((x * w + c.t * v) % (w + 260)) + w + 260) % (w + 260) - 240, y * h, long, 7);
+      emoji(g, '🏃', w / 2 - 170, h / 2 - 8, 230);
+      roundButton(g, c.a, w / 2 + 170, h / 2 - 24, 126, again(c.t));
+    });
+  draw();
   return {
     tick(dt) {
+      draw();
       if (belt.map) belt.map.offset.y = (belt.map.offset.y + dt * 1.6) % 1;
       for (const s of c.stands) {
         const q = S[s.i];
@@ -1769,11 +1850,11 @@ function stille(c: Ctx): Run {
       bg.addColorStop(1, danger ? '#c8102e' : '#1f2f7a');
       g.fillStyle = bg;
       g.fillRect(0, 0, w, h);
-      kurtFace(g, w / 2, h / 2 + 16, 2.05, danger ? '#ff5a5a' : '#7ff6ff', eye, danger ? 'sur' : 'sover');
-      if (!danger) for (let i = 0; i < 3; i++) write(g, 'Z', w / 2 + 330 + i * 78 + Math.sin(c.t * 2 + i) * 10, 220 - i * 62, 66 + i * 26, '#ffffff', '');
+      kurtFace(g, w / 2, h / 2 + 4, 1.8, danger ? '#ff5a5a' : '#7ff6ff', eye, danger ? 'sur' : 'sover');
+      if (!danger) for (let i = 0; i < 3; i++) write(g, 'Z', w / 2 + 310 + i * 78 + Math.sin(c.t * 2 + i) * 10, 190 - i * 54, 66 + i * 22, '#ffffff', '');
       else {
-        write(g, 'STOP!', 160, h / 2, 104, '#ffffff', '#5a0010');
-        write(g, 'STOP!', w - 160, h / 2, 104, '#ffffff', '#5a0010');
+        write(g, 'STOP!', 210, h / 2, 124, '#ffffff', '#5a0010');
+        write(g, 'STOP!', w - 210, h / 2, 124, '#ffffff', '#5a0010');
       }
     });
   draw();
@@ -1888,11 +1969,10 @@ function hamr(c: Ctx): Run {
       g.fill();
     }
     // (between the towers: they stand in front of it)
-    const [x, bell] = c.stands.length > 2 ? [0.625, 0.13] : [0.44, 0.83];
-    write(g, 'RAM DET', w * x, h * 0.36, 112, '#ffffff', '#8a2a00');
-    write(g, 'GRØNNE!', w * x, h * 0.66, 112, '#b8ffd0', '#8a2a00');
-    g.font = `190px ${EMOJI}`;
-    g.fillText('🔔', w * bell, h * 0.5);
+    const [x, y] = [c.stands.length > 2 ? w * 0.605 : w / 2, h * 0.38];
+    emoji(g, '🟢', x - 150, y, 150);
+    write(g, '=', x - 4, y - 4, 120, '#ffffff', '#8a2a00');
+    roundButton(g, c.a, x + 142, y - 8, 86, 0);
   });
   return {
     tick(dt) {
@@ -1968,12 +2048,12 @@ export const MICROS: Micro[] = [
   { id: 'duk', secs: 4.6, colors: ['#12a05a', '#0c7f45', 1], keepPose: true, make: duk },
   { id: 'pust', secs: 4.8, colors: ['#ff6fb0', '#f0489a', 2], make: pust },
   { id: 'trykikke', secs: 4.4, colors: ['#ffc21f', '#f0a800', 1], end: 'win', make: (c) => button(c, true) },
-  { id: 'tryk', secs: 2.8, colors: ['#ffc21f', '#f0a800', 1], min: 1, make: (c) => button(c, false) },
+  { id: 'tryk', secs: 2.8, colors: ['#ffc21f', '#f0a800', 1], make: (c) => button(c, false) },
   { id: 'tael', secs: 5.6, colors: ['#7a3cff', '#5f22e0', 3], keepPose: true, make: tael },
   { id: 'grib', secs: 5.6, colors: ['#ff8fc8', '#ff6fb4', 5], keepPose: true, make: grib },
   { id: 'spis', secs: 4.8, colors: ['#ffb14a', '#ff9a24', 4], make: spis },
   { id: 'efterlign', secs: 4.4, colors: ['#1fa8d8', '#1590c0', 6], keepPose: true, make: (c) => follow(c, false) },
-  { id: 'modsat', secs: 5, colors: ['#c8339a', '#a81f80', 6], min: 1, keepPose: true, make: (c) => follow(c, true) },
+  { id: 'modsat', secs: 5, colors: ['#c8339a', '#a81f80', 6], keepPose: true, make: (c) => follow(c, true) },
   { id: 'find', secs: 6, colors: ['#12a58a', '#0c8a72', 3], make: find },
   { id: 'skaenk', secs: 5, colors: ['#8a3cff', '#7020e8', 2], make: skaenk },
   { id: 'balancer', secs: 5, colors: ['#18b0b0', '#109494', 4], end: 'win', keepPose: true, make: balancer },

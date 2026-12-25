@@ -2,8 +2,8 @@
 //  SPILLEPLADERNE. Ret, slet og tilføj frit.
 //
 //  Showet er to runder med hver sin spilleplade, og ALLE felter er spil.
-//  Runde 1: 5 arkadespil × 4 felter (100–400 point). Det billigste felt er én
-//  mod én, resten er to mod to, og jo flere point, jo vildere regler.
+//  Runde 1: 5 arkadespil × 3 felter (200–400 point). Der er altid to mod to, og
+//  jo flere point, jo vildere regler.
 //  Runde 2: 6 store 3D-spil × 3 felter (600–1000 point).
 //  Holdene skiftes til at vælge et felt. Begge hold spiller, og vinderen får
 //  feltets point.
@@ -40,15 +40,15 @@ export interface BoardDef {
   categories: BoardCategory[];
 }
 
-/** Det samme arkadespil i alle fire rækker: rækken bestemmer selv reglerne. */
-const arcade = (game: ArcadeKind): Field[] => [{ game }, { game }, { game }, { game }];
+/** Det samme arkadespil i alle tre rækker: rækken bestemmer selv reglerne. */
+const arcade = (game: ArcadeKind): Field[] => [{ game }, { game }, { game }];
 const big = (game: BigKind, ...worlds: WorldId[]): Field[] => worlds.map((world) => ({ game, world }));
 
 // ═════════════════════════════ RUNDE 1 ═════════════════════════════
 
 export const BOARD1: BoardDef = {
   id: 'board1',
-  values: [100, 200, 300, 400],
+  values: [200, 300, 400],
   categories: [
     { name: 'Pong-krigen', icon: '🏓', color: '#ff4d8d', fields: arcade('pong') },
     { name: 'Ormefesten', icon: '🐍', color: '#4ce0a0', fields: arcade('worm') },

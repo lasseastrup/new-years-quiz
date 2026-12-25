@@ -72,7 +72,7 @@ const ICON: Record<ThrowPlace, string> = { stue: '🪶', hav: '🎈', skov: '☃
 /** How far ahead the aim thinks (1 = it always hits somebody who runs straight on). */
 const LEAD = 0.45;
 /** So many seconds before the end, everything that's thrown is a giant. */
-const GIANT_TIME = 15;
+const GIANT_TIME = 10;
 
 export abstract class ThrowGame extends CourtGame {
   protected readonly kind = 'throw';
@@ -82,9 +82,9 @@ export abstract class ThrowGame extends CourtGame {
   /** The height of the floor (set it in `layCourt`). */
   protected court: (x: number, z: number) => number = () => 0;
   // One thing at a time: whoever lives here, the place's own trouble, a kurvebold – and at the end everything at once.
-  protected visits: number[] = [0.16, 0.47, 0.88];
+  protected visits: number[] = [0.16, 0.48, 0.9];
   /** When this place makes trouble (at these shares of the playing time). */
-  protected trouble: number[] = [0.3, 0.68];
+  protected trouble: number[] = [0.3, 0.63];
   /** The last seconds have begun. */
   protected giants = false;
   /** What it gives, on top, to have both opponents down at the same time – and what Kurt says. */

@@ -107,16 +107,16 @@ export class WormGame extends ArcadeGame {
     return {
       title: 'ORMEFESTEN',
       icon: '🐍',
-      sub: ['Orm mod orm', 'To mod to med chili', 'Pas på gaflen!', 'Kurt-ormen er sulten'][r],
-      perTeam: r === 0 ? 1 : 2,
+      sub: ['Med chili og sakse', 'Pas på gaflen!', 'Kurt-ormen er sulten'][r],
+      perTeam: 2,
       howTo: [
         { icon: 'stick', text: 'Styr ormen' },
         { icon: 'A', text: 'Hold nede: sus afsted' },
         { icon: '📏', text: 'Længste orme vinder' },
       ],
-      rules: [ORME.rule1, ORME.rule2, r > 1 ? [ORME.row3, ORME.row4][r - 2] : ORME.rule3],
-      variant: [ORME.row1, ORME.row2, ORME.row3, ORME.row4][r],
-      seconds: 80,
+      rules: [ORME.rule1, ORME.rule2, r > 0 ? [ORME.row2, ORME.row3][r - 1] : ORME.rule3],
+      variant: [ORME.row1, ORME.row2, ORME.row3][r],
+      seconds: 52,
     };
   }
 
@@ -129,7 +129,7 @@ export class WormGame extends ArcadeGame {
     this.buildCake();
     this.buildSweets();
     for (const p of this.players) this.worms.push(this.makeWorm(p));
-    if (this.row === 3) this.worms.push(this.makeWorm(null));
+    if (this.row === 2) this.worms.push(this.makeWorm(null));
     for (const w of this.worms) this.spawn(w, true);
     for (let i = 0; i < 90; i++) this.dropSweet((Math.random() * 2 - 1) * (W - 1.2), (Math.random() * 2 - 1) * (H - 1.2), 1, 0);
     this.view.scene.add(this.field);
@@ -756,7 +756,6 @@ export class WormGame extends ArcadeGame {
       this.addBox('boll', tiny);
       this.comment(ORME.boll);
     }
-    if (this.row === 0) return;
     this.boxT -= dt;
     if (this.boxT <= 0 && this.boxes.length < 4) {
       this.boxT = (tiny ? 4 : 5.5) + Math.random() * 2;
@@ -839,11 +838,11 @@ export class WormGame extends ArcadeGame {
   // ───────────────────────────── the fork ─────────────────────────────
 
   private runFork(dt: number): void {
-    if (this.row < 2) return;
+    if (this.row < 1) return;
     if (!this.fork) {
       this.forkT -= dt;
       if (this.forkT > 0 || this.left < 4) return;
-      this.forkT = this.row === 3 ? 13 : 7.5;
+      this.forkT = this.row === 2 ? 13 : 7.5;
       this.fork = this.makeFork();
       if (Math.random() < 0.6 || this.played < 15) this.comment(pick([ORME.fork1, ORME.fork2]));
     }

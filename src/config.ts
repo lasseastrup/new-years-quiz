@@ -95,19 +95,19 @@ export const CONFIG = {
     /** Racerløbet: antal omgange (Slikland får én mere, for banen er kort dér). */
     raceLaps: 3,
     /** Racerløbet: længste spilletid i sekunder (så vinder holdet, hvis bageste vogn er længst fremme). */
-    raceSeconds: 240,
+    raceSeconds: 180,
     /** Skattejagt: så mange skatte skal et hold have hjemme for at vinde med det samme (kisten med ben og kæmpeskatten tæller for to). */
-    huntToWin: 6,
+    huntToWin: 5,
     /** Skattejagt: spilletid i sekunder. Så vinder holdet med flest skatte. (Den, der bærer, må løbe færdig, og står det lige, afgør den næste skat det.) */
-    huntSeconds: 150,
+    huntSeconds: 95,
     /** Skattejagt: Kurt viser vej med en lysstråle, når ingen har fundet noget i så mange sekunder. */
-    huntHintEvery: 14,
+    huntHintEvery: 10,
     /** Kastekampen: længste spilletid i sekunder (så vinder holdet med flest træffere). */
-    throwSeconds: 75,
+    throwSeconds: 48,
     /** Farvekampen: spilletid i sekunder. */
-    paintSeconds: 75,
+    paintSeconds: 48,
     /** Lynduellen: så mange runder skal et hold vinde. */
-    duelToWin: 4,
+    duelToWin: 3,
     /** Lynduellen: så mange gange må man redde sin makker i hver duel. */
     duelRescues: 2,
     /** Keglekampen: spilletid i sekunder. */
@@ -133,7 +133,7 @@ export const CONFIG = {
     /** Antal runder. 0 = lige så mange som det største hold har medlemmer (så alle får en tur). */
     legs: 0,
     /** Sekunder pr. runde. */
-    legSeconds: 55,
+    legSeconds: 36,
     /** Point for hvert mål. */
     goalPoints: 500,
     /**
@@ -145,11 +145,11 @@ export const CONFIG = {
     /** Ekstra point til holdet, der vinder Bumperbold (uafgjort = halvdelen til hver). Bliver målene mere værd, gør sejren det også. */
     winBonus: 2000,
     /** Står det lige til sidst, er der "gyldent mål", til nogen scorer. Målene vokser i så mange sekunder (0 = intet gyldent mål: så vinder begge hold). */
-    goldenGoalSeconds: 30,
+    goldenGoalSeconds: 20,
     /** Hvor mange opgraderinger hvert hold kan købe. */
     slots: 3,
     /** Butikken lukker af sig selv, når der er handlet så mange sekunder (0 = kun når holdene selv siger til). */
-    shopSeconds: 110,
+    shopSeconds: 90,
     /** Spejlblank is med spejlinger. Slå den fra, hvis computeren hakker. */
     mirrorIce: true,
   },

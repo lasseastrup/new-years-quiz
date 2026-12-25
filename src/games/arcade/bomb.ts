@@ -7,6 +7,7 @@ import type { Btn } from '../../engine/input.ts';
 import { Kurt3D } from '../../engine/kurt3d.ts';
 import { otherTeam } from '../../engine/state.ts';
 import { pick } from '../../engine/util.ts';
+import { Bubble } from '../bubble.ts';
 import { Rng, canvasTex, merge } from '../kit.ts';
 import { ArcadeGame, type ArcadeSpec, type Player } from './arcade.ts';
 import { DRESS, type StyleName } from './gens.ts';
@@ -46,7 +47,7 @@ interface Man {
   shield: boolean;
   mega: boolean;
   hiccup: number;
-  bubble: THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>;
+  bubble: Bubble;
   /** Footprints: how far since the last one, and which foot. */
   step: number;
   foot: 1 | -1;
@@ -139,16 +140,16 @@ export class BombGame extends ArcadeGame {
     return {
       title: 'KANONSLAG',
       icon: '🧨',
-      sub: ['Én mod én', 'To mod to med ekstra krudt', 'Nu med KÆMPEKANONSLAG', 'Det store nytårskaos'][r],
-      perTeam: r === 0 ? 1 : 2,
+      sub: ['Med ekstra krudt', 'Nu med KÆMPEKANONSLAG', 'Det store nytårskaos'][r],
+      perTeam: 2,
       howTo: [
         { icon: 'stick', text: 'Løb' },
         { icon: 'A', text: 'Læg et kanonslag' },
-        r >= 2 ? { icon: '🥮', text: 'Søg dækning bag kransekagerne' } : { icon: '💥', text: 'Spræng de andre' },
+        r >= 1 ? { icon: '🥮', text: 'Søg dækning bag kransekagerne' } : { icon: '💥', text: 'Spræng de andre' },
       ],
-      rules: [KANON.rule1, KANON.rule2, r > 0 ? [KANON.row2, KANON.row3, KANON.row4][r - 1] : KANON.rule3],
-      variant: [KANON.row1, KANON.row2, KANON.row3, KANON.row4][r],
-      seconds: 90,
+      rules: [KANON.rule1, KANON.rule2, [KANON.row1, KANON.row2, KANON.row3][r]],
+      variant: [KANON.row1, KANON.row2, KANON.row3][r],
+      seconds: 60,
     };
   }
 
@@ -188,7 +189,6 @@ export class BombGame extends ArcadeGame {
   // ═════════════════════════════ the square ═════════════════════════════
 
   protected build(): void {
-    if (this.row === 0) this.C = 11;
     const { C, R } = this;
     const W = (C * T) / 2;
     const H = (R * T) / 2;
@@ -279,14 +279,11 @@ export class BombGame extends ArcadeGame {
     ];
     for (const p of this.players) {
       const [c, r] = homes[p.index];
-      const bubble = new THREE.Mesh(new THREE.SphereGeometry(1.75, 32, 20), bubbleMaterial());
-      bubble.userData.noShadow = true;
-      bubble.renderOrder = 4;
-      bubble.visible = false;
-      const m: Man = { p, x: this.xOf(c), z: this.zOf(r), vx: 0, vz: 0, alive: true, gone: 0, safe: 0, max: 1, range: 2, speed: 5.5 + 0.4 * fair.help(p.team), kick: this.row === 3, shield: false, mega: false, hiccup: 0, bubble, step: 0, foot: 1, path: [], thinkT: 0, home: r * C + c, drop: 1 };
+      const bubble = new Bubble(1.75);
+      const m: Man = { p, x: this.xOf(c), z: this.zOf(r), vx: 0, vz: 0, alive: true, gone: 0, safe: 0, max: 1, range: 2, speed: 5.5 + 0.4 * fair.help(p.team), kick: this.row === 2, shield: false, mega: false, hiccup: 0, bubble, step: 0, foot: 1, path: [], thinkT: 0, home: r * C + c, drop: 1 };
       p.fig.root.scale.setScalar(SIZE);
       p.fig.shadow.visible = false;
-      this.field.add(p.fig.root, bubble);
+      this.field.add(p.fig.root, bubble.mesh);
       this.men.push(m);
       this.place(m);
       p.fig.root.rotation.y = p.team === 'kids' ? 0.6 : -0.6;
@@ -294,7 +291,7 @@ export class BombGame extends ArcadeGame {
     this.view.scene.add(this.field);
     hall.shadows(this.field);
     this.view.pipe.setBloom([0.42, 0.5, 1.6]);
-    if (this.row >= 2) this.giantAt = this.row === 2 ? [15, 41, 66] : [24, 60];
+    if (this.row >= 1) this.giantAt = this.row === 1 ? [11, 28, 45] : [17, 41];
     this.frame({ hx: W + 0.9, hz: H + 0.8, pitch: 57, fov: 26, y: 0.4 });
   }
 
@@ -742,15 +739,8 @@ export class BombGame extends ArcadeGame {
     const f = m.p.fig;
     f.root.position.set(m.x, y, m.z);
     f.root.scale.setScalar(SIZE);
-    const show = m.shield || m.safe > 0;
-    m.bubble.visible = show && m.alive;
-    if (show) {
-      m.bubble.position.set(m.x, y + 1.5, m.z);
-      const u = m.bubble.material.uniforms;
-      u.uTime.value = this.time;
-      u.uK.value = m.shield ? 1 : Math.min(1, m.safe) * (m.safe < 0.8 ? 0.5 + 0.5 * Math.sin(this.time * 30) : 0.8);
-      (u.uCol.value as THREE.Color).set(m.shield ? '#4db4ff' : '#ffffff');
-    }
+    m.bubble.mesh.position.set(m.x, y + 1.5, m.z);
+    m.bubble.show(m.alive ? (m.shield ? 1 : Math.min(1, m.safe / 0.6) * 0.8) : 0, this.time, m.shield ? '#4db4ff' : '#ffffff');
   }
 
   // ───────────────────────────── bombs and fire ─────────────────────────────
@@ -898,7 +888,7 @@ export class BombGame extends ArcadeGame {
     m.alive = false;
     m.gone = 1.9;
     m.hiccup = 0;
-    m.bubble.visible = false;
+    m.bubble.show(0, 0);
     m.path = [];
     // you keep most of what you have found
     m.range = Math.max(2, m.range - 1);
@@ -967,7 +957,7 @@ export class BombGame extends ArcadeGame {
     const at = new THREE.Vector3(this.xOf(c), 0.9, this.zOf(r));
     this.bits.emit(at, { count: 26, jitter: 0.5, spread: 6, vel: new THREE.Vector3(0, 7, 0), gravity: 15, drag: 0.6, colors: [this.gifts.tint[i], '#ffffff', '#ffe14d'], size: [0.16, 0.36], life: [0.7, 1.5] });
     if (Math.random() > 0.5) return;
-    const kinds: ItemKind[] = this.row === 0 ? ['fire', 'fire', 'more', 'shoe'] : ['fire', 'fire', 'more', 'more', 'shoe', 'kick', 'shield', 'mega', 'hiccup'];
+    const kinds: ItemKind[] = ['fire', 'fire', 'more', 'more', 'shoe', 'kick', 'shield', 'mega', 'hiccup'];
     this.addItem(pick(kinds), c, r);
   }
 
@@ -1198,7 +1188,7 @@ export class BombGame extends ArcadeGame {
   }
 
   private runKurt(dt: number): void {
-    if (this.row < 3 && !this.overtime) return;
+    if (this.row < 2 && !this.overtime) return;
     if (!this.kurt) {
       this.kurtT -= dt;
       if (this.kurtT > 0 || this.giant || (this.left < 8 && !this.overtime)) return;
@@ -1313,7 +1303,7 @@ export class BombGame extends ArcadeGame {
     this.ug.value.w = 0;
     this.danger.fill(0);
     this.markDanger();
-    for (const m of this.men) m.bubble.visible = false;
+    for (const m of this.men) m.bubble.show(0, 0);
     // room for the podium
     const c0 = (this.C - 1) / 2;
     const r0 = (this.R - 1) / 2;
@@ -1429,26 +1419,8 @@ export class BombGame extends ArcadeGame {
 const SPARK = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1.4, 0);
 
-/** A soap bubble around somebody nothing can hurt. */
 /** A dark edge around a bomb: its own shape, a little bigger, seen from the inside. */
 const EDGE = new THREE.MeshBasicMaterial({ color: '#000000', side: THREE.BackSide });
-
-function bubbleMaterial(): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    uniforms: { uCol: { value: new THREE.Color() }, uTime: { value: 0 }, uK: { value: 1 } },
-    vertexShader: 'varying vec3 vN; varying vec3 vV; varying vec3 vP; void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalMatrix * normal; vV = -mv.xyz; vP = position; gl_Position = projectionMatrix * mv; }',
-    fragmentShader: /* glsl */ `
-      uniform vec3 uCol; uniform float uTime; uniform float uK; varying vec3 vN; varying vec3 vV; varying vec3 vP;
-      void main() {
-        float f = 1.0 - abs(dot(normalize(vN), normalize(vV)));
-        vec3 film = 0.5 + 0.5 * cos(6.28 * (f * 1.4 + vP.y * 0.35 + uTime * 0.2) + vec3(0.0, 2.1, 4.2));
-        gl_FragColor = vec4(mix(uCol, film, 0.35), (pow(f, 2.2) * 0.95 + 0.07) * uK);
-      }`,
-  });
-}
 
 /** Snowflakes that fall for ever (all of it on the graphics card). */
 export function snowfall(hx: number, hz: number, count: number, high = 14): THREE.Points {

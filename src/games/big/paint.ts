@@ -77,7 +77,7 @@ const v0 = new THREE.Vector3();
 const v1 = new THREE.Vector3();
 const G = 22;
 /** The score is hidden for the last seconds. */
-const SECRET = 12;
+const SECRET = 9;
 
 const SUB: Record<Place, string> = { hav: 'Mal lærredet, før bølgen kommer', slik: 'Glasur på verdens største småkage', maane: 'Lysende maling på Månen' };
 
@@ -92,7 +92,7 @@ export class PaintGame extends CourtGame {
   private drops!: Drops;
   private paintMat: Record<TeamId | 'ink', THREE.MeshPhysicalMaterial> | null = null;
   private ball!: BigBall;
-  private ballT = 9;
+  private ballT = 6;
   private ballHits = 0;
   private wave: Wave | null = null;
   private pin: RollingPin | null = null;
