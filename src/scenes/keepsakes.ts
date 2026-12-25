@@ -40,6 +40,13 @@ export class Keepsakes {
     this.label();
   }
 
+  /** An evening from an older version of the show can't go on, but one can still take its pictures home. */
+  static async rescue(show: Show): Promise<void> {
+    const k = new Keepsakes(show, el('div'));
+    k.what = 'photos';
+    await k.save();
+  }
+
   /** From now on the key works, and a small sign says so. */
   offer(): void {
     this.on = true;
@@ -67,9 +74,10 @@ export class Keepsakes {
     this.busy = true;
     this.label();
     try {
-      this.poster ??= await toBlob(await drawPoster(show, { width: PRINT }), 'image/png');
+      this.poster ??= await drawPoster(show, { width: PRINT }).then((c) => toBlob(c, 'image/png'), (e) => (console.warn('Ingen plakat', e), null));
       if (what === 'poster') {
-        if (this.poster) download(this.poster, `${T.file}-plakat.png`);
+        if (!this.poster) throw new Error('ingen plakat');
+        download(this.poster, `${T.file}-plakat.png`);
         show.hud.toast(esc(T.keptPoster), 7000);
       } else {
         download(await zip(await this.everything()), `${T.file}-billeder.zip`);

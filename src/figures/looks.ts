@@ -166,6 +166,22 @@ export function defaultLook(team: TeamId, index: number): Look {
   return { ...list[index % list.length] };
 }
 
+/** A look from an older version of the show: whatever isn't here any more becomes what this person starts with. */
+export function mended(old: Partial<Look>, base: Look): Look {
+  const one = <T extends string>(list: readonly { id: T }[], v: unknown, or: T): T => list.find((o) => o.id === v)?.id ?? or;
+  const nr = (list: readonly unknown[], v: unknown, or: number) => (typeof v === 'number' && v in list ? v : or);
+  return {
+    skin: nr(SKINS, old.skin, base.skin),
+    hair: one<HairId>(HAIRS, old.hair, base.hair),
+    hairColor: nr(HAIR_COLORS, old.hairColor, base.hairColor),
+    hat: one<HatId>(HATS, old.hat, base.hat),
+    face: one<FaceId>(FACES, old.face, base.face),
+    extra: one<ExtraId>(EXTRAS, old.extra, base.extra),
+    outfit: one<OutfitId>(OUTFITS, old.outfit, base.outfit),
+    color: nr(COLORS, old.color, base.color),
+  };
+}
+
 const any = <T>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)];
 
 /** "Overrask mig!" – the three things one chooses oneself, and never what one has on already. */

@@ -114,13 +114,19 @@ export class Show {
       const rest = String(params);
       history.replaceState(null, '', location.pathname + (rest && `?${rest}`) + location.hash);
     }
+    const { state } = this;
     const jump = params.get('scene');
     if (jump !== null) {
+      // (whoever only wants to have a look at a part doesn't lose any pictures by it)
+      if (state.outdated) state.reset(false, true);
       const i = this.scenes.findIndex((s) => s.id === jump);
       this.goto(i >= 0 ? i : Number(jump) || 0);
       return;
     }
-    const saved = this.state.hadSave && this.state.sceneIndex > 0 ? this.state.sceneIndex : 0;
+    // (somebody may have moved the parts about in running-order.ts since the last time)
+    const at = this.scenes.findIndex((s) => s.id === state.part);
+    const saved = state.hadSave ? Math.min(at < 0 ? state.sceneIndex : at, this.scenes.length - 1) : 0;
+    const old = state.outdated && TEAM_IDS.some((t) => state.teams[t].score > 0);
     const box = el('div', 'host-start');
     box.innerHTML = `
       <div class="host-start-title">${esc(CONFIG.botName)} · Nytårsquiz ${CONFIG.year}</div>
@@ -131,6 +137,7 @@ export class Show {
           : `<b>Mellemrum</b> = start (fuld skærm)`}
         <br><b>H</b> = hjælp til værten
       </div>
+      ${old ? '<div class="host-start-old">Her ligger en aften fra den forrige udgave af showet. Den kan ikke fortsætte i den nye.<br>Når I starter, forsvinder dens point og billeder. Figurerne beholder I. (<b>D</b> = gem billederne først)</div>' : ''}
       <div class="host-start-time">⏱️ ${this.plan.forecast(saved)}</div>
       <div class="host-start-pads">Controllere fundet: <span id="pad-count">0</span></div>
       ${this.stage.software ? '<div class="host-start-pads sure">⚠️ Chrome bruger ikke grafikkortet, så showet bliver meget langsomt.<br>Slå grafikacceleration til i Chromes indstillinger under System, og genstart Chrome.</div>' : ''}`;
@@ -148,12 +155,13 @@ export class Show {
       delete document.body.dataset.boot;
       this.audio.unlock();
       if (!document.fullscreenElement) fillScreen();
-      if (fresh) this.state.reset();
+      if (fresh || state.outdated) state.reset();
       this.goto(fresh ? 0 : saved);
     };
     let sure = !saved;
     const handler = (e: KeyboardEvent) => {
       if (e.code === 'Space' || e.code === 'Enter') go(false);
+      else if (e.code === 'KeyD' && old && !e.repeat) void import('../scenes/keepsakes.ts').then((m) => m.Keepsakes.rescue(this));
       else if (e.code === 'KeyN' && sure && !e.repeat) go(true);
       else if (e.code === 'KeyN') {
         // (it may be ten o'clock, and somebody has just reloaded the page: one wrong key mustn't cost the family their points)

@@ -1,5 +1,5 @@
 import { CONFIG, type TeamId } from '../config.ts';
-import { defaultLook, type Look } from '../figures/looks.ts';
+import { defaultLook, mended, type Look } from '../figures/looks.ts';
 
 export const TEAM_IDS: readonly TeamId[] = ['kids', 'adults'];
 export const otherTeam = (t: TeamId): TeamId => (t === 'kids' ? 'adults' : 'kids');
@@ -31,9 +31,17 @@ export type Stat =
   | 'strikes' | 'falls' | 'treasure' | 'paint' | 'boosts' | 'bumps' | 'draws' | 'saves' | 'boss' | 'crashes' | 'flat' | 'catches';
 
 const KEY = 'nytaarsquiz-2027';
+/**
+ * Counts up when an evening that was begun in an older version of the show can't go on in this one, because the parts
+ * or the boards aren't the same any more. Then only the figures are kept.
+ */
+const FORM = 2;
 
 interface Saved {
+  form: number;
   sceneIndex: number;
+  /** The id of that part: it's still right when somebody has moved things about in running-order.ts. */
+  part: string;
   teams: Record<TeamId, TeamState>;
   data: Record<string, unknown>;
   /** By member key ("kids0"): how often they have played, and when last. */
@@ -84,7 +92,10 @@ export class GameState {
   /** Counts line-ups, so "who played longest ago" survives a reload. */
   private clock = 0;
   private listeners = new Set<(e: ScoreEvent) => void>();
+  /** An evening has been begun here, and it can go on. */
   readonly hadSave: boolean;
+  /** … or it was begun in an older version of the show, and can't. */
+  outdated = false;
 
   constructor() {
     this.hadSave = this.load();
@@ -237,7 +248,9 @@ export class GameState {
   save(): void {
     this.dirty = false;
     const s: Saved = {
+      form: FORM,
       sceneIndex: this.sceneIndex,
+      part: this.part,
       teams: this.teams,
       data: this.data,
       turns: this.turns,
@@ -260,6 +273,7 @@ export class GameState {
       if (!raw) return false;
       const s = JSON.parse(raw) as Partial<Saved>;
       this.sceneIndex = s.sceneIndex ?? 0;
+      this.part = s.part ?? '';
       for (const t of TEAM_IDS) {
         const from = s.teams?.[t];
         if (from) this.teams[t] = { score: from.score ?? 0, jokers: from.jokers ?? 0, lineup: from.lineup?.length ? from.lineup : [0] };
@@ -268,18 +282,27 @@ export class GameState {
       this.turns = s.turns ?? {};
       this.pairs = s.pairs ?? {};
       this.stats = s.stats ?? {};
-      this.looks = s.looks ?? {};
+      this.looks = {};
+      for (const [key, look] of Object.entries(s.looks ?? {})) {
+        const [, team, index] = /^(kids|adults)(\d+)$/.exec(key) ?? [];
+        if (team) this.looks[key] = mended(look, defaultLook(team as TeamId, Number(index)));
+      }
       this.clock = s.clock ?? 0;
       this.ledger = s.ledger ?? {};
-      return true;
+      this.outdated = s.form !== FORM;
+      return !this.outdated;
     } catch {
       return false;
     }
   }
 
-  /** Start all over. The figures are kept, unless `looks` says otherwise: they took time to make. */
-  reset(looks = false): void {
+  /**
+   * Start all over. The figures are kept, unless `looks` says otherwise: they took time to make. (`quietly`: nobody
+   * is told, so the album keeps its pictures.)
+   */
+  reset(looks = false, quietly = false): void {
     this.sceneIndex = 0;
+    this.outdated = false;
     this.teams = freshTeams();
     this.data = {};
     this.turns = {};
@@ -289,6 +312,7 @@ export class GameState {
     this.clock = 0;
     if (looks) this.looks = {};
     this.save();
+    if (quietly) return;
     for (const team of TEAM_IDS) for (const fn of this.listeners) fn({ team, delta: 0, score: 0, reason: 'reset' });
   }
 }
