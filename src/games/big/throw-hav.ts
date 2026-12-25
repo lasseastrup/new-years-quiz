@@ -173,7 +173,7 @@ export class BalloonGame extends ThrowGame {
   protected strikeDown(o: Runner, x: number, z: number, size: number): void {
     super.strikeDown(o, x, z, size);
     this.wet.set(o, 4.5);
-    if (Math.random() < 0.3) this.comment(pick([KAST.wet1, KAST.wet2, KAST.wet3]));
+    if (Math.random() < 0.3) this.comment([KAST.wet1, KAST.wet2, KAST.wet3]);
   }
 
   protected hitCover(s: Shot, solid: Solid): void {

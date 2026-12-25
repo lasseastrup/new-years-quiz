@@ -582,7 +582,7 @@ export class PillowGame extends ThrowGame {
 
   protected onStruck(p: Player, at: THREE.Vector3): void {
     super.onStruck(p, at);
-    this.comment(pick([KAST.paw1, KAST.paw2]));
+    this.comment([KAST.paw1, KAST.paw2]);
   }
 
   protected onStrike(at: THREE.Vector3, reach: number): void {

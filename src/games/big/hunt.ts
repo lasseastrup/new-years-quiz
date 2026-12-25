@@ -644,7 +644,7 @@ export class HuntGame extends BigGame {
       if (first) {
         this.popIn(f, at, SKAT_TEKST.dig, 'good');
         this.sound('perfect', { vol: 0.35 });
-        this.comment(pick([SKAT.dig1, SKAT.dig2]));
+        this.comment([SKAT.dig1, SKAT.dig2]);
       }
     },
     unearthed: (l, f, both) => {
@@ -658,7 +658,7 @@ export class HuntGame extends BigGame {
       if (both) this.sound('boing', { vol: 0.6 });
       this.jolt(f, 0.3, 3);
       this.buzz(f, 0.8, 0.8, 200);
-      if (l.kind === 'chest' && Math.random() < 0.7) this.comment(pick([SKAT.up1, SKAT.up2, SKAT.up3]));
+      if (l.kind === 'chest' && Math.random() < 0.7) this.comment([SKAT.up1, SKAT.up2, SKAT.up3]);
     },
     taken: (f, l, how) => {
       const held: Scoop = { who: [f], and: [{ at: l.pos, up: 1, r: 1.7 }], smile: true, up: 0.1 };
@@ -667,7 +667,7 @@ export class HuntGame extends BigGame {
       if (how === 'catch') {
         this.popIn(f, f.pos, SKAT_TEKST.got, 'good', 4.6);
         this.note(f, 'catches', 0.3, held);
-        this.comment(pick([SKAT.pass1, SKAT.pass2]));
+        this.comment([SKAT.pass1, SKAT.pass2]);
       } else if (how === 'cut') {
         this.popIn(f, f.pos, SKAT_TEKST.cut, 'good', 4.6);
         this.note(f, 'catches', 0.3, held);
@@ -715,7 +715,7 @@ export class HuntGame extends BigGame {
         this.coins.burst(v1.copy(l.pos).setY(l.pos.y + 0.8), 22, 7, 5);
         this.sound('coin', { vol: 0.7 });
         this.sound('coin', { vol: 0.5, delay: 0.09, pitch: 1.2 });
-        this.comment(pick([SKAT.steal1, SKAT.steal2, SKAT.steal3]));
+        this.comment([SKAT.steal1, SKAT.steal2, SKAT.steal3]);
       }
     },
     dodged: (f, by) => {

@@ -1271,9 +1271,24 @@ export abstract class ArcadeGame extends Scene {
     this.msgT = secs;
   }
 
-  /** Kurt comments while they play, if he isn't already talking (`force`: he interrupts himself). */
-  comment(text: string, force = false): void {
+  /** What he has said in this game: when, and how many times. */
+  private readonly spoken = new Map<string, { at: number; n: number }>();
+
+  /**
+   * Kurt comments while they play, if he isn't already talking (`force`: he interrupts himself).
+   * Of several lines he takes one he hasn't used yet. And he only says the same thing again when it's
+   * been a while, longer for each time: the same joke nine times in a minute is no joke.
+   */
+  comment(line: string | readonly string[], force = false): void {
     if (!force && (this.sayCool > 0 || this.show.kurt.speaking)) return;
+    const open = (typeof line === 'string' ? [line] : line).filter((l) => {
+      const t = this.spoken.get(l);
+      return !t || this.time - t.at > (force ? 20 : 45) * t.n;
+    });
+    if (!open.length) return;
+    const fresh = open.filter((l) => !this.spoken.has(l));
+    const text = pick(fresh.length ? fresh : open);
+    this.spoken.set(text, { at: this.time, n: (this.spoken.get(text)?.n ?? 0) + 1 });
     this.sayCool = 6;
     this.caption(text);
     void this.show.kurt.say(text, { bubble: false });
@@ -1345,6 +1360,7 @@ export abstract class ArcadeGame extends Scene {
   }
   override letKurtSay(line: string): boolean {
     if (this.phase !== 'play') return false;
+    this.spoken.delete(line); // (the host decides how often)
     this.comment(line, true);
     return true;
   }

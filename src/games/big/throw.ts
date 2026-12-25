@@ -437,7 +437,7 @@ export abstract class ThrowGame extends CourtGame {
     } else {
       this.addPoints(by.team, pts);
       if (this.hits === 1) this.comment(KAST.first);
-      else if (Math.random() < 0.4) this.comment(pick([KAST.hit1, KAST.hit2, KAST.hit3, KAST.hit4]));
+      else if (Math.random() < 0.4) this.comment([KAST.hit1, KAST.hit2, KAST.hit3, KAST.hit4]);
     }
   }
   /** Both opponents of `team` are down at the same time. */
@@ -472,7 +472,7 @@ export abstract class ThrowGame extends CourtGame {
     this.slowmo(0.3, 0.35);
     this.show.input.rumble(o.p.team, 0.5, 1, 220, o.p.slot);
     this.show.state.count(o.p.member, 'catches');
-    this.comment(pick([KAST.catch1, KAST.catch2]));
+    this.comment([KAST.catch1, KAST.catch2]);
     o.p.fig.mood('happy', 1.5);
   }
 

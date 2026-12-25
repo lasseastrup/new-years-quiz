@@ -721,7 +721,7 @@ export class DanceGame extends ArcadeGame {
     this.sound('error', { vol: 0.4 });
     this.bits.emit(this.spot(t, n.dir), { count: 16, jitter: 0.3, spread: 6, vel: V2.set(0, 6, 0), gravity: 14, colors: ['#e8eefb', '#ff5a5a', '#8b98b0'], size: [0.15, 0.35], life: [0.5, 1] });
     if (!t.p.bot) this.show.input.rumble(t.p.team, 0.9, 0.4, 260, t.p.slot);
-    this.comment(pick([DANS.kurtHit1, DANS.kurtHit2]));
+    this.comment([DANS.kurtHit1, DANS.kurtHit2]);
   }
 
   private word(t: Track, key: keyof typeof DANS_ORD): void {

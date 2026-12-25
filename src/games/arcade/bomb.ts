@@ -951,10 +951,10 @@ export class BombGame extends ArcadeGame {
     const quick = this.time - this.lastHit.t < 0.5 && this.lastHit.team === p.team;
     this.lastHit = { t: this.time, team: p.team };
     if (giant) return;
-    if (by === p) this.comment(pick([KANON.self1, KANON.self2]));
+    if (by === p) this.comment([KANON.self1, KANON.self2]);
     else if (by && by.team === p.team) this.comment(KANON.mate);
     else if (quick) this.comment(KANON.two, true);
-    else this.comment(pick([KANON.hit1, KANON.hit2, KANON.hit3, KANON.hit4]));
+    else this.comment([KANON.hit1, KANON.hit2, KANON.hit3, KANON.hit4]);
   }
 
   private comeBack(m: Man): void {
@@ -1245,7 +1245,7 @@ export class BombGame extends ArcadeGame {
       if (this.kurtT > 0 || this.giant || (this.left < 8 && !this.overtime)) return;
       this.kurtT = 13;
       this.flight = { t: 0, row: 1 + Math.floor(Math.random() * (this.R - 2)), next: 2 };
-      this.comment(pick([KANON.kurt1, KANON.kurt2]), true);
+      this.comment([KANON.kurt1, KANON.kurt2], true);
       this.sound('launch', { vol: 0.5, pitch: 0.8 });
       return;
     }

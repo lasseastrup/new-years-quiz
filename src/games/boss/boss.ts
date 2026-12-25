@@ -466,9 +466,9 @@ export class BossGame extends ArcadeGame {
     this.board.hush();
   }
   /** (Only one of them talks at a time.) */
-  comment(text: string, force = false): void {
+  comment(line: string | readonly string[], force = false): void {
     if (force) this.board?.hush();
-    super.comment(text, force);
+    super.comment(line, force);
   }
   /** Kurt says something in the fight, and everything waits for it. */
   private async tell(line: string, after = 0.2): Promise<void> {

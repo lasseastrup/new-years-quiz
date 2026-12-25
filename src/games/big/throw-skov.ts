@@ -146,7 +146,7 @@ export class SnowballGame extends ThrowGame {
 
   protected strikeDown(o: Runner, x: number, z: number, size: number): void {
     this.freeze(o, x, z, 5 + size * 2.5);
-    if (Math.random() < 0.5) this.comment(pick([KAST.frozen1, KAST.frozen2]));
+    if (Math.random() < 0.5) this.comment([KAST.frozen1, KAST.frozen2]);
   }
 
   /** Whoop: a snowman. It slides on in the direction (x, z). */

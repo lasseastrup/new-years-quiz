@@ -566,7 +566,7 @@ export class PongGame extends ArcadeGame {
     const who = b.by && b.by.team === scorer ? b.by : this.mates(scorer)[0];
     if (who) this.show.state.count(who.member, 'goals', n);
     if (b.gold) this.comment(PONG.goldGoal, true);
-    else if (Math.random() < 0.45) this.comment(pick([PONG.goal1, PONG.goal2, PONG.goal3, PONG.goal4]));
+    else if (Math.random() < 0.45) this.comment([PONG.goal1, PONG.goal2, PONG.goal3, PONG.goal4]);
 
     // the ball comes back in the middle – unless there are plenty
     this.serveTo = scorer;
@@ -612,7 +612,7 @@ export class PongGame extends ArcadeGame {
     k.twirl();
     k.setMood('wow', 1.6);
     this.popAt(k.root.position.clone().setY(3.4), 'AV!', 'info');
-    this.comment(pick([PONG.kurtHit1, PONG.kurtHit2, PONG.kurtHit3]));
+    this.comment([PONG.kurtHit1, PONG.kurtHit2, PONG.kurtHit3]);
   }
 
   // ── 300 points: more and more balls ──

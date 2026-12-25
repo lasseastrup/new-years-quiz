@@ -496,7 +496,7 @@ export class PaintGame extends CourtGame {
     by.fig.mood('happy', 1);
     this.show.state.count(by.member, 'hits');
     this.show.state.count(o.p.member, 'taken');
-    if (Math.random() < 0.5 || this.hits === 1) this.comment(pick([FARVE.hit1, FARVE.hit2, FARVE.hit3]));
+    if (Math.random() < 0.5 || this.hits === 1) this.comment([FARVE.hit1, FARVE.hit2, FARVE.hit3]);
   }
 
   /** The other team's paint sticks to the figure for a while. */

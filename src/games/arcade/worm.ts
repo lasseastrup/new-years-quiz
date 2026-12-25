@@ -866,7 +866,7 @@ export class WormGame extends ArcadeGame {
       if (this.forkT > 0 || this.left < 4) return;
       this.forkT = this.row === 2 ? 13 : 7.5;
       this.fork = this.makeFork();
-      if (Math.random() < 0.6 || this.played < 15) this.comment(pick([ORME.fork1, ORME.fork2]));
+      if (Math.random() < 0.6 || this.played < 15) this.comment([ORME.fork1, ORME.fork2]);
     }
     const f = this.fork;
     f.t += dt;

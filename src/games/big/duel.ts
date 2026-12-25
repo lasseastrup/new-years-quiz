@@ -773,7 +773,7 @@ export class DuelGame extends BigGame {
         this.put(r, { text: this.fakeWord() }, true);
         return this.still(r, rand(0.5, 0.9));
       case 'kurt':
-        this.comment(pick([DUEL.fup1, DUEL.fup2, DUEL.fup3, DUEL.fup4, DUEL.fup5, DUEL.fup6]), true);
+        this.comment([DUEL.fup1, DUEL.fup2, DUEL.fup3, DUEL.fup4, DUEL.fup5, DUEL.fup6], true);
         return this.still(r, rand(1.6, 2.6));
       case 'mail':
         this.mail();
@@ -1182,7 +1182,7 @@ export class DuelGame extends BigGame {
       this.hit(s.diver, lead.th, r.last, true);
       this.message(T.save, 'good', 1.6, s.diver.p.name);
       this.sound('tada', { delay: 0.15 });
-      this.comment(pick([DUEL.save1, DUEL.save2, DUEL.save3]), true);
+      this.comment([DUEL.save1, DUEL.save2, DUEL.save3], true);
       const friend = at[0];
       friend.flinch = 0;
       this.enjoy(friend, 0.7);
