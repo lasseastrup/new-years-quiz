@@ -267,7 +267,7 @@ export class BombGame extends ArcadeGame {
 
     this.buildTowers(towers);
     this.buildGifts();
-    this.snow = snowfall(W + 7, H + 7, 420);
+    this.snow = snowfall(W + 7, H + 7, 130);
     this.field.add(this.snow);
 
     // the players in the corners
@@ -393,17 +393,38 @@ export class BombGame extends ArcadeGame {
     return g;
   }
 
+  /** Boxes of fireworks: a fuse on top, and a star on every side. */
   private buildGifts(): void {
     const n = this.C * this.R;
     const s = T * 0.8;
-    const box = new THREE.InstancedMesh(new RoundedBoxGeometry(s, s * 0.86, s, 3, 0.1).translate(0, s * 0.43, 0), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.42 }), n);
-    const w = s + 0.05;
-    const loop = (turn: number) => new THREE.TorusGeometry(0.2, 0.06, 8, 18).scale(1.25, 0.8, 1).rotateZ(turn > 0 ? 0.5 : -0.5).translate(turn * 0.2, s * 0.9 + 0.1, 0);
-    const band = new THREE.InstancedMesh(
-      merge(new THREE.BoxGeometry(0.26, s * 0.88, w).translate(0, s * 0.435, 0), new THREE.BoxGeometry(w, s * 0.88, 0.26).translate(0, s * 0.435, 0), loop(1), loop(-1), new THREE.SphereGeometry(0.11, 10, 8).translate(0, s * 0.88, 0)),
-      new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.25, metalness: 0.15 }),
-      n,
-    );
+    const top = 1.16;
+    const box = new THREE.InstancedMesh(new RoundedBoxGeometry(s, top, s, 3, 0.1).translate(0, top / 2, 0), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.42 }), n);
+    // (all of this has the box's second colour, times these)
+    const tint = (geo: THREE.BufferGeometry, r: number, g = r, b = r) => {
+      const rgb = new Float32Array(geo.attributes.position.count * 3);
+      for (let i = 0; i < rgb.length; i += 3) rgb.set([r, g, b], i);
+      return geo.setAttribute('color', new THREE.BufferAttribute(rgb, 3));
+    };
+    const star = (size: number) => {
+      const o = new THREE.Shape();
+      for (let i = 0; i < 10; i++) {
+        const [a, r] = [Math.PI / 2 + (i * Math.PI) / 5, i % 2 ? size * 0.46 : size];
+        o[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r);
+      }
+      return new THREE.ExtrudeGeometry(o, { depth: 0.05, bevelEnabled: false });
+    };
+    const fuse = new THREE.CatmullRomCurve3([[0, 0, 0], [0.02, 0.2, 0.02], [0.13, 0.36, 0], [0.3, 0.4, -0.06]].map(([x, y, z]) => new THREE.Vector3(x, top + y, z)));
+    const parts: THREE.BufferGeometry[] = [
+      tint(star(0.62).rotateX(-Math.PI / 2).translate(0, top - 0.012, 0.03), 1),
+      tint(new THREE.TubeGeometry(fuse, 12, 0.05, 8), 0.34, 0.3, 0.4),
+      tint(new THREE.SphereGeometry(0.095, 12, 10).translate(0.3, top + 0.4, -0.06), 1, 0.34, 0.2),
+    ];
+    // (a strip along the upper edges, so that one box doesn't run into the next)
+    for (let i = 0; i < 4; i++) {
+      parts.push(tint(new THREE.BoxGeometry(s - 0.1, 0.13, 0.05).translate(0, top - 0.17, s / 2), 1).rotateY((i * Math.PI) / 2));
+      parts.push(tint(star(0.34).translate(0, top * 0.4, s / 2 - 0.02), 1).rotateY((i * Math.PI) / 2));
+    }
+    const band = new THREE.InstancedMesh(merge(...parts), new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 0.3, metalness: 0.1 }), n);
     for (const im of [box, band]) {
       im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       im.frustumCulled = false;
@@ -427,13 +448,13 @@ export class BombGame extends ArcadeGame {
 
   private paintGift(i: number): void {
     const [a, b] = pick([
-      ['#e8304a', '#ffe9b0'],
-      ['#2f6bff', '#ffffff'],
-      ['#ffb01f', '#c8203a'],
-      ['#22b573', '#ffe14d'],
+      ['#2f6bff', '#ffe14d'],
       ['#9b4dff', '#ffd1f0'],
       ['#ff5fa8', '#ffffff'],
-      ['#12b7c9', '#ff5a3c'],
+      ['#12b7c9', '#fff0c2'],
+      ['#ffb01f', '#ffffff'],
+      ['#2b2f7a', '#ffcf4d'],
+      ['#ff7a2f', '#fff0c2'],
     ] as const);
     const c = new THREE.Color();
     this.gifts.box.setColorAt(i, c.set(a));
@@ -478,10 +499,10 @@ export class BombGame extends ArcadeGame {
     if (this.snow) this.snow.visible = !old;
     // ("But why is everything brown?" The snow has become slush.)
     this.soft!.mesh.material.color.set(style === 'brown' ? '#6b5a48' : '#8fa4d2');
-    // With so few tones there's no telling a child from a present: the presents
-    // become plain blocks with a cross (light ones on the black floor, dark ones
-    // on the light floor), the cakes a calm middle tone, and everybody who moves
-    // light, with a dark edge all around.
+    // With so few tones there's no telling a child from a box: the boxes become
+    // plain blocks (light ones on the black floor, dark ones on the light floor),
+    // the cakes a calm middle tone, and everybody who moves light, with a dark
+    // edge all around.
     this.stark = style === 'onebit' || style === 'gameboy';
     const night = style === 'onebit';
     this.tone(this.gifts.box.material as THREE.MeshStandardMaterial, night ? '#ffffff' : '#101010');
@@ -947,7 +968,7 @@ export class BombGame extends ArcadeGame {
     f.mood('happy', 1.2);
   }
 
-  // ───────────────────────────── presents ─────────────────────────────
+  // ───────────────────────────── the boxes ─────────────────────────────
 
   private openGift(c: number, r: number): void {
     const i = r * this.C + c;
@@ -1007,7 +1028,7 @@ export class BombGame extends ArcadeGame {
   private collect(): void {
     for (const it of [...this.items]) {
       const i = it.r * this.C + it.c;
-      // left lying in the fire (not right away: it was inside the present)
+      // left lying in the fire (not right away: it was inside the box)
       if (it.t > 0.7 && this.flame[i] > 0) {
         this.smoke.emit(it.group.position, { count: 6, jitter: 0.3, spread: 1.5, colors: ['#3a3346'], size: [0.5, 0.9], life: [0.4, 0.8] });
         this.removeItem(it);
@@ -1447,7 +1468,7 @@ export function snowfall(hx: number, hz: number, count: number, high = 14): THRE
         p.z += cos(uTime * (0.4 + rnd.x) + rnd.y * 40.0) * 0.5;
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
         vA = smoothstep(0.0, 1.0, p.y) * (1.0 - smoothstep(uHigh - 2.0, uHigh, p.y));
-        gl_PointSize = (1.6 + rnd.x * 2.6) * 95.0 / -mv.z * projectionMatrix[1][1] * 0.32;
+        gl_PointSize = (1.2 + rnd.x * 1.4) * 95.0 / -mv.z * projectionMatrix[1][1] * 0.32;
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: 'varying float vA; void main() { float r = length(gl_PointCoord - 0.5); gl_FragColor = vec4(0.95, 0.97, 1.0, vA * 0.75 * (1.0 - smoothstep(0.15, 0.5, r))); }',
