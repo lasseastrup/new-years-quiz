@@ -566,7 +566,7 @@ const q0 = new THREE.Quaternion();
 /** A wooden sign over the gate in the cake (swim in, and somebody else swims out). */
 export function gateSign(tank: Tank, text: string): void {
   const tex = canvasTex(640, 128, (c, w, h) => {
-    c.fillStyle = '#ff5f93';
+    c.fillStyle = '#c21f5e';
     c.beginPath();
     c.roundRect(4, 4, w - 8, h - 8, 54);
     c.fill();
@@ -579,7 +579,7 @@ export function gateSign(tank: Tank, text: string): void {
     c.font = `700 66px ${FONT_FUN}`;
     c.fillText(text, w / 2, h / 2 + 5, w - 70);
   });
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.38), new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.6, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.3 }));
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.38), new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.6, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.16 }));
   m.position.set(8.55, 1.86, -1.98);
   m.rotation.set(0, -0.24, 0.03);
   tank.root.add(m);

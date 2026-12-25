@@ -227,7 +227,7 @@ class Crab implements Visit {
     const paper = mats.get('matte', 1, { wrap: 0.12 });
     const [one, two] = [new THREE.Color('#8f5bff'), new THREE.Color('#fff2dc')];
     h.add(paper, turned([[0, 0], [0.4, 0], [0.58, 0.56], [0.54, 0.56], [0.4, 0.4], [0, 0.4]], 60), (x, y, z, out) => out.copy(Math.sin(Math.atan2(z, x) * 15) > 0 ? one : two).multiplyScalar(0.82 + 0.3 * smoothstep(y, 0, 0.5)));
-    h.add(mats.get('sand', 0.5, { bump: 0.4, tint: 0.3 }), ball(0.55, 30, 16), '#d99a4e', [0, 0.54, 0], [0, 0, 0], [1, 0.36, 1]);
+    h.add(mats.get('sand', 2, { bump: 0.5 }), ball(0.55, 30, 16), '#d99a4e', [0, 0.54, 0], [0, 0, 0], [1, 0.36, 1]);
     const cream = mats.get('gloss', 1, { rimK: 0.25, wrap: 0.18 });
     const curl: V3[] = [];
     for (let i = 0; i <= 60; i++) {
@@ -331,8 +331,10 @@ class Duck implements Visit {
     private readonly play: Play,
   ) {
     const { mats } = tank;
-    // (we see it from its shady side, and through a good deal of water: so it's a little yellower than others)
-    const rubber = wet(mats, { roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.12, emissive: '#ff9a00', emissiveIntensity: 0.42 }, BATH.y + 0.05);
+    // (we see it from its shady side, and through a good deal of water: so it's yellower than others)
+    const how = { roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.12, fog: false };
+    const rubber = wet(mats, { ...how, emissive: '#ffa800', emissiveIntensity: 0.26 }, BATH.y + 0.05);
+    const enamel = wet(mats, how, BATH.y + 0.05);
     const [yellow, orange] = ['#ffcf24', '#ff7a14'];
     const b = new Build();
     // (only what's under water: nobody down here has ever seen the rest)
@@ -369,8 +371,8 @@ class Duck implements Visit {
     h.add(rubber, ball(0.42, 26, 18), orange, [0.98, 0.0, 0], [0, 0, 0.1], [1.25, 0.34, 1.1]);
     h.add(rubber, ball(0.36, 24, 16), '#e05a08', [0.94, -0.2, 0], [0, 0, -0.16], [1.1, 0.24, 0.95]);
     for (const s of [-1, 1]) {
-      h.add(rubber, ball(0.24, 22, 16), '#ffffff', [0.62, 0.36, s * 0.62], [0, s * -0.75, 0], [0.5, 1.1, 0.9]);
-      h.add(rubber, ball(0.13, 18, 12), '#12101a', [0.73, 0.36, s * 0.69], [0, s * -0.75, 0], [0.5, 1.2, 1]);
+      h.add(enamel, ball(0.24, 22, 16), '#ffffff', [0.62, 0.36, s * 0.62], [0, s * -0.75, 0], [0.5, 1.1, 0.9]);
+      h.add(enamel, ball(0.13, 18, 12), '#0b0a12', [0.73, 0.36, s * 0.69], [0, s * -0.75, 0], [0.5, 1.2, 1]);
     }
     shade(h.into(this.head));
     this.head.position.set(0.3, 2.1, 0);

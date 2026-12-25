@@ -73,13 +73,17 @@ export const PAUSE_TEKST = {
     'Har I overvejet at spise en gulerod i stedet?',
     'Det var mere stille i går.',
     'Glas har den fordel, at man slipper for at give hånd.',
+    'Bare spis. Jeg kigger ikke.',
+    'Er det normalt, at I sidder så stille?',
+    'Sig til, hvis I vil have mig til at gå.',
+    'Jeg har fri om et kvarter.',
   ],
   /** … når den gemmer sig bag den eneste, tynde plante: */
   hide: ['Her finder de mig aldrig.', 'Jeg er en plante.', 'Shh.', 'Er de gået?', 'Tæl til hundrede.'],
   /** … når nogen svømmer ind i den: */
   sulk: ['Hmpf.', 'Undskyld mig!', 'Der er ellers plads nok.', 'Av. Min hat.', 'Det skriver jeg ned.', 'Jeg kommer fra en meget fin familie.'],
   /** … og når den lige har taget et stykke kage: */
-  ate: ['Hvilken kage?', 'Det var ikke mig.', 'Den var tør.', 'Jeg har ikke rørt noget.', 'Det var bare for at hjælpe.'],
+  ate: ['Hvilken kage?', 'Det var ikke mig.', 'Den var tør.', 'Jeg har ikke rørt noget.', 'Det var bare for at hjælpe.', 'Spørg sildene.', 'Den faldt ind i munden på mig.', 'Jeg er faktisk på kur.', 'Kun et lille stykke. Af det hele.', 'Nå. Så var den væk.'],
 
   /** Sildene kan stave. Det er de eneste fisk, der kan det. (Årstallet kommer af sig selv.) */
   herrings: ['♥', 'KAGE?', 'HEJ!', 'BLUB', 'MUMS', '☺', 'SKÅL'],

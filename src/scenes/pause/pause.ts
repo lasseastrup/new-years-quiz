@@ -116,6 +116,8 @@ export class BreakScene extends Scene {
   private toys!: Toys;
   private visits!: Visits;
   private readonly seats: Seat[] = [];
+  /** Everybody's fish, and those that are out swimming. */
+  private readonly shoal: Swimmer[] = [];
   private readonly fish: Swimmer[] = [];
   private readonly heard = new Map<string, number>();
   /** Which of the texts have been used, so that it takes a long time before one comes again. */
@@ -159,7 +161,7 @@ export class BreakScene extends Scene {
     this.show.kurt.hide();
     this.show.audio.setIntensity(DEFAULT_INTENSITY, 0);
     this.show.state.set('pause', null);
-    for (const s of this.seats) s.fish?.dispose();
+    for (const f of this.shoal) f.dispose();
     if (this.tank) {
       this.cod?.dispose();
       this.diver?.dispose();
@@ -205,6 +207,7 @@ export class BreakScene extends Scene {
         () => void (this.diver = new Diver(tank)),
         () => void (this.toys = new Toys(tank, cork!, bell!, this.play)),
         () => void (this.visits = new Visits(tank, this.play, () => this.diver.greet())),
+        ...TEAM_IDS.flatMap(family).map((who) => () => void this.shoal.push(new Swimmer(tank, show.state, who))),
       ];
       for (const step of steps) {
         await breathe();
@@ -357,8 +360,9 @@ export class BreakScene extends Scene {
   /** The herrings write it, where the cod isn't. */
   private spell(word: string, secs: number): void {
     if (!this.open) return;
-    const x = this.cod.pos.x > 0 ? -4.4 : 4.4;
-    this.school.write(word, x, 7.7, word.length > 5 ? 1.75 : 2.5, secs);
+    const half = this.cod.pos.x > 0 ? -1 : 1;
+    this.cod.give(half);
+    this.school.write(word, half, 7.8, word.length > 6 ? 1.9 : word.length > 5 ? 2.1 : 2.5, secs);
   }
 
   // ───────────────────────────── the host ─────────────────────────────
@@ -371,7 +375,8 @@ export class BreakScene extends Scene {
     saved.rung = false;
     this.save();
     this.before = minutes === null ? 0 : minutes * 60;
-    if (minutes === null) return;
+    // (never mind: then the herrings needn't stand there with yesterday's news)
+    if (minutes === null) return void (this.open && this.school.free());
     show.audio.play('bell', { vol: 0.4, pitch: 1.5 });
     void this.script.run(() => this.talk(V.soon));
     this.spell(`${minutes} MIN`, 16);
@@ -428,14 +433,13 @@ export class BreakScene extends Scene {
 
   /** Out of the castle comes the next one in the family. */
   private hatch(s: Seat): void {
-    const { state, input } = this.show;
-    const all = family(s.team);
-    const busy = this.seats.filter((q) => q !== s && q.team === s.team && q.fish).map((q) => q.fish!.who.index);
-    let who = all[s.next % all.length];
-    for (let i = 0; i < all.length && busy.includes(who.index); i++) who = all[(s.next + i) % all.length];
-    s.next = (all.indexOf(who) + 1) % all.length;
+    const { input } = this.show;
+    const all = this.shoal.filter((f) => f.who.team === s.team);
+    const i = all.findIndex((_, k) => !this.seats.some((q) => q !== s && q.fish === all[(s.next + k) % all.length]));
+    const fish = (s.fish = all[(s.next + Math.max(0, i)) % all.length]);
+    s.next = (all.indexOf(fish) + 1) % all.length;
     const order = this.seats.indexOf(s);
-    const fish = (s.fish = new Swimmer(this.tank!, state, who, s.slot, order));
+    fish.begin(s.slot, order);
     Object.assign(s, { gate: 0, out: false, change: false });
     this.panel.tags[order]?.show(fish.name, fish.color, input.label(s.team, 'A', s.slot), input.label(s.team, 'B', s.slot), TAG);
     this.panel.remind(0);
@@ -471,7 +475,7 @@ export class BreakScene extends Scene {
     if (f.leaving) this.toys.forget(f);
     f.update(dt);
     if (!f.gone) return void this.fish.push(f);
-    f.dispose();
+    f.end();
     s.fish = null;
     this.play('plop', 0.4, 0.8);
     this.panel.tags[this.seats.indexOf(s)]?.hide();
@@ -500,7 +504,7 @@ export class BreakScene extends Scene {
       this.spell(T.come, 25);
     }
     if (left !== null) {
-      for (const m of [5, 1]) if (this.before > m * 60 && left <= m * 60) this.spell(`${m} MIN`, 16);
+      for (const m of [5, 1]) if (left > 0 && this.before > m * 60 && left <= m * 60) this.spell(`${m} MIN`, 16);
       this.before = left;
     }
     // (in the last minute the music begins to pack up as well)
@@ -558,8 +562,9 @@ export class BreakScene extends Scene {
       else s.r = 0;
     });
     school.update(dt);
+    if (!school.word) cod.give(0);
     toys.update(dt, fish, cod);
-    this.visits.update(dt, fish, cod, !this.open || this.ending || !!school.word);
+    this.visits.update(dt, fish, cod, !this.open || this.ending || !!school.word || panel.reminding);
 
     // what can be read
     const { stage } = show;
@@ -575,7 +580,7 @@ export class BreakScene extends Scene {
     }
     if (!this.open || this.ending) return;
     this.hintAt -= dt;
-    if (this.hintAt <= 0) {
+    if (this.hintAt <= 0 && !this.visits.now && !panel.thinking) {
       this.hintAt = 230 + Math.random() * 80;
       if (!fish.length) panel.remind(13);
     }

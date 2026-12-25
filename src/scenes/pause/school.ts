@@ -15,6 +15,8 @@ import { sand, SIDE, type Tank } from './tank.ts';
 //  made while they swim.
 // ─────────────────────────────────────────────────────────────────────────────
 
+/** Half a herring, from the nose to the tail. */
+const HALF = 0.25;
 const SLICES: Slice[] = [[0.27, 0.012, -0.012, 0.01], [0.21, 0.045, -0.04, 0.028], [0.1, 0.072, -0.068, 0.04], [-0.04, 0.066, -0.062, 0.034], [-0.16, 0.032, -0.03, 0.016], [-0.21, 0.016, -0.015, 0.008]];
 
 /** Something they'd rather not be near. */
@@ -41,13 +43,15 @@ export class School {
   private readonly nose: Float32Array;
   private t = Math.random() * 60;
   private readonly clock = { value: 0 };
+  /** How much they turn their bright side to us (0–1): they do when they have something to say. */
+  private readonly say = { value: 0 };
   /** One can't spell with everybody shouting: nobody is scared as easily then. */
   readonly scares: Scare[] = [];
 
   constructor(tank: Tank) {
     const n = (this.n = Math.round(300 * THREE.MathUtils.clamp(quality.tier.density, 0.5, 1)));
     const [blue, silver, white, dark] = ['#27557f', '#b9d3e6', '#ffffff', '#101820'].map((c) => new THREE.Color(c));
-    const trunk = paint(body(new Shape(SLICES), 14, 10), (x, y, z, out) => {
+    const trunk = paint(body(new Shape(SLICES), 10, 7), (x, y, z, out) => {
       if (Math.hypot(x - 0.2, y - 0.012) < 0.017 && Math.abs(z) > 0.018) return void out.copy(dark);
       out.copy(silver).lerp(blue, THREE.MathUtils.smoothstep(y, 0.004, 0.04)).lerp(white, THREE.MathUtils.smoothstep(-y, 0.01, 0.05) * 0.7);
     });
@@ -64,17 +68,26 @@ export class School {
     m.onBeforeCompile = (s, r) => {
       before.call(m, s, r);
       s.uniforms.uT = this.clock;
+      s.uniforms.uSay = this.say;
+      s.uniforms.uNight = tank.night;
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;').replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
         { float tail = clamp(0.2 - position.x, 0.0, 0.6); transformed.z += sin(uT * 11.0 + float(gl_InstanceID) * 2.4 + position.x * 9.0) * tail * tail * 0.34; }`,
       );
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSay; uniform float uNight;').replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.94, 0.98, 1.0), uSay * 0.5);
+        metalnessFactor *= 1.0 - uSay;
+        totalEmissiveRadiance += diffuseColor.rgb * vec3(0.7, 0.88, 1.0) * uSay * (0.14 + 0.2 * uNight);`,
+      );
     };
     m.customProgramCacheKey = () => `herring|${own}`;
     this.mesh = new THREE.InstancedMesh(geo, m, n);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    // (no shadows: three hundred fish drawn once more, for something nobody would miss)
     this.mesh.frustumCulled = false;
-    this.mesh.castShadow = true;
     this.p = new Float32Array(n * 3);
     this.v = new Float32Array(n * 3);
     this.home = new Float32Array(n * 4);
@@ -99,8 +112,8 @@ export class School {
     return out.set(Math.sin(a) * 9.6 + Math.sin(a * 2.3 + 1) * 1.6, 5.1 + 2.5 * Math.sin(a * 1.37 + 0.6) + 0.7 * Math.sin(a * 3.1), -5.4 + 2.4 * Math.cos(a) + 0.8 * Math.sin(a * 1.9));
   }
 
-  /** Spell something, for `secs` seconds, with its middle at x, y. */
-  write(word: string, x: number, y: number, tall: number, secs: number): void {
+  /** Spell something, for `secs` seconds, in one half of the tank (−1 or 1), `tall` high and with its middle at y. */
+  write(word: string, half: number, y: number, tall: number, secs: number): void {
     const c = document.createElement('canvas');
     const [w, h] = [640, 200];
     c.width = w;
@@ -109,33 +122,61 @@ export class School {
     g.font = `700 170px ${FONT_FUN}`;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillText(word, w / 2, h / 2 + 8, w - 10);
+    g.letterSpacing = '9px';
+    g.fillText(word, w / 2 + 4, h / 2 + 8, w - 10);
     const px = g.getImageData(0, 0, w, h).data;
-    const ink: number[] = [];
-    for (let j = 0; j < h; j += 3) for (let i = 0; i < w; i += 3) if (px[(j * w + i) * 4 + 3] > 140) ink.push(i, j);
     c.width = 0;
-    if (!ink.length) return;
-    // spread out evenly: of a handful of random places, take the one farthest from the others
+    const on = (i: number, j: number) => px[(j * w + i) * 4 + 3] > 140;
+    let [x0, x1, y0, y1] = [w, 0, h, 0];
+    for (let j = 0; j < h; j++) {
+      for (let i = 0; i < w; i++) {
+        if (!on(i, j)) continue;
+        x0 = Math.min(x0, i);
+        x1 = Math.max(x1, i);
+        y0 = Math.min(y0, j);
+        y1 = j;
+      }
+    }
+    if (x1 < x0) return;
+    // (a single sign may be as large as there's room for; letters are all measured by the same capital)
+    const k = tall / (word.length === 1 ? y1 - y0 : 128);
+    const mid = word.length === 1 ? (y0 + y1) / 2 : h / 2;
+    const x = half * Math.min(4.6, 8.2 - ((x1 - x0) / 2) * k);
+
+    // A fish is long, and lies across the strokes: so its middle keeps to the middle of them,
+    // or the holes in the letters would be full of fish.
+    const e = HALF / k;
+    const ink: number[] = [];
+    for (let j = y0; j <= y1; j += 3) {
+      for (let i = x0; i <= x1; i++) {
+        if (!on(i, j)) continue;
+        const from = i;
+        while (i <= x1 && on(i, j)) i++;
+        if (i - from <= e * 2) ink.push((from + i) / 2, j);
+        else for (let q = from + e; q <= i - e; q += 3) ink.push(q, j);
+      }
+    }
+    // spread out evenly: the next one always goes where there's most room (and it needs more of it lengthwise)
+    const n = ink.length / 2;
+    const near = new Float32Array(n).fill(1e9);
     const spots: [number, number][] = [];
-    for (let k = 0; k < this.n; k++) {
+    for (let q = Math.floor(Math.random() * n); spots.length < this.n; ) {
+      const [px0, py0] = [ink[q * 2], ink[q * 2 + 1]];
+      spots.push([px0, py0]);
       let best = -1;
-      let at: [number, number] = [0, 0];
-      for (let q = 0; q < 9; q++) {
-        const i = Math.floor(Math.random() * (ink.length / 2)) * 2;
-        let near = 1e9;
-        for (const s of spots) near = Math.min(near, (s[0] - ink[i]) ** 2 + (s[1] - ink[i + 1]) ** 2);
-        if (near > best) {
-          best = near;
-          at = [ink[i], ink[i + 1]];
+      for (let i = 0; i < n; i++) {
+        const d = ((ink[i * 2] - px0) * 0.42) ** 2 + (ink[i * 2 + 1] - py0) ** 2;
+        if (d < near[i]) near[i] = d;
+        if (near[i] > best) {
+          best = near[i];
+          q = i;
         }
       }
-      spots.push(at);
     }
     // whoever is farthest to the left gets the leftmost place, so that few have to cross
     spots.sort((a, b) => a[0] - b[0]);
     const who = Array.from({ length: this.n }, (_, i) => i).sort((a, b) => this.p[a * 3] - this.p[b * 3]);
-    const k = tall / 128;
-    who.forEach((i, j) => this.goal.set([x + (spots[j][0] - w / 2) * k, y - (spots[j][1] - h / 2) * k, -1.9 + Math.random() * 0.2], i * 3));
+    who.forEach((i, j) => this.goal.set([x + (spots[j][0] - (x0 + x1) / 2) * k, y - (spots[j][1] - mid) * k, -1.1 + Math.random() * 0.2], i * 3));
     this.word = word;
     this.left = secs;
   }
@@ -152,6 +193,7 @@ export class School {
       if (this.left <= 0) this.free();
     }
     const word = !!this.word;
+    this.say.value += ((word ? 1 : 0) - this.say.value) * (1 - Math.exp(-dt * 1.1));
     const m = this.mesh.instanceMatrix.array as Float32Array;
     const [k, slow] = word ? [5.2, Math.exp(-dt * 3.6)] : [2.1, Math.exp(-dt * 1.9)];
     const turn = 1 - Math.exp(-dt * (word ? 3 : 5));

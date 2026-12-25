@@ -34,6 +34,14 @@ export function progress(min: number): { pct: number; oops: number } {
   return { pct: quick + 1.38 * (1 - Math.exp(-Math.max(0, t - 2) / 6)), oops };
 }
 
+/** A long thought stands on two lines of about the same length (and the cloud is no wider than they are). */
+function twoLines(s: string): string {
+  if (s.length < 27) return s;
+  let best = -1;
+  for (let i = s.indexOf(' '); i >= 0; i = s.indexOf(' ', i + 1)) if (best < 0 || Math.abs(i - s.length / 2) < Math.abs(best - s.length / 2)) best = i;
+  return best < 0 ? s : `${s.slice(0, best)}\n${s.slice(best + 1)}`;
+}
+
 /** A name with what the buttons do, next to somebody's fish. */
 export class Tag {
   readonly root: HTMLElement;
@@ -43,6 +51,8 @@ export class Tag {
   y = 540;
   /** How much higher it hangs than it would like to, because somebody else's is there. */
   lift = 0;
+  /** Half of its width (names and keys can be long). */
+  half = 230;
   constructor(parent: HTMLElement) {
     this.root = parent.appendChild(el('div', 'br-tag'));
   }
@@ -53,13 +63,14 @@ export class Tag {
       this.root.style.setProperty('--team', color);
       const btn = (label: string, c: string | undefined, what: string) => (label ? `<span><em class="btn-dot" style="--c:${c}">${esc(label)}</em>${esc(what)}</span>` : '');
       this.root.innerHTML = `<b>${esc(name)}</b>${btn(a, BTN_COLORS.A, T.dash)}${btn(b, BTN_COLORS.B, T.bubble)}`;
+      this.half = [...this.root.children].reduce((w, o) => w + (o as HTMLElement).offsetWidth + 12, -12) / 2;
     }
     this.left = secs;
     this.root.classList.add('on');
   }
   /** Where the fish is now. */
   at(x: number, y: number): void {
-    this.x = Math.max(250, Math.min(1670, x));
+    this.x = Math.max(this.half + 20, Math.min(1900 - this.half, x));
     this.y = Math.max(230, Math.min(870, y));
   }
   hide(): void {
@@ -82,6 +93,8 @@ export class Panel {
   private readonly order: string[];
   private thinkT = 0;
   private hintT = 0;
+  /** How long the water in front has been on its way out. */
+  private gone = -1;
   private done = false;
 
   constructor(private readonly root: HTMLElement, seed: number) {
@@ -128,6 +141,7 @@ export class Panel {
   /** Now one can see what's in it. */
   clear(): void {
     this.fill.classList.add('clear');
+    this.gone = 0;
     this.strip.classList.add('on');
   }
   /** There's no aquarium on this computer: then the word itself has to do. */
@@ -168,6 +182,11 @@ export class Panel {
       this.text(this.q(this.count, 'small'), s ? T.count : T.sit);
       this.text(this.q(this.count, 'b'), s ? `${Math.floor(s / 60)}.${String(s % 60).padStart(2, '0')}` : T.zero);
     }
+    // (what nobody sees any more shouldn't go on making waves for an hour)
+    if (this.gone >= 0 && (this.gone += dt) > 2.4) {
+      this.gone = -1;
+      this.fill.remove();
+    }
     if (this.thinkT > 0) {
       this.thinkT -= dt;
       if (this.thinkT <= 0) this.thought.classList.remove('on');
@@ -200,7 +219,7 @@ export class Panel {
         continue;
       }
       let y = t.y;
-      for (let k = 0; k < taken.length; k++) for (const o of taken) if (Math.abs(o.x - t.x) < 430 && Math.abs(o.y - o.lift - y) < 62) y = o.y - o.lift - 63;
+      for (let k = 0; k < taken.length; k++) for (const o of taken) if (Math.abs(o.x - t.x) < o.half + t.half + 12 && Math.abs(o.y - o.lift - y) < 62) y = o.y - o.lift - 63;
       t.lift += (t.y - y - t.lift) * (taken.length ? 1 - Math.exp(-dt * 10) : 1);
       taken.push(t);
       t.root.style.translate = `${Math.round(t.x)}px ${Math.round(Math.max(150, t.y - t.lift))}px`;
@@ -208,7 +227,7 @@ export class Panel {
   }
 
   think(text: string, secs: number): void {
-    this.text(this.q(this.thought, 'b'), text);
+    this.text(this.q(this.thought, 'b'), twoLines(text));
     this.thinkT = secs;
     this.thought.classList.add('on');
   }
@@ -225,6 +244,9 @@ export class Panel {
   remind(secs: number): void {
     this.hintT = secs;
     this.hint.classList.toggle('on', secs > 0);
+  }
+  get reminding(): boolean {
+    return this.hintT > 0;
   }
 
   /** (The scene's root is thrown away with everything in it.) */

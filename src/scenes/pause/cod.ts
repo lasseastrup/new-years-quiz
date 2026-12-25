@@ -100,6 +100,8 @@ export class Cod {
   private breath = 0;
   private innocent = 0;
   private side = 1;
+  /** Which half of the tank it keeps to (−1 or 1), when it has been asked to. */
+  private half = 0;
   private bite: Bite | null = null;
   private huffT = 0;
   /** Where it looks (set from outside: the nearest little fish), or null: at the dinner table. */
@@ -206,7 +208,7 @@ export class Cod {
     const paper = mats.get('gloss', 1, { wrap: 0.1 });
     const [pink, gold] = [new THREE.Color('#ff3f7f'), new THREE.Color('#ffd54a')];
     h.add(paper, cone(0.5, 1.3, 40).translate(0, 0.62, 0), (x, y, z, out) => out.copy(((Math.atan2(z, x) / (PI * 2) + y * 0.62 + 4) * 5) % 1 < 0.5 ? pink : gold));
-    h.add(mats.get('knit', 0.4), ball(0.19, 18, 14), '#ffffff', [0, 1.33, 0]);
+    h.add(mats.get('matte'), ball(0.19, 18, 14), '#ffffff', [0, 1.33, 0]);
     for (const m of h.into(this.hat)) m.castShadow = m.receiveShadow = true;
     this.hat.position.set(2.18, 1.06, 0);
     this.head.add(this.hat);
@@ -266,11 +268,19 @@ export class Cod {
   smell(b: Bite | null): void {
     if (!b) return;
     if (this.mood !== 'swim' && this.mood !== 'stare') return;
+    if (this.half * b.x < 0) return;
     this.bite = b;
     this.go('eat');
   }
   get wants(): Bite | null {
     return this.bite;
+  }
+
+  /** Somebody needs one half of the tank for a while (−1 or 1): it keeps to the other. (0 = it may be where it likes.) */
+  give(half: number): void {
+    if (this.half === -half) return;
+    this.half = -half;
+    if (half && this.mood === 'swim') this.somewhere();
   }
 
   /** The end of the break: it turns to the table and waves. */
@@ -299,7 +309,7 @@ export class Cod {
     const t = this.since;
     switch (this.mood) {
       case 'swim': {
-        if (pos.distanceTo(to) < 1.3 || Math.abs(pos.x - to.x) < 0.8) this.somewhere();
+        if (pos.distanceTo(to) < 1.3 || Math.abs(pos.x - to.x) < 0.8 || this.half * to.x < 0) this.somewhere();
         this.wait -= dt;
         if (this.wait <= 0) {
           this.wait = 34 + Math.random() * 46;
@@ -310,9 +320,9 @@ export class Cod {
       }
       case 'stare': {
         // a look at the table, for quite a while
-        to.set(clamp(pos.x, -3.4, 3.4), 7.7, -0.6);
-        want = Math.abs(pos.x) > 3.6 ? 0.55 : 0.1;
-        if (Math.abs(pos.x) < 4.2) face = this.side > 0 ? -0.86 : -PI + 0.86;
+        to.set(this.half ? this.half * 5 : clamp(pos.x, -3.4, 3.4), 7.7, -0.6);
+        want = Math.abs(pos.x - to.x) > 0.3 ? 0.55 : 0.1;
+        if (Math.abs(pos.x - to.x) < 0.8) face = this.side > 0 ? -0.86 : -PI + 0.86;
         lids = 0.44;
         brow = 0.12;
         if (t > 3.4 && t - dt <= 3.4) this.onThink('stare', 6);
@@ -386,9 +396,10 @@ export class Cod {
         break;
       }
       case 'wave': {
-        to.set(clamp(pos.x, -2, 2), 7.6, 0);
-        want = Math.abs(pos.x) > 2.2 ? 1.6 : 0.08;
-        if (Math.abs(pos.x) < 4) face = pos.x > 0.3 ? -PI + 0.8 : -0.8;
+        const s = this.half || (pos.x > 0 ? 1 : -1);
+        to.set(s * 4.5, 7.6, 0);
+        want = Math.abs(pos.x - to.x) > 0.5 ? 1.6 : 0.08;
+        if (Math.abs(pos.x - to.x) < 2.2) face = s > 0 ? -PI + 0.8 : -0.8;
         lids = 0.8;
         brow = -0.12;
         mouth = 0.16;
@@ -423,7 +434,7 @@ export class Cod {
     pos.y += (Math.sin(this.pitch) * v + this.shove.y + clamp(v0.y, -1, 1) * 0.12) * dt;
     pos.x = clamp(pos.x, -SIDE + 1.4, SIDE - 1.4);
     // (never so far down that it swims in front of what one is supposed to read)
-    pos.y = clamp(pos.y, 6.1, 9.1);
+    pos.y = clamp(pos.y, 6.1, 8.7);
     pos.z = clamp(pos.z, -5.6, 1.4);
     this.rollV += (-this.roll * 9 - this.rollV * 1.7) * dt;
     this.roll += this.rollV * dt;
@@ -496,7 +507,7 @@ export class Cod {
   }
 
   private somewhere(): void {
-    const s = Math.cos(this.yaw) > 0 ? -1 : 1;
+    const s = this.half || (Math.cos(this.yaw) > 0 ? -1 : 1);
     this.to.set(s * (4.4 + Math.random() * 3.4), 7.1 + Math.random() * 1.2, -2.7 + Math.random() * 3.0);
   }
 
@@ -518,7 +529,7 @@ export class Cod {
     this.innocent = 3.4;
     this.onSound('gulp');
     this.go('swim');
-    if (Math.random() < 0.5) this.onThink('ate', 3.6);
+    if (Math.random() < 0.35) this.onThink('ate', 3.6);
   }
 
   /** Above its head (for a thought). */

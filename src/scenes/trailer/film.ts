@@ -1047,11 +1047,11 @@ export class Film {
     s.act = (t, dt) => {
       const tt = t - 1.6;
       // from both sides, and from above (each of them big and slow enough to be seen: many small ones flicker)
-      if (Math.random() < dt * 11 && tt < 2.2) {
+      if (Math.random() < dt * 8 && tt < 2.2) {
         const side = Math.random() < 0.5 ? -1 : 1;
         const ink = n++ % PAINT.length;
         white.strand(at(side * 7.5, 0.8 + Math.random() * 3, Math.random() * 5 - 3.4), v0.set(-side * (7 + Math.random() * 6), 3.4 + Math.random() * 3.6, Math.random() * 2 - 1), 0.17 + Math.random() * 0.12, ink);
-        if (n % 2) white.drops.crown(at(side * (3 + Math.random() * 3.5), 0.3 + Math.random() * 1.5, -2.5 + Math.random() * 4), 8, 6.5, 0.12, PAINT[ink], ink, 1.1);
+        if (n % 3 === 1) white.drops.crown(at(side * (3 + Math.random() * 3.5), 0.3 + Math.random() * 1.5, -2.5 + Math.random() * 4), 8, 6.5, 0.12, PAINT[ink], ink, 1.1);
       }
       sliders.forEach((a, i) => {
         const x = -12 - i * 3.2 + Math.max(0, tt) * 13;

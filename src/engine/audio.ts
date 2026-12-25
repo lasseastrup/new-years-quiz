@@ -3280,7 +3280,7 @@ const TRACKS: Record<TrackName, TrackSpec> = {
     bpm: 66,
     verb: 2.1,
     echo: 0.34,
-    gain: 0.8,
+    gain: 1.4,
     play(a, b) {
       const { i, t, sd, lv, s } = b;
       const Q = AQUARIUM;

@@ -54,7 +54,7 @@ export class Diver {
     glass.renderOrder = 3;
     kurt.head.add(glass);
     const b = new Build();
-    const copper = mats.get('metal', 1.2, { shine: 0.3 });
+    const copper = mats.get('gloss', 1, { rimK: 0.5 });
     const brass = mats.get('gold');
     b.add(copper, ring(0.98, 0.17, 40, 12), '#d98a4e', [0, -1.22, 0], [PI / 2, 0, 0]);
     b.add(copper, ring(0.8, 0.13, 36, 10), '#b96f3a', [0, -1.42, 0], [PI / 2, 0, 0]);
@@ -64,7 +64,7 @@ export class Diver {
     const paper = mats.get('gloss', 1, { wrap: 0.12 });
     const [blue, white] = [new THREE.Color('#2b9cff'), new THREE.Color('#ffffff')];
     b.add(paper, cone(0.52, 1.15, 36), (x, y, z, o) => o.copy(((Math.atan2(z - 0.1, x - 0.42) / (PI * 2) + y * 0.7 + 4) * 6) % 1 < 0.5 ? blue : white), [0.42, 2.08, 0.1], [0.06, 0, -0.24]);
-    b.add(mats.get('knit', 0.4), ball(0.19, 16, 12), '#ffd23f', [0.56, 2.68, 0.14]);
+    b.add(mats.get('matte'), ball(0.19, 16, 12), '#ffd23f', [0.56, 2.68, 0.14]);
     for (const m of b.into(kurt.head)) m.castShadow = m.receiveShadow = true;
     this.valve.position.set(-0.9, 1.5, -0.86);
     kurt.head.add(this.valve);

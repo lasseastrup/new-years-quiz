@@ -19,6 +19,9 @@ import { PLANE } from './things.ts';
 //  There's nothing to win here. One can swim, dash, blow bubbles, eat cake (and
 //  get rounder), and leave it again whenever dessert is on the table: then the
 //  fish potters about by itself for a while and goes home into the castle.
+//
+//  Everybody's fish is made once, while the tank fills, and waits in the castle:
+//  so nothing is made while anybody is watching, however often they change.
 // ─────────────────────────────────────────────────────────────────────────────
 
 const PI = Math.PI;
@@ -71,20 +74,18 @@ export class Swimmer {
   private aimless = new THREE.Vector2();
   private aimlessT = 0;
   private bubbleT = 0;
-  private readonly depth: number;
+  /** Which half of the controller, or which controller. */
+  slot = 0;
+  private depth = PLANE;
 
   constructor(
     private readonly tank: Tank,
     state: GameState,
     readonly who: Pick<Member, 'team' | 'index' | 'name'>,
-    readonly slot: number,
-    order: number,
   ) {
     const team: TeamId = who.team;
     this.name = who.name;
     this.color = CONFIG.teams[team].color;
-    // (each a little in front of the next, so that two of them never melt into one)
-    this.depth = PLANE + order * 0.32;
     const look = state.look(team, who.index);
     const fig = (this.figure = figureOf(state, who));
     const main = new THREE.Color(COLORS[look.color % COLORS.length]);
@@ -121,10 +122,31 @@ export class Swimmer {
     this.neck.add(fig.head);
     this.turn.add(this.trunk);
     this.root.add(this.turn, this.neck);
-    this.root.scale.setScalar(0.001);
     this.pos.copy(GATE);
-    fig.mood('happy');
+    this.end();
     tank.root.add(this.root);
+  }
+
+  /** Out it comes. `order` = whose it is of the (at most) four. */
+  begin(slot: number, order: number): void {
+    this.slot = slot;
+    // (each a little in front of the next, so that two of them never melt into one)
+    this.depth = PLANE + order * 0.32;
+    this.pos.copy(GATE);
+    this.vel.set(0, 0);
+    this.nose.set(-1, 0);
+    this.want.set(0, 0);
+    this.idle = this.rush = this.rest = this.spin = this.pitch = this.aimlessT = this.bubbleT = 0;
+    this.dir = -1;
+    this.fat = this.door = 1;
+    this.leaving = false;
+    this.caught = null;
+    this.figure.mood('happy');
+  }
+  /** It's in the castle again (and costs nothing). */
+  end(): void {
+    this.root.visible = false;
+    this.root.scale.setScalar(0.001);
   }
 
   /** Where its mouth is (for bubbles and cake). */

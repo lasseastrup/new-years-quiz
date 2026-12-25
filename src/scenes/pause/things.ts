@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { letters, rims } from '../../engine/gfx/letters.ts';
 import { FONT_FUN } from '../../engine/textures.ts';
-import { ball, cone, cyl, pill, plate, ring, star, taper, turned, type V3 } from '../../figures/shapes.ts';
+import { ball, cone, cyl, pill, plate, ring, taper, turned, type V3 } from '../../figures/shapes.ts';
 import { BULBS, bulbs, type Lamp } from '../../games/final/bulbs.ts';
 import { canvasTex } from '../../games/kit.ts';
 import { boulder, box, Build, fade } from '../../games/worlds/kit.ts';
@@ -176,7 +176,7 @@ export function garland(tank: Tank, word: string): void {
   // from the tower over the word to the cake, hanging a little in the middle
   const line = new THREE.CatmullRomCurve3([
     new THREE.Vector3(-7.55, 5.85, 0.4), new THREE.Vector3(-5.4, 5.45, -1.6), new THREE.Vector3(-2.6, 5.22, -2.5), new THREE.Vector3(0.35, 5.12, -2.7),
-    new THREE.Vector3(3.3, 5.24, -2.8), new THREE.Vector3(6.1, 5.55, -3.1), new THREE.Vector3(8.95, 6.2, -4),
+    new THREE.Vector3(3.3, 5.24, -2.8), new THREE.Vector3(6.1, 5.6, -3.2), new THREE.Vector3(9.02, 6.5, -4.3),
   ]);
   const rope = new Build();
   rope.add(tank.mats.get('cloth'), new THREE.TubeGeometry(line, 80, 0.035, 6), '#fff1d6');
@@ -225,8 +225,8 @@ export function tower(tank: Tank, sign: string): Tower {
   g.position.set(TOWER.x, 0, PLANE);
   g.rotation.y = 0.06;
   const b = new Build();
-  const stone = mats.get('plaster', 0.7, { rimK: 0.16 });
-  const brick = mats.get('stone', 0.6, { bump: 0.7, rimK: 0.14 });
+  const stone = mats.get('plaster', 1.8, { rimK: 0.16 });
+  const brick = mats.get('stone', 1.2, { bump: 0.55, rimK: 0.14 });
   const reds = ['#d8694a', '#c9563a', '#e07a55', '#b94b34', '#cf6044'];
   const light = ['#f4e6c8', '#ead8b4', '#fbf0d8'];
   const [hx, hz] = [1.22, 0.95];
@@ -286,12 +286,17 @@ export function tower(tank: Tank, sign: string): Tower {
   // the bell, under its own little roof
   const loft = top + 1.96;
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.add(stone, cyl(0.1, 0.09, 0.78, 12), '#fbf1da', [sx * 0.72, loft + 0.39, sz * 0.62]);
-  const copper = mats.get('metal', 1.4, { tint: 0.5, shine: 0.6 });
-  const green: Paint = (x, y, z, out) => out.set('#58bd9d').multiplyScalar(0.72 + 0.34 * Math.sin(x * 9 + z * 7 + y * 2) ** 2);
+  const copper = mats.get('plaster', 2.6, { tint: 0.7, bump: 0.1, rimK: 0.3 });
+  const green: Paint = (_x, y, _z, out) => out.set('#4fb897').multiplyScalar(0.78 + 0.3 * smooth(y, loft + 0.8, loft + 2.6));
   b.add(stone, box(2.0, 0.14, 1.8, 0.05), '#f6ead0', [0, loft + 0.83, 0]);
   b.add(copper, new THREE.ConeGeometry(1.36, 1.0, 4, 5).rotateY(PI / 4), green, [0, loft + 1.38, 0], [0, 0, 0], [1, 1, 0.9]);
   b.add(copper, new THREE.ConeGeometry(0.42, 1.15, 8, 4), green, [0, loft + 2.05, 0]);
   b.add(gold, ball(0.13, 18, 14), '#ffca55', [0, loft + 2.68, 0]);
+  // the seams, as on a real copper roof
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) b.add(copper, taper([[sx * 0.95, loft + 0.9, sz * 0.855], [sx * 0.47, loft + 1.4, sz * 0.43], [0, loft + 1.88, 0]], [0.055, 0.045, 0.03], 8, 10), '#7fdcb9');
+    for (const [k, z] of [[0.32, 0.87], [0.66, 0.87]]) b.add(copper, taper([[sx * k, loft + 0.9, z], [sx * k * 0.55, loft + 1.34, z * 0.53], [sx * k * 0.2, loft + 1.68, z * 0.2]], [0.026, 0.024, 0.018], 6, 8), '#6fcba9');
+  }
   shadows(b.into(g));
 
   // the sign over the gate
@@ -385,7 +390,7 @@ export function castle(tank: Tank): void {
   g.position.set(9.1, sand(9.1, -4.4) - 0.12, -4.4);
   g.rotation.y = -0.24;
   const b = new Build();
-  const dough = mats.get('sand', 0.5, { bump: 0.5, tint: 0.35 });
+  const dough = mats.get('plaster', 1.7, { bump: 0.42, tint: 0.6 });
   const icing = mats.get('gloss', 1, { wrap: 0.12 });
   const waffle = mats.get('sugar', 1.6, { bump: 0.9, tint: 0.3 });
   const cake = (cx: number, cz: number, R: number, r: number, n: number, tube: number, y0 = 0) => {
@@ -430,8 +435,9 @@ export function castle(tank: Tank): void {
   door(0, 0.02, 2.16, 0.55, 1.5, 0);
   door(-0.8, 2.05, 1.42, 0.24, 0.62, -0.5);
   door(0.72, 2.7, 1.22, 0.22, 0.56, 0.5);
-  // a star on top
-  b.add(mats.get('gold'), plate((s) => star(s, 0.5, 0.48), 0.12, 0.04), '#ffcf4a', [0, top + 0.42, 0], [0, 0.2, 0]);
+  // the highest tower has a waffle for a roof as well
+  b.add(waffle, new THREE.ConeGeometry(0.66, 1.25, 22, 8), shaded('#e0a050', (px, py, pz) => (Math.sin((Math.atan2(pz, px) * 3 + py * 4) * 2) * Math.sin((Math.atan2(pz, px) * 3 - py * 4) * 2) > 0 ? 1.05 : 0.82)), [0, top + 0.5, 0]);
+  b.add(icing, ring(0.6, 0.085, 26, 8), '#ff8fb8', [0, top - 0.09, 0], [PI / 2, 0, 0]);
   shadows(b.into(g));
 
   // the little paper flags that belong on such a cake
@@ -451,6 +457,18 @@ export function castle(tank: Tank): void {
       out.copy(Math.abs(u - 0.36) < 0.07 || Math.abs(v - 0.5) < 0.1 ? white : red);
     }, [fx, fy, fz]);
   }
+  // … and a pennant at the very top, as on any castle
+  flags.add(wood, cyl(0.026, 0.02, 1.15, 8), '#f3dcae', [0, top + 1.5, 0]);
+  const tip: number[] = [];
+  for (let i = 0; i < 8; i++) {
+    const [u0, u1] = [i / 8, (i + 1) / 8];
+    const at = (u: number, v: number) => tip.push(0.03 + u * 1.05, top + 1.76 + v * 0.29 * (1 - u), 0);
+    at(u0, -1), at(u1, -1), at(u1, 1), at(u0, -1), at(u1, 1), at(u0, 1);
+  }
+  const pennant = new THREE.BufferGeometry();
+  pennant.setAttribute('position', new THREE.Float32BufferAttribute(tip, 3));
+  pennant.computeVertexNormals();
+  flags.add(cloth, pennant, '#ff3f7f');
   shadows(flags.into(g));
   tank.root.add(g);
   const lamp = new THREE.PointLight('#ff9d4d', 1, 7, 1.8);
@@ -510,7 +528,7 @@ export function bottle(tank: Tank, label: [string, string]): Bottle {
   inner.add(wrap);
   const cork = new THREE.Group();
   const c = new Build();
-  c.add(mats.get('sand', 0.3), turned([[0, 1.36], [0.075, 1.36], [0.078, 1.47], [0.12, 1.5], [0.125, 1.58], [0.09, 1.63], [0, 1.64]], 26), '#d9a566');
+  c.add(mats.get('sand', 1.4, { bump: 0.7 }), turned([[0, 1.36], [0.075, 1.36], [0.078, 1.47], [0.12, 1.5], [0.125, 1.58], [0.09, 1.63], [0, 1.64]], 26), '#d9a566');
   shadows(c.into(cork));
   inner.add(cork);
   tank.root.add(g);
@@ -685,7 +703,7 @@ export const THIN = { x: 6.3, z: -0.4 };
 /** An upside down ice cream cone, a cork, a cherry … whatever sinks. Used by the crumbs. */
 export function sweets(tank: Tank): THREE.Group[] {
   const { mats } = tank;
-  const [dough, icing, matte] = [mats.get('sand', 0.4, { bump: 0.5 }), mats.get('gloss', 1, { wrap: 0.14 }), mats.get('matte', 1, { wrap: 0.1 })];
+  const [dough, icing, matte] = [mats.get('sand', 2, { bump: 0.5 }), mats.get('gloss', 1, { wrap: 0.14 }), mats.get('matte', 1, { wrap: 0.1 })];
   const make = (fn: (b: Build) => void): THREE.Group => {
     const g = new THREE.Group();
     const b = new Build();

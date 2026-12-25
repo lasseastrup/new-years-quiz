@@ -289,7 +289,8 @@ export class Tank {
     const [a, b, c] = [new THREE.Color('#dcb981'), new THREE.Color('#b08a5a'), new THREE.Color('#f0d6a4')];
     const n = (x: number, z: number) => 0.5 + 0.5 * Math.sin(x * 0.5 + Math.sin(z * 0.6) * 1.7) * Math.sin(z * 0.43 + x * 0.17);
     const b0 = new Build();
-    b0.add(this.mats.get('sand', 1.5, { world: true, bump: 1.3 }), g, (x, y, z, out) => out.copy(a).lerp(b, n(x, z) * 0.75).lerp(c, smoothstep(y, 0.1, 0.35) * 0.4));
+    // (soft hollows and no single grains: they'd be as small as the pixels, and flicker – and this has to be calm)
+    b0.add(this.mats.get('plaster', 2.8, { world: true, bump: 0.62, tint: 0.42 }), g, (x, y, z, out) => out.copy(a).lerp(b, n(x, z) * 0.75).lerp(c, smoothstep(y, 0.1, 0.35) * 0.4));
     for (const m of b0.into(this.root)) {
       m.receiveShadow = true;
       m.frustumCulled = false;
