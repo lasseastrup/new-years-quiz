@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import type { Placement } from '../kit.ts';
 import { ball, ring, taper, turned, type V3 } from '../../figures/shapes.ts';
 import { bushes, dye, grass, own, Palms, type Palm } from './hav-green.ts';
-import { balloon, crab, farIslands, gulls, santaAfloat, ship, thief } from './hav-life.ts';
+import { balloon, crab, farIslands, gulls, ship, thief, walrusAfloat } from './hav-life.ts';
 import { banner, heap, hutRow, lights, pineapples, pool, sandman, waterski } from './hav-fun.ts';
-import { castle, crownStar, dressPalm } from './hav-marks.ts';
-import { type Bag, beachBall, board, boat, bottlePost, bucket, cooler, drink, FESTIVE, flipflops, footprints, parasol, rock, rockets, santaChair, scallop, signpost, spire, starfish, surfboards, torch, towel } from './hav-props.ts';
+import { castle, discoPalm, lightPalm } from './hav-marks.ts';
+import { type Bag, beachBall, board, boat, bottlePost, bucket, cooler, drink, FESTIVE, flipflops, footprints, parasol, partyChair, rock, rockets, scallop, signpost, spire, starfish, surfboards, torch, towel } from './hav-props.ts';
 import { meadow } from './hav-sea.ts';
 import type { Roadside } from './hav.ts';
 import { Build } from './kit.ts';
@@ -107,7 +107,7 @@ export function dressBay(bag: Bag, coast: (x: number) => number): void {
   const { ctx, rng, sun, surf, palms, b } = bag;
   const { mats } = ctx;
 
-  // ── left: palms, one of them dressed up, the unsinkable boat and a castle
+  // ── left: palms, one of them with a mirror ball, the unsinkable boat and a castle
   const lefts: Palm[] = [
     { x: -23.6, y: 0, z: -13.2, high: 9.4, lean: [4.1, -1.2], size: 1.02 },
     { x: -27.5, y: 0, z: -15.6, high: 12.6, lean: [1.4, -2.4], size: 1.12 },
@@ -133,9 +133,9 @@ export function dressBay(bag: Bag, coast: (x: number) => number): void {
   const [l0, l1, l2] = lefts.map((p) => palms.add(b, stand(p)));
   const [r0, r1] = rights.map((p) => palms.add(b, stand(p)));
   for (const p of rest) palms.add(b, stand(p));
-  // the leaning one is this year's Christmas tree
-  dressPalm(bag, Palms.line(stand(lefts[0])), 0.34);
-  crownStar(bag, V(l0.x, l0.y + 1.35, l0.z), 0.85);
+  // the leaning one is the disco
+  lightPalm(bag, Palms.line(stand(lefts[0])), 0.34);
+  discoPalm(bag, l0, [0.9, 0.5], 0.62);
   const hang = (a: THREE.Vector3, z: THREE.Vector3, sag: number, n: number) => bag.string([a.x, a.y - 0.25, a.z], [z.x, z.y - 0.25, z.z], sag, n, FESTIVE, 0.15);
   hang(l0, l1, 1.5, 11);
   hang(l1, l2, 1.8, 13);
@@ -152,7 +152,7 @@ export function dressBay(bag: Bag, coast: (x: number) => number): void {
   bag.put(-17.9, 2.4, 0.4, 1, () => flipflops(bag));
 
   // ── right: the bar, and somebody's day at the beach
-  bag.put(17.5, -6.1, Math.PI - 0.32, 1, santaChair);
+  bag.put(17.5, -6.1, Math.PI - 0.32, 1, partyChair);
   bag.put(19.6, -7.7, 0.3, 1, () => parasol(bag, ['#e8344e', '#fff3dc'], 2.7, 4.3), undefined, [0.06, 0.12]);
   bag.put(16.0, -2.0, 0.32, 1, () => towel(bag, ['#1c9aa0', '#fff3dc', '#ff8a5a']));
   bag.put(18.9, -2.6, -0.5, 0.95, cooler);
@@ -180,7 +180,7 @@ export function dressBay(bag: Bag, coast: (x: number) => number): void {
   const level = ctx.theme.water!.level;
   const stones: [number, number, number, number, number][] = [
     [-15.4, -17.6, 1.5, 1.2, 1.3], [-17.4, -19.6, 2.3, 1.9, 2.0], [-13.9, -16.6, 0.75, 0.5, 0.7], [-19.6, -23.2, 1.6, 1.1, 1.8], [-24.4, -25.4, 2.6, 2.3, 2.2], [-31.5, -24.4, 2.2, 1.5, 2.4],
-    [15.9, -20.4, 1.5, 1.1, 1.2], [17.2, -25.2, 2.4, 2.2, 2.1], [14.6, -18.4, 0.7, 0.5, 0.8], [21.2, -30.6, 2.0, 1.3, 1.7], [29.6, -32.6, 2.9, 2.6, 2.5], [36.4, -29.4, 1.9, 1.3, 2.2],
+    [15.9, -20.4, 1.5, 1.1, 1.2], [18.5, -26.3, 2.4, 2.2, 2.1], [14.6, -18.4, 0.7, 0.5, 0.8], [21.2, -30.6, 2.0, 1.3, 1.7], [29.6, -32.6, 2.9, 2.6, 2.5], [36.4, -29.4, 1.9, 1.3, 2.2],
     [-9.4, -26.5, 1.1, 0.75, 0.9], [22.6, -11.2, 0.8, 0.6, 0.9], [-24.8, -9.4, 1.0, 0.7, 0.8],
   ];
   for (const [x, z, a, h, c] of stones) {
@@ -219,7 +219,7 @@ export function dressBay(bag: Bag, coast: (x: number) => number): void {
   // ── those who move
   crab(ctx, [[13.4, -9.4], [14.6, -5.0], [14.3, -1.2], [15.0, 3.4], [14.2, -3.0], [13.2, -10.6]], '#f0442c', 1.15);
   crab(ctx, [[-13.8, -9.0], [-14.3, -3.4], [-14.5, 2.6], [-14.2, -6.2]], '#ff7a2e', 0.95);
-  santaAfloat(ctx, surf, bag, 13.6, -25.2, -0.25, 1.35);
+  walrusAfloat(ctx, surf, bag, 13.6, -25.2, -0.25, 1.35);
   gulls(ctx, sun, [
     { x: -14, y: 13, z: -40, r: 13, speed: 5.5 },
     { x: -8, y: 16, z: -46, r: 17, speed: 6 },
@@ -322,7 +322,7 @@ export function dressIsland(bag: Bag, islets: [number, number, number, number][]
   // the start: rockets in bottles, and the one who doesn't melt
   beside(1.3, 34, 52, SEA, rockets, { scale: 1.6, high: 4 });
   beside(1.4, 56, 76, SEA, sandman, { scale: 1.4, high: 3.4 });
-  beside(1.8, 80, 98, SEA, santaChair, { scale: 1.25 });
+  beside(1.8, 80, 98, SEA, partyChair, { scale: 1.25 });
   beside(1.9, 102, 126, SEA, () => surfboards(bag, [['#ffc629', '#fff3dc', '#e8344e'], ['#1fa3b0', '#fff3dc', '#ff8a5a'], ['#ff6f91', '#fff3dc', '#6a3fb0']]), { scale: 1.25, high: 4 });
   beside(2.4, 130, 158, SEA, boat, { scale: 1.1 });
   // a warning just before the pier, for good reasons
@@ -333,17 +333,17 @@ export function dressIsland(bag: Bag, islets: [number, number, number, number][]
   beside(1.3, 290, 312, SEA, () => board(bag, 'gulls', 2.4, 1.6), { scale: 1.35, high: 3 });
   beside(1.4, 318, 342, SEA, sandman, { scale: 1.4, high: 3.4 });
   beside(1.9, 348, 372, SEA, () => surfboards(bag, [['#6a3fb0', '#fff3dc', '#ffc629'], ['#e8344e', '#fff3dc', '#1fa3b0'], ['#2fae6a', '#fff3dc', '#ff8a5a']]), { scale: 1.25, high: 4 });
-  beside(1.8, 378, 398, SEA, santaChair, { scale: 1.25 });
+  beside(1.8, 378, 398, SEA, partyChair, { scale: 1.25 });
   beside(1.3, 402, 424, SEA, rockets, { scale: 1.6, high: 4 });
   beside(1.1, 430, 458, SEA, signpost, { scale: 1.4, high: 5 });
-  // two palms are Christmas trees
+  // two palms with a mirror ball over the road's edge
   for (const [s0, s1] of [[18, 40], [356, 392]]) {
     const at = beside(1.5, s0, s1, LAND, () => {}, { high: 9, deep: 4 });
     if (!at) continue;
     const p: Palm = { x: at.x, y: at.y, z: at.z, high: 9.6, lean: [Math.sin(at.rot) * 1.6, Math.cos(at.rot) * 1.6], size: 1.08 };
     const top = palms.add(bag.b, p);
-    dressPalm(bag, Palms.line(p), 0.36);
-    crownStar(bag, V(top.x, top.y + 1.45, top.z), 1);
+    lightPalm(bag, Palms.line(p), 0.36);
+    discoPalm(bag, top, [Math.sin(at.rot) * 1.1, Math.cos(at.rot) * 1.1], 0.7);
   }
   for (const s0 of [4, 62, 130, 240, 300, 350, 400, 440]) beside(0.6, s0, s0 + 22, LAND, () => torch(bag, 3.2), { scale: 1.2, high: 4, deep: 2 });
 

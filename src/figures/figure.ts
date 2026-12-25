@@ -278,17 +278,43 @@ export class Figure {
         body = (_x, y, _z, o) => void o.copy(saw(y * 5.6) < 0.5 ? A : W);
         sleeve = (_x, y, _z, o) => void o.copy(saw(y * 5.6 + 0.2) < 0.5 ? A : W);
         break;
-      case 'jul':
-        // a knitted jumper: zigzags, and a row of "snowflakes"
-        body = sleeve = (x, y, z, o) => {
-          const a = Math.atan2(x, z);
-          const zig = Math.abs(saw(a * 3.2) - 0.5) * 0.12;
-          const k = saw((y + zig) * 4.2);
-          o.copy(k < 0.2 ? W : k > 0.55 && k < 0.7 && saw(a * 6.4) < 0.5 ? B : A);
-          o.multiplyScalar(0.92 + 0.08 * S(y * 150));
+      case 'glimmer': {
+        // the jacket for the last night of the year: shiny diamonds, and a spark where they meet
+        const deep = new THREE.Color(main).multiplyScalar(0.42);
+        const [N, UP] = [7, 5.2];
+        body = (x, y, z, o) => {
+          const u = (Math.atan2(x, z) / P) * N;
+          const v = (y - 0.6) * UP * 1.35;
+          o.copy((Math.floor((u + v) / 2) + Math.floor((u - v) / 2)) % 2 ? deep : A);
         };
-        trousers = '#3a2c2a';
+        bodyKind = 'metal';
+        trousers = '#1c1c28';
+        shoes = '#ffcf3a';
+        const wide = (y: number) => 0.1 + (y - 0.78) * 1.5;
+        const girth: [number, number][] = [[0.6, 0.0], [0.68, 0.33], [0.82, 0.375], [0.95, 0.385], [1.12, 0.365], [1.28, 0.32], [1.39, 0.24]];
+        const r = (y: number) => {
+          const i = Math.max(1, girth.findIndex((g) => g[0] >= y));
+          return THREE.MathUtils.mapLinear(y, girth[i - 1][0], girth[i][0], girth[i - 1][1], girth[i][1]);
+        };
+        for (let k = 1; k < 7; k++) {
+          const y = 0.6 + k / (UP * 1.35);
+          for (let i = 0; i < N * 2; i++) {
+            if (y > 1.36 || (i + k) % 2) continue;
+            let a = (i / N) * P;
+            if (a > P) a -= 2 * P;
+            if (Math.abs(a) > wide(y) + 0.2) torso.add(new THREE.OctahedronGeometry(0.02), '#fff6d8', [S(a) * r(y) * 1.02, y, Math.cos(a) * r(y) * 1.0], [0, a, 0], 1, 'glow');
+          }
+        }
+        // a white shirt, black lapels and a gold bow tie
+        torso.add(front([[0.384, 0.78], [0.392, 0.95], [0.373, 1.12], [0.329, 1.28], [0.254, 1.385]], wide), '#ffffff');
+        for (const q of [-1, 1]) {
+          const at = (y: number, out: number): [number, number, number] => [q * S(wide(y) + 0.06) * (r(y) + out), y, Math.cos(wide(y) + 0.06) * (r(y) + out)];
+          torso.add(taper([at(0.77, 0.0), at(0.95, 0.012), at(1.14, 0.014), at(1.3, 0.01), at(1.385, 0)], [0.016, 0.04, 0.052, 0.05, 0.03], 8, 18), '#17151f');
+          torso.add(cone(0.075, 0.14, 4), '#ffcf3a', [q * 0.07, 1.33, 0.345], [0, 0, (q * P) / 2], [1, 1, 0.5]);
+        }
+        torso.add(ball(0.034, 10, 8), '#fff0c0', [0, 1.33, 0.37]);
         break;
+      }
       case 'smoking':
         body = '#1c1c28';
         torso.add(front([[0.372, 0.86], [0.386, 0.95], [0.369, 1.12], [0.325, 1.28], [0.25, 1.385]], (y) => 0.12 + (y - 0.86) * 0.95), '#ffffff');

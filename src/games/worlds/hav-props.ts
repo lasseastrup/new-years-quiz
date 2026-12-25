@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { FONT_FUN } from '../../engine/textures.ts';
 import { ball, cone, cyl, plate, ring, star, taper, turned, type Paint, type V3 } from '../../figures/shapes.ts';
 import { canvasTex, type Rng } from '../kit.ts';
+import { curl, FEST, hands, inside, made, mirrors, partyHat, year, type Place } from './fest.ts';
 import { flame } from './fire.ts';
 import { box, dye, flock, Loom, own, Palms, soften, windy } from './hav-green.ts';
 import { stuff, thin, type Surf } from './hav-sea.ts';
@@ -174,7 +175,7 @@ function drawSigns(c: CanvasRenderingContext2D): void {
   };
   arrow('snow', '#2a6fc0', 'SNE', '7.214 km');
   arrow('near', '#d8344c', 'BAR', '9 skridt');
-  arrow('soon', '#e2931a', 'NYTÅR', 'om lidt');
+  arrow('soon', '#e2931a', 'NYTÅR', 'om hjørnet');
   arrow('home', '#1f8f62', 'HJEM', 'nej tak');
   {
     const [x, y, w, h] = boards('boat', '#fff3dc', 1);
@@ -201,17 +202,6 @@ function drawSigns(c: CanvasRenderingContext2D): void {
       c.lineTo(0, -r * 0.7);
       c.stroke();
       c.rotate(TAU / 12);
-    }
-    c.lineCap = 'round';
-    for (const [a, long, wide] of [[-0.5, 0.62, 9], [-0.042, 0.42, 13]] as const) {
-      c.save();
-      c.rotate(a);
-      c.lineWidth = wide;
-      c.beginPath();
-      c.moveTo(0, r * 0.1);
-      c.lineTo(0, -r * long);
-      c.stroke();
-      c.restore();
     }
     c.restore();
   }
@@ -254,6 +244,13 @@ let signTex: THREE.CanvasTexture | null = null;
 
 const m4 = new THREE.Matrix4();
 const v3 = V();
+
+/** What fest.ts builds, made of what everything else on the beach is made of, and standing where the bag stands. */
+export const party = (bag: Bag): Place => {
+  const { m } = bag;
+  const of = { matte: m.matte, gloss: m.gloss, cloth: m.cloth, gold: m.gold, metal: m.gold, wood: m.varnish, cake: m.matte, glow: m.glow };
+  return made(bag.ctx.mats, (f) => of[f], (mat, geo, paint, pos, rot, scale) => void bag.b.add(mat, geo, typeof paint === 'function' ? bag.own(paint) : paint, pos, rot, scale));
+};
 
 /** What the props of one world are built with. */
 export class Bag {
@@ -577,19 +574,20 @@ export function towel(bag: Bag, colors: string[], w = 1.7, d = 3.2, kind: 'strip
   own(b, m.paper, f.done());
 }
 
-/** A Santa boot, about 0.8 high. */
-export function boot(bag: Bag, x: number, z: number, rot: number, lie = 0): void {
+/** A shiny evening shoe, about 0.9 long, with a striped sock still in it. */
+export function shoe(bag: Bag, x: number, z: number, rot: number, lie = 0): void {
   const { b, m } = bag;
-  bag.in([x, bag.floor(x, z) + (lie ? 0.16 : 0), z], [0, rot, lie], 1, () => {
-    b.add(m.gloss, taper([[0, 0.1, 0], [0, 0.35, 0], [0, 0.68, 0.02]], [0.17, 0.16, 0.19], 12, 6), '#1d1a22');
-    b.add(m.gloss, ball(0.18, 14, 10), '#1d1a22', [0, 0.13, 0.12], [0, 0, 0], [0.92, 0.75, 1.65]);
-    b.add(m.matte, box(0.33, 0.07, 0.62, 0.03), '#3a2a26', [0, 0.035, 0.1]);
-    b.add(m.cloth, ring(0.2, 0.075, 16, 8), '#fff6ec', [0, 0.7, 0.02], [Math.PI / 2, 0, 0]);
+  bag.in([x, bag.floor(x, z) + (lie ? 0.2 : 0), z], [0, rot, lie], 1.15, () => {
+    b.add(m.matte, box(0.3, 0.06, 0.78, 0.03), '#4a3a34', [0, 0.03, 0.12]);
+    b.add(m.gloss, ball(0.19, 12, 7), '#171826', [0, 0.13, 0.29], [0, 0, 0], [0.88, 0.62, 1.25]);
+    b.add(m.gloss, ball(0.18, 12, 7), '#171826', [0, 0.17, -0.06], [0, 0, 0], [0.86, 0.95, 1.2]);
+    for (const s of [-1, 1]) b.add(m.gloss, ball(0.045, 8, 6), '#2c2e44', [s * 0.05, 0.26, 0.2], [0, 0, 0], [1.3, 0.8, 0.8]);
+    b.add(m.cloth, taper([[0, 0.2, -0.08], [0, 0.46, -0.1], [0.03, 0.62, -0.04], [0.12, 0.66, 0.1], [0.17, 0.5, 0.2]], [0.115, 0.115, 0.115, 0.11, 0.1], 10, 12), bag.own((_x, y, z, o) => void o.copy(dye(Math.sin((y - z) * 42) > 0 ? FEST.pink : '#ffd76a'))));
   });
 }
 
-/** Somebody's deck chair, with his red coat over the back. It looks towards +z. */
-export function santaChair(bag: Bag): void {
+/** Somebody's deck chair, with a party jacket over the back, a hat on the corner, and shoes in the sand: somebody has gone for a swim. It looks towards +z. */
+export function partyChair(bag: Bag): void {
   const { b, m } = bag;
   const W = 0.72;
   const wood = '#d9a866';
@@ -611,10 +609,10 @@ export function santaChair(bag: Bag): void {
   cloth.sheet(14, 16, hang, (u, _v, o) => void o.copy(stripes[Math.floor(u * 6.999)]), true, true);
   own(b, m.paper, cloth.done());
 
-  // the coat: over the top bar, most of it down the back
+  // the jacket: over the top bar, most of it down the back
   const coat = new Loom();
-  const red = C('#c9152b');
-  const deep = C('#8f0c22');
+  const blue = C('#3350b4');
+  const deep = C('#1b2a72');
   const drape = (u: number, v: number, o: THREE.Vector3) => {
     const x = (u - 0.5) * 2;
     const folds = Math.sin(x * 7 + v * 2) * 0.045 * smooth(v, 0.28, 0.9);
@@ -628,7 +626,7 @@ export function santaChair(bag: Bag): void {
       o.set(x * (0.62 + k * 0.24), 2.54 + 0.05 * Math.sin(top * Math.PI) - k * 1.72, -1.3 - 0.2 * Math.sin((top * Math.PI) / 2) - k * 0.18 - folds);
     }
   };
-  coat.sheet(20, 24, drape, (u, v, o) => void o.copy(red).lerp(deep, 0.5 + 0.5 * Math.sin((u - 0.5) * 14 + v * 2)));
+  coat.sheet(20, 24, drape, (u, v, o) => void o.copy(blue).lerp(deep, 0.5 + 0.5 * Math.sin((u - 0.5) * 14 + v * 2)));
   const seam = (from: [number, number], to: [number, number], r: number, n = 10) => {
     const pts: V3[] = [];
     const p = V();
@@ -636,7 +634,7 @@ export function santaChair(bag: Bag): void {
       drape(mix(from[0], to[0], i / n), mix(from[1], to[1], i / n), p);
       pts.push([p.x, p.y, p.z - (mix(from[1], to[1], i / n) > 0.25 ? 0.02 : -0.02)]);
     }
-    b.add(m.cloth, taper(pts, [r, r], 9, n * 2), '#fff4ea');
+    b.add(m.gold, taper(pts, [r, r], 5, n), '#ffc23a');
   };
   own(b, bag.m.cloth, coat.done());
   own(b, bag.m.cloth, (() => {
@@ -645,36 +643,53 @@ export function santaChair(bag: Bag): void {
     l.sheet(10, 12, (u, v, o) => {
       drape(u, v, o);
       o.z += v < 0.25 ? -0.02 : 0.02;
-    }, (_u, _v, o) => void o.copy(dye('#5c0a1a')), false, true);
+    }, (_u, _v, o) => void o.copy(dye('#c2408a')), false, true);
     return l.done();
   })());
-  seam([0, 1], [1, 1], 0.1, 14);
-  seam([0.5, 0.33], [0.5, 1], 0.065);
-  seam([0, 0], [1, 0], 0.08);
-  seam([0.3, 0.27], [0.7, 0.27], 0.1, 6);
+  // gold braid along the hem, up the middle and round the collar
+  seam([0, 1], [1, 1], 0.03, 14);
+  seam([0, 0], [1, 0], 0.03);
+  seam([0.3, 0.27], [0.7, 0.27], 0.05, 6);
+  // the year on the back: that's how the band finds each other in the dark
+  bag.in([0, 1.5, -1.76], [0.1, Math.PI, 0], 1, () => year(party(bag), 0.46, '#ffc23a'));
   // sleeves
   for (const s of [-1, 1]) {
-    b.add(m.cloth, taper([[s * 0.52, 2.5, -1.46], [s * 0.86, 2.2, -1.56], [s * 0.98, 1.6, -1.6], [s * 0.94, 1.18, -1.58]], [0.15, 0.17, 0.16, 0.18], 12, 14), bag.fade('#8f0c22', '#cf1830', 1.1, 2.4));
-    b.add(m.cloth, ring(0.17, 0.075, 16, 8), '#fff4ea', [s * 0.94, 1.14, -1.58], [Math.PI / 2, 0, 0]);
+    b.add(m.cloth, taper([[s * 0.52, 2.5, -1.46], [s * 0.86, 2.2, -1.56], [s * 0.98, 1.6, -1.6], [s * 0.94, 1.18, -1.58]], [0.15, 0.17, 0.16, 0.18], 12, 14), bag.fade('#1b2a72', '#3a58c4', 1.1, 2.4));
+    // (the cuffs of a white shirt, with gold in them)
+    b.add(m.cloth, ring(0.155, 0.05, 16, 7), '#fff4ea', [s * 0.94, 1.13, -1.58], [Math.PI / 2, 0, 0]);
+    b.add(m.gold, ball(0.045, 8, 6), '#ffc23a', [s * 1.11, 1.15, -1.62]);
   }
-  // the belt hangs loose
-  b.add(m.gloss, box(1.62, 0.15, 0.04, 0.015), '#211c24', [0, 1.42, -1.7], [0.1, 0, 0]);
-  b.add(m.gold, plate((s) => {
-    s.moveTo(-0.16, -0.13);
-    s.lineTo(0.16, -0.13);
-    s.lineTo(0.16, 0.13);
-    s.lineTo(-0.16, 0.13);
-  }, 0.05, 0.02), '#ffc23a', [0, 1.42, -1.76], [0.1, 0, 0]);
-  boot(bag, 1.42, 0.3, 2.6);
-  boot(bag, 1.78, -0.1, 2.2, 1.45);
+  // a pink bow tie, a hat on the corner of the chair, and the shoes
+  for (const s of [-1, 1]) b.add(m.cloth, cone(0.12, 0.24, 10), FEST.pink, [s * 0.12, 2.5, -1.06], [0, 0, s * (Math.PI / 2)], [1, 1, 0.55]);
+  b.add(m.cloth, ball(0.06, 8, 6), '#b32c78', [0, 2.5, -1.05]);
+  bag.in([W + 0.02, 2.5, -1.36], [-0.1, 0, -0.22], 1, () => partyHat(party(bag), 0.27, 0.66, 0));
+  shoe(bag, 1.42, 0.3, 2.6);
+  shoe(bag, 1.86, -0.1, 2.2, 1.45);
 }
 
-/** The red hat with fur and a bobble, sitting with its rim at y = 0; r = the rim's radius. */
-export function santaHat(bag: Bag, r: number, bend = 1): void {
+/** A mirror ball on a string that hangs from `at`. `r` = its radius. */
+export function mirrorBall(bag: Bag, at: V3, r: number, drop: number): void {
   const { b, m } = bag;
-  b.add(m.cloth, taper([[0, -0.1 * r, 0], [0, r * 0.75, 0], [r * 0.18 * bend, r * 1.55, 0], [r * 0.85 * bend, r * 1.95, 0], [r * 1.35 * bend, r * 1.5, 0]], [r * 0.99, r * 0.82, r * 0.56, r * 0.3, r * 0.1], 22, 22), bag.fade('#a30f25', '#e0203a', 0, r * 1.7));
-  b.add(m.cloth, ring(r * 0.98, r * 0.22, 30, 10), '#fff6ec', [0, 0, 0], [Math.PI / 2, 0, 0]);
-  b.add(m.cloth, ball(r * 0.27, 16, 12), '#fff6ec', [r * 1.42 * bend, r * 1.36, 0]);
+  const y = at[1] - drop - r;
+  b.add(m.matte, cyl(0.025, 0.025, drop, 5), '#3a2c34', [at[0], at[1] - drop / 2, at[2]]);
+  b.add(m.gold, cyl(r * 0.2, r * 0.2, r * 0.16, 10), '#ffc23a', [at[0], y + r * 1.02, at[2]]);
+  b.add(m.gloss, ball(r * 0.965, 18, 12), '#2a2340', [at[0], y, at[2]]);
+  b.add(m.gold, mirrors(r, 9), '#f6f1ff', [at[0], y, at[2]]);
+  // the sun finds a few of the mirrors
+  for (let i = 0; i < 5; i++) {
+    const a = i * 2.4;
+    const h = 0.55 - i * 0.27;
+    bag.lamp(at[0] + Math.sin(a) * r * Math.sqrt(1 - h * h), y + h * r, at[2] + Math.cos(a) * r * Math.sqrt(1 - h * h), '#ffe6b0', r * 0.09);
+  }
+}
+
+/** Streamers that hang down round `at`: `n` of them, in a ring `r` wide. */
+export function streamers(bag: Bag, at: V3, r: number, n: number, len: number): void {
+  const p = party(bag);
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * TAU + 0.4;
+    curl(inside(p, [at[0] + Math.sin(a) * r, at[1] - (i % 2) * 0.2, at[2] + Math.cos(a) * r]), len * (0.7 + ((i * 5) % 4) * 0.12), 0.12, 3 + (i % 2), [FEST.pink, '#ffc23a', '#fff3dc', '#35a7ff'][i % 4]);
+  }
 }
 
 /** A bucket (upright), its spade stuck in the sand next to it. */
@@ -801,7 +816,7 @@ export function footprints(bag: Bag, way: [number, number][], size = 0.62): void
   own(b, m.sand, mark.done());
 }
 
-/** Rockets that wait for midnight, in bottles in the sand. */
+/** Rockets that wait for a grown-up, in bottles in the sand. */
 export function rockets(bag: Bag): void {
   const { b, m } = bag;
   for (const [x, z, t, c, d, h] of [[0, 0, 0.1, '#e0243c', '#ffcf3a', 1], [0.75, 0.3, -0.16, '#2458c8', '#fff3dc', 0.85], [-0.5, 0.62, -0.05, '#7a2fb8', '#58e0b0', 0.92]] as const) {
@@ -815,7 +830,7 @@ export function rockets(bag: Bag): void {
   }
 }
 
-/** A post with arrows to everywhere, and a clock that says five minutes to twelve. */
+/** A post with arrows to everywhere, and a clock that knows what time it is. */
 export function signpost(bag: Bag): void {
   const { b, m } = bag;
   bag.pole(m.wood, 0.13, bag.fade('#8d6440', '#c79a63', 0, 3), [0, -0.5, 0], [0.05, 4.3, 0], 10, 0.11);
@@ -845,6 +860,10 @@ export function signpost(bag: Bag): void {
     const [x, y, w] = SIGNS.clock;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, (x + uv.getX(i) * w) / 1024, 1 - (y + (1 - uv.getY(i)) * w) / 1024);
     b.add(m.sign, g, '#ffffff', [0, 0, 0.085]);
+    for (const [i, a] of hands().entries()) {
+      const long = i ? 0.33 : 0.22;
+      b.add(m.gloss, box(i ? 0.035 : 0.05, long, 0.02, 0.008), '#3a2a3a', [Math.sin(a) * long * 0.42, Math.cos(a) * long * 0.42, 0.1 + i * 0.015], [0, 0, -a]);
+    }
   });
 }
 

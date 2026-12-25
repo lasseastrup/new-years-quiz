@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ball, cone, cyl, plate, ring, star, taper, turned, type V3 } from '../../figures/shapes.ts';
 import { fade, stripes } from './kit.ts';
+import { mirrors } from './fest.ts';
 import { block, fit, font, lot, sheet, type Draw, type Room, type Spot } from './stue-land-kit.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -12,15 +13,9 @@ import { block, fit, font, lot, sheet, type Draw, type Room, type Spot } from '.
 
 const HALF = Math.PI / 2;
 const TAU = Math.PI * 2;
-export const RED = '#c4232f';
-export const PAPERS: [string, string, string][] = [
-  ['#b9202c', '#e8c48a', '#d9a441'],
-  ['#1f5f4e', '#e9e2d0', '#c4232f'],
-  ['#274a86', '#d9b24a', '#e9e2d0'],
-  ['#d9cfb8', '#b9202c', '#b9202c'],
-  ['#5a3a86', '#d99ac0', '#d9b24a'],
-  ['#c8762a', '#eaddc0', '#1f5f4e'],
-];
+export const PINK = '#c2367e';
+/** Colours of paper, and what's printed on it. */
+export const PAPERS: [string, string][] = [['#2b3f94', '#e2b04a'], ['#b8367a', '#f3dfc0'], ['#d9a441', '#2b3f94'], ['#6a3a92', '#e9b4d2'], ['#2a8592', '#efe4cc'], ['#e2d5b8', '#b8367a']];
 
 // ───────────────────────────── food and drink ─────────────────────────────
 
@@ -110,19 +105,19 @@ export function glass(s: Spot, fill = 0.6): void {
   s.add(m.gloss, turned([[0.13, 2.8], [0.6, 3.3], [0.78, 5], [0.7, 7]], 16), fade('#d9a83c', '#dfe6ec', 2.8 + fill * 3.6, 3 + fill * 3.7));
 }
 
-/** Pepper nuts, small round biscuits as hard as stones. */
-export function pepperNuts(s: Spot, n: number, r: number, solid = false): void {
+/** Cheese puffs: for people of this size they're boulders that weigh nothing. */
+export function cheesePuffs(s: Spot, n: number, r: number, solid = false): void {
   const { m } = s.room;
   for (let i = 0; i < n; i++) {
     const [a, q] = [i * 2.4, Math.sqrt((i + 0.4) / n) * r];
     const k = 0.62 + lot(i + n) * 0.22;
     const [x, z] = [Math.cos(a) * q, Math.sin(a) * q];
-    s.add(m.cake, ball(k, 12, 8), (_x, y, _z, out) => out.set('#8d5426').lerp(new THREE.Color('#c98c48'), Math.min(1, Math.max(0, y / 1.1))), [x, k * 0.72, z], [0, a, 0], [1, 0.8, 1]);
+    s.add(m.cake, ball(k, 12, 8), (px, y, pz, out) => out.set('#c9701a').lerp(new THREE.Color('#f2b13c'), Math.min(1, Math.max(0, y / 1.1 + Math.sin(px * 9 + pz * 7) * 0.12))), [x, k * 0.8, z], [lot(i + 60), a, 0], [1, 0.86 + lot(i + 90) * 0.2, 0.94]);
     if (solid) s.post(k * 0.9, k * 1.4, x, z);
   }
 }
 
-/** The almond present: a marzipan pig with a ribbon. Somebody has already tasted it. */
+/** The lucky pig: made of marzipan, with a ribbon. Somebody has already tasted it. */
 export function marzipanPig(s: Spot): void {
   const { m } = s.room;
   const P = '#e2a494';
@@ -136,8 +131,8 @@ export function marzipanPig(s: Spot): void {
     for (const x of [-1.2, 1.1]) s.add(m.soft, cyl(0.42, 0.5, 1, 10), P, [x, 0.5, k * 0.75]);
   }
   s.add(m.soft, taper([[-2.1, 1.9, 0], [-2.6, 2.3, 0.2], [-2.5, 2.7, -0.1], [-2.9, 2.6, 0]], [0.18, 0.1], 6, 10), P);
-  s.add(m.gloss, ring(1.36, 0.2, 24, 6), RED, [0.85, 1.85, 0], [0, HALF, 0]);
-  for (const k of [-1, 1]) s.add(m.gloss, ball(0.5, 10, 8), RED, [0.85, 3.45, k * 0.48], [k * 0.5, 0, 0], [0.5, 0.6, 1]);
+  s.add(m.gloss, ring(1.36, 0.2, 24, 6), PINK, [0.85, 1.85, 0], [0, HALF, 0]);
+  for (const k of [-1, 1]) s.add(m.gloss, ball(0.5, 10, 8), PINK, [0.85, 3.45, k * 0.48], [k * 0.5, 0, 0], [0.5, 0.6, 1]);
 }
 
 export function clementine(s: Spot, peel = false): void {
@@ -168,7 +163,7 @@ export function sweet(s: Spot, color: string, long = false): void {
 
 // ───────────────────────────── party things ─────────────────────────────
 
-const HATS: [string, string][] = [['#b9202c', '#e8c25a'], ['#274a86', '#e9e2d0'], ['#1f6f5c', '#e8c25a'], ['#7a3f96', '#efb0cf']];
+const HATS: [string, string][] = [['#b8367a', '#e8c25a'], ['#274a9c', '#e9e2d0'], ['#1f7a88', '#e8c25a'], ['#7a3f96', '#efb0cf']];
 export function partyHat(s: Spot, k: number, r = 2.5, h = 6.4): void {
   const { m } = s.room;
   const [a, b] = HATS[k % 4];
@@ -362,7 +357,7 @@ const COVERS: { title: string; by: string; c: string; ink: string; sign: string 
   { title: 'STORE SPØRGSMÅL\nSMÅ SVAR', by: 'quizbog', c: '#5a3a72', ink: '#f0d9a0', sign: '?' },
   { title: 'KRANSEKAGE\nFOR VIDEREKOMNE', by: '18 ringe', c: '#8a6420', ink: '#fff2d2', sign: '◎' },
   { title: 'HVOR ER\nFJERNBETJENINGEN?', by: 'krimi', c: '#2a2a38', ink: '#e0b050', sign: '!' },
-  { title: 'NISSER\nI NORDEN', by: 'felthåndbog', c: '#7a2c30', ink: '#e9e2d0', sign: '▲' },
+  { title: 'BORDBOMBER\nI NORDEN', by: 'felthåndbog', c: '#7a2c5c', ink: '#e9e2d0', sign: '✹' },
 ];
 /** A book lying down: `k` picks the title. Its middle is in the origin, its back towards −x. */
 export function book(s: Spot, k: number, w = 7, d = 9.6, h = 1.3): void {
@@ -419,41 +414,19 @@ export function star3(s: Spot, r: number, color = '#d9a441'): void {
   s.add(s.room.m.gold, plate((q) => star(q, r, 0.46), r * 0.24, r * 0.06), color);
 }
 
-/** A ball with the room in it: chrome, or coloured glass. */
-export function bauble(s: Spot, r: number, color: string, cap = true, seg = 26): void {
-  const { m } = s.room;
-  s.add(s.room.mirror, ball(r, seg, Math.round(seg * 0.7)), color, [0, r, 0]);
-  if (!cap) return;
-  const g = s.at([0, r, 0], [0.9, 0.4, 0.3]);
-  g.add(m.gold, cyl(r * 0.2, r * 0.2, r * 0.22, 12), '#d9a441', [0, r * 1.05, 0]);
-  g.add(m.gold, ring(r * 0.13, r * 0.03, 12, 5), '#d9a441', [0, r * 1.28, 0]);
+/** A marble with the room in it. */
+export function marble(s: Spot, r: number, color: string): void {
+  s.add(s.room.mirror, ball(r, 26, 18), color, [0, r, 0]);
 }
 
-// ───────────────────────────── presents ─────────────────────────────
-
-/** A present: paper with a pattern, ribbon and bow. */
-export function gift(s: Spot, w: number, h: number, d: number, k: number): void {
-  const { m } = s.room;
-  const [paper, ink, ribbon] = PAPERS[k % PAPERS.length];
-  const u = Math.min(w, h, d);
-  s.add(m.gloss, block(w, h, d, u * 0.04), fade(new THREE.Color(paper).multiplyScalar(0.72).getStyle(), paper, 0, h * 0.7), [0, h / 2, 0]);
-  const e = 0.05;
-  if (k % 3 === 0) for (let i = 1; i < 7; i++) s.add(m.matte, block(w + e, h * 0.045, d + e, 0.01), ink, [0, (i / 7) * h, 0]);
-  else if (k % 3 === 1) {
-    for (let i = 0; i < 34; i++) {
-      const [f, a, b] = [i % 5, lot(i + k * 9) - 0.5, lot(i * 3 + k) - 0.5];
-      const p: V3 = f === 4 ? [a * w * 0.9, h, b * d * 0.9] : f % 2 ? [a * w * 0.9, (b + 0.5) * h * 0.9 + h * 0.05, (f - 2) * d * 0.5] : [(f - 1) * w * 0.5, (b + 0.5) * h * 0.9 + h * 0.05, a * d * 0.9];
-      s.add(m.matte, cyl(u * 0.055, u * 0.055, 0.08, 8), ink, p, f === 4 ? [0, 0, 0] : f % 2 ? [HALF, 0, 0] : [0, 0, HALF]);
-    }
-  } else for (let i = 1; i < 7; i++) s.add(m.matte, block(w * 0.045, h + e, d + e, 0.01), ink, [(i / 7 - 0.5) * w, h / 2, 0]);
-  s.add(m.gloss, block(w * 0.12, h + 0.2, d + 0.2, 0.04), ribbon, [0, h / 2, 0]);
-  s.add(m.gloss, block(w + 0.2, h + 0.2, d * 0.12, 0.04), ribbon, [0, h / 2, 0]);
-  const top = s.at([0, h + 0.1, 0], [0, 0.5, 0]);
-  for (const q of [-1, 1]) {
-    top.add(m.gloss, ring(u * 0.17, u * 0.045, 16, 6), ribbon, [q * u * 0.18, u * 0.12, 0], [0, 0, q * 0.5], [1, 0.72, 2.6]);
-    top.add(m.gloss, block(u * 0.4, u * 0.03, u * 0.12, 0.01), ribbon, [q * u * 0.26, u * 0.03, u * 0.12], [0, -q * 0.6, -q * 0.06]);
-  }
-  top.add(m.gloss, ball(u * 0.075, 10, 8), ribbon, [0, u * 0.1, 0]);
+/** A small mirror ball with an eye to hang it up by, lying on the floor. */
+export function mirrorBall(s: Spot, r: number, color: string): void {
+  const { m, mirror } = s.room;
+  const g = s.at([0, r, 0], [0.9, 0.4, 0.3]);
+  g.add(m.gloss, ball(r * 0.965, 22, 14), '#1d2036');
+  g.add(mirror, mirrors(r), color);
+  g.add(m.gold, cyl(r * 0.2, r * 0.2, r * 0.2, 12), '#d9a441', [0, r * 1.03, 0]);
+  g.add(m.gold, ring(r * 0.15, r * 0.035, 12, 5), '#d9a441', [0, r * 1.26, 0]);
 }
 
 /** A wooden or cardboard sign on a stick, for those who can read. */

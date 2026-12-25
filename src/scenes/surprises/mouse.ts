@@ -1,8 +1,6 @@
-import { rand } from '../../engine/util.ts';
-
 // ─────────────────────────────────────────────────────────────────────────────
 //  The mouse that ate the power cable. Drawn by hand (well …) on a canvas, for
-//  the power cut – and afterwards it lives on the board.
+//  the power cut. (Afterwards it lives on the floor of the arcade: hall/extras.ts.)
 // ─────────────────────────────────────────────────────────────────────────────
 
 export interface MouseLook {
@@ -198,62 +196,4 @@ export function drawMouse(g: CanvasRenderingContext2D, x: number, y: number, o: 
     }
   } else foot(16, 1.4, false);
   g.restore();
-}
-
-/** The mouse as a guest on the board: it sits on the headings and moves now and then. */
-export class BoardMouse {
-  readonly canvas = document.createElement('canvas');
-  private readonly g: CanvasRenderingContext2D;
-  private at = 0;
-  private from = 0;
-  private to = 0;
-  private k = 1;
-  private wait = 4;
-  private t = 0;
-  private blink = 2;
-  private dir = 1;
-
-  /** `ledge(i)` = the middle of the top edge of heading `i`, in frame pixels. */
-  constructor(
-    private readonly ledges: number,
-    private readonly ledge: (i: number) => { x: number; y: number },
-  ) {
-    this.canvas.width = 520;
-    this.canvas.height = 360;
-    this.canvas.className = 'jb-mouse';
-    this.g = this.canvas.getContext('2d')!;
-    this.at = this.from = this.to = ledges - 1;
-  }
-
-  update(dt: number): void {
-    this.t += dt;
-    this.blink -= dt;
-    if (this.blink < -0.12) this.blink = rand(1.5, 4);
-    if (this.k < 1) {
-      this.k = Math.min(1, this.k + dt / (0.38 * Math.abs(this.to - this.from) + 0.15));
-      this.at = this.from + (this.to - this.from) * this.k;
-      if (this.k >= 1) this.wait = rand(4, 13);
-    } else {
-      this.wait -= dt;
-      if (this.wait <= 0) {
-        this.from = this.at = this.to;
-        do this.to = Math.floor(rand(0, this.ledges));
-        while (this.to === this.from && this.ledges > 1);
-        this.dir = this.to > this.from ? 1 : -1;
-        this.k = 0;
-      }
-    }
-    const i = Math.floor(this.at);
-    const f = this.at - i;
-    const a = this.ledge(i);
-    const b = this.ledge(Math.min(this.ledges - 1, i + 1));
-    // it jumps across the gaps
-    const jump = f > 0.36 && f < 0.64 ? Math.sin(((f - 0.36) / 0.28) * Math.PI) * 34 : 0;
-    const x = a.x + (b.x - a.x) * f;
-    const y = a.y + (b.y - a.y) * f - jump;
-    this.canvas.style.transform = `translate(${x - 130}px, ${y - 158}px)`;
-    const g = this.g;
-    g.clearRect(0, 0, 520, 360);
-    drawMouse(g, 260, 318, { dir: this.dir, stride: this.t * 15, run: this.k < 1 ? 1 : 0, t: this.t, hat: true, blink: this.blink < 0 }, 1.9);
-  }
 }

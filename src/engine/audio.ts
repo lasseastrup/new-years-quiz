@@ -15,9 +15,9 @@ export type SfxName =
   | 'heart' | 'splat' | 'svup' | 'clack' | 'cluck' | 'quack' | 'oink' | 'croak' | 'phone' | 'whip'
   | 'horn' | 'hooter' | 'ooh' | 'clunk' | 'snore' | 'crowd' | 'drum' | 'cymbal' | 'braam' | 'riser'
   | 'plop' | 'psst' | 'poweroff' | 'poweron' | 'gnaw' | 'scratch' | 'rattle' | 'flap' | 'step' | 'raspberry'
-  | 'rimshot' | 'applause' | 'laugh' | 'boo' | 'trombone' | 'crickets' | 'moo' | 'cuckoo' | 'projector' | 'giant' | 'slide' | 'gavel' | 'shout';
+  | 'rimshot' | 'applause' | 'laugh' | 'boo' | 'trombone' | 'crickets' | 'moo' | 'cuckoo' | 'projector' | 'giant' | 'slide' | 'gavel' | 'shout' | 'glass';
 
-export type TrackName = 'lounge' | 'groove' | 'synthwave' | 'chiptune' | 'tension' | 'finale' | 'disko' | 'duel' | 'boss' | 'gala' | 'nyt' | 'vest' | 'museum' | 'tivoli' | 'hjem' | 'slag' | 'midnat' | 'trailer' | 'ret';
+export type TrackName = 'lounge' | 'groove' | 'synthwave' | 'chiptune' | 'tension' | 'finale' | 'disko' | 'duel' | 'boss' | 'gala' | 'nyt' | 'vest' | 'museum' | 'tivoli' | 'hjem' | 'slag' | 'midnat' | 'trailer' | 'ret' | 'aquarium';
 
 /** The music's intensity (see AudioEngine.setIntensity) in scenes that don't set their own. */
 export const DEFAULT_INTENSITY = 0.6;
@@ -123,7 +123,7 @@ export class AudioEngine {
   private voiceSource: AudioBufferSourceNode | null = null;
   private fakeMouthUntil = 0;
   private speakingToken = 0;
-  private onPhone: { clean: GainNode; phone: GainNode } | null = null;
+  private onPhone: { clean: GainNode; phone: GainNode; pane: BiquadFilterNode } | null = null;
 
   /** When each effect was last heard, and as number how many in that moment (see play). */
   private readonly latest = new Map<SfxName, { t: number; n: number }>();
@@ -273,9 +273,17 @@ export class AudioEngine {
     const out = ctx.createGain();
     out.gain.value = VOICE_OUT;
     out.connect(this.master);
-    this.voiceBus.connect(clean).connect(out);
+    const pane = ctx.createBiquadFilter();
+    pane.type = 'lowpass';
+    pane.frequency.value = 22000;
+    this.voiceBus.connect(pane).connect(clean).connect(out);
     this.voiceBus.connect(high).connect(low).connect(nose).connect(bite).connect(phone).connect(out);
-    this.onPhone = { clean, phone };
+    this.onPhone = { clean, phone, pane };
+  }
+
+  /** He's on the other side of a window: one hears him, but without the sharp sounds. */
+  setBehindGlass(on: boolean): void {
+    if (this.ctx) this.onPhone?.pane.frequency.setTargetAtTime(on ? 1300 : 22000, this.ctx.currentTime, 0.02);
   }
 
   /** The next lines come out of a telephone. */
@@ -1064,6 +1072,14 @@ export class AudioEngine {
         }
         this.osc('sine', 104 * p, t, 0.17, 0.62 * v, out, { slideTo: 60 * p, attack: 0.001 });
         break;
+      case 'glass': {
+        // a wet finger on the rim of a wine glass: one round note that comes and goes by itself
+        const f = 392 * p;
+        this.osc('sine', f, t, 2.2, 0.2 * v, out, { attack: 0.05 });
+        this.osc('sine', f * 2.004, t, 1.5, 0.075 * v, out, { attack: 0.03 });
+        this.osc('sine', f * 3.01, t, 0.8, 0.03 * v, out, { attack: 0.02 });
+        break;
+      }
       case 'shout': {
         // somebody who is VERY cross, in no language at all
         const n = 3 + Math.floor(Math.random() * 3);
@@ -2779,6 +2795,50 @@ const MIDNIGHT = {
   bass: riff('0  .  0  12 .  0  12 .  0  .  0  12 .  0  7  >'),
 };
 
+// For the break between the rounds: it may play for an hour, and people talk to each other
+// meanwhile. No drums, and never twice the same: four phrases take turns, the last of them
+// says nothing, and the bubbles go up wherever they like.
+const AQUARIUM = {
+  A: [[46, 58, 62, 65, 72], [43, 58, 62, 65, 69], [39, 58, 62, 67, 70], [41, 57, 60, 63, 67], [46, 57, 62, 65, 69], [38, 57, 60, 65, 69], [39, 58, 62, 65, 67], [41, 58, 60, 65, 67]],
+  B: [[39, 58, 62, 67, 69], [38, 57, 60, 65, 69], [36, 58, 62, 63, 67], [43, 57, 58, 62, 65], [39, 58, 62, 65, 67], [41, 57, 60, 62, 67], [46, 57, 60, 62, 65], [41, 58, 60, 63, 67]],
+  // four tunes that all fit over the chords of their phrase (0 and 2 over A, 1 and 3 over B)
+  tunes: [
+    line(
+      '.  .  .  .  f5 -  -  -  d5 -  -  -  c5 -  -  -',
+      'd5 -  -  -  -  -  -  -  .  .  .  .  .  .  .  .',
+      '.  .  .  .  g5 -  -  -  f5 -  -  -  d5 -  -  -',
+      'c5 -  -  -  -  -  -  -  .  .  .  .  .  .  .  .',
+      '.  .  .  .  a5 -  -  -  f5 -  -  -  c5 -  -  -',
+      'a4 -  -  -  -  -  -  -  .  .  .  .  c5 -  -  -',
+      'd5 -  -  -  -  -  -  -  g5 -  -  -  f5 -  -  -',
+      'c5 -  -  -  -  -  -  -  .  .  .  .  .  .  .  .',
+    ),
+    line(
+      'bb5 - -  -  -  -  -  -  g5 -  -  -  -  -  -  -',
+      'a5 -  -  -  -  -  -  -  f5 -  -  -  -  -  -  -',
+      'g5 -  -  -  -  -  -  -  eb5 - -  -  -  -  -  -',
+      'd5 -  -  -  -  -  -  -  -  -  -  -  .  .  .  .',
+      'g5 -  -  -  -  -  -  -  f5 -  -  -  -  -  -  -',
+      'd5 -  -  -  -  -  -  -  a4 -  -  -  -  -  -  -',
+      'c5 -  -  -  -  -  -  -  d5 -  -  -  -  -  -  -',
+      'f5 -  -  -  -  -  -  -  -  -  -  -  .  .  .  .',
+    ),
+    line(
+      'd6 -  -  -  -  -  c6 -  -  -  f5 -  -  -  -  -',
+      '.  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .',
+      'bb5 - -  -  -  -  g5 -  -  -  d5 -  -  -  -  -',
+      '.  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .',
+      'c6 -  -  -  -  -  a5 -  -  -  f5 -  -  -  -  -',
+      '.  .  .  .  .  .  .  .  .  .  c5 -  f5 -  -  -',
+      'g5 -  -  -  -  -  -  -  bb5 - -  -  -  -  -  -',
+      'g5 -  -  -  f5 -  -  -  -  -  -  -  .  .  .  .',
+    ),
+    line('', '', '', '', '', '', '', ''),
+  ],
+  // the notes that never sound wrong here
+  drops: [70, 72, 74, 77, 79, 82, 84, 86, 89],
+};
+
 const TRACKS: Record<TrackName, TrackSpec> = {
   // twelve strokes of the bell are exactly this long: it begins as a breath, and ends right before the first beat of the year
   slag: {
@@ -3238,6 +3298,38 @@ const TRACKS: Record<TrackName, TrackSpec> = {
         if (lv >= 0.6) a.lead(t, n + 12, len * sd, 0.4, STRINGS);
       });
       if (lv >= 0.4) at(b.B ? D.brassB : D.brassA, b, (n, len) => a.stab(t, [n, n - 5], len * sd, 1, BRASS));
+    },
+  },
+  aquarium: {
+    bpm: 66,
+    verb: 2.1,
+    echo: 0.34,
+    gain: 0.8,
+    play(a, b) {
+      const { i, t, sd, lv, s } = b;
+      const Q = AQUARIUM;
+      const phrase = Math.floor(s / 128);
+      const [chord] = chordsAt(b, Q.A, Q.B);
+      const [root, ...rest] = chord;
+      // a chord that breathes: in over half a bar, and still there when the next one comes
+      if (i === 0) a.pad(t, rest, sd * 17, 0.85, 760 + 240 * Math.sin(phrase * 1.7));
+      if (i === 0) a.bass(t, root, sd * 13, 0.42, 'sine');
+      // a slow hand on the electric piano, now from below, now from above
+      const way = phrase % 3;
+      const k = i / 4;
+      if (Number.isInteger(k) && (way !== 2 || k % 2 === 0)) a.lead(t, rest[way === 1 ? 3 - k : k] + (way === 2 ? 12 : 0), sd * 6, 0.62 - 0.12 * k, EPIANO);
+      // the tune: a vibraphone, a flute far away, a glass
+      const voice = [VIBES, FLUTE, GLASS, VIBES][phrase % 4];
+      at(Q.tunes[phrase % 4], b, (n, len) => a.lead(t, n, len * sd, voice === FLUTE ? 0.5 : 0.62, voice));
+      // bubbles: two or three little notes on their way up
+      if (Math.random() < 0.035) {
+        const from = Math.floor(Math.random() * (Q.drops.length - 3));
+        for (let q = 0; q < 2 + Math.round(Math.random()); q++) a.pluck(t + q * sd * 0.8, Q.drops[from + q], sd * 3, 0.16 - q * 0.03, 'sine', 6000);
+      }
+      // something is about to happen (the last minutes before the gong)
+      if (lv < 0.75) return;
+      if (i % 8 === 0) a.kick(t, 0.26);
+      if (i % 4 === 2) a.shaker(t, 0.3);
     },
   },
   lounge: {

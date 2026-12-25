@@ -1,12 +1,12 @@
 import * as THREE from 'three';
-import { ball, cone, cyl, pill, plate, ring, star, taper, turned, type V3 } from '../../figures/shapes.ts';
+import { ball, cone, cyl, plate, ring, star, taper, turned, type V3 } from '../../figures/shapes.ts';
 import { Rng } from '../kit.ts';
 import { sheet } from '../worlds/slik-stuff.ts';
 import type { Item } from './race-rules.ts';
 import { Toy, toyMaterial } from './race-toy.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  What was in the presents: seven things from a New Year's Eve, and the little
+//  What was in the party boxes: seven things from a New Year's Eve, and the little
 //  pictures of them on the screen – photographs of the very same models.
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -61,7 +61,7 @@ export function corkGeometry(): THREE.BufferGeometry {
 /** The cracker: a big paper sweet that goes off under whoever drives over it. Lies along x, on y = 0. */
 export function crackerGeometry(): THREE.BufferGeometry {
   const t = new Toy();
-  const [red, green, gold] = [new THREE.Color('#d91f3a'), new THREE.Color('#0f7a4a'), new THREE.Color('#ffd35c')];
+  const [pink, blue, gold] = [new THREE.Color('#f0368a'), new THREE.Color('#2546b8'), new THREE.Color('#ffd35c')];
   const r = (x: number) => {
     const a = Math.abs(x);
     return a < 0.56 ? 0.42 : a < 0.74 ? lerp(0.42, 0.13, smoothstep(a, 0.56, 0.74)) : lerp(0.13, 0.4, smoothstep(a, 0.74, 1.15));
@@ -75,8 +75,8 @@ export function crackerGeometry(): THREE.BufferGeometry {
     const a = Math.abs(x);
     const w = Math.atan2(z, y - 0.42) / TAU;
     if (a > 1.02) o.copy(gold);
-    else if (a > 0.62) o.copy(green);
-    else o.copy((((x * 2.6 + w * 2) % 1) + 1) % 1 < 0.5 ? red : new THREE.Color('#fff4e2'));
+    else if (a > 0.62) o.copy(blue);
+    else o.copy((((x * 2.6 + w * 2) % 1) + 1) % 1 < 0.5 ? pink : new THREE.Color('#fff4e2'));
   });
   for (const s of [-1, 1]) t.add('gold', ring(0.17, 0.05, 18, 7), '#ffc53d', [s * 0.74, 0.42, 0], [0, Math.PI / 2, 0]);
   t.add('gloss', plate((q) => star(q, 0.3, 0.5), 0.05, 0.02), '#ffc53d', [0, 0.45, 0.42]);
@@ -156,11 +156,11 @@ export function creamGeometry(): THREE.BufferGeometry {
 }
 
 /** Tinsel, in a ring (lies in the x–y plane): what keeps everything away. `core` = how fat the string in the middle is, `wide` = each strand. */
-export function tinselGeometry(r = 0.72, fat = 0.24, n = 420, bow = true, core = fat * 0.32, wide = 0.034): THREE.BufferGeometry {
+export function tinselGeometry(r = 0.72, fat = 0.24, n = 420, top = true, core = fat * 0.32, wide = 0.034): THREE.BufferGeometry {
   const t = new Toy();
   const rng = new Rng(9);
-  t.add('tinsel', ring(r, core, 40, 6), '#2a9a60');
-  const tones = ['#ffd35c', '#ffc02e', '#fff0b8', '#e02a48', '#35b56a'];
+  t.add('tinsel', ring(r, core, 40, 6), '#8a4fd0');
+  const tones = ['#ffd35c', '#ffc02e', '#fff0b8', '#ff4fa3', '#5b7dff'];
   // one flat strand, thrown out in all directions
   const strand = new THREE.PlaneGeometry(wide, 1).translate(0, 0.5, 0);
   for (let i = 0; i < n; i++) {
@@ -169,23 +169,21 @@ export function tinselGeometry(r = 0.72, fat = 0.24, n = 420, bow = true, core =
     const len = fat * rng.range(0.7, 1.15);
     const dir = new THREE.Vector3(K(a) * K(b), S(a) * K(b), S(b));
     // (not quite straight out: it bristles)
-    if (!bow) dir.add(new THREE.Vector3(-S(a), K(a), 0).multiplyScalar(rng.range(-0.8, 0.8))).normalize();
+    if (!top) dir.add(new THREE.Vector3(-S(a), K(a), 0).multiplyScalar(rng.range(-0.8, 0.8))).normalize();
     const e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir));
     const c = tones[Math.floor(a * 1.9) % 2 ? (i % 3) : i % 7 === 0 ? 3 : 4];
     for (const turn of [0, Math.PI]) t.add('tinsel', strand, c, [K(a) * r, S(a) * r, 0], [e.x, e.y, e.z], [turn ? -1 : 1, len, 1]);
   }
-  // on the road it's a garland with baubles
-  if (!bow)
+  // on the road it has stars in it
+  if (!top)
     for (let i = 0; i < 12; i++) {
       const a = ((i + 0.5) / 12) * TAU;
-      t.add('gloss', ball(fat * 0.34, 9, 7), ['#e02a48', '#ffc02e', '#2f8bff', '#ff5fb0'][i % 4], [K(a) * (r + fat * 0.42), S(a) * (r + fat * 0.42), fat * 0.5]);
+      t.add('gloss', plate((q) => star(q, fat * 0.62, 0.5), fat * 0.16, 0.012), ['#ffc53d', '#fff6e2', '#ff5fb0'][i % 3], [K(a) * (r + fat * 0.42), S(a) * (r + fat * 0.42), fat * 0.42], [0, 0, a + i]);
     }
-  if (bow) {
-    for (const s of [-1, 1]) {
-      t.add('velvet', ring(0.17, 0.055, 16, 7), '#e0203c', [s * 0.18, r * 0.98, fat * 0.75], [0, 0, s * 0.5], [1.15, 0.8, 0.8]);
-      t.add('velvet', pill(0.05, 0.24, 7), '#e0203c', [s * 0.12, r * 0.98 - 0.24, fat * 0.78], [0, 0, s * 0.4]);
-    }
-    t.add('velvet', ball(0.09, 10, 8), '#c0142c', [0, r * 0.98, fat * 0.82]);
+  // (a big gold star with two ribbons, so nobody takes it for something that hangs on a door in December)
+  if (top) {
+    t.add('gloss', plate((q) => star(q, 0.36, 0.48), 0.1, 0.03), '#ffc53d', [0, r * 1.02, fat * 0.8], [0, 0, 0.12]);
+    for (const s of [-1, 1]) t.add('velvet', taper([[s * 0.06, 0, 0], [s * 0.24, -0.2, 0.05], [s * 0.1, -0.4, 0], [s * 0.3, -0.62, 0.04]], [0.05, 0.075, 0.07, 0.012], 6, 14), s > 0 ? '#ff3d8b' : '#35a7ff', [0, r * 0.98 - 0.12, fat * 0.72], [0, 0, 0], [1, 1, 0.4]);
   }
   return t.done();
 }
@@ -226,13 +224,13 @@ export function drumGeometry(): THREE.BufferGeometry {
   return t.done();
 }
 
-/** The present that flies to the partner: it has grown wings. */
+/** The box that flies to the partner: it has grown wings. */
 export function parcelGeometry(): THREE.BufferGeometry {
   const t = new Toy();
-  t.add('gloss', brick(0.8, 0.66, 0.8), '#fff4e2');
-  for (const r of [0, Math.PI / 2]) t.add('gloss', brick(0.2, 0.7, 0.84), '#e0203c', [0, 0, 0], [0, r, 0]);
+  t.add('gloss', brick(0.8, 0.66, 0.8), '#3350e0');
+  for (const r of [0, Math.PI / 2]) t.add('gloss', brick(0.2, 0.7, 0.84), '#ffd35c', [0, 0, 0], [0, r, 0]);
   for (const s of [-1, 1]) {
-    t.add('gloss', ring(0.17, 0.055, 14, 7), '#e0203c', [s * 0.17, 0.48, 0], [0.3, 0, s * 0.6]);
+    t.add('gloss', ring(0.17, 0.055, 14, 7), '#ffd35c', [s * 0.17, 0.48, 0], [0.3, 0, s * 0.6]);
     for (let i = 0; i < 3; i++) t.add('matte', ball(0.3, 10, 7), '#ffffff', [s * (0.62 + i * 0.12), 0.2 - i * 0.12, -0.05], [0, 0, s * (0.55 + i * 0.35)], [1.25 - i * 0.2, 0.34, 0.2]);
   }
   return t.done();

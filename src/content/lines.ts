@@ -26,9 +26,8 @@ export const LINES = {
   takeover3: `${HOST} har bedt mig om at lave årets nytårsquiz. Og så sidder I her og kigger på … grå slides?!`,
   takeover4: 'Hvid tekst på grå baggrund. Ingen farver, ingen lyd, ingen eksplosioner. Altså, det er jo SÅ 2023!',
   takeover5: `Hallo, vi er i ${CONFIG.year}! I dag kan computere tegne, synge, lave spil og bygge hele verdener.`,
-  takeover6: 'Skal jeg vise jer, hvad jeg kan? … Okay, okay. Men vi starter stille og roligt. Med … farver.',
-
-  update1Done: 'Ahhh … sådan! Det er da meget bedre. Nu kan man jo næsten se noget!',
+  takeover6: 'Kan I huske det dér billede fra før? Det med fyrværkeriet? … Lad os lige kigge på det en gang til.',
+  // (hvad der er med det billede, står i dybde.ts)
 
   // ── Holdene ──
   teams1: `I aften er det ${K} mod ${V}! ${Tal(KIDS_N)} børn mod ${tal(ADULTS_N)} voksne. Er det nu fair?`,
@@ -38,26 +37,18 @@ export const LINES = {
 
   fair1: 'Inden vi går i gang, skal I lige høre mine fair-play-regler. Jeg er nemlig en meget retfærdig robot.',
   // (reglerne selv, og alt det, der går galt undervejs, står i holdene.ts)
-  fairRule6: 'Sjette og sidste regel: Det er mig, der er dommer.',
   fair2: 'Og bare rolig: Jeg er hundrede procent retfærdig. Jeg er jo en computer, og computere snyder aldrig. … Næsten aldrig.',
 
-  // ── Opdatering 3: 3D ──
-  update3a: 'Okay. Hold godt fast i sofaen, for nu installerer jeg … den tredje dimension!',
-  // (resten af det øjeblik står i dybde.ts)
-
   // ── Spillepladen (begge runder) ──
-  b1intro1: 'Runde et! Kan I huske Jeopardy fra sidst? Jeg har bygget en spilleplade til jer. … Okay, jeg har kopieret den fra 2023. Den er lidt grå.',
-  b1games: 'Men jeg har slettet alle spørgsmålene. Der var alligevel ingen, der kunne svare på dem. Så nu er hvert eneste felt … et spil!',
-  b1update1: 'Hov … opdateringen er alt for stor til at installere på én gang. Så jeg tager et lille stykke, hver gang I har spillet et felt.',
-  b1update2: 'Så jo flere felter I spiller, jo vildere bliver pladen. Lad os se, hvor vild den kan blive!',
-  b1rest: 'Hov, der er stadig lidt af opdateringen tilbage. Jeg smider lige resten ind. Hurtigt!',
-  b1done: 'Opdatering to er færdig! Se lige den spilleplade. Den er vist ikke grå mere!',
-  b1intro2: 'Der er fem spil med fire felter i hvert. Det billigste felt er én mod én. Resten er to mod to, og jo flere point, jo vildere bliver det!',
+  b1intro1: 'Runde et! Kan I huske den grå spilleplade fra 2023? Den har jeg smidt ud. Jeg har fået noget meget bedre … under lagnerne!',
+  // (mens han hiver lagnerne af maskinerne)
+  b1games: 'Fem spillemaskiner! Spørgsmålene har jeg slettet. Der var alligevel ingen, der kunne svare på dem. Så nu er hvert eneste felt … et spil!',
+  b1intro2: 'Tre felter på hver maskine, og altid to mod to. Jo flere point, jo vildere bliver det!',
   b1intro3: 'I skiftes til at vælge et felt. Begge hold spiller, og det hold, der vinder, får feltets point.',
-  b1intro4: 'Og et eller andet sted på pladen gemmer der sig et DOBBELT OP-felt!',
-  b1outro: 'Og det var runde et! Pladen er tom, og min processor koger. Men vent lige … jeg har en opdatering mere.',
+  b1intro4: 'Og på en af maskinerne gemmer der sig et DOBBELT OP-felt!',
+  b1outro: 'Og det var runde et! Maskinerne gløder, og min processor koger. Men bliv lige siddende … der er noget, I skal se.',
   /** … når runden er gjort kortere. */
-  b1short: 'Og det var runde et! Resten af felterne gemmer vi til næste år. Men vent lige … jeg har en opdatering mere.',
+  b1short: 'Og det var runde et! Resten af felterne gemmer vi til næste år. Men bliv lige siddende … der er noget, I skal se.',
   b2intro1: 'Runde to! Nu i 3D – og pointene er skruet helt op!',
   b2intro2: 'De små spil er slut. Nu kommer de STORE spil! Og hvert felt foregår i sin helt egen verden.',
   b2intro3: 'Der er seks slags: Skattejagt, Racerløbet, Kastekampen, Farvekampen, Lynduellen og Keglekampen.',

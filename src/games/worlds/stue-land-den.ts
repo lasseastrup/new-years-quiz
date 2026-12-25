@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { ball, cone, cyl, plate, ring, taper, turned, type Paint, type V3 } from '../../figures/shapes.ts';
 import { calculator } from '../../scenes/surprises/mother.ts';
 import { CatNap } from './cat-nap.ts';
+import { curl, inside, standing } from './fest.ts';
 import { fade, type Hero } from './kit.ts';
 import { block, fit, lot, sheet, type Room, type Spot } from './stue-land-kit.ts';
 import { WALL } from './stue-land-plan.ts';
@@ -12,7 +13,7 @@ import { slipper, sweetBowl, wool } from './stue-land-small.ts';
 //  KURT'S CORNER: the same living room, furnished for the pause (src/magi/den.ts).
 //  Seen from the south-west:
 //
-//      window   window          tree                gold frame
+//      window   window          cake                gold frame
 //                    lamp   ARMCHAIR (Kurt)   FIREPLACE   cuckoo clock
 //         SIGN                  slippers
 //                        rug, with the cat on her cushion
@@ -38,7 +39,7 @@ export const DEN: Hero[] = [
   { kind: 'room', x: 0, z: 0, r: 0, power: 0.34, shut: true },
   { kind: 'roomrug', x: DEN_RUG.x, z: DEN_RUG.z, r: 0, scale: DEN_RUG.r },
   { kind: 'roomfire', x: WALL.e, z: 0, rot: -Math.PI / 2, r: 30 },
-  { kind: 'roomtree', x: 62, z: -66, rot: -2.356, r: 27 },
+  { kind: 'roomcake', x: 62, z: -66, rot: -2.356, r: 27 },
   { kind: 'roomarmchair', x: DEN_CHAIR.x, z: DEN_CHAIR.z, rot: DEN_CHAIR.rot, r: 24 },
   { kind: 'roomlamp', x: 14, z: -52, r: 8, power: 0.62 },
   { kind: 'roomden', x: 0, z: 0, r: 0 },
@@ -113,17 +114,13 @@ function board(s: Spot): void {
     q.add(m.varnish, block(w + 3.4, 0.5, 2.6, 0.2), '#7a4d24', [0, -0.6, 1.2]);
     for (const [x, c, a] of [[-8, '#fdfaf0', 0.2], [-5.4, '#ff9f1c', -0.3], [-3.2, '#6aa8ff', 0.1]] as const) q.add(m.matte, cyl(0.34, 0.34, 2.2, 9), c, [x, 0, 1.3], [0, a, HALF]);
     q.add(m.cake, block(4.2, 1.5, 1.9, 0.3), '#e8c25a', [7.4, 0.4, 1.2], [0, 0.12, 0]);
-    // a twig of spruce and a bow in the corner
-    for (let i = 0; i < 26; i++) {
-      const a = 2.1 + lot(i) * 2.2;
-      const l = 2.4 + lot(i + 50) * 3.4;
-      q.add(m.cloth, taper([[0, 0, 0], [Math.cos(a) * l * 0.5, Math.sin(a) * l * 0.5, 0.5], [Math.cos(a) * l, Math.sin(a) * l - 0.5, 0.3]], [0.2, 0.34, 0.05], 5, 6), i % 3 ? '#2f6b3a' : '#3f8a4c', [w / 2 - 0.4 + lot(i + 9) * 1.4, h + 0.6, 1]);
-    }
+    // streamers and a bow in the corner
+    for (let i = 0; i < 7; i++) curl(inside(standing(q), [w / 2 - 1.6 + i * 0.62, h + 0.8, 1.2 + (i % 3) * 0.3], [0, 0, (i - 3) * 0.13]), 5 + lot(i) * 6, 0.42, 4 + (i % 3), ['#e2b04a', '#2f8fa0', '#efe4cc', '#8a5ab8'][i % 4]);
     for (const k of [-1, 1]) {
-      q.add(m.velvet, ball(1.5, 14, 10), '#c4242e', [w / 2 + k * 1.5, h + 0.9, 1.7], [0, 0, k * 0.4], [1.2, 0.85, 0.5]);
-      q.add(m.velvet, taper([[w / 2, h + 0.7, 1.9], [w / 2 + k * 0.9, h - 1.6, 2.1], [w / 2 + k * 1.7, h - 3.9, 1.8]], [0.5, 0.62, 0.7], 7, 9), '#a81c26');
+      q.add(m.velvet, ball(1.5, 14, 10), '#c83c86', [w / 2 + k * 1.5, h + 0.9, 1.7], [0, 0, k * 0.4], [1.2, 0.85, 0.5]);
+      q.add(m.velvet, taper([[w / 2, h + 0.7, 1.9], [w / 2 + k * 0.9, h - 1.6, 2.1], [w / 2 + k * 1.7, h - 3.9, 1.8]], [0.5, 0.62, 0.7], 7, 9), '#a82e70');
     }
-    q.add(m.velvet, ball(0.75, 12, 9), '#8f1620', [w / 2, h + 0.85, 2.1]);
+    q.add(m.velvet, ball(0.75, 12, 9), '#8f2460', [w / 2, h + 0.85, 2.1]);
   }
   for (const k of [-1, 1]) s.add(m.metal, taper([[(k * (w + 1.9)) / 2, top * 0.42, out - 5.6], [(k * (w + 1.9)) / 2, top * 0.38, out - 9.6], [(k * (w + 1.9)) / 2, top * 0.42, out - 13.2]], [0.16, 0.16], 5, 9), '#b98a3a');
 }

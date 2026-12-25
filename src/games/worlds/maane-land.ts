@@ -99,7 +99,7 @@ function tent(ctx: Ctx, at: Spot, colors: [string, string]): void {
   done(ctx, at, s, 2.3, 2.2);
 }
 
-const GOODS = ['JULEPYNT', 'RUGBRØD', 'LEVERPOSTEJ', 'LAKRIDS', 'TØRRE SOKKER', 'KAFFE', 'REMOULADE', 'BRUNKAGER', 'NÆSTEN ILT', 'SKRUER'];
+const GOODS = ['FESTHATTE', 'RUGBRØD', 'LEVERPOSTEJ', 'LAKRIDS', 'TØRRE SOKKER', 'KAFFE', 'REMOULADE', 'KRANSEKAGE', 'NÆSTEN ILT', 'SKRUER'];
 
 /** Boxes nobody has unpacked yet. */
 function boxes(ctx: Ctx, at: Spot, first: number): void {
@@ -506,7 +506,7 @@ export function dressLand(ctx: Ctx, home: THREE.Vector3): void {
     [6.5, (at) => arch(ctx, at), 1.5],
     [2.2, (at) => meteor(ctx, at), 1.4],
     [3.4, (at) => satellite(ctx, at), 0.95],
-    [1.6, (at) => snowman(ctx, at, { hat: 'none', scarf: [RED, CREAM] }), 0.95],
+    [1.6, (at) => snowman(ctx, at, { hat: 'none', scarf: ['#e0508f', CREAM] }), 0.95],
     [2.6, (at) => boxes(ctx, at, 4), 1.1],
     [4, (at) => washing(ctx, at, 6.4), 1.1],
     [3.4, (at) => tent(ctx, at, ['#8b5cd6', CREAM]), 1.15],
@@ -575,7 +575,7 @@ export function yard(ctx: Ctx, h: Hero): void {
   g.removeFromParent();
   letterBox(ctx, place(-20.8, 17.4, 0.5));
   boxes(ctx, place(-3.4, 16.2, 0.4), 1);
-  snowman(ctx, place(1.2, 13.6, 0.1), { hat: 'top', scarf: [RED, '#fff6ea'] });
+  snowman(ctx, place(1.2, 13.6, 0.1), { hat: 'top', scarf: ['#3a50b8', '#ffd23f'] });
   ctx.spot(place(1.2, 13.6).x, 0, place(1.2, 13.6).z);
   rover(ctx, { kind: 'rover', r: 3, ...place(8.6, 18.6, -2.5) });
   ctx.spot(place(8.6, 18.6).x, 0, place(8.6, 18.6).z);

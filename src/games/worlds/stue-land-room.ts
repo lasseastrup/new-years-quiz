@@ -1,9 +1,10 @@
 import * as THREE from 'three';
-import { ball, cyl, dome, plate, ring, turned, type V3 } from '../../figures/shapes.ts';
+import { ball, cyl, dome, plate, ring, taper, turned, type V3 } from '../../figures/shapes.ts';
 import { canvasTex } from '../kit.ts';
 import { FarFireworks, flame } from './fire.ts';
 import { fade, pillow, type Hero } from './kit.ts';
 import { flagArt } from './stue-land-bits.ts';
+import { corkMan, goggles, hands, inside, mirrors, standing, year } from './fest.ts';
 import { block, fit, lot, sheet, type Room, type Spot } from './stue-land-kit.ts';
 import { WALL, WINDOWS, moonDir } from './stue-land-plan.ts';
 
@@ -249,17 +250,35 @@ function casement(s: Spot, i: number): void {
   for (let k = 0; k < 13; k++) s.add(m.plaster, block(1.7, 13.6, 3, 0.8), fade('#8f8778', '#c9bfac', 1, 12), [-13.2 + k * 2.2, 9.4, 3]);
   s.add(m.metal, cyl(0.5, 0.5, 30, 8), '#a89b86', [0, 3.6, 3], [0, 0, HALF]);
   if (i === 0) {
-    gnome(s.at([-6.5, y0, -1.5], [0, 0.3, 0]));
+    // the guest of honour has found the best seat for the fireworks
+    corkMan(standing(s.at([-6.5, y0, -0.6], [0, 0.3, 0], 0.92)), '#b8367a', 1);
     pot(s.at([7, y0, -3]), '#8c5a9e');
   } else if (i === 1) {
-    // the paper star that hangs in every other Danish window
-    paperStar(s.at([0, y0 + 32, -2.5]));
+    mirrorLamp(s.at([0, y0 + 32, -2.5]));
     for (const x of [-9, -3, 3, 9]) stick(s.at([x, y0, -2]), 5 + (x > 4 ? 0.8 : x < -4 ? -1.2 : 0));
   } else {
     pot(s.at([-7.5, y0, -3]), '#d8cfe6');
     pot(s.at([-1.5, y0, -2.5]), '#c85a72');
-    // the family's Christmas cards, on the sill until Epiphany
-    for (const [k, c] of ['#b8323a', '#d9cda8', '#2f6a55'].entries()) s.add(m.matte, block(3.4, 4.6, 0.2, 0.05), c, [5 + k * 2.9, y0 + 2.3, -2 - k * 0.5], [-0.12, 0.5 - k * 0.4, 0]);
+    // cards with good wishes for the new year
+    for (const [k, [paper, ink]] of ([['#2b3f94', '#ffd56a'], ['#e6dcc4', '#b8367a'], ['#b8367a', '#fff0d2']] as const).entries()) {
+      const c = s.at([5 + k * 2.9, y0 + 2.5, -2 - k * 0.5], [-0.12, 0.5 - k * 0.4, 0]);
+      c.add(m.matte, block(3.6, 5, 0.16, 0.05), paper);
+      c.print(3.4, 4.8, (q, w, h) => {
+        q.fillStyle = paper;
+        q.fillRect(0, 0, w, h);
+        q.strokeStyle = q.fillStyle = ink;
+        q.lineWidth = w * 0.035;
+        for (let i = 0; i < 14; i++) {
+          const a = (i / 14) * Math.PI * 2;
+          const l = w * (i % 2 ? 0.26 : 0.36);
+          q.beginPath();
+          q.moveTo(w / 2 + Math.cos(a) * w * 0.1, h * 0.34 + Math.sin(a) * w * 0.1);
+          q.lineTo(w / 2 + Math.cos(a) * l, h * 0.34 + Math.sin(a) * l);
+          q.stroke();
+        }
+        fit(q, 'GODT\nNYTÅR', w / 2, h * 0.79, w * 0.8, h * 0.3);
+      }, { px: 26, pos: [0, 0, 0.09] });
+    }
   }
 }
 
@@ -273,7 +292,7 @@ export function stick(s: Spot, h: number, power = 2.4): void {
   s.room.glows.add(s.out(0, 2.8 + h, 0), 11, '#ff9b45', 0.5, 1);
 }
 
-/** Hyacinths: they smell of Christmas. */
+/** Hyacinths: they smell of the darkest week of the year. */
 function pot(s: Spot, color: string): void {
   const { m } = s.room;
   s.add(m.gloss, turned([[0, 0], [1.7, 0], [2.3, 3], [2.5, 3.1], [2.4, 3.5], [0, 3.3]], 16), '#c9c2b2');
@@ -285,51 +304,21 @@ function pot(s: Spot, color: string): void {
   }
 }
 
-/** A little gnome who sits on the sill and dangles his legs. */
-function gnome(s: Spot): void {
-  const { m } = s.room;
-  s.add(m.cloth, ball(1.9, 16, 12), '#8d8f96', [0, 1.8, 0], [0, 0, 0], [1, 1.15, 0.9]);
-  for (const k of [-1, 1]) {
-    s.add(m.cloth, cyl(0.45, 0.5, 3.2, 10), '#b3242c', [k * 0.8, 0.6, 2.3], [HALF + 0.5, 0, 0]);
-    s.add(m.wood, ball(0.75, 10, 8), '#7a4a26', [k * 0.8, -0.5, 4], [0, 0, 0], [0.8, 0.75, 1.3]);
-    s.add(m.cloth, cyl(0.42, 0.5, 2.6, 10), '#8d8f96', [k * 1.75, 2.2, 0.8], [0.7, 0, k * 0.35]);
+/** A small mirror ball in the window, on a string: every rocket outside is in here a hundred times. */
+function mirrorLamp(s: Spot): void {
+  const { m, mirror, glows } = s.room;
+  s.add(m.gloss, ball(5.3, 26, 18), '#1d2036');
+  s.add(mirror, mirrors(5.5, 18), '#dfe3f0');
+  s.add(m.gold, cyl(1, 1.2, 1, 14), '#d9a441', [0, 5.7, 0]);
+  s.add(m.matte, cyl(0.08, 0.08, 22, 5), '#d8cfc0', [0, 17, 0]);
+  // some of the mirrors have caught a lamp
+  const n = new THREE.Vector3();
+  for (let i = 0; i < 16; i++) {
+    const [a, b] = [0.5 + lot(i + 3) * 2, (lot(i + 40) - 0.5) * 2.4];
+    n.set(Math.sin(a) * Math.sin(b), Math.cos(a), Math.sin(a) * Math.cos(b)).multiplyScalar(5.6);
+    glows.add(s.out(n.x, n.y, n.z), 5, ['#ffd58a', '#ff9ad0', '#9ac8ff', '#ffffff'][i % 4], 0.8, 2);
   }
-  s.add(m.gloss, ball(1.3, 16, 12), '#eab890', [0, 4.4, 0.2]);
-  s.add(m.gloss, ball(0.4, 10, 8), '#e08a72', [0, 4.4, 1.5]);
-  s.add(m.matte, ball(1.25, 14, 10), '#f4efe2', [0, 3.4, 0.7], [0.2, 0, 0], [1, 1.2, 0.7]);
-  s.add(m.cloth, turned([[1.45, 0], [1.3, 1], [0.8, 3], [0.3, 4.6], [0, 5]], 18), '#c4242e', [0, 5, 0], [-0.1, 0, 0.12]);
-  for (const k of [-1, 1]) s.add(m.gloss, ball(0.16, 8, 6), '#15100c', [k * 0.45, 4.75, 1.35]);
-}
-
-/** Folded paper with a bulb inside. */
-function paperStar(s: Spot): void {
-  const glowing = s.room.m.glow;
-  const g = new THREE.BufferGeometry();
-  const pos: number[] = [];
-  const col: number[] = [];
-  const c = new THREE.Color();
-  const pt = (i: number): V3 => {
-    const a = (i / 14) * Math.PI * 2;
-    const r = i % 2 ? 4.1 : i % 4 ? 8.4 : 9.6;
-    return [Math.sin(a) * r, Math.cos(a) * r, 0];
-  };
-  for (let i = 0; i < 14; i++)
-    for (const z of [2.6, -2.6]) {
-      const [a, b] = [pt(i), pt(i + 1)];
-      const tri = z > 0 ? [[0, 0, z], b, a] : [[0, 0, z], a, b];
-      for (const p of tri) {
-        pos.push(...(p as V3));
-        const d = Math.hypot(p[0], p[1]);
-        c.set(i % 2 ? '#ff9a3c' : '#ff7a26').multiplyScalar(1.35 - d * 0.075);
-        col.push(c.r, c.g, c.b);
-      }
-    }
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.computeVertexNormals();
-  let k = 0;
-  s.add(glowing, g, (_x, _y, _z, out) => out.setRGB(col[k++], col[k++], col[k++]));
-  s.add(s.room.m.matte, cyl(0.08, 0.08, 24, 5), '#d8cfc0', [0, 20, 0]);
-  s.room.glows.add(s.out(0, 0, 1), 46, '#ff8a35', 0.42);
+  glows.add(s.out(0, 0, 2), 40, '#c9b0ff', 0.2);
 }
 
 /** Heavy curtains between the windows. */
@@ -347,7 +336,7 @@ function drapes(n: Spot): void {
       const fold = Math.sin(u * 27 + Math.sin(v * 3 + i) * 0.5) * (1.25 - 0.45 * tie) + Math.sin(u * 11 + i) * 0.5;
       return [(u - 0.5) * wide, 0.6 + v * (top - 0.6), 6.4 + fold - tie * 0.8];
     });
-    n.add(m.drape, g, fade('#571019', '#7a1a26', 0, 70), [cx, 0, 0]);
+    n.add(m.drape, g, fade('#3d1546', '#6a2868', 0, 70), [cx, 0, 0]);
     n.add(m.gold, ring(w * 0.31, 0.45, 20, 8), '#c9973f', [cx, top * 0.36, 6.2], [HALF, 0, 0], [1, 0.62, 1]);
   });
   const L = xs[3] - xs[0] + 26;
@@ -618,7 +607,7 @@ function pictures(room: Room): void {
       c.stroke();
     }
   }, { px: 9 });
-  // a string of flags for whoever has had a birthday between Christmas and New Year
+  // a string of flags for whoever has a birthday on the last day of the year
   const f = room.zone('south', true).at([-6, 0, WALL.s - 2.4], [0, Math.PI, 0]);
   for (let i = 0; i < 17; i++) {
     const u = i / 16;
@@ -633,13 +622,13 @@ function pictures(room: Room): void {
   chain(w, -92, 78, -30, 76, 13);
 }
 
-/** A chain of paper rings, red and white, hanging in an arc. */
+/** A chain of paper rings, hanging in an arc. */
 function chain(s: Spot, x0: number, y0: number, x1: number, y1: number, sag: number): void {
   const n = Math.round(Math.abs(x1 - x0) / 2.3);
   for (let i = 0; i <= n; i++) {
     const t = i / n;
     const y = y0 + (y1 - y0) * t - Math.sin(t * Math.PI) * sag;
-    s.add(s.room.m.matte, new THREE.CylinderGeometry(1.75, 1.75, 1.1, 12, 1, true), ['#b3202a', '#d9d0bd', '#2f6a55'][i % 3], [x0 + (x1 - x0) * t, y, 2.6], i % 2 ? [HALF, 0, 0] : [0.4, 0, HALF]);
+    s.add(s.room.m.matte, new THREE.CylinderGeometry(1.75, 1.75, 1.1, 12, 1, true), ['#b8367a', '#d9b04a', '#2f4aa0', '#d9d0bd'][i % 4], [x0 + (x1 - x0) * t, y, 2.6], i % 2 ? [HALF, 0, 0] : [0.4, 0, HALF]);
   }
 }
 
@@ -706,24 +695,25 @@ export function fireplace(room: Room, h: Hero): void {
   const mir = s.at([0, 69, 12.2]);
   frame(mir, 40, 26);
   mir.add(m.metal, new THREE.PlaneGeometry(40, 26, 4, 4), fade('#44586e', '#26303f', -13, 13), [0, 0, 0.3]);
-  // the stockings: one each for Mum and Dad, one for the cat, and one for the robot
-  const socks: [string, string, string][] = [['MOR', '#b3202a', '#e9dfca'], ['FAR', '#24604c', '#e9dfca'], ['MISSER', '#c9782a', '#fff0d2'], ['KURT', '#3a5fa0', '#d9e6f5']];
-  socks.forEach(([name, c, cuff], i) => {
-    const k = s.at([-17 + i * 11.4, 44.6, 18.6], [0, 0, (lot(i + 4) - 0.5) * 0.14]);
-    k.add(m.knit, cyl(2.1, 2.6, 10, 14), c, [0, -6.6, 0]);
-    k.add(m.knit, ball(2.4, 14, 10), c, [1.6, -12, 0.6], [0, 0, -0.25], [1.7, 1, 1]);
-    k.add(m.knit, ball(1.7, 12, 8), cuff, [4.2, -12.5, 0.7]);
-    k.add(m.knit, cyl(2.9, 2.9, 3, 16), cuff, [0, -1.6, 0]);
-    k.print(5.4, 1.9, (q, w, hh) => {
-      q.fillStyle = cuff;
-      q.fillRect(0, 0, w, hh);
+  // the year in gold – and safety goggles on a hook each for Mum and Dad, for the cat, and for the robot
+  year(standing(s.at([-7.5, 48.7, 12.6], [0, 0.06, 0])), 8.4, '#e0b040');
+  const specs: [name: string, color: string, w: number][] = [['MOR', '#b8367a', 8.4], ['FAR', '#2f4aa0', 8.8], ['MISSER', '#c9782a', 6.4], ['KURT', '#2a8592', 8.4]];
+  specs.forEach(([name, c, w], i) => {
+    const k = s.at([-18.6 + i * 12.4, 44.4, 18.7], [0, 0, (lot(i + 4) - 0.5) * 0.14]);
+    k.add(m.gold, taper([[0, 0.9, -0.3], [0, 0, 0], [0, -0.7, 0.5], [0, -0.3, 1]], [0.17, 0.15], 6, 10), '#c9973f');
+    // the elastic band hangs on the hook, the goggles hang in the band
+    for (const q of [-1, 1]) k.add(m.cloth, taper([[0, -0.3, 0.5], [q * w * 0.24, -1.7, 0.4], [q * w * 0.5, -4, 0.1]], [0.26, 0.26], 6, 10), c, [0, 0, 0], [0, 0, 0], [1, 1, 0.5]);
+    goggles(inside(standing(k), [0, -4.4, 0.4], [-0.1, 0, 0]), w, c, i === 3);
+    // (the cat's have holes for the ears)
+    if (i === 2) for (const q of [-1, 1]) k.add(m.gloss, ring(0.7, 0.16, 16, 6), c, [q * w * 0.27, -1.9, 0.5]);
+    k.print(5.6, 2, (q, W, H) => {
+      q.fillStyle = '#efe4cc';
+      q.fillRect(0, 0, W, H);
       q.fillStyle = c;
-      fit(q, name, w / 2, hh / 2, w * 0.9, hh * 0.92);
-    }, { px: 22, pos: [0, -1.6, 0], seg: 6, bend: (x) => Math.sqrt(Math.max(0, 2.98 ** 2 - x * x)) });
+      fit(q, name, W / 2, H / 2, W * 0.86, H * 0.86);
+    }, { px: 22, pos: [0, -8.4, 0.5], rot: [-0.06, 0, (lot(i + 14) - 0.5) * 0.12] });
+    k.add(m.matte, cyl(0.05, 0.05, 1.6, 4), '#d8cfc0', [0, -6.8, 0.45]);
   });
-  // what the cat got from her namesake, and what Kurt runs on
-  s.add(m.matte, taperTail(), '#e8dcc0', [6.6, 44.2, 18.4]);
-  for (const x of [15.8, 17.4]) s.add(m.metal, cyl(0.7, 0.7, 3.4, 10), fade('#c9973f', '#26262c', 43.4, 43.6), [x, 44, 18.6], [0, 0, (x - 16.6) * -0.2]);
 
   // by the hearth: firewood, tools, and a bowl with a name on it
   const f = room.zone('hearth');
@@ -748,7 +738,7 @@ export function fireplace(room: Room, h: Hero): void {
   }
 }
 
-/** A fish tail sticking out of the cat's stocking. */
+/** The tail of a fish. */
 const taperTail = (): THREE.BufferGeometry =>
   plate((q) => {
     q.moveTo(-0.7, 0);
@@ -851,7 +841,7 @@ export function bookcase(room: Room, h: Hero): void {
   room.bulk.push({ x: h.x, z: h.z - 5, hx: 22, hz: 6, rot: 0, y0: 0, y1: 70 });
 }
 
-/** A grandfather clock from Bornholm. It's 22.47. */
+/** A grandfather clock from Bornholm, wound up and right. */
 export function clock(room: Room, h: Hero): (t: number) => void {
   const { m, ctx } = room;
   const s = room.zone('south', true).at([h.x, 0, h.z], [0, h.rot ?? 0, 0]);
@@ -879,7 +869,6 @@ export function clock(room: Room, h: Hero): (t: number) => void {
       fit(c, t, 0, -w * 0.39, w * 0.17, w * 0.13);
       c.restore();
     });
-    // 22.47
     const hand = (a: number, l: number, b: number) => {
       c.save();
       c.rotate(a);
@@ -890,8 +879,9 @@ export function clock(room: Room, h: Hero): (t: number) => void {
       c.fill();
       c.restore();
     };
-    hand(((10 + 47 / 60) / 12) * Math.PI * 2, w * 0.22, 6);
-    hand((47 / 60) * Math.PI * 2, w * 0.33, 4.5);
+    const [hour, minute] = hands();
+    hand(hour, w * 0.22, 6);
+    hand(minute, w * 0.33, 4.5);
     c.restore();
   }, { px: 20, pos: [0, 58, 11.1] });
   // the pendulum swings on its own

@@ -30,8 +30,9 @@ import { ORME } from './spil/orme.ts';
 import { PONG } from './spil/pong.ts';
 import { SKAT } from './spil/skat.ts';
 import { VERDEN } from './spil/verdener.ts';
+import { PAUSE } from './pause.ts';
 import { TRAILER } from './trailer.ts';
-import { BOARD1_UPGRADES, BOARD2_UPGRADES, upgradeLine } from './upgrades.ts';
+import { BOARD2_UPGRADES, upgradeLine } from './upgrades.ts';
 
 const TEAMS = ['kids', 'adults'] as const;
 
@@ -42,7 +43,7 @@ const all = (o: object): string[] => Object.values(o).flatMap((v): string[] => (
 export function spokenLines(): string[] {
   const out: string[] = [
     // begyndelsen, holdene og de to tavler
-    ...all(LINES), ...all(HOLD), ...all(RET), ...all(DYBDE), ...all(TRAILER), ...all(KURVE), ...all(VERDEN),
+    ...all(LINES), ...all(HOLD), ...all(RET), ...all(DYBDE), ...all(TRAILER), ...all(PAUSE), ...all(KURVE), ...all(VERDEN),
     // spillene i runde 1
     ...all(ARKADE), ...all(PONG), ...all(KANON), ...all(ORME), ...all(DANS), ...all(HURLUM),
     ...Object.values(LYNSPIL).map((l) => l.sig),
@@ -56,6 +57,6 @@ export function spokenLines(): string[] {
   ];
   for (const t of TEAMS) out.push(SAY.joker(CONFIG.teams[t].name));
   for (const k of CONFIG.teams.kids.members) for (const a of CONFIG.teams.adults.members) out.push(SAY.matchup(k, a));
-  for (const u of [...BOARD1_UPGRADES, ...BOARD2_UPGRADES]) out.push(upgradeLine(u));
+  for (const u of BOARD2_UPGRADES) out.push(upgradeLine(u));
   return [...new Set(out)];
 }

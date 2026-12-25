@@ -39,7 +39,6 @@ body > .fit { pointer-events: none; }
 .curtain { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
 .curtain i { position: absolute; top: -60px; height: 1200px; background: linear-gradient(170deg, color-mix(in srgb, var(--cat) 46%, #1a0b3d), color-mix(in srgb, var(--cat) 20%, #0c0526)); will-change: transform; }
 .curtain i:nth-child(even) { background: linear-gradient(170deg, color-mix(in srgb, var(--cat) 36%, #1a0b3d), color-mix(in srgb, var(--cat) 14%, #0a0420)); }
-.curtain.plain i, .curtain.plain i:nth-child(even) { background: #212121; }
 
 /* ───────────── Host overlays ───────────── */
 .host-start {

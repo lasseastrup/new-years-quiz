@@ -12,7 +12,7 @@ import type { Track } from './race-track.ts';
 //  What stands along the road: ropes of marshmallow between candy canes,
 //  striped windbreaks, the railing of a pier, snow sticks and fences of logs,
 //  arrows where it bends – and what lies on it: the pads that throw you
-//  forward, the ramps, and the presents.
+//  forward, the ramps, and the party boxes.
 //
 //  All of it is bent along with the road and baked into one piece per stretch
 //  and material, so that a camera draws no more of it than it sees.
@@ -117,7 +117,7 @@ function slikBarrier(site: Site, lay: Lay): void {
   };
   const post = make(() => {
     const parts = twist([[0, -0.4, 0], [0, 0.5, 0], [0, 1.3, 0]], 0.17, { colors: 2, turns: 1.6, rings: 8, sides: 10 });
-    parts.forEach((g, i) => h.add(gloss, g, i ? C.berry : C.white));
+    parts.forEach((g, i) => h.add(gloss, g, i ? '#f0559a' : C.white));
   });
   const knob = make(() => h.add(gloss, ball(0.29, 10, 7), '#ffffff', [0, 1.42, 0], [0, 0, 0], [1, 0.88, 1]));
   const rope = make(() => {
@@ -356,7 +356,7 @@ function arrows(site: Site, lay: Lay): void {
       }, 0.16, 0.05);
       h.add(bake, wave, '#e2ab62', [0, 1.75, 0]);
       for (const x of [-0.92, 0, 0.92]) h.add(glaze, flip(chevron(x, 1.75, 1.05)), x ? C.berry : '#f0567f');
-      for (const s of [-1, 1]) twist([[s * 0.95, -0.5, 0.12], [s * 0.95, 0.5, 0.12], [s * 0.95, 1.5, 0.12]], 0.1, { colors: 2, turns: 2, rings: 6, sides: 8 }).forEach((g, i) => h.add(mats.get('gloss'), g, i ? C.berry : C.white));
+      for (const s of [-1, 1]) twist([[s * 0.95, -0.5, 0.12], [s * 0.95, 0.5, 0.12], [s * 0.95, 1.5, 0.12]], 0.1, { colors: 2, turns: 2, rings: 6, sides: 8 }).forEach((g, i) => h.add(mats.get('gloss'), g, i ? '#f0559a' : C.white));
     } else if (world === 'hav') {
       for (let i = 0; i < 3; i++) h.add(mats.get('varnish'), box(3.1, 0.47, 0.12, 0.04, 1), ['#fff3dc', '#f7e6c8', '#fff3dc'][i], [0.02 * i, 1.25 + i * 0.5, 0], [0, 0, (i - 1) * 0.012]);
       for (const x of [-0.95, 0, 0.95]) h.add(mats.get('matte', 1, PLAIN), flip(chevron(x, 1.75, 1.15)), x ? '#e0303c' : '#ff5a3c');
@@ -539,7 +539,10 @@ function buildRamps(site: Site, lay: Lay): void {
   }
 }
 
-/** The presents that stand across the road in rows. */
+/** What they are wrapped in: the evening's colours. */
+const WRAPS = ['#f0368a', '#ffb81f', '#3350e0', '#19b8ae', '#8a4ddb', '#ff7a2a'];
+
+/** The party boxes that stand across the road in rows. */
 export class Gifts {
   private readonly box: THREE.InstancedMesh;
   private readonly bow: THREE.InstancedMesh;
@@ -559,6 +562,12 @@ export class Gifts {
     b.add(gloss, box(1.32, 1.0, 1.32, 0.09, 2), '#ffffff', [0, 0.5, 0]);
     b.add(gloss, box(1.44, 0.26, 1.44, 0.07, 2), '#ffffff', [0, 1.06, 0]);
     const body = pieces(b)[0][1];
+    // confetti on all four sides
+    for (let i = 0; i < 40; i++) {
+      const a = ((i % 4) * Math.PI) / 2;
+      const [x, y] = [(i % 8 < 4 ? 1 : -1) * (0.25 + ((i * 0.618) % 1) * 0.31), 0.1 + ((i * 0.381 + 0.2) % 1) * 0.74];
+      b.add(gloss, new THREE.CircleGeometry(i % 3 ? 0.07 : 0.045, 7), '#fff3da', [x * Math.cos(a) + 0.668 * Math.sin(a), y, 0.668 * Math.cos(a) - x * Math.sin(a)], [0, a, 0]);
+    }
     for (const r of [0, Math.PI / 2]) b.add(gloss, box(0.3, 1.24, 1.47, 0.03, 1), '#fff3da', [0, 0.6, 0], [0, r, 0]);
     for (const s of [-1, 1]) {
       b.add(gloss, ring(0.27, 0.085, 14, 7), '#fff3da', [s * 0.28, 1.42, 0], [0.35, 0, s * 0.6], [1, 1, 1.6]);
@@ -594,7 +603,7 @@ export class Gifts {
       GIFT_LATS.forEach((lat, j) => {
         const s = track.at(share);
         this.at.push({ p: track.point(s, lat, 0.05), yaw: track.yawAt(s), size: 1 });
-        col.set(FESTIVE[(row * 2 + j) % FESTIVE.length]);
+        col.set(WRAPS[(row * 2 + j) % WRAPS.length]);
         this.box.setColorAt(i, col);
         this.light.setColorAt(i, col);
         i++;
@@ -643,7 +652,7 @@ function bunting(site: Site): void {
   const nor: number[] = [];
   const col: number[] = [];
   const hang: number[] = [];
-  const colors = (world === 'slik' ? [C.berry, C.lemon, C.sky, C.mint, '#fff6ec', '#f7689a'] : world === 'hav' ? FESTIVE : ['#d21f33', '#f1f4fb', '#d21f33', '#f1f4fb', '#e8a83a']).map((c) => new THREE.Color(c));
+  const colors = (world === 'slik' ? [C.berry, C.lemon, C.sky, C.mint, '#fff6ec', '#f7689a'] : world === 'hav' ? FESTIVE : ['#ffc43a', '#e8509a', '#f1f4fb', '#4a72ee', '#8a5ae0']).map((c) => new THREE.Color(c));
   const dark = new THREE.Color('#3a2c34');
   const push = (p: THREE.Vector3, n: THREE.Vector3, c: THREE.Color, h: number, seed: number) => {
     pos.push(p.x, p.y, p.z);

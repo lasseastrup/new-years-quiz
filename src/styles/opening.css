@@ -1,0 +1,25 @@
+/* ───────────── Kurt behind the glass, and out through it (scenes/opening/takeover.ts) ───────────── */
+.op-slide { background: transparent; }
+.op-slide .img { background: transparent; box-shadow: 0 0 0 3000px #212121; overflow: hidden; }
+.op-slide .glitchy { will-change: transform; }
+.op-cracks { position: absolute; inset: 0; width: 1920px; height: 1080px; pointer-events: none; }
+/* what his breath leaves on the window */
+.op-fog {
+  position: absolute; left: 50%; top: 56%; width: 560px; height: 420px; translate: -50% -50%; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(225, 235, 255, .55), rgba(225, 235, 255, .3) 45%, transparent);
+  animation: op-fog 3.4s ease-out both;
+}
+@keyframes op-fog { 0% { opacity: 0; scale: .7; } 12% { opacity: 1; scale: 1; } 45% { opacity: 1; } 100% { opacity: 0; } }
+/* one soft flash (--k: how bright), and never two in a row */
+.op-flash { position: absolute; inset: -2000px; background: #fff; pointer-events: none; z-index: 5; animation: op-flash 1.2s ease-out forwards; }
+@keyframes op-flash { from { opacity: var(--k); } to { opacity: 0; } }
+/* the light in the doorway: this scene ends in it, and the next one begins */
+.op-light { position: absolute; inset: -2000px; opacity: 0; pointer-events: none; z-index: 9; }
+
+.snow-lens { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+.snow-lens canvas {
+  position: absolute; opacity: 0; filter: drop-shadow(0 6px 8px rgba(10, 16, 60, .4));
+  animation: lens-hit .14s ease-out both, lens-melt 2s ease-in forwards;
+}
+@keyframes lens-hit { from { opacity: 0; scale: 2.6; } to { opacity: 1; scale: 1; } }
+@keyframes lens-melt { from { opacity: 1; translate: 0 0; } 60% { opacity: .9; } to { opacity: 0; translate: 0 260px; } }

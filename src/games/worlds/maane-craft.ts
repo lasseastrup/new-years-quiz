@@ -1,13 +1,14 @@
 import * as THREE from 'three';
 import { ball, cone, cyl, dome, plate, ring, star, taper, turned, type Paint, type V3 } from '../../figures/shapes.ts';
+import { battery, building, goggles, inside, year, type Place } from './fest.ts';
 import { Build, box, fade, heroGroup, stripes, type Ctx, type Hero } from './kit.ts';
-import { Fairy, board, lampWire, moonKit, settle } from './maane-kit.ts';
+import { Fairy, board, lampWire, moonKit, partyHat, settle } from './maane-kit.ts';
 import { clearGlass } from './zorp.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  What people have flown and driven here in: the rocket (really the biggest
-//  New Year rocket ever built), the lander (now a taxi), the rover with the
-//  Christmas tree on the back, and the flag with a wire in it.
+//  New Year rocket ever built), the lander (now a taxi), the rover with a
+//  kransekage on the back, and the flag with a wire in it.
 // ─────────────────────────────────────────────────────────────────────────────
 
 const RED = '#e02f3c';
@@ -38,38 +39,55 @@ export function groundUnder(ctx: Ctx, x: number, z: number, r: number): [number,
   return [lo, hi];
 }
 
-/** A small fir tree in a pot with everything on it (h = its height). */
-export function firTree(b: Build, ctx: Ctx, at: V3, h: number, lamps: (p: THREE.Vector3, color: string, size: number) => void, seg = 14, plain = false): void {
-  const leaf = ctx.mats.get(plain ? 'matte' : 'leaf');
+/** What fest.ts builds; what's printed lies on the moon's own sheet of signs. */
+const party = (ctx: Ctx, b: Build): Place => {
+  const { signs } = moonKit(ctx);
+  return { ...building(ctx, b), plate: (w, h, draw, key, _seg, fine = 1) => ({ geo: signs.plate(w, h, draw, 60 * fine, `fest ${key}`), mat: signs.mat }) };
+};
+
+/** A kransekage with lamps on every ring (h = its height). `date`: with the year on top. `plain`: only two materials, for one that's far away. */
+export function tallCake(b: Build, ctx: Ctx, at: V3, h: number, lamps: (p: THREE.Vector3, color: string, size: number) => void, o: { seg?: number; plain?: boolean; date?: boolean } = {}): void {
+  const { seg = 20, plain = false, date = false } = o;
+  const crust = ctx.mats.get(plain ? 'matte' : 'wax');
   const gloss = ctx.mats.get('gloss');
+  const matte = ctx.mats.get('matte');
   const [x, y, z] = at;
-  b.add(gloss, turned([[h * 0.09, 0], [h * 0.12, h * 0.1], [h * 0.13, h * 0.1], [h * 0.11, h * 0.11], [0, h * 0.1]], 16), RED, [x, y, z]);
-  const n = 5;
+  b.add(gloss, turned([[0, 0], [h * 0.17, 0], [h * 0.16, h * 0.012], [h * 0.05, h * 0.03], [h * 0.055, h * 0.07], [h * 0.34, h * 0.085], [h * 0.35, h * 0.1], [0, h * 0.1]], 26), '#fbf6ea', at);
+  const n = 10;
+  const t = h * 0.049;
+  const [pale, brown] = [new THREE.Color('#ecbc74'), new THREE.Color('#b8702e')];
   for (let i = 0; i < n; i++) {
-    const t = i / (n - 1);
-    const r = h * (0.32 - 0.23 * t);
-    const g = new THREE.ConeGeometry(r, h * 0.3, seg, 2, true);
-    // branches: every other corner hangs lower
-    const p = g.attributes.position as THREE.BufferAttribute;
-    for (let k = 0; k < p.count; k++) {
-      const low = p.getY(k) < 0 ? 1 : 0;
-      const a = Math.atan2(p.getZ(k), p.getX(k));
-      const w = Math.cos(a * (seg / 2)) > 0 ? 1 : 0;
-      p.setXYZ(k, p.getX(k) * (1 + low * w * 0.16), p.getY(k) - low * w * h * 0.03, p.getZ(k) * (1 + low * w * 0.16));
+    const r = h * (0.27 - (0.225 * i) / (n - 1));
+    const up = y + h * 0.1 + t * (0.95 + i * 1.66);
+    b.add(crust, new THREE.TorusGeometry(r, t, 6, Math.round(seg * (0.55 + 0.45 * (1 - i / n)))).rotateX(Math.PI / 2), i % 2 ? pale : pale.clone().lerp(brown, 0.45), [x, up, z]);
+    if (!plain) {
+      const m = Math.max(5, Math.round((r / t) * 2.4));
+      const line = [...Array(m * 2 + 1).keys()].map((k): V3 => {
+        const a = (k / (m * 2)) * Math.PI * 2 + i;
+        return [x + Math.cos(a) * (r + t * (k % 2 ? 0.97 : 0.62)), up + t * (k % 2 ? -0.12 : 0.76), z + Math.sin(a) * (r + t * (k % 2 ? 0.97 : 0.62))];
+      });
+      b.add(gloss, taper(line, [t * 0.15, t * 0.15], 3, m * 2), '#ffffff');
     }
-    g.computeVertexNormals();
-    b.add(leaf, g, fade('#0f4a2c', '#3f9a4e', y + h * (0.12 + 0.17 * i), y + h * (0.36 + 0.17 * i)), [x, y + h * (0.27 + 0.165 * i), z], [0, i * 0.7, 0]);
-    const m = 7 - i;
+    const m = Math.max(3, 7 - Math.floor(i * 0.5));
     for (let k = 0; k < m; k++) {
       const a = (k / m) * Math.PI * 2 + i * 1.3;
-      const q: V3 = [x + Math.cos(a) * r * 0.98, y + h * (0.145 + 0.165 * i), z + Math.sin(a) * r * 0.98];
-      if (k % 2) b.add(gloss, ball(h * 0.026, 8, 6), ['#ffd23f', '#ff4d6d', '#5fd3ff'][(i + k) % 3], q);
-      else lamps(v(...q), ['#ffd08a', '#ff7a8a', '#ffe9b0'][(i + k) % 3], h * 0.05);
+      lamps(v(x + Math.cos(a) * (r + t), up, z + Math.sin(a) * (r + t)), ['#ffd08a', '#ff8ac0', '#9fc4ff'][(i + k) % 3], h * 0.045);
     }
+    // a Danish flag in every other ring
+    if (i % 2 || plain) continue;
+    const a = i * 1.35 + 0.5;
+    const q: V3 = [x + Math.sin(a) * (r + t * 0.7), up, z + Math.cos(a) * (r + t * 0.7)];
+    b.add(matte, rod(q, [q[0] + Math.sin(a) * h * 0.05, up + h * 0.13, q[2] + Math.cos(a) * h * 0.05], h * 0.005, 4), '#f0e6d0');
+    const old = b.base.clone();
+    b.base.multiply(new THREE.Matrix4().compose(v(q[0] + Math.sin(a) * h * 0.05, up + h * 0.1, q[2] + Math.cos(a) * h * 0.05), new THREE.Quaternion().setFromAxisAngle(v(0, 1, 0), a - 0.6), v(h, h, h)));
+    b.add(matte, new THREE.BoxGeometry(0.1, 0.07, 0.004), '#d4152c', [0.05, 0, 0]);
+    b.add(matte, new THREE.BoxGeometry(0.015, 0.071, 0.006), '#ffffff', [0.036, 0, 0]);
+    b.add(matte, new THREE.BoxGeometry(0.101, 0.014, 0.006), '#ffffff', [0.05, 0, 0]);
+    b.base.copy(old);
   }
-  const s = new THREE.Shape();
-  star(s, h * 0.085, 0.45);
-  b.add(ctx.mats.get('glow'), new THREE.ExtrudeGeometry(s, { depth: h * 0.02, bevelEnabled: false }), (_x, _y, _z, c) => c.set('#ffd84a').multiplyScalar(1.6), [x, y + h * 1.12, z - h * 0.01]);
+  const top = y + h * 0.1 + t * (0.95 + n * 1.66);
+  if (date) year(inside(party(ctx, b), [x, top - t * 0.6, z]), h * 0.15, '#ffc65a');
+  else b.add(gloss, ball(h * 0.035, 10, 8), RED, [x, top - t * 0.3, z]);
 }
 
 // ───────────────────────────── the rocket ─────────────────────────────
@@ -127,7 +145,7 @@ export function rocket(ctx: Ctx, h: Hero): void {
   }
   b.add(gloss, turned(pts, 56), paint);
   b.add(gloss, turned([[0, 5.0], [2.7, 5.2]], 40), RED);
-  for (const [y, t] of [[9.4, 0.26], [23.6, 0.24], [12.6, 0.1]] as const) b.add(gold, ring(sideAt(y), t, 56, 10), GOLD, [0, y, 0], [Math.PI / 2, 0, 0]);
+  for (const [y, t] of [[9.4, 0.26], [23.6, 0.24], [12.6, 0.1]] as const) b.add(gold, ring(sideAt(y), t, 48, 8), GOLD, [0, y, 0], [Math.PI / 2, 0, 0]);
   b.add(gold, ball(0.85, 20, 14), GOLD, [0, 34.9, 0]);
   b.add(gold, cyl(0.12, 0.08, 1.8, 8), GOLD, [0, 36.3, 0]);
   fairy.add(world(v(0, 37.4, 0)), '#ff4040', 0.7 * g.scale.x, 3, 2);
@@ -165,13 +183,20 @@ export function rocket(ctx: Ctx, h: Hero): void {
   const warm: Paint = (x, y, _z, c) => c.set('#ffd894').lerp(new THREE.Color('#ff9a3c'), Math.min(1, Math.hypot(x, y - wy - 0.4) / 2.2)).multiplyScalar(1.25);
   b.add(gold, turned([[2.0, -0.9], [2.0, 0.5], [2.15, 0.72], [2.45, 0.72], [2.62, 0.45], [2.66, -0.9]], 40), GOLD, [0, wy, wz], [Math.PI / 2, 0, 0]);
   b.add(glowM, new THREE.CircleGeometry(2.05, 32), warm, [0, wy, wz + 0.03]);
-  // the elf who's going to fly it
-  b.add(gloss, ball(0.95, 22, 16), '#ffc9a0', [0, wy - 0.55, wz + 0.25], [0, 0, 0], [1, 0.95, 0.6]);
-  b.add(gloss, ball(0.24, 12, 9), '#ff9a86', [0, wy - 0.55, wz + 0.86]);
-  b.add(mats.get('matte'), cone(0.98, 1.7, 24), RED, [0.08, wy + 0.95, wz + 0.2], [-0.05, 0, -0.12], [1, 1, 0.62]);
-  b.add(mats.get('matte'), ring(0.86, 0.2, 24, 8), '#ffffff', [0, wy + 0.12, wz + 0.22], [Math.PI / 2, 0, 0], [1, 0.62, 1]);
-  b.add(mats.get('matte'), ball(0.95, 18, 12), '#ffffff', [0, wy - 1.35, wz + 0.22], [0, 0, 0], [0.95, 0.75, 0.62]);
-  for (const s of [-1, 1]) b.add(gloss, ball(0.12, 10, 8), '#1c1a24', [s * 0.33, wy - 0.32, wz + 0.78]);
+  // the mouse who's going to fly it: goggles on, hat on, ready
+  const fur = '#b9aec9';
+  b.add(mats.get('matte'), ball(0.95, 18, 12), fur, [0, wy - 0.62, wz + 0.25], [0, 0, 0], [1, 0.95, 0.6]);
+  b.add(mats.get('matte'), ball(0.42, 14, 9), '#f3eaf4', [0, wy - 0.92, wz + 0.68], [0, 0, 0], [1.15, 0.8, 0.6]);
+  b.add(gloss, ball(0.15, 12, 9), '#ff6f96', [0, wy - 0.74, wz + 0.95]);
+  b.add(gloss, box(0.24, 0.22, 0.06, 0.02, 1), '#ffffff', [0, wy - 1.24, wz + 0.8]);
+  for (const s of [-1, 1]) {
+    b.add(mats.get('matte'), ball(0.52, 16, 8), fur, [s * 0.88, wy + 0.18, wz + 0.1], [0, 0, 0], [1, 1, 0.3]);
+    b.add(mats.get('matte'), ball(0.35, 12, 6), '#ff9fb8', [s * 0.88, wy + 0.18, wz + 0.22], [0, 0, 0], [1, 1, 0.2]);
+    b.add(gloss, ball(0.12, 10, 8), '#1c1a24', [s * 0.38, wy - 0.4, wz + 0.74]);
+    b.add(gloss, cone(0.24, 0.5, 12), '#ff5c9a', [s * 0.26, wy - 1.6, wz + 0.52], [0, 0, (s * Math.PI) / 2], [1, 1, 0.6]);
+  }
+  goggles(inside(party(ctx, b), [0, wy - 0.4, wz + 0.74]), 1.6, '#ff8a2a');
+  partyHat(b, gloss, [0.05, wy + 0.16, wz + 0.2], 0.46, 1.2, ['#ff5c9a', '#ffd23f'], [-0.05, 0, -0.1]);
   for (const [a, y, r] of [[2.2, 18.2, 1.5], [-2.2, 18.2, 1.5], [0, 26.6, 0.75], [Math.PI, 26.6, 0.75]] as const) {
     const q = sideAt(y);
     const tilt = y > 20 ? -0.34 : 0;
@@ -203,7 +228,7 @@ export function rocket(ctx: Ctx, h: Hero): void {
   };
   b.add(mats.get('matte'), taper([[0, 3.4, 0.4], [0.3, 1.9, 1.6], [0.5, 1.5, 4.2], [-0.9, 1.5, 6.6], [-0.2, 1.42, 8.4], [0.5, gy(0.5, 9.4) * 0.6 + 0.5, 9.4], [1.6, gy(1.6, 10.2), 10.2], [3.2, gy(3.2, 10.4), 10.4]], [0.22, 0.2, 0.2, 0.2], 8, 60), stripes(['#f0e2c0', '#b59a68'], 0.36, 'x'));
   b.add(mats.get('matte'), cone(0.3, 0.7, 10), '#4a3a30', [3.4, gy(3.4, 10.45) + 0.08, 10.45], [0, 0, -1.4]);
-  const text = signs.plate(6.6, 3.1, board('#ffd21e', '#1b1b22', [[0.2, 'MÅ FØRST TÆNDES'], [0.36, 'KL. 24.00'], [0.13, 'HOLD GOD AFSTAND']], { edge: '#1b1b22' }), 42);
+  const text = signs.plate(6.6, 3.1, board('#ffd21e', '#1b1b22', [[0.2, 'MÅ KUN TÆNDES'], [0.3, 'AF EN VOKSEN'], [0.13, 'HOLD GOD AFSTAND']], { edge: '#1b1b22' }), 42);
   b.add(signs.mat, text, '#ffffff', [-4.6, 3.5, 8.05], [-0.12, -0.2, 0]);
   b.add(matte, box(6.8, 3.3, 0.16, 0.06, 1), '#2a2a32', [-4.58, 3.49, 7.94], [-0.12, -0.2, 0]);
   for (const x of [-6.6, -2.6]) b.add(matte, rod([x, 0.9, 7.8 + (x + 4.6) * 0.2], [x, 3.2, 7.75 + (x + 4.6) * 0.2], 0.13), '#2a2a32');
@@ -337,8 +362,9 @@ export function lander(ctx: Ctx, h: Hero): void {
     const a = (i * Math.PI) / 2;
     fairy.add(world(v(Math.sin(a) * 4.5, 6.15, Math.cos(a) * 4.5)), i % 2 ? '#ff5a4a' : '#7fe0ff', 0.4 * g.scale.x, 1.5);
   }
-  // somebody has hung up a stocking on the leg
-  b.add(mats.get('matte'), taper([[2.35, 3.3, 4.6], [2.35, 2.5, 4.62], [2.4, 1.9, 4.75], [2.55, 1.75, 5.25]], [0.36, 0.34, 0.36, 0.26], 12, 16), (_x, y, _z, c) => c.set(y > 2.95 ? '#ffffff' : RED));
+  // somebody has hung their goggles on the leg, so they're easy to find
+  b.add(mats.get('matte'), taper([[1.78, 2.5, 4.86], [1.9, 3.0, 4.66], [2.35, 3.42, 4.52], [2.8, 3.0, 4.66], [2.92, 2.5, 4.86]], [0.055, 0.055], 5, 16), '#2b2d38');
+  goggles(inside(party(ctx, b), [2.35, 2.5, 4.92], [0.08, 0.1, 0.05]), 1.25, '#ff8a2a');
   settle(ctx, b, g);
   const s = h.scale ?? 1;
   ctx.solid(h.x, h.z, 6 * s, 12 * s);
@@ -440,7 +466,7 @@ export function drivingRover(ctx: Ctx, path: [number, number][], lap: number, sc
   });
 }
 
-/** An open car with a Christmas tree on the back. It looks towards +x and is 6 units long. `plain`: only two materials, for one that's far away. */
+/** An open car with a kransekage on the back. It looks towards +x and is 6 units long. `plain`: only two materials, for one that's far away. */
 function roverParts(ctx: Ctx, g: THREE.Object3D, fairy: Fairy, plain = false): Build {
   const { signs } = moonKit(ctx);
   const { mats } = ctx;
@@ -484,19 +510,26 @@ function roverParts(ctx: Ctx, g: THREE.Object3D, fairy: Fairy, plain = false): B
   b.add(gold, rod([2.35, 1.9, -0.8], [2.35, 4.0, -0.8], 0.06, 6), GOLD);
   b.add(gold, new THREE.LatheGeometry([[0, 0], [0.5, 0.1], [0.95, 0.38]].map(([x, y]) => new THREE.Vector2(x, y)), 10), '#ffd890', [2.35, 4.05, -0.8], [0.5, 0, -0.7]);
   b.add(gold, new THREE.LatheGeometry([[0.95, 0.4], [0.5, 0.13], [0, 0.04]].map(([x, y]) => new THREE.Vector2(x, y)), 10), '#ffd890', [2.35, 4.05, -0.8], [0.5, 0, -0.7]);
-  // on the back: the tree, tied on, and presents
+  // on the back: the cake (nobody has asked how it got here in one piece), and what's to be let off later
   b.at([-2.0, 1.72, 0], [0, 0, 0.16]);
-  firTree(b, ctx, [0, 0, 0], 2.9, (p, color, size) => fairy.add(world(p.applyEuler(new THREE.Euler(0, 0, 0.16)).add(v(-2.0, 1.72, 0))), color, size * 1.5 * g.scale.x, 1.6), 12, plain);
+  tallCake(b, ctx, [0, 0, 0], 2.9, (p, color, size) => fairy.add(world(p.applyEuler(new THREE.Euler(0, 0, 0.16)).add(v(-2.0, 1.72, 0))), color, size * 1.5 * g.scale.x, 1.6), { plain });
   b.at();
-  const gift = (x: number, y: number, z: number, s: number, color: string, bow: string, turn: number) => {
-    b.add(gloss, box(s, s * 0.8, s, 0.05, 1), color, [x, y + s * 0.4, z], [0, turn, 0]);
-    b.add(gloss, new THREE.BoxGeometry(s * 1.03, s * 0.82, s * 0.2), bow, [x, y + s * 0.41, z], [0, turn, 0]);
-    b.add(gloss, new THREE.BoxGeometry(s * 0.2, s * 0.82, s * 1.03), bow, [x, y + s * 0.41, z], [0, turn, 0]);
-    for (const q of [-1, 1]) b.add(gloss, new THREE.TorusGeometry(s * 0.15, s * 0.05, 6, 10), bow, [x + q * s * 0.13, y + s * 0.93, z], [0, turn, q * 0.5]);
+  const crate = (x: number, y: number, z: number, s: number, color: string, band: string, turn: number) => {
+    const old = b.base.clone();
+    b.base.multiply(new THREE.Matrix4().compose(v(x, y, z), new THREE.Quaternion().setFromAxisAngle(v(0, 1, 0), turn), v(s, s, s)));
+    b.add(gloss, box(1, 0.7, 1, 0.06, 1), color, [0, 0.35, 0]);
+    b.add(gloss, new THREE.BoxGeometry(1.03, 0.16, 1.03), band, [0, 0.36, 0]);
+    for (let i = 0; i < 4; i++) {
+      const at: V3 = [i % 2 ? 0.24 : -0.24, 0.95, i > 1 ? 0.24 : -0.24];
+      b.add(gloss, cyl(0.14, 0.14, 0.6, 10), i % 3 ? band : '#fff6ea', at);
+      b.add(gloss, cone(0.2, 0.32, 10), i % 3 ? '#fff6ea' : band, [at[0], 1.4, at[2]]);
+    }
+    b.base.copy(old);
   };
-  gift(-1.25, 1.74, 0.72, 0.62, '#3fb6ff', '#ffffff', 0.3);
-  gift(-2.55, 1.74, 0.78, 0.5, '#ffd23f', RED, -0.2);
-  gift(-1.35, 1.74, -0.72, 0.56, '#9b6bff', '#ffd23f', 0.1);
+  if (plain) crate(-1.2, 1.74, 0.74, 0.56, '#3a56c9', '#ffd23f', 0.3);
+  else battery(inside(party(ctx, b), [-1.2, 1.74, 0.74], [0, 0.3, 0]), 0.78, 0.5, 0.5, 0);
+  crate(-2.6, 1.74, 0.8, 0.46, '#e0508f', '#ffd23f', -0.2);
+  crate(-1.3, 1.74, -0.76, 0.5, '#7a55d0', '#5fe0c8', 0.1);
   if (!plain) b.add(signs.mat, signs.plate(1.5, 0.42, board('#ffffff', '#15151b', [[0.78, 'MÅNE 1']], { edge: '#d62839' }), 90), '#ffffff', [-2.87, 1.32, 0], [0, -Math.PI / 2, 0]);
   return b;
 }

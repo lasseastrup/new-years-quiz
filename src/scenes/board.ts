@@ -1,3 +1,4 @@
+import '../styles/board.css';
 import { CONFIG, type TeamId } from '../config.ts';
 import { LINES, SAY } from '../content/lines.ts';
 import type { BoardCategory, BoardDef, Field } from '../content/boards.ts';
@@ -17,10 +18,10 @@ import { dueSurprise, spendSurprise } from './surprises/index.ts';
 import type { Home, Surprise } from './surprises/surprise.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  Shared logic for the two boards (round 1 in 2D, round 2 in 3D): turns, the
-//  cursor, jokers, picking a field, playing the game behind it, coming back with
-//  a result, the hidden DOBBELT OP field, the surprises between the turns and
-//  ending the round. The subclasses only do the visuals.
+//  Shared logic for the two boards (round 1: hall/board.ts, round 2: act3.ts):
+//  turns, the cursor, jokers, picking a field, playing the game behind it, coming
+//  back with a result, the hidden DOBBELT OP field, the surprises between the
+//  turns and ending the round. The subclasses only do the visuals.
 //
 //  A game replaces the board on screen, so what it was started from is saved
 //  ("pending"): when the board comes back – also after a reload – it carries on.
@@ -90,14 +91,10 @@ export abstract class BoardScene extends Scene {
   protected abstract closeCell(cell: Cell, result: CellResult | undefined): Promise<void>;
   /** All fields are played (or the host ended the round). */
   protected abstract outro(): Promise<void>;
-  /** A field has been played and is back on the board (the boards install an upgrade here). */
+  /** A field has been played and is back on the board (in round 2 something new is installed then). */
   protected async afterCell(_cell: Cell): Promise<void> {}
   /** What the surprises may use of the board. */
   protected abstract home(): Home;
-  /** The fields are still grey (round 1 before it has got its colours). */
-  protected get plain(): boolean {
-    return false;
-  }
   /** Skip Kurt's "your turn" line once (he is busy announcing something else). */
   protected quietTurn = false;
 
@@ -372,7 +369,7 @@ export abstract class BoardScene extends Scene {
       const joker = this.joker && state.teams[this.turn].jokers > 0;
       if (joker) state.teams[this.turn].jokers--;
       state.set(this.k('pending'), { key: cell.key, team: this.turn, joker } satisfies Pending);
-      const look: FieldLook = { color: cell.cat.color, plain: this.plain };
+      const look: FieldLook = { color: cell.cat.color };
       this.show.playSub(
         gameScene(cell.field, { boardId: this.def.id, key: cell.key, value: cell.value, world: cell.field.world, joker: joker ? this.turn : null, look }),
         look,

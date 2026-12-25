@@ -31,8 +31,7 @@ export class Screen {
   private readonly small: HTMLElement;
   private readonly dull: HTMLElement;
   private readonly ok: HTMLElement;
-  /** The installation goes on, up there in the corner. */
-  private readonly pct: HTMLElement;
+  private readonly wait: HTMLElement;
   private subOff = 0;
   private rolling = false;
 
@@ -49,7 +48,6 @@ export class Screen {
     this.sub = add('tr-sub', '', this.film);
     // (a line may end with a dot, but never begin with one)
     this.small = add('tr-small', esc(T.small).replace(/ · /g, '&nbsp;· '), this.film);
-    this.pct = add('tr-pct', '99 %', this.film);
     this.ok = add(
       'tr-ok',
       `<div class="paper">
@@ -57,8 +55,10 @@ export class Screen {
         <div class="line">${esc(T.okLine)}</div>
         <div class="box"><b>${esc(T.okAge)}</b><div>${T.okWhy.map((w) => `<span>${esc(w)}</span>`).join('')}</div></div>
         <div class="foot">${esc(T.okFoot)}</div>
+        <div class="wait"></div>
       </div>`,
     );
+    this.wait = this.ok.querySelector('.wait')!;
   }
 
   /** 1 = black. */
@@ -70,6 +70,12 @@ export class Screen {
   /** The sign: on or off. */
   approved(on: boolean): void {
     this.ok.classList.toggle('on', on);
+    this.note('');
+  }
+  /** Something under the sign: what we're waiting for. */
+  note(text: string): void {
+    this.wait.textContent = text;
+    this.wait.classList.toggle('on', !!text);
   }
   /** The film starts, or it's over. */
   roll(on: boolean): void {
@@ -134,10 +140,5 @@ export class Screen {
   /** The long, thin text at the bottom of every film poster. */
   credits(on: boolean): void {
     this.small.classList.toggle('on', on);
-  }
-  /** How far the installation has got: 99.1 … 99.9 %. */
-  progress(p: number): void {
-    const s = `${p.toFixed(1).replace('.', ',')} %`;
-    if (this.pct.textContent !== s) this.pct.textContent = s;
   }
 }

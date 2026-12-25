@@ -1,0 +1,80 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   The break between the rounds: what can be read while everybody eats dessert.
+   The aquarium itself is in src/scenes/pause/.
+   ───────────────────────────────────────────────────────────────────────────── */
+.br { font-family: var(--fun); color: #fff; }
+
+/* the black TV fills with water (moved by the compositor, so it goes on rising while the tank is being built) */
+.br-fill { position: absolute; inset: calc(var(--beyond-y, 0px) * -1) calc(var(--beyond-x, 0px) * -1); overflow: hidden; background: #000; transition: opacity 1.9s ease-in-out; z-index: 1; }
+.br-fill.clear { opacity: 0; }
+.br-fill .sea { position: absolute; inset: 0; translate: 0 104%; }
+.br-fill.rise .sea { animation: br-rise 5.4s cubic-bezier(.45, .05, .5, 1) forwards; }
+.br-fill.full .sea { translate: 0 -8%; }
+.br-fill .deep { position: absolute; inset: 0 0 -20%; background: linear-gradient(#3fa9df 0%, #1068b4 34%, #0a3d78 100%); }
+.br-fill .wave { position: absolute; left: -400px; right: -400px; top: -58px; height: 60px; background: 0 0 / 400px 60px repeat-x url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 60' preserveAspectRatio='none'%3E%3Cpath d='M0 30 C60 -4 130 -4 200 30 S340 64 400 30 V60 H0Z' fill='%233fa9df'/%3E%3C/svg%3E"); animation: br-roll 3.2s linear infinite; }
+.br-fill .wave.b { top: -72px; height: 74px; background-size: 400px 74px; opacity: .45; animation-duration: 4.7s; animation-direction: reverse; }
+.br-fill > i { position: absolute; left: var(--x); bottom: -60px; width: var(--s); height: var(--s); border-radius: 50%; border: 3px solid rgba(220, 246, 255, .75); background: radial-gradient(circle at 34% 30%, rgba(255, 255, 255, .85) 0 12%, rgba(200, 240, 255, .16) 16%); opacity: 0; }
+.br-fill.rise > i, .br-fill.full > i { animation: br-drop var(--t) ease-in var(--d) infinite; }
+.br-fill .word { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.br-fill .word b { font: 700 330px/1 var(--fun); letter-spacing: .06em; text-shadow: 0 12px 0 rgba(0, 0, 0, .22); }
+.br-fill .word span { font: 700 120px/1.1 var(--fun); letter-spacing: .3em; margin-right: -.3em; color: #ffd76a; }
+@keyframes br-rise { to { translate: 0 -8%; } }
+@keyframes br-roll { to { transform: translateX(400px); } }
+@keyframes br-drop { 0% { opacity: 0; transform: translate(0, 0); } 12% { opacity: .9; } 50% { transform: translate(22px, -52vh); } 88% { opacity: .8; } 100% { opacity: 0; transform: translate(-8px, -105vh); } }
+
+/* … and is emptied again */
+.br-drain { position: absolute; left: calc(var(--beyond-x, 0px) * -1); right: calc(var(--beyond-x, 0px) * -1); top: calc(var(--beyond-y, 0px) * -1); height: calc(100% + var(--beyond-y, 0px) * 2 + 90px); background: #000; translate: 0 -104%; z-index: 6; }
+.br-drain .edge { position: absolute; left: 0; right: 0; bottom: -46px; height: 48px; background: 0 0 / 400px 48px repeat-x url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 60' preserveAspectRatio='none'%3E%3Cpath d='M0 26 C60 60 130 60 200 26 S340 -8 400 26 V0 H0Z' fill='%23000'/%3E%3C/svg%3E"); }
+.br-drain.on { translate: 0 0; transition: translate 2.1s cubic-bezier(.5, .02, .6, 1); }
+
+/* ── the strip at the bottom ── */
+.br-strip { position: absolute; left: 70px; right: 70px; bottom: 26px; height: 118px; display: flex; gap: 22px; align-items: stretch; z-index: 3; opacity: 0; translate: 0 60px; transition: opacity .9s, translate .9s cubic-bezier(.2, .8, .3, 1); }
+.br-strip.on { opacity: 1; translate: 0 0; }
+.br-strip > div { background: rgba(4, 28, 62, .72); border: 3px solid rgba(160, 222, 255, .34); border-radius: 30px; box-shadow: 0 10px 34px rgba(0, 16, 44, .4); }
+.br-bar { flex: 1 1 0; min-width: 0; padding: 9px 30px 0; display: grid; grid-template-rows: 42px 22px 36px; align-content: start; }
+.br-bar .top { display: flex; justify-content: space-between; align-items: center; font: 700 37px/1 var(--fun); }
+.br-bar .pct { color: #ffd76a; font-variant-numeric: tabular-nums; }
+.br-bar .rail { height: 16px; margin-top: 3px; border-radius: 8px; background: rgba(0, 0, 0, .42); overflow: hidden; }
+.br-bar .rail i { display: block; height: 100%; border-radius: 8px; background: linear-gradient(90deg, #2fb7ff, #7ff0ff 70%, #ffe08a); transition: width 1.2s cubic-bezier(.3, .7, .3, 1); }
+.br-bar .say { font: 500 32px/36px var(--fun); color: #cfeeff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.br-bar.done .rail i { background: linear-gradient(90deg, #35d07f, #a6f5a0); }
+.br-bar.done .pct, .br-bar.done .say { color: #a6f5a0; }
+.br-clock, .br-count { display: grid; align-content: center; justify-items: center; padding: 0 34px; white-space: nowrap; }
+.br-clock small, .br-count small { font: 500 27px/1 var(--fun); color: #bfe6ff; }
+.br-clock b, .br-count b { font: 700 64px/1 var(--fun); font-variant-numeric: tabular-nums; margin-top: 5px; }
+.br-strip > .br-count { display: none; background: #ffd23f; border-color: #fff2b8; color: #3a2300; }
+.br-strip > .br-count.on { display: grid; }
+.br-count small { color: #6a4300; }
+.br-count b { min-width: 2.6em; text-align: center; }
+.br-count.zero b { font-size: 52px; }
+
+/* ── by the fish ── */
+.br-tags { position: absolute; inset: 0; z-index: 2; }
+.br-tag { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; transition: opacity .35s; }
+.br-tag.on { opacity: 1; }
+.br-tag > * { position: relative; }
+.br-tag { display: flex; justify-content: center; align-items: flex-end; gap: 12px; }
+.br-tag b { flex: none; padding: 6px 20px 8px; border-radius: 22px; background: var(--team); font: 700 34px/1.1 var(--fun); box-shadow: 0 5px 16px rgba(0, 20, 50, .4); }
+.br-tag span { flex: none; display: inline-flex; align-items: center; gap: 9px; padding: 5px 16px 6px 7px; border-radius: 22px; background: rgba(4, 28, 62, .82); font: 600 28px/1.1 var(--fun); white-space: nowrap; }
+
+.br-thought { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 2; opacity: 0; scale: .7; transition: opacity .5s, scale .5s cubic-bezier(.3, 1.4, .5, 1); transform-origin: 0 0; }
+.br-thought.on { opacity: 1; scale: 1; }
+.br-thought .cloud { position: absolute; left: 26px; bottom: 62px; width: max-content; max-width: 660px; padding: 16px 34px 20px; border-radius: 46px; background: rgba(255, 255, 255, .95); color: #16305c; box-shadow: 0 10px 30px rgba(0, 20, 50, .34); }
+.br-thought .cloud small { display: block; font: 600 25px/1.15 var(--fun); color: #6e87ad; }
+.br-thought .cloud b { display: block; font: 600 41px/1.14 var(--fun); text-wrap: balance; }
+.br-thought > i { position: absolute; border-radius: 50%; background: rgba(255, 255, 255, .95); }
+.br-thought > i:nth-of-type(1) { left: 26px; bottom: 26px; width: 30px; height: 30px; }
+.br-thought > i:nth-of-type(2) { left: 8px; bottom: 2px; width: 17px; height: 17px; }
+.br-thought.left .cloud { left: auto; right: 26px; }
+.br-thought.left > i:nth-of-type(1) { left: auto; right: 26px; }
+.br-thought.left > i:nth-of-type(2) { left: auto; right: 8px; }
+
+.br-hint { position: absolute; left: 0; right: 0; top: 40px; display: grid; justify-items: center; z-index: 2; opacity: 0; transition: opacity 1s; }
+.br-hint.on { opacity: 1; }
+.br-hint span { padding: 9px 32px 12px; border-radius: 34px; background: rgba(4, 28, 62, .74); font: 600 36px/1.2 var(--fun); }
+
+/* (frosted glass over something that moves has to be polished for every picture, and this may be an hour) */
+body[data-level]:has(.br) .hud-team { backdrop-filter: none; }
+
+/* what Kurt says stands above the strip */
+body:has(.br-strip.on) .kurt[data-look="none"] { bottom: 162px; }

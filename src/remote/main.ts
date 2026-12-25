@@ -13,7 +13,7 @@ import { kaos } from './kaos.ts';
 import { kurt } from './kurt.ts';
 import { connect, Flow, link, on, remember, remembered, send, useKey } from './link.ts';
 import type { CurveId, RemoteKey, RemoteState } from './protocol.ts';
-import { info, openSections, styr } from './styr.ts';
+import { eating, info, openSections, styr } from './styr.ts';
 
 /** Ignore a second tap on "Næste" this soon after the first: in the games, two quick ones stop the game. */
 const NEXT_GAP_MS = 450;
@@ -78,7 +78,7 @@ function top(s: RemoteState | null): string {
   const sub = s?.game ? `<div class="sub">🎮 ${esc(s.game.title)}</div>` : '';
   const mute = live ? `<button class="icon" data-key="KeyM" aria-label="Lyd til eller fra">${s.muted ? '🔇' : '🔊'}</button>` : '';
   // the other tabs have a small "next" up here
-  const next = live && open !== 'styr' && !(s.stop && !s.wand.act) && !s.panel ? '<button class="icon small-next" data-cmd="next">Næste ▶</button>' : '';
+  const next = live && open !== 'styr' && !(s.stop && !s.wand.act) && !eating(s) && !s.panel ? '<button class="icon small-next" data-cmd="next">Næste ▶</button>' : '';
   return `<div class="where"><div class="conn ${dot}"><i></i>${label}</div><div class="part">${esc(part)}</div>${sub}</div>${next}${mute}`;
 }
 
@@ -197,6 +197,12 @@ app.addEventListener('click', (e) => {
       break;
     case 'endRound':
       void send({ type: 'endRound' });
+      break;
+    case 'dessert':
+      void send({ type: 'dessert', minutes: d.minutes ? Number(d.minutes) : null });
+      break;
+    case 'dessertOver':
+      void send({ type: 'dessertOver' });
       break;
     case 'curve':
       void send({ type: 'curve', id: d.id as CurveId | 'any' });

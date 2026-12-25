@@ -3,20 +3,27 @@ import { MAT_NOISE } from '../../engine/gfx/materials.ts';
 import { ball, cone, cyl, ring, taper, turned, type V3 } from '../../figures/shapes.ts';
 import { Rng } from '../kit.ts';
 import { flame, flameClock } from './fire.ts';
+import { battery, bomb, curl, flag, inside, lean, made, mirrors, rockets, type Place } from './fest.ts';
 import { box, fade, stripes, type Ctx, type Hero } from './kit.ts';
-import { nisseAt } from './skov-folk.ts';
+import { guestAt } from './skov-folk.ts';
 import { lantern, sign } from './skov-house.ts';
 import { Grove, stuff, type Part } from './skov-set.ts';
-import { SNOW, Shape, fuse, lampFlicker, lumpGeo, pebble, white, type Piece } from './skov-snow.ts';
+import { SNOW, fuse, lampFlicker, lumpGeo, pebble, white, type Piece } from './skov-snow.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  Things in the snow: the campfire with bread on sticks, lanterns made of
-//  snowballs, the porridge for the nisser, toadstools, a sledge, a rocket that
-//  is about to be let off, tracks, and the pond that mirrors the northern
-//  lights.
+//  snowballs and of paper, a kransekage on a stump, toadstools, a sledge full of
+//  fireworks, a rocket that is about to be let off, tracks, and the pond that
+//  mirrors the northern lights.
 // ─────────────────────────────────────────────────────────────────────────────
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+
+/** What fest.ts builds, made of what everything else in the forest is made of. */
+const party = (p: Part): Place => {
+  const of = { matte: stuff.matte, gloss: stuff.gloss, cloth: stuff.cloth, gold: stuff.metal, metal: stuff.metal, wood: stuff.wood, cake: stuff.matte, glow: stuff.glow };
+  return made(p.mats, (f) => of[f](p.mats), (mat, geo, paint, pos, rot, scale) => void p.add(mat, geo, paint, pos, rot, scale));
+};
 
 // ───────────────────────────── the campfire ─────────────────────────────
 
@@ -90,7 +97,7 @@ function breadStick(p: Part, a: V3, b: V3, burnt = false): void {
 }
 const BROWN = new THREE.Color('#b8702e');
 
-/** Fire in a ring of stones, benches of logs, a pot of gløgg, and bread on sticks. Open towards +z. */
+/** Fire in a ring of stones, benches of logs, a pot of cocoa, and bread on sticks. Open towards +z. */
 export function campfire(ctx: Ctx, h: Hero): void {
   const { mats, rng } = ctx;
   const grove = Grove.of(mats);
@@ -145,8 +152,8 @@ export function campfire(ctx: Ctx, h: Hero): void {
   p.add(matte, cyl(0.025, 0.025, 1.5, 5), '#17131a', [0, 3.85, 0]);
   const copper = stuff.metal(mats);
   p.add(copper, turned([[0.01, 2.0], [0.5, 2.03], [0.74, 2.25], [0.78, 2.6], [0.68, 2.85], [0.72, 2.92], [0.66, 2.92], [0.6, 2.8], [0.01, 2.76]], 24), '#d98648');
-  p.add(stuff.gloss(mats), cyl(0.6, 0.6, 0.04, 20), '#5e0f1c', [0, 2.8, 0]);
-  for (let i = 0; i < 5; i++) p.add(matte, ball(0.07, 7, 5), i % 2 ? '#f0a03a' : '#f4e6c8', [Math.sin(i * 1.9) * 0.36, 2.83, Math.cos(i * 1.9) * 0.36]);
+  p.add(stuff.gloss(mats), cyl(0.6, 0.6, 0.04, 20), '#6a3a1e', [0, 2.8, 0]);
+  for (let i = 0; i < 6; i++) p.add(matte, box(0.15, 0.12, 0.15, 0.04, 1), i % 2 ? '#ffc9dc' : '#fff8ec', [Math.sin(i * 1.9) * 0.36, 2.84, Math.cos(i * 1.9) * 0.36], [0, i, 0.1]);
   p.add(copper, ring(0.7, 0.03, 20, 6), '#d98648', [0, 2.95, 0], [0, 0.4, 0]);
   p.smoke([0, 3.0, 0], { rise: 4.5, size: 1.9, life: 4.2, n: 8, thick: 0.42, color: '#c9b9c4' });
 
@@ -168,10 +175,10 @@ export function campfire(ctx: Ctx, h: Hero): void {
   }
   p.at([0, lift[2], 0]);
   // a blanket, and two who are waiting for the bread
-  p.add(cloth, box(1.5, 0.12, 1.05, 0.05), stripes(['#c8322e', '#f4ecd0', '#2f6f8f'], 0.22, 'z'), [Math.sin(-1.75) * 4.55, 1.03, Math.cos(-1.75) * 4.55], [0, -1.75, 0]);
-  nisseAt(p, [Math.sin(-1.75) * 4.35, 1.1, Math.cos(-1.75) * 4.35], -1.75 + Math.PI, 0.9, { sits: true, arms: 'hold', beard: false, coat: '#a5503a', hat: '#c9202c' });
+  p.add(cloth, box(1.5, 0.12, 1.05, 0.05), stripes(['#c2468a', '#f4ecd0', '#3a5fc0'], 0.22, 'z'), [Math.sin(-1.75) * 4.55, 1.03, Math.cos(-1.75) * 4.55], [0, -1.75, 0]);
+  guestAt(p, [Math.sin(-1.75) * 4.35, 1.1, Math.cos(-1.75) * 4.35], -1.75 + Math.PI, 0.9, { sits: true, arms: 'hold', coat: '#c2468a', hat: ['#ffd23f', '#4a72e0'] });
   p.at([0, lift[0], 0]);
-  nisseAt(p, [Math.sin(1.75) * 4.45, 1.02, Math.cos(1.75) * 4.45], 1.75 + Math.PI, 1.0, { sits: true, arms: 'hold', coat: '#5f7a5a' });
+  guestAt(p, [Math.sin(1.75) * 4.45, 1.02, Math.cos(1.75) * 4.45], 1.75 + Math.PI, 1.0, { sits: true, arms: 'hold', coat: '#2a8f98', hat: ['#fff3dc', '#e8509a'], fur: '#8a4a28' });
   p.at();
   breadStick(p, [3.95, 1.55 + lift[0], -0.75], [1.35, 2.0, -0.2]);
   breadStick(p, [-3.85, 1.55 + lift[2], -0.7], [-1.3, 1.85, -0.15]);
@@ -179,8 +186,8 @@ export function campfire(ctx: Ctx, h: Hero): void {
   breadStick(p, [-1.2, 0, 3.15], [-0.35, 1.7, 1.2], true);
   p.smoke([-0.35, 1.8, 1.2], { rise: 2.2, size: 0.8, life: 2.6, n: 4, thick: 0.4, color: '#5a566a' });
   for (const [x, y, z] of [[-0.5, 1.05 + lift[1], -4.72], [0.25, 1.05 + lift[1], -4.72]]) {
-    p.add(cloth, cyl(0.17, 0.19, 0.34, 14), x < 0 ? '#3f7fc0' : '#c8322e', [x, y + 0.15, z]);
-    p.add(cloth, ring(0.1, 0.028, 12, 6), x < 0 ? '#3f7fc0' : '#c8322e', [x + 0.22, y + 0.15, z]);
+    p.add(cloth, cyl(0.17, 0.19, 0.34, 14), x < 0 ? '#3f7fc0' : '#d8508f', [x, y + 0.15, z]);
+    p.add(cloth, ring(0.1, 0.028, 12, 6), x < 0 ? '#3f7fc0' : '#d8508f', [x + 0.22, y + 0.15, z]);
   }
   ctx.solid(h.x, h.z, 2.4 * s, 3 * s);
   for (const [a, d] of seats) {
@@ -205,29 +212,41 @@ export function snowLantern(p: Part, x: number, y: number, z: number, size = 1, 
   p.lamp([x, y + 0.62 * size, z], { power: 0.95 * size, halo: 4.5 * size, glow: 0.4, flicker: 0.6, through: 1.5 * size });
 }
 
-/** Porridge for the nisser: a bowl on a stump, with a lump of butter that melts. */
-export function porridge(p: Part, x: number, y: number, z: number): THREE.Vector3 {
+/** Kransekage on a stump, for whoever comes by. (Somebody has: there's a bite missing.) Returns where one looks at it. */
+export function kransekage(p: Part, x: number, y: number, z: number): THREE.Vector3 {
   const { mats } = p;
   p.log([x, y - 0.3, z], [x + 0.03, y + 1.05, z], 0.95, '#a88a6c');
   for (const a of [0.4, 1.9, 3.4, 5.1]) p.log([x + Math.sin(a) * 0.6, y + 0.35, z + Math.cos(a) * 0.6], [x + Math.sin(a) * 1.55, y - 0.2, z + Math.cos(a) * 1.55], 0.28, '#8f7258');
   p.snow([x - 0.25, y + 1.0, z - 0.35], 0.78, 0.3, 0.55, { lumps: 1.6 });
-  const bowl = stuff.gloss(mats);
-  const b: V3 = [x + 0.2, y + 1.08, z + 0.22];
-  p.add(bowl, turned([[0.01, 0], [0.3, 0], [0.34, 0.06], [0.52, 0.22], [0.62, 0.42], [0.65, 0.44], [0.6, 0.46], [0.5, 0.3], [0.01, 0.26]], 28), (px, py, pz, out) => {
-    const v = py - b[1];
-    out.set(v > 0.36 || Math.abs(v - 0.2) < 0.022 ? '#2f6fb0' : '#fbf6ea');
-    if (v > 0.24 && v < 0.34 && Math.sin(Math.atan2(px - b[0], pz - b[2]) * 14) > 0.35) out.set('#c8322e');
-  }, b);
-  const cream = stuff.gloss(mats);
-  p.add(cream, ball(0.56, 24, 10), '#fff3d8', [b[0], b[1] + 0.37, b[2]], [0, 0, 0], [1, 0.22, 1]);
-  p.add(cream, ball(0.27, 16, 8), '#ffd23a', [b[0] + 0.03, b[1] + 0.47, b[2] + 0.02], [0, 0, 0], [1.1, 0.14, 0.95]);
-  p.add(cream, box(0.24, 0.17, 0.2, 0.05), '#ffe27a', [b[0], b[1] + 0.54, b[2]], [0.1, 0.5, 0.08]);
-  const spice = stuff.matte(mats);
-  for (let i = 0; i < 16; i++) p.add(spice, ball(0.018, 5, 4), '#9a4a1c', [b[0] + Math.sin(i * 2.4) * (0.32 + (i % 4) * 0.05), b[1] + 0.465, b[2] + Math.cos(i * 2.4) * (0.32 + (i % 3) * 0.05)]);
-  p.add(stuff.wood(mats), taper([[b[0] - 0.2, b[1] + 0.42, b[2] - 0.1], [b[0] - 0.65, b[1] + 0.85, b[2] - 0.2], [b[0] - 0.9, b[1] + 1.1, b[2] - 0.25]], [0.075, 0.045, 0.06], 8, 8), '#c79a6e');
-  p.smoke([b[0], b[1] + 0.55, b[2]], { rise: 2.4, size: 0.95, life: 3, n: 5, thick: 0.4, color: '#c4cdf0' });
+  const b: V3 = [x + 0.12, y + 1.08, z + 0.14];
+  const dish = stuff.gloss(mats);
+  const crust = stuff.matte(mats);
+  p.add(dish, turned([[0.01, 0], [0.34, 0], [0.36, 0.05], [0.14, 0.12], [0.13, 0.22], [0.74, 0.28], [0.77, 0.34], [0.72, 0.33], [0.01, 0.31]], 28), '#fbf6ea', b);
+  const [pale, brown] = [new THREE.Color('#e8b468'), new THREE.Color('#b26a2c')];
+  const t = 0.115;
+  for (let i = 0; i < 9; i++) {
+    const r = 0.56 - i * 0.052;
+    const h = b[1] + 0.41 + i * t * 1.62;
+    // the third ring has had a visitor
+    const bite = i === 2 ? 0.85 : 0;
+    p.add(crust, new THREE.TorusGeometry(r, t, 8, Math.round(12 + r * 16), Math.PI * 2 - bite), (_x, py, _z, out) => out.copy(pale).lerp(brown, THREE.MathUtils.clamp(0.45 - ((py - h) / t) * 0.45, 0, 1)), [b[0], h, b[2]], [-Math.PI / 2, 0, -1.2]);
+    const n = Math.round((r / t) * 2.6);
+    const line = [...Array(n * 2 + 1).keys()].map((k): V3 => {
+      const a = (k / (n * 2)) * (Math.PI * 2 - bite) + 1.2;
+      const q = r + t * (k % 2 ? 0.98 : 0.55);
+      return [b[0] + Math.cos(a) * q, h + t * (k % 2 ? -0.1 : 0.84), b[2] - Math.sin(a) * q];
+    });
+    p.add(dish, taper(line, [0.02, 0.02], 4, n * 4), '#fff9ee');
+  }
+  const f = party(p);
+  for (let i = 0; i < 7; i++) {
+    const a = i * 2.4 + 0.3;
+    const r = 0.6 - i * 0.055;
+    flag(inside(f, [b[0] + Math.sin(a) * r, b[1] + 0.55 + i * 0.2, b[2] + Math.cos(a) * r], lean(a, 0.7, i * 1.7)), 0.62, 0.36);
+  }
+  flag(inside(f, [b[0], b[1] + 2.0, b[2]]), 0.8, 0.44);
   p.heap(x, z, 2.2, 0.35);
-  return p.where(b[0], b[1] + 0.5, b[2]);
+  return p.where(b[0], b[1] + 1.0, b[2]);
 }
 
 /** A toadstool with snow on its cap. */
@@ -250,68 +269,54 @@ export function toadstool(p: Part, x: number, y: number, z: number, size: number
   if (snow) p.snow([x + lean * -0.9 * size, y + 1.3 * size, z + lean * 0.5 * size], 0.46 * size, 0.24 * size, 0.42 * size, { rings: 5, seg: 14 });
 }
 
-/** A sheaf of oats for the birds at Christmas. Returns places where a bird can sit. */
-export function neg(p: Part, x: number, y: number, z: number, rng: Rng): { at: THREE.Vector3; rot: number }[] {
-  p.log([x, y - 0.3, z], [x + 0.06, y + 3.2, z], 0.1, '#a88a6c');
-  const s = new Shape();
-  const [lo, hi, top] = ['#b9853a', '#e0b45c', '#f0cf82'].map((c) => new THREE.Color(c));
-  for (let i = 0; i < 380; i++) {
-    const a = rng.range(0, 6.28);
-    const r = Math.sqrt(rng.next());
-    const at = (t: number) => {
-      const w = 0.22 + (t > 0.36 ? 1.5 * (t - 0.36) ** 1.05 : 1.1 * (0.36 - t));
-      return V(Math.cos(a) * r * w, t * 2.3 - (t > 0.62 ? (t - 0.62) * r * r * 1.9 : 0), Math.sin(a) * r * w);
-    };
-    const side = V(-Math.sin(a), 0, Math.cos(a)).multiplyScalar(0.024);
-    const n = V(Math.cos(a), 0.35, Math.sin(a)).normalize();
-    const ts = [0, 0.36, 0.74, rng.range(0.9, 1.06)];
-    for (let k = 0; k < 3; k++) {
-      const [p0, p1] = [at(ts[k]), at(ts[k + 1])];
-      const w = k === 2 ? 3.4 : 1;
-      const mid = p0.clone().lerp(p1, k === 2 ? 0.45 : 1);
-      s.tuft(p0.clone().add(side), p0.clone().sub(side), mid.clone().addScaledVector(side, k === 2 ? w : 0), n, k ? hi : lo, k === 2 ? top : hi);
-      if (k === 2) s.tuft(mid.clone().addScaledVector(side, w), p0.clone().sub(side), p1, n, hi, top);
-    }
+/** A table for the birds, with a roof and a mirror ball of their own. Returns places where a bird can sit. */
+export function birdTable(p: Part, x: number, y: number, z: number): { at: THREE.Vector3; rot: number }[] {
+  const { mats } = p;
+  const wood = stuff.wood(mats);
+  p.log([x, y - 0.3, z], [x + 0.04, y + 2.65, z], 0.14, '#a88a6c');
+  for (const s of [-1, 1]) p.log([x + 0.03, y + 1.75, z], [x + s * 0.8, y + 2.6, z], 0.07, '#a88a6c');
+  p.at([x, y + 2.7, z], [0, -0.35, 0]);
+  p.add(wood, box(2.2, 0.12, 1.5, 0.04, 2), '#c79a6e', [0, 0, 0]);
+  for (const s of [-1, 1]) {
+    p.add(wood, box(2.24, 0.2, 0.09, 0.03, 1), '#3f5fc0', [0, 0.08, s * 0.74]);
+    p.add(wood, box(0.09, 0.2, 1.5, 0.03, 1), '#3f5fc0', [s * 1.08, 0.08, 0]);
+    for (const e of [-1, 1]) p.add(wood, cyl(0.05, 0.05, 1.5, 7), '#e8d6b0', [s * 0.92, 0.78, e * 0.58]);
+    p.add(wood, box(2.7, 0.1, 1.2, 0.03, 2), '#b8407c', [0, 1.72, s * 0.45], [s * 0.66, 0, 0]);
+    // what's left of somebody's cake
+    for (let i = 0; i < 7; i++) p.add(stuff.matte(mats), box(0.13, 0.08, 0.1, 0.03, 1), i % 2 ? '#e8b468' : '#fff3dc', [s * (0.25 + (i % 4) * 0.17), 0.1, Math.sin(i * 2.4) * 0.42], [0, i, 0.1]);
   }
-  p.shape(p.grove.snow, s.geometry(), [x + 0.05, y + 2.45, z]);
-  const red = stuff.cloth(p.mats);
-  p.add(red, ring(0.25, 0.065, 18, 7), '#c9202c', [x + 0.05, y + 3.28, z], [Math.PI / 2, 0, 0]);
-  for (const d of [-1, 1]) {
-    p.add(red, ring(0.18, 0.055, 14, 6), '#c9202c', [x + 0.05 + d * 0.2, y + 3.34, z + 0.31], [0.2, d * 0.4, d * 0.5], [1.2, 0.7, 1]);
-    p.add(red, taper([[x + 0.05, y + 3.28, z + 0.31], [x + 0.05 + d * 0.16, y + 3.0, z + 0.44], [x + 0.05 + d * 0.24, y + 2.62, z + 0.44]], [0.06, 0.06, 0.05], 6, 7), '#c9202c');
-  }
-  p.snow([x + 0.05, y + 4.5, z], 0.78, 0.46, 0.72, { lumps: 1.7 });
+  p.add(stuff.gloss(mats), ball(0.33, 16, 12), '#1d2036', [0, 0.95, 0]);
+  p.add(stuff.metal(mats), mirrors(0.345, 10), '#f0f3ff', [0, 0.95, 0]);
+  p.add(wood, cyl(0.015, 0.015, 0.7, 4), '#e8d6b0', [0, 1.6, 0]);
+  for (let i = 0; i < 6; i++) p.lamp([Math.sin(i * 1.3) * 0.3, 0.8 + (i % 3) * 0.16, 0.3], { power: 0, halo: 0.5, glow: 0.55, flicker: 0.8 });
+  const f = party(p);
+  for (const [i, c] of ['#ffd23f', '#f2e7d2', '#4a72e0'].entries()) curl(inside(f, [1.32, 1.4, 0.75 - i * 0.7]), 0.9, 0.09, 4, c);
+  p.snow([0, 1.98, 0], 1.32, 0.44, 0.62, { square: 3, lumps: 1.5 });
+  const seats = [{ at: p.where(0.55, 2.4, 0.05), rot: 0.5 }, { at: p.where(-0.75, 0.18, 0.72), rot: -0.7 }];
+  p.at();
   p.heap(x, z, 1.8, 0.5);
-  return [
-    { at: p.where(x + 0.25, y + 4.9, z + 0.05), rot: 0.5 },
-    { at: p.where(x - 0.62, y + 4.32, z + 0.55), rot: -0.7 },
-  ];
+  return seats;
 }
 
-/** A wooden sledge, about 3 long, with somebody's present on it. */
+/** A wooden sledge, about 3 long, with everything one needs for a proper evening. */
 export function sledge(p: Part, at: V3, turn: number, size = 1): void {
-  const old = p.b.base.clone();
-  p.b.base.multiply(new THREE.Matrix4().compose(V(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.06, turn, 0.03, 'YXZ')), V(size, size, size)));
-  const wood = stuff.wood(p.mats);
-  const steel = stuff.metal(p.mats);
+  // (first it leans, then it's turned)
+  const q = inside(inside(party(p), at, [0, turn, 0], size), [0, 0, 0], [-0.06, 0, 0.03]);
   for (const s of [-1, 1]) {
     const run: V3[] = [[s * 0.52, 0.1, -1.4], [s * 0.52, 0.06, 0.7], [s * 0.52, 0.22, 1.35], [s * 0.52, 0.62, 1.6], [s * 0.5, 0.78, 1.35]];
-    p.b.add(wood, taper(run, [0.08, 0.08, 0.075, 0.065, 0.05], 8, 26), '#c8322e');
-    p.b.add(steel, taper(run.slice(0, 4).map(([x, y, z]) => [x, y - 0.07, z] as V3), [0.045, 0.045, 0.04], 6, 20), '#b9c4d8');
-    for (const z of [-1.0, 0, 0.9]) p.b.add(wood, box(0.1, 0.4, 0.14, 0.03, 1), '#c79a6e', [s * 0.5, 0.3, z]);
+    q.add('wood', taper(run, [0.08, 0.08, 0.075, 0.065, 0.05], 8, 26), '#3f5fc0');
+    q.add('metal', taper(run.slice(0, 4).map(([x, y, z]) => [x, y - 0.07, z] as V3), [0.045, 0.045, 0.04], 6, 20), '#b9c4d8');
+    for (const z of [-1.0, 0, 0.9]) q.add('wood', box(0.1, 0.4, 0.14, 0.03, 1), '#c79a6e', [s * 0.5, 0.3, z]);
   }
-  for (let i = 0; i < 5; i++) p.b.add(wood, box(0.22, 0.08, 2.7, 0.035, 2), i % 2 ? '#d9ae7c' : '#c79a6e', [-0.5 + i * 0.25, 0.54, -0.1]);
-  p.b.add(wood, cyl(0.05, 0.05, 1.12, 8), '#c8322e', [0, 0.78, 1.36], [0, 0, Math.PI / 2]);
-  p.b.add(stuff.cloth(p.mats), taper([[-0.45, 0.78, 1.36], [-0.3, 0.35, 2.1], [0.1, 0.06, 2.6], [0.6, 0.05, 2.35], [0.45, 0.78, 1.36]], [0.03, 0.03], 5, 26), '#e8dcc0');
-  const paper = stuff.gloss(p.mats);
-  p.b.add(paper, box(0.92, 0.72, 0.86, 0.06), '#2f8f6a', [0.02, 0.95, -0.55], [0, 0.18, 0]);
-  p.b.add(paper, box(0.95, 0.75, 0.15, 0.03, 1), '#ffd23f', [0.02, 0.95, -0.55], [0, 0.18, 0]);
-  p.b.add(paper, box(0.15, 0.75, 0.89, 0.03, 1), '#ffd23f', [0.02, 0.95, -0.55], [0, 0.18, 0]);
-  for (const s of [-1, 1]) p.b.add(paper, ring(0.17, 0.05, 14, 6), '#ffd23f', [0.02 + s * 0.16, 1.4, -0.55], [0.3, s * 0.5, s * 0.7], [1.25, 0.8, 1]);
-  p.b.base.copy(old);
+  for (let i = 0; i < 5; i++) q.add('wood', box(0.22, 0.08, 2.7, 0.035, 2), i % 2 ? '#d9ae7c' : '#c79a6e', [-0.5 + i * 0.25, 0.54, -0.1]);
+  q.add('wood', cyl(0.05, 0.05, 1.12, 8), '#3f5fc0', [0, 0.78, 1.36], [0, 0, Math.PI / 2]);
+  q.add('cloth', taper([[-0.45, 0.78, 1.36], [-0.3, 0.35, 2.1], [0.1, 0.06, 2.6], [0.6, 0.05, 2.35], [0.45, 0.78, 1.36]], [0.03, 0.03], 5, 26), '#e8dcc0');
+  battery(inside(q, [0.04, 0.58, -0.85], [0, 0.18, 0]), 1.05, 0.8, 0.8, 0);
+  bomb(inside(q, [-0.24, 0.58, 0.02], [0, -0.3, 0]), 0.25, 0.56, 1);
+  rockets(inside(q, [0.28, 0.58, 0.12]), 0.2, 4);
   const c = Math.cos(turn);
   const k = Math.sin(turn);
-  p.snow([at[0] + 0.62 * k * size, at[1] + 0.56 * size, at[2] + 0.62 * c * size], 0.5 * size, 0.2 * size, 0.45 * size, { rot: [0, turn, 0], square: 2.8 });
+  p.snow([at[0] + 0.86 * k * size, at[1] + 0.56 * size, at[2] + 0.86 * c * size], 0.5 * size, 0.2 * size, 0.3 * size, { rot: [0, turn, 0], square: 2.8 });
 }
 
 /** A post with arrows. `n` = which signs (see skov-house). */
@@ -346,7 +351,7 @@ export function rocket(p: Part, x: number, y: number, z: number, turn: number): 
   // the box they came in
   p.b.add(stuff.wood(mats), box(1.7, 0.6, 1.0, 0.05), '#a3815c', [-1.75, 0.22, -0.7], [0, 0.4, 0]);
   for (let i = 0; i < 4; i++) {
-    const c = ['#c8322e', '#ffd23f', '#2f8f6a', '#e8327a'][i];
+    const c = ['#3f5fc0', '#ffd23f', '#2a9aa4', '#e8327a'][i];
     p.b.add(paper, cyl(0.13, 0.13, 0.75, 12), c, [-2.2 + i * 0.3, 0.72 + (i % 2) * 0.12, -0.72 + (i % 2) * 0.16], [0.28 - i * 0.12, 0, 0.12 * (i - 1.5)]);
     p.b.add(paper, cone(0.18, 0.32, 12), i % 2 ? '#3f7fc0' : '#f4ecd0', [-2.2 + i * 0.3 - 0.06 * (i - 1.5), 1.2 + (i % 2) * 0.12, -0.58 + (i % 2) * 0.12], [0.28 - i * 0.12, 0, 0.12 * (i - 1.5)]);
   }
@@ -354,8 +359,8 @@ export function rocket(p: Part, x: number, y: number, z: number, turn: number): 
   const c = Math.cos(turn);
   const k = Math.sin(turn);
   const at = (lx: number, lz: number): V3 => [x + lx * c + lz * k, y, z - lx * k + lz * c];
-  nisseAt(p, at(1.05, 0.45), turn - 1.95, 1.05, { arms: 'hold', goggles: true, coat: '#8a6a4a' });
-  nisseAt(p, at(-1.1, 1.2), turn + 0.35, 0.95, { arms: 'up', goggles: true, beard: false, coat: '#5a6c96' });
+  guestAt(p, at(1.05, 0.45), turn - 1.95, 1.05, { arms: 'hold', coat: '#c2468a', hat: ['#ffd23f', '#3f5fc0'] });
+  guestAt(p, at(-1.1, 1.2), turn + 0.35, 0.95, { arms: 'up', coat: '#2a8f98', hat: ['#fff3dc', '#e8509a'], fur: '#8a4a28' });
   p.add(stuff.glow(mats), ball(0.07, 8, 6), '#ffb84a', [at(0.52, 0.42)[0], y + 0.86, at(0.52, 0.42)[2]]);
   p.lamp([at(0.52, 0.42)[0], y + 0.9, at(0.52, 0.42)[2]], { power: 0.25, halo: 1.5, glow: 0.6, flicker: 1 });
   p.heap(x, z, 1.7, 0.35);
@@ -370,6 +375,15 @@ export function lampPost(p: Part, x: number, y: number, z: number, lean = 0, tur
   p.snow([x + lean + 0.55 * c, y + 3.45, z - 0.55 * k], 0.5, 0.14, 0.12, { rings: 4, seg: 10, rot: [0, turn, 0.3] });
   lantern(p, [x + lean + 0.92 * c, y + 1.85, z - 0.92 * k], 0.95);
   p.heap(x, z, 1.5, 0.5);
+}
+
+/** A paper lantern that hangs from something. `k` = which colour. */
+export function paperLantern(p: Part, at: V3, k: number, size = 0.26): void {
+  const c = ['#ffc04a', '#ff74b4', '#6f9cff', '#ffe6b8', '#5fd0d4'][k % 5];
+  const [x, y, z] = [at[0], at[1] - size * 1.5, at[2]];
+  p.add(stuff.glow(p.mats), ball(size, 10, 8), c, [x, y, z], [0, 0, 0], [1, 0.9, 1]);
+  for (const s of [-1, 1]) p.add(stuff.matte(p.mats), cyl(size * 0.42, size * 0.42, size * 0.16, 9), '#3a2c3c', [x, y + s * size * 0.88, z]);
+  p.add(stuff.matte(p.mats), cyl(0.012, 0.012, size, 4), '#e8dcc0', [x, y + size * 1.3, z]);
 }
 
 /** A little candle lantern standing in the snow. */
@@ -638,9 +652,9 @@ export class Ice {
 
 /** Two on the ice: one skates (or tries to), one sits at a hole and waits for the New Year's cod. */
 export function onTheIce(p: Part, rng: Rng): void {
-  nisseAt(p, [2.6, 0, 1.2], 0.7, 1.35, { arms: 'up', coat: '#a5503a', beard: false });
+  guestAt(p, [2.6, 0, 1.2], 0.7, 1.35, { arms: 'up', coat: '#c2468a', hat: ['#ffd23f', '#3f5fc0'] });
   p.log([-3.4, 0, 0.6], [-3.4, 0.75, 0.6], 0.5, '#a88a6c');
-  nisseAt(p, [-3.4, 0.75, 0.7], 0.5, 1.35, { arms: 'hold', sits: true, coat: '#5a6c96' });
+  guestAt(p, [-3.4, 0.75, 0.7], 0.5, 1.35, { arms: 'hold', sits: true, coat: '#3c58b8', fur: '#8a4a28' });
   p.add(stuff.wood(p.mats), taper([[-2.95, 1.55, 1.35], [-2.2, 2.6, 2.4], [-1.7, 2.75, 3.1]], [0.05, 0.04, 0.02], 6, 8), '#c79a6e');
   p.add(stuff.matte(p.mats), cyl(0.012, 0.012, 2.7, 4), '#e8ecf8', [-1.7, 1.4, 3.1]);
   p.add(stuff.matte(p.mats), cyl(0.55, 0.5, 0.05, 18), '#07131f', [-1.7, 0.03, 3.1]);

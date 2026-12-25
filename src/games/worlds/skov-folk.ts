@@ -8,8 +8,9 @@ import { Grove, stuff, type Part } from './skov-set.ts';
 import { SNOW, lumpGeo } from './skov-snow.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  Those who live in the forest (apart from Børge): nisser, a snowman who has
-//  had his gløgg, a fox with its eye on the porridge, a deer, and bullfinches.
+//  Those who live in the forest (apart from Børge): squirrels who are on their
+//  way to a party, a snowman who has had his cocoa, a fox with its eye on the
+//  cake, a deer, and bullfinches.
 // ─────────────────────────────────────────────────────────────────────────────
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -20,39 +21,41 @@ interface Collects {
   add(mat: THREE.Material, geo: THREE.BufferGeometry, paint: Paint, pos?: V3, rot?: V3, scale?: V3 | number): unknown;
 }
 
-// ───────────────────────────── nisser ─────────────────────────────
+// ───────────────────────────── the guests ─────────────────────────────
 
-export interface NisseOpts {
+export interface GuestOpts {
   coat?: string;
-  hat?: string;
+  /** Two colours for the stripes of the hat. */
+  hat?: [string, string];
+  fur?: string;
   /** What the arms do: hang, hold on to a tree, hold something out in front, or wave. */
   arms?: 'down' | 'peek' | 'hold' | 'wave' | 'up';
-  beard?: boolean;
-  /** Safety goggles: it's New Year's Eve, after all. */
-  goggles?: boolean;
   sits?: boolean;
 }
 
-/** A nisse, about 1.7 units high with his hat on. He faces +z. */
-export function nisse(to: Collects, mats: Mats, o: NisseOpts = {}): void {
+/** A squirrel dressed for New Year's Eve, about 1.8 units high with its hat on: a warm coat, a party hat, and safety goggles. It faces +z. */
+export function guest(to: Collects, mats: Mats, o: GuestOpts = {}): void {
   const wool = stuff.cloth(mats);
-  const { coat = '#7d8594', hat = '#c9202c', arms = 'down', beard = true } = o;
-  const [skin, white] = ['#eeb08c', '#f6f1e8'];
+  const gloss = stuff.gloss(mats);
+  const { coat = '#3c58b8', hat = ['#ffd23f', '#e8509a'], fur = '#c06a30', arms = 'down' } = o;
+  const pale = '#f8e6cc';
   const low = o.sits ? -0.2 : 0;
+  const y = (v: number) => v + low;
   for (const s of [-1, 1]) {
     if (o.sits) {
-      to.add(wool, taper([[s * 0.12, 0.12, 0.1], [s * 0.15, 0.16, 0.38], [s * 0.17, 0.1, 0.6]], [0.11, 0.1, 0.09], 8, 8), '#4a5068');
-      to.add(wool, ball(0.13, 10, 8), '#5a3a26', [s * 0.17, 0.13, 0.68], [-1.1, 0, 0], [0.95, 0.75, 1.5]);
+      to.add(wool, taper([[s * 0.12, 0.12, 0.1], [s * 0.15, 0.16, 0.38], [s * 0.17, 0.1, 0.6]], [0.11, 0.1, 0.09], 8, 8), fur);
+      to.add(wool, ball(0.13, 10, 8), '#4a3a5c', [s * 0.17, 0.13, 0.68], [-1.1, 0, 0], [0.95, 0.75, 1.5]);
     } else {
-      to.add(wool, cyl(0.095, 0.1, 0.26, 9), '#4a5068', [s * 0.13, 0.2, 0]);
-      to.add(wool, ball(0.13, 10, 8), '#5a3a26', [s * 0.14, 0.09, 0.07], [0, s * 0.2, 0], [0.95, 0.72, 1.55]);
+      to.add(wool, cyl(0.095, 0.1, 0.26, 9), fur, [s * 0.13, 0.2, 0]);
+      to.add(wool, ball(0.13, 10, 8), '#4a3a5c', [s * 0.14, 0.09, 0.07], [0, s * 0.2, 0], [0.95, 0.72, 1.55]);
     }
   }
-  const y = (v: number) => v + low;
-  to.add(wool, turned([[0.02, y(0.24)], [0.32, y(0.24)], [0.37, y(0.33)], [0.35, y(0.52)], [0.26, y(0.74)], [0.17, y(0.86)], [0.02, y(0.88)]], 16), coat);
-  to.add(wool, ring(0.355, 0.035, 18, 6), '#5a3a26', [0, y(0.46), 0], [Math.PI / 2, 0, 0]);
-  to.add(wool, box(0.11, 0.09, 0.04, 0.015, 1), '#e8b64a', [0, y(0.46), 0.38]);
-  const hands: Record<NonNullable<NisseOpts['arms']>, [V3, V3][]> = {
+  // the coat, its buttons, and a scarf
+  to.add(wool, turned([[0.02, y(0.24)], [0.32, y(0.24)], [0.36, y(0.33)], [0.33, y(0.52)], [0.25, y(0.74)], [0.17, y(0.86)], [0.02, y(0.88)]], 16), coat);
+  for (let i = 0; i < 3; i++) to.add(gloss, ball(0.032, 7, 5), '#ffd23f', [0, y(0.4 + i * 0.14), 0.36 - i * 0.035]);
+  to.add(wool, ring(0.185, 0.062, 16, 7), hat[1], [0, y(0.84), 0.01], [Math.PI / 2 - 0.08, 0, 0]);
+  to.add(wool, taper([[0.1, y(0.84), 0.2], [0.14, y(0.68), 0.31], [0.16, y(0.52), 0.35]], [0.05, 0.055, 0.05], 6, 6), hat[1]);
+  const hands: Record<NonNullable<GuestOpts['arms']>, [V3, V3][]> = {
     down: [[[-0.38, 0.6, 0.06], [-0.36, 0.42, 0.16]], [[0.38, 0.6, 0.06], [0.36, 0.42, 0.16]]],
     peek: [[[-0.36, 0.72, 0.14], [-0.3, 0.86, 0.36]], [[0.36, 0.72, 0.14], [0.3, 0.84, 0.36]]],
     hold: [[[-0.34, 0.6, 0.18], [-0.14, 0.6, 0.42]], [[0.34, 0.6, 0.18], [0.14, 0.64, 0.44]]],
@@ -62,24 +65,29 @@ export function nisse(to: Collects, mats: Mats, o: NisseOpts = {}): void {
   for (const [i, [a, b]] of hands[arms].entries()) {
     const x = i ? 1 : -1;
     to.add(wool, taper([[x * 0.2, y(0.76), 0], [a[0], y(a[1]), a[2]], [b[0], y(b[1]), b[2]]], [0.12, 0.105, 0.085], 8, 9), coat);
-    to.add(wool, ball(0.095, 9, 7), '#d9d2c4', [b[0], y(b[1]), b[2]]);
+    to.add(wool, ball(0.09, 9, 7), fur, [b[0], y(b[1]), b[2]]);
   }
-  to.add(wool, ball(0.225, 15, 11), skin, [0, y(1.0), 0.02], [0, 0, 0], [1.02, 0.95, 0.95]);
-  to.add(wool, ball(0.085, 10, 8), '#e8867a', [0, y(0.97), 0.25]);
+  // the tail is as big as the rest
+  to.add(wool, taper([[0, y(0.36), -0.24], [0, y(0.42), -0.58], [0, y(0.82), -0.74], [0, y(1.2), -0.6], [0, y(1.4), -0.82]], [0.09, 0.19, 0.25, 0.21, 0.05], 10, 14), fur);
+  to.add(wool, taper([[0, y(1.16), -0.68], [0, y(1.32), -0.76], [0, y(1.44), -0.9]], [0.17, 0.13, 0.02], 8, 6), pale);
+  // the head: pale round the mouth, two teeth, and ears with tufts
+  to.add(wool, ball(0.245, 16, 12), fur, [0, y(1.05), 0.02], [0, 0, 0], [1.04, 0.95, 0.96]);
+  to.add(wool, ball(0.13, 12, 9), pale, [0, y(0.97), 0.17], [0, 0, 0], [1.2, 0.8, 1]);
+  to.add(wool, ball(0.042, 8, 6), '#33201c', [0, y(1.02), 0.3], [0, 0, 0], [1.2, 0.85, 0.9]);
+  to.add(gloss, box(0.075, 0.075, 0.025, 0.008, 1), '#ffffff', [0, y(0.885), 0.268], [0.2, 0, 0]);
   for (const s of [-1, 1]) {
-    to.add(wool, ball(0.06, 8, 6), '#ee9a84', [s * 0.13, y(0.94), 0.19], [0, 0, 0], [1, 0.8, 0.5]);
-    to.add(wool, ball(0.032, 8, 6), '#17120f', [s * 0.085, y(1.045), 0.215]);
-    if (beard) to.add(wool, ball(0.075, 9, 6), white, [s * 0.075, y(0.91), 0.235], [0, 0, s * 0.5], [1.35, 0.7, 0.8]);
-    else to.add(wool, taper([[s * 0.17, y(0.98), 0.05], [s * 0.27, y(0.82), 0.12], [s * 0.26, y(0.58), 0.18]], [0.07, 0.07, 0.04], 7, 8), '#c98a3a');
-    if (o.goggles) to.add(stuff.gloss(mats), ring(0.088, 0.024, 16, 6), '#ffd23f', [s * 0.095, y(1.06), 0.235], [0, s * 0.2, 0]);
+    to.add(gloss, ball(0.047, 9, 7), '#17120f', [s * 0.1, y(1.1), 0.225]);
+    to.add(wool, cone(0.08, 0.26, 8), fur, [s * 0.185, y(1.3), -0.02], [0, 0, -s * 0.24]);
+    to.add(wool, cone(0.04, 0.15, 6), '#5a2f1c', [s * 0.222, y(1.455), -0.02], [0, 0, -s * 0.2]);
+    to.add(gloss, ring(0.088, 0.024, 16, 6), '#ffd23f', [s * 0.1, y(1.1), 0.245], [0, s * 0.2, 0]);
   }
-  if (beard) to.add(wool, taper([[0, y(0.9), 0.13], [0, y(0.72), 0.27], [0.01, y(0.54), 0.33], [0.03, y(0.42), 0.35]], [0.17, 0.18, 0.1, 0.02], 11, 11), white, [0, 0, 0], [0, 0, 0], [1.15, 1, 1]);
-  to.add(wool, taper([[0, y(1.06), 0], [0.01, y(1.3), -0.03], [0.07, y(1.53), -0.09], [0.2, y(1.66), -0.18], [0.33, y(1.6), -0.25]], [0.265, 0.21, 0.135, 0.075, 0.04], 13, 14), hat);
-  to.add(wool, ring(0.225, 0.058, 20, 8), white, [0, y(1.09), 0], [Math.PI / 2 - 0.08, 0, 0]);
-  to.add(wool, ball(0.075, 9, 7), white, [0.35, y(1.57), -0.26]);
+  to.add(gloss, ring(0.252, 0.02, 20, 5), '#2c2a44', [0, y(1.11), 0.02], [Math.PI / 2, 0, 0]);
+  // (the stripes run straight across, however the hat sits)
+  to.add(wool, cone(0.165, 0.46, 16), stripes([hat[0], hat[1]], 0.1, 'y'), [0.02, y(1.47), -0.01], [-0.06, 0, -0.1]);
+  to.add(wool, ball(0.06, 9, 7), hat[0], [0.045, y(1.71), -0.025]);
 }
 
-/** Nisser behind the trees: they pop up, look, and duck again. In a landscape they duck when somebody comes close. */
+/** Guests behind the trees: they pop up, look, and duck again. In a landscape they duck when somebody comes close. */
 export class Peepers {
   private parts: THREE.InstancedMesh[];
   private who: { at: THREE.Vector3; rot: number; size: number; side: THREE.Vector3; up: number; down: boolean; t: number; hold: number }[];
@@ -88,12 +96,12 @@ export class Peepers {
 
   constructor(
     ctx: Ctx,
-    /** Where each hides, which way he looks, and which way he leans out. `size` = scale. */
+    /** Where each hides, which way it looks, and which way it leans out. `size` = scale. */
     places: { at: THREE.Vector3; rot: number; size: number }[],
     private shy: number,
   ) {
     const b = new Build();
-    nisse(b, ctx.mats, { arms: 'peek' });
+    guest(b, ctx.mats, { arms: 'peek', coat: '#c2468a', hat: ['#ffd23f', '#4a72e0'] });
     const all = b.many(places.map((p) => ({ x: p.at.x, y: p.at.y, z: p.at.z, rot: p.rot, scale: p.size })), ctx.rng, ['#ffffff', '#fff0e0', '#e6f0ff', '#ffe9e9']);
     this.parts = all.children as THREE.InstancedMesh[];
     this.who = places.map((p, i) => ({ ...p, side: V(Math.cos(p.rot), 0, -Math.sin(p.rot)).multiplyScalar(i % 2 ? 1 : -1), up: 1, down: false, t: ctx.rng.range(0, 5), hold: ctx.rng.range(2, 6) }));
@@ -139,7 +147,7 @@ export class Peepers {
 
 // ───────────────────────────── the snowman ─────────────────────────────
 
-/** He was built at noon and has been standing next to the gløgg since. Rocks a little, and hiccups. */
+/** He was built at noon and has been standing next to the cocoa since. Rocks a little, and hiccups. */
 export function snowman(ctx: Ctx, at: THREE.Vector3, rot: number, size = 1): void {
   const { mats } = ctx;
   const grove = Grove.of(mats);
@@ -168,16 +176,16 @@ export function snowman(ctx: Ctx, at: THREE.Vector3, rot: number, size = 1): voi
   // dressed for a party
   b.add(cloth, cone(0.36, 0.86, 22), stripes(['#ffd23f', '#e8327a', '#3fb6e0'], 0.15, 'y'), [-0.12, 2.93, -0.05], [-0.1, 0, 0.3]);
   b.add(cloth, ball(0.11, 10, 8), '#ffffff', [-0.26, 3.36, -0.1]);
-  b.add(cloth, ring(0.47, 0.13, 26, 9), stripes(['#2f8f6a', '#f4ecd0'], 0.17, 'x'), [0.02, 1.58, 0], [Math.PI / 2 + 0.05, 0.05, 0], [1, 1, 0.8]);
-  b.add(cloth, taper([[0.32, 1.55, 0.36], [0.44, 1.2, 0.62], [0.5, 0.75, 0.68]], [0.13, 0.15, 0.13], 8, 8), stripes(['#2f8f6a', '#f4ecd0'], 0.17, 'y'), [0, 0, 0], [0, 0, 0], [1, 1, 1]);
+  b.add(cloth, ring(0.47, 0.13, 26, 9), stripes(['#d8508f', '#f4ecd0'], 0.17, 'x'), [0.02, 1.58, 0], [Math.PI / 2 + 0.05, 0.05, 0], [1, 1, 0.8]);
+  b.add(cloth, taper([[0.32, 1.55, 0.36], [0.44, 1.2, 0.62], [0.5, 0.75, 0.68]], [0.13, 0.15, 0.13], 8, 8), stripes(['#d8508f', '#f4ecd0'], 0.17, 'y'), [0, 0, 0], [0, 0, 0], [1, 1, 1]);
   // arms of twigs: one holds the mug, the other the balance
   b.add(bark, taper([[0.66, 1.2, 0], [1.1, 1.3, 0.25], [1.42, 1.55, 0.5]], [0.07, 0.055, 0.035], 6, 8), '#8a6a4a');
   for (const d of [-0.16, 0.02, 0.2]) b.add(bark, taper([[1.4, 1.53, 0.48], [1.55 + d * 0.3, 1.62 + d, 0.58]], [0.035, 0.015], 5, 3), '#8a6a4a');
   b.add(bark, taper([[-0.66, 1.2, 0], [-1.15, 1.5, 0.1], [-1.5, 1.95, 0.05]], [0.07, 0.055, 0.035], 6, 8), '#8a6a4a');
   for (const d of [-0.18, 0.02, 0.2]) b.add(bark, taper([[-1.48, 1.93, 0.05], [-1.6 - Math.abs(d) * 0.3, 2.12 + d * 0.4, 0.05 + d]], [0.035, 0.015], 5, 3), '#8a6a4a');
-  b.add(cloth, cyl(0.17, 0.2, 0.36, 16), '#c8322e', [1.5, 1.78, 0.6], [0, 0, -0.25]);
-  b.add(cloth, cyl(0.17, 0.17, 0.02, 16), '#5a1018', [1.545, 1.945, 0.6], [0, 0, -0.25]);
-  b.add(cloth, ring(0.1, 0.028, 14, 6), '#c8322e', [1.72, 1.74, 0.64], [0, -0.3, -0.25]);
+  b.add(cloth, cyl(0.17, 0.2, 0.36, 16), '#3f6fd0', [1.5, 1.78, 0.6], [0, 0, -0.25]);
+  b.add(cloth, cyl(0.17, 0.17, 0.02, 16), '#5a3018', [1.545, 1.945, 0.6], [0, 0, -0.25]);
+  b.add(cloth, ring(0.1, 0.028, 14, 6), '#3f6fd0', [1.72, 1.74, 0.64], [0, -0.3, -0.25]);
   parts.push(...b.into(top));
   g.add(top);
   ctx.add(g);
@@ -261,7 +269,7 @@ const FOX = '#f59a4a';
 const CREAM = '#fff1de';
 const SOCK = '#4a2f2a';
 
-/** Sits in the snow and thinks about porridge. Every now and then it looks up, all innocence. `eye` = what it wants (in the world). */
+/** Sits in the snow and thinks about kransekage. Every now and then it looks up, all innocence. `eye` = what it wants (in the world). */
 export function fox(ctx: Ctx, at: THREE.Vector3, rot: number, want: THREE.Vector3, size = 1): void {
   if (!foxClay) {
     const b = new Clay([-1.1, -0.1, -1.5], [1.1, 2.1, 1.1], 0.105);
@@ -307,9 +315,9 @@ export function fox(ctx: Ctx, at: THREE.Vector3, rot: number, want: THREE.Vector
   g.add(tail.root);
   ctx.add(g);
   g.updateMatrixWorld(true);
-  const bowl = g.worldToLocal(want.clone());
+  const cake = g.worldToLocal(want.clone());
   const away = V(-2, 2.2, 7);
-  const look = bowl.clone();
+  const look = cake.clone();
   let next = 2;
   let innocent = false;
   ctx.animate((dt, t) => {
@@ -317,7 +325,7 @@ export function fox(ctx: Ctx, at: THREE.Vector3, rot: number, want: THREE.Vector
       innocent = !innocent;
       next = t + (innocent ? 1.6 : 4) + Math.random() * 2;
     }
-    look.lerp(innocent ? away : bowl, 1 - Math.exp(-dt * (innocent ? 9 : 3)));
+    look.lerp(innocent ? away : cake, 1 - Math.exp(-dt * (innocent ? 9 : 3)));
     const lean = innocent ? 0 : 0.14 + 0.05 * Math.sin(t * 2.2);
     head.position.set(0, 2.0 - lean * 0.5, 0.35 + lean * 1.6);
     tP.copy(look).sub(head.position);
@@ -404,11 +412,10 @@ const tE = new THREE.Euler();
 const tP = new THREE.Vector3();
 const tS = new THREE.Vector3();
 
-/** One nisse as a part of something bigger. */
-export function nisseAt(p: Part, at: V3, turn: number, size: number, o: NisseOpts): void {
+/** One guest as a part of something bigger. */
+export function guestAt(p: Part, at: V3, turn: number, size: number, o: GuestOpts): void {
   const old = p.b.base.clone();
   p.b.base.multiply(new THREE.Matrix4().compose(V(...at), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), turn), V(size, size, size)));
-  // the paint of a nisse is given per piece: nothing depends on where he stands
-  nisse(p.b, p.mats, o);
+  guest(p.b, p.mats, o);
   p.b.base.copy(old);
 }

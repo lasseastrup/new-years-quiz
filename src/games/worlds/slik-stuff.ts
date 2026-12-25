@@ -83,8 +83,8 @@ export interface JellyOpts {
   sugar?: number | 'painted';
   /** How big the sugar's grains are (grains per unit). */
   grain?: number;
-  /** Something that got stuck inside: an egg shape (turned by `turn` around z) and its colour. */
-  stuck?: { at: P3; r: P3; turn: number; color: string };
+  /** A clock that got stuck inside: where, how big (half its size each way), how it leans, and where its hands point (hour, minute; radians). */
+  stuck?: { at: P3; r: P3; turn: number; hands: [number, number] };
   /** Air bubbles in the jelly (per unit; 0 = none). */
   bubbles?: number;
 }
@@ -386,6 +386,7 @@ function jellyShader(m: THREE.MeshPhysicalMaterial, o: JellyOpts, sun: THREE.Vec
   return more(m, kind, (s) => {
     s.uniforms.uJSun = { value: sun };
     s.uniforms.uJTime = time;
+    if (o.stuck) s.uniforms.uJHands = { value: new THREE.Vector2(...o.stuck.hands) };
     s.uniforms.JC = { value: o.blobs.map((b) => new THREE.Vector3(...b[0])) };
     s.uniforms.JR = { value: o.blobs.map((b) => new THREE.Vector3(...b[1])) };
     s.uniforms.uJ = { value: new THREE.Vector4(o.deep, (o.milk ?? 1) * 0.2, grain, typeof sugar === 'number' ? sugar : 0) };
@@ -411,7 +412,7 @@ function jellyShader(m: THREE.MeshPhysicalMaterial, o: JellyOpts, sun: THREE.Vec
     s.fragmentShader = after(
       s.fragmentShader,
       'common',
-      `varying vec3 vJN; varying vec3 vJV; varying vec3 vJL; varying float vJS; uniform float uJTime;
+      `varying vec3 vJN; varying vec3 vJV; varying vec3 vJL; varying float vJS; uniform float uJTime; ${o.stuck ? 'uniform vec2 uJHands;' : ''}
       uniform vec3 JC[${n}]; uniform vec3 JR[${n}];
       // how deep the colour is, how cloudy, the sugar's grains per unit and how much of it there is
       uniform vec4 uJ;
@@ -489,19 +490,23 @@ function jellyShader(m: THREE.MeshPhysicalMaterial, o: JellyOpts, sun: THREE.Vec
             ? `{
           float ca = ${f1(Math.cos(o.stuck.turn))}; float sa = ${f1(Math.sin(o.stuck.turn))};
           mat3 turn = mat3(ca, -sa, 0.0, sa, ca, 0.0, 0.0, 0.0, 1.0);
-          vec3 o = turn * (p0 - ${v(o.stuck.at)}); vec3 d = turn * into; vec3 R = ${v(o.stuck.r)};
-          // pointed at the top, as an almond is
-          vec3 oo = o / R; vec3 e = d / R; float a = dot(e, e); float b = dot(oo, e); float h = b * b - a * (dot(oo, oo) - 1.0);
-          if (h > 0.0) {
-            float t = (-b - sqrt(h)) / a;
-            if (t > 0.0 && t < T) {
-              vec3 q = o + d * t; vec3 nn = normalize(q / (R * R));
-              float streak = 0.75 + 0.25 * sin(atan(q.x, q.z + 0.2) * 9.0 + q.y * 1.5);
-              vec3 c = ${(() => { const k = new THREE.Color(o.stuck.color); return `vec3(${f1(k.r)}, ${f1(k.g)}, ${f1(k.b)})`; })()} * streak;
-              float li = 0.35 + 0.65 * max(0.0, dot(turn * L, nn));
-              body = c * li * (SUN_C * 0.3 + sky * 0.6) * exp(-ab * 0.55 * t);
-              end = t;
+          vec3 R = ${v(o.stuck.r)}; vec3 q = turn * (p0 - ${v(o.stuck.at)}) / R; vec3 d = turn * into / R;
+          float a = dot(d, d); float b = dot(q, d); float h = b * b - a * (dot(q, q) - 1.0);
+          float t = h > 0.0 ? (-b - sqrt(h)) / a : -1.0;
+          if (t > 0.0 && t < T) {
+            q += d * t; vec3 nn = normalize(q / R); end = t;
+            // a pale dial with a gold rim, a stroke for every hour, and the two hands
+            float far = length(q.xy);
+            float stroke = abs(fract(atan(q.x, q.y) * 1.90986 + 0.5) - 0.5) * 0.5236 * far;
+            float ink = (1.0 - smoothstep(0.03, 0.055, stroke)) * smoothstep(0.55, 0.59, far) * (1.0 - smoothstep(0.7, 0.74, far));
+            for (int i = 0; i < 2; i++) {
+              float turned = i == 0 ? uJHands.x : uJHands.y; vec2 u = vec2(sin(turned), cos(turned));
+              float along = dot(q.xy, u); float reach = i == 0 ? 0.36 : 0.56;
+              ink = max(ink, (1.0 - smoothstep(0.05, 0.085, abs(q.x * u.y - q.y * u.x))) * smoothstep(-0.12, -0.08, along) * (1.0 - smoothstep(reach, reach + 0.04, along)));
             }
+            vec3 c = mix(vec3(1.0, 0.95, 0.84) * (1.0 - ink * 0.96), vec3(0.9, 0.42, 0.05), smoothstep(0.78, 0.83, far));
+            float li = 0.35 + 0.65 * max(0.0, dot(turn * L, nn));
+            body = c * li * (SUN_C * 0.3 + sky * 0.6) * exp(-ab * 0.55 * t);
           }
         }`
             : ''

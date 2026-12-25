@@ -48,7 +48,7 @@ export class PopKurt implements Tenant {
 
   /** The family has seen that he's round. */
   get round(): boolean {
-    return this.show.index > this.show.scenes.findIndex((s) => s.id === 'enter3d');
+    return this.show.index > this.show.scenes.findIndex((s) => s.id === 'takeover');
   }
   get busy(): boolean {
     return this.want || this.here > 0;

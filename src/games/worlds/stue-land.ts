@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CatNap } from './cat-nap.ts';
 import type { Ctx, Hero } from './kit.ts';
-import { diningTable, sofa, xmasTree } from './stue-land-big.ts';
+import { cake, diningTable, sofa } from './stue-land-big.ts';
 import { lacquer, rug, type Shine } from './stue-land-floor.ts';
 import { Room, type RoomBox, type RoomCar, type RoomInfo, type RoomPost, type RoomRoof } from './stue-land-kit.ts';
 import { fly, mouse, television, train } from './stue-land-life.ts';
@@ -92,7 +92,7 @@ const KINDS: Record<string, Maker> = {
     w.ticks.push(fly(w.room, new THREE.Vector3(h.x, 46, h.z)));
   },
   roomarmchair: (w, h) => armchair(w.room, h),
-  roomtree: (w, h) => xmasTree(w.room, h),
+  roomcake: (w, h) => cake(w.room, h),
   roomsofa(w, h) {
     const { foot } = sofa(w.room, h);
     const rest = foot.rotation.x;

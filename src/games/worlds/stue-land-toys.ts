@@ -1,8 +1,9 @@
 import * as THREE from 'three';
-import { ball, cone, cyl, plate, ring, star, turned, type V3 } from '../../figures/shapes.ts';
+import { ball, cone, cyl, plate, ring, turned, type V3 } from '../../figures/shapes.ts';
 import { fade, pillow, stripes, type Hero } from './kit.ts';
 import { chessman } from './stue-land-big.ts';
-import { flag, gift, signpost } from './stue-land-bits.ts';
+import { battery, standing } from './fest.ts';
+import { flag, kransekage, signpost } from './stue-land-bits.ts';
 import { block, fit, lot, sheet, type Room, type Spot } from './stue-land-kit.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -207,18 +208,18 @@ function parlour(s: Spot): void {
   c.add(m.cloth, block(5, 2.2, 0.8, 0.35), '#6a4a8a', [0, 1.9, -0.7]);
   for (const k of [-1, 1]) c.add(m.cloth, block(0.8, 1.7, 2, 0.35), '#7a589c', [k * 2.4, 1.1, 0]);
   c.solid(2.8, 1.1, 2.4);
-  // even the dolls have a tree
+  // even the dolls have a cake that nearly reaches the ceiling
   const t = s.at([1.44, 0, -3.66]);
-  for (let i = 0; i < 4; i++) t.add(m.matte, cone(1.25 - i * 0.26, 1.7, 12), i % 2 ? '#2f6a42' : '#276038', [0, 1.3 + i * 0.95, 0]);
-  t.add(m.wood, cyl(0.2, 0.2, 0.7, 7), '#5a3a20', [0, 0.35, 0]);
-  t.add(m.gold, plate((q) => star(q, 0.42), 0.08, 0.02), '#e8b84a', [0, 5.3, 0]);
-  for (let i = 0; i < 15; i++) t.add(m.glow, ball(0.09, 5, 4), (_x, _y, _z, out) => out.setRGB(4, 2.2, 0.8), [Math.cos(i * 2.4) * (1.24 - i * 0.075), 0.9 + i * 0.27, Math.sin(i * 2.4) * (1.24 - i * 0.075)]);
+  t.add(m.gloss, turned([[0, 0], [0.62, 0], [0.24, 0.24], [0.2, 0.42], [1.32, 0.56], [1.3, 0.62], [0, 0.6]], 20), '#e6dfcf');
+  const top = kransekage(t.at([0, 0.6, 0], [0, 0, 0], 0.45), 7, 2.6);
+  flag(t.at([0, 0.6 + top * 0.45 - 0.2, 0]), 1.5, 1);
+  for (let i = 0; i < 9; i++) flag(t.at([Math.sin(i * 2.4) * (1.1 - i * 0.09), 1 + i * 0.4, Math.cos(i * 2.4) * (1.1 - i * 0.09)], [Math.cos(i * 2.4) * 0.6, i, -Math.sin(i * 2.4) * 0.6]), 0.9, 0.6);
   glows.add(t.out(0, 2.6, 0.5), 9, '#ffb04a', 0.35, 2);
   t.post(1.15, 5);
   // (nobody falls into the corner behind it)
   t.solid(0.6, 0.55, 5, { x: -0.55, z: -0.6 });
-  gift(s.at([4.2, 0, -1.9], [0, 0.4, 0]), 0.9, 0.7, 0.9, 1);
-  s.add(m.cloth, cyl(2.6, 2.6, 0.06, 28), (x, _y, z, out) => out.set(Math.sin(Math.hypot(x - 6, z - 1) * 5) > 0 ? '#a83a3a' : '#e0cfa6'), [6, 0.05, 1]);
+  battery(standing(s.at([4.2, 0, -1.9], [0, 0.4, 0])), 1, 0.7, 0.9, 1);
+  s.add(m.cloth, cyl(2.6, 2.6, 0.06, 28), (x, _y, z, out) => out.set(Math.sin(Math.hypot(x - 6, z - 1) * 5) > 0 ? '#4a5fae' : '#e0cfa6'), [6, 0.05, 1]);
 }
 
 export function dollhouse(room: Room, h: Hero): void {

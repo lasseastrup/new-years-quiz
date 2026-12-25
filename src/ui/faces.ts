@@ -26,11 +26,3 @@ export function faces(show: Show, who: readonly Who[]): HTMLElement {
   });
   return row;
 }
-
-/** A copy of a piece of the page, with its pictures. (The browser's own copy leaves every canvas empty.) */
-export function cloneWithPictures(node: HTMLElement): HTMLElement {
-  const copy = node.cloneNode(true) as HTMLElement;
-  const from = node.querySelectorAll('canvas');
-  copy.querySelectorAll('canvas').forEach((c, i) => c.getContext('2d')!.drawImage(from[i], 0, 0));
-  return copy;
-}

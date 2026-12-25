@@ -6,7 +6,7 @@ export const DUEL = {
   rule2: 'Makkerne må gerne drille med A imens. Og flyver der noget mod din makker, så tryk, når ringen bliver grøn, og kast dig ind foran!',
 
   // hvad der er særligt ved hvert sted
-  stue: 'Duel i stuen, to mod to! Det er snart midnat, og byen er ikke stor nok til begge hold. Taberen får en lagkage i hovedet.',
+  stue: 'Duel i stuen, to mod to! Den her by er ikke stor nok til begge hold. Taberen får en lagkage i hovedet.',
   hav: 'Duel på planken, to mod to! Taberen får en torsk i hovedet. Torsken er mindst lige så ked af det.',
   maane: 'Duel på Månen, to mod to! I skyder med svuppere, og taberen svæver en tur rundt om Månen. Husk at vinke!',
 
@@ -56,7 +56,7 @@ export const DUEL = {
 export const DUEL_TEKST = {
   now: 'NU!',
   /** Skiltet narrer: ord, der ligner NU. */
-  fake: ['NØ!', 'NUDEL!', 'NUMSE!', 'NUL!', 'NORGE!', 'NISSE!', 'NÆH!', 'NÆSTEN!', 'NYSER!', 'NEJ!', 'NUTTET!', 'NUGGET!', 'NÅ?', 'UN!'],
+  fake: ['NØ!', 'NUDEL!', 'NUMSE!', 'NUL!', 'NORGE!', 'NYTÅR!', 'NÆH!', 'NÆSTEN!', 'NYSER!', 'NEJ!', 'NUTTET!', 'NUGGET!', 'NÅ?', 'UN!'],
   wait: ['VENT …', 'ROLIG …', 'KLAR …', 'SNART …', 'ØJEBLIK …'],
   /** Det, makkerne råber, når de driller med A. */
   heckle: ['NU!', 'BØH!', 'TRYK!', 'SE DER!', 'NUMSE!', 'PRUT!', 'BANG!', 'NU-HU!', 'VENT!', 'HVAD ER DET?', 'SLANGE!'],
@@ -68,7 +68,7 @@ export const DUEL_TEKST = {
     ['📦', 'Pakkeposten', 'Vi har stillet din pakke op på taget.'],
     ['🦷', 'Tandlægen', 'Vi ses i januar!'],
     ['🐶', 'Naboens hund', 'Vov. Vov vov. Vov!'],
-    ['🎅', 'Julemanden', 'Glemte jeg min hue hos jer?'],
+    ['🥽', 'Sikkerhedsbrillerne', 'Vi ligger stadig i skuffen!'],
   ] as [string, string, string][],
   rounds: {
     nu: { name: 'HURTIGST!', help: 'Tryk, når der står NU!' },

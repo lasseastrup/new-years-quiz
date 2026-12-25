@@ -9,7 +9,7 @@ import type { Hero } from './kit.ts';
 //      │ ▓▓▓sofa▓▓▓▓  │ station   toy chest      teddy     │
 //      │ ▓▓(run ▓▓▓▓  ├╌╌╌╌╌╌╌╌╌╌╌railway╌╌╌╌╌╌╌╌┐          │
 //      │ ▓▓under)▓▓▓  │  chess      block castle ┊          │
-//  tree│      books     \                     /  ┊ E camp  │ fire-
+//  cake│      books     \                     /  ┊ E camp  │ fire-
 //      │ W camp ┊      THE  CAT  on the rug      ┊         │ place
 //      │        ┊     /                      \     books   │
 //      │        ┊ doll's house    (podium)     ▓▓▓▓▓▓▓▓▓   │
@@ -51,7 +51,7 @@ export const moonDir = (): THREE.Vector3 => {
 export const TRACK = { hx: 50.5, hz: 36.5, r: 16, speed: 7 };
 
 /**
- * Where the heaps of wrapping paper lie (radius 2.5): nine pairs, each with its twin on the other side of the cat, at
+ * Where the heaps of party paper lie (radius 2.5): nine pairs, each with its twin on the other side of the cat, at
  * least 13 from both camps, off the rails, and with room to run around them. Every one is a `spot` of the world, too.
  */
 export const ROOM_HEAPS: { x: number; z: number }[] = [
@@ -66,7 +66,7 @@ export const ROOM: Hero[] = [
   { kind: 'catnap', x: 0, z: 0, r: 9 },
   { kind: 'roomrug', x: 0, z: 0, r: 0, scale: 27 },
   // what stands along the walls
-  { kind: 'roomtree', x: -76, z: 4, r: 27 },
+  { kind: 'roomcake', x: -76, z: 4, r: 27 },
   { kind: 'roomfire', x: WALL.e, z: 0, rot: -HALF, r: 30 },
   { kind: 'roomtv', x: 50, z: WALL.s, rot: Math.PI, r: 34 },
   { kind: 'roomshelf', x: -70, z: WALL.s, rot: Math.PI, r: 24 },

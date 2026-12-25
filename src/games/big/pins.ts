@@ -50,6 +50,8 @@ export interface Ball {
   r: number;
   mass: number;
   on: boolean;
+  /** It has hopped over what lies behind the deck. */
+  over?: boolean;
 }
 
 /** The floor the pins stand on: a deck with a gutter on both sides and a drop behind it. */
@@ -60,6 +62,8 @@ export interface Deck {
   /** Where it ends (z), and how high it is over the ground. */
   end: number;
   height: number;
+  /** Something soft behind it that can be landed on: from where to where, half its width, and its top. */
+  pad?: { from: number; to: number; half: number; y: number };
 }
 
 const a = new THREE.Vector3();
@@ -118,8 +122,9 @@ export class PinField {
   /** The height of the floor under a point. */
   floor(x: number, z: number): number {
     const d = this.deck;
-    if (z < d.end || z > 60) return -d.height;
     const e = Math.abs(x);
+    if (d.pad && z < d.pad.from && z > d.pad.to && e < d.pad.half) return d.pad.y;
+    if (z < d.end || z > 60) return -d.height;
     if (e < d.bed) return 0;
     if (e < d.bed + d.gutter) return -Math.sin(((e - d.bed) / d.gutter) * Math.PI) * 0.55;
     return e < d.bed + d.gutter + 0.4 ? 0.1 : -d.height;

@@ -1,607 +1,225 @@
 import * as THREE from 'three';
-import { PARTY, Puffs, blob, canvasTexture, faceBoard, glowSprite, lookAt, merge, part, pop, smooth, stage, std } from './common.ts';
+import { CREAM, FONT, GOLD, NIGHT, PINK, blob, canvasTexture, faceBoard, lookAt, merge, paints, part, pointScale, pop, smooth, stage, std } from './common.ts';
 import type { Effect } from './types.ts';
+import { clearGlass, withRim } from '../engine/gfx/materials.ts';
 import { ease, rand } from '../engine/util.ts';
+import { ball, Bag, cone, cyl, taper, turned } from '../figures/shapes.ts';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  Round 2's props on the ground round the board: a snowman and penguins to the
-//  left, a big tree with a train going round it behind them, a mountain of
-//  presents and a giant bottle by Kurt on the right. They glide in when they're
-//  installed and then just potter about, calmly.
+//  Round 2's props on the ground round the board: chairs that hop to the left
+//  (the table bomb behind them is in bomb.ts, the cake and the train further
+//  back in cake.ts), and by Kurt on the right a tower of glasses and a giant
+//  bottle that fills them. They come when they're installed and then just
+//  potter about, calmly.
 //  The board stands at z = 0 (about x ±9.3); Kurt hovers at x = 12, z = 1.8.
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const SNOWMAN_AT = new THREE.Vector3(-15.5, 0, -4);
-export const TREE_AT = new THREE.Vector3(-29, 0, -21);
-export const PENGUINS_AT = new THREE.Vector3(-13.5, 0, 3);
-export const PRESENTS_AT = new THREE.Vector3(16.5, 0, -1.5);
-export const BOTTLE_AT = new THREE.Vector3(21, 0, -8);
+export const CHAIRS_AT = new THREE.Vector3(-14.2, 0, 3);
+export const GLASSES_AT = new THREE.Vector3(16.3, 0, -2);
+export const BOTTLE_AT = new THREE.Vector3(23, 0, -8.5);
 
 const TAU = Math.PI * 2;
 
-// ───────────────────────────── Kæmpesnemand ─────────────────────────────
+// ───────────────────────────── Hoppestole ─────────────────────────────
 
-export function snowman(): Effect {
-  const g = new THREE.Group();
-  const body = new THREE.Group();
-  const head = new THREE.Group();
-  const hat = new THREE.Group();
-  const armR = new THREE.Group();
-  const armL = new THREE.Group();
-  const shadow = blob(3.6, 0.55);
-  const SIZE = 0.9;
-  const HAT_Y = 1.0;
-  g.position.copy(SNOWMAN_AT);
-  faceBoard(g, SNOWMAN_AT);
-  return {
-    id: 'snowman',
-    look: lookAt(new THREE.Vector3(SNOWMAN_AT.x + 1.5, 4.4, SNOWMAN_AT.z), [SNOWMAN_AT.x + 8, 5.5, SNOWMAN_AT.z + 16]),
-    build() {
-      const snow = std('#f2f6ff', { roughness: 0.95, emissive: '#2b3766', emissiveIntensity: 0.55 });
-      const coal = std('#17171f', { roughness: 0.4 });
-      const red = std('#e3263b', { roughness: 0.65, emissive: '#43060f', emissiveIntensity: 0.6 });
-      const ball = new THREE.SphereGeometry(1, 36, 24);
-      const lump = (r: number, y: number) => {
-        const m = new THREE.Mesh(ball, snow);
-        m.scale.set(r, r * 0.9, r);
-        m.position.y = y;
-        return m;
-      };
-      body.add(lump(2.4, 2.16), lump(1.75, 5.35));
-      // coal buttons down the front of the middle ball
-      for (const y of [0.75, 0.15, -0.45]) {
-        const b = new THREE.Mesh(ball, coal);
-        b.scale.setScalar(0.17);
-        b.position.set(0, 5.35 + y, 1.75 * Math.sqrt(1 - (y / 1.575) ** 2));
-        body.add(b);
-      }
-      // a red scarf with a loose end
-      const scarf = new THREE.Mesh(new THREE.TorusGeometry(1.12, 0.3, 12, 32), red);
-      scarf.rotation.x = Math.PI / 2;
-      scarf.position.y = 6.8;
-      const end = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.6, 0.16), red);
-      end.position.set(0.75, 6.0, 1.08);
-      end.rotation.set(0.28, 0, 0.18);
-      body.add(scarf, end);
-
-      // the head: coal eyes and smile, a carrot nose, a top hat
-      const onHead = (x: number, y: number, out = 0) => new THREE.Vector3(x, y, Math.sqrt(1.44 - x * x - y * y) + out);
-      const skull = new THREE.Mesh(ball, snow);
-      skull.scale.setScalar(1.2);
-      head.add(skull);
-      for (const s of [-1, 1]) {
-        const e = new THREE.Mesh(ball, coal);
-        e.scale.setScalar(0.14);
-        e.position.copy(onHead(s * 0.42, 0.3));
-        head.add(e);
-      }
-      for (let i = 0; i < 5; i++) {
-        const x = (i / 4 - 0.5) * 1.1;
-        const m = new THREE.Mesh(ball, coal);
-        m.scale.setScalar(0.085);
-        m.position.copy(onHead(x, -0.45 + 0.15 * (x / 0.55) ** 2));
-        head.add(m);
-      }
-      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.17, 1.15, 14), std('#ff7b1c', { roughness: 0.6, emissive: '#5a1d00', emissiveIntensity: 0.6 }));
-      nose.rotation.x = Math.PI / 2; // the tip points forward
-      nose.position.set(0, 0.02, 1.7);
-      head.add(nose);
-      const felt = std('#1b1b26', { roughness: 0.45, metalness: 0.15, emissive: '#0b0b18', emissiveIntensity: 0.5 });
-      const brim = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 0.12, 32), felt);
-      const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.82, 0.88, 1.5, 32), felt);
-      crown.position.y = 0.8;
-      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.3, 32), red);
-      band.position.y = 0.22;
-      hat.add(brim, crown, band);
-      hat.rotation.z = -0.16;
-      head.add(hat);
-      head.position.y = 7.75;
-      body.add(head);
-
-      // stick arms, with twigs
-      const wood = std('#5e3b1e', { roughness: 0.9, emissive: '#1a0d04', emissiveIntensity: 0.5 });
-      const stick = merge([
-        part(new THREE.CylinderGeometry(0.06, 0.1, 2.8, 6), [0, 1.4, 0]),
-        part(new THREE.CylinderGeometry(0.035, 0.05, 0.8, 5), [0.26, 2.3, 0], 1, [0, 0, -0.7]),
-        part(new THREE.CylinderGeometry(0.035, 0.05, 0.7, 5), [-0.21, 2.62, 0], 1, [0, 0, 0.65]),
-      ]);
-      for (const [arm, s] of [[armR, 1], [armL, -1]] as const) {
-        arm.add(new THREE.Mesh(stick, wood));
-        arm.position.set(s * 1.55, 5.75, 0);
-        body.add(arm);
-      }
-      g.add(shadow, body);
-      return g;
-    },
-    update(_dt, a, c) {
-      // it grows up out of the snow, then the hat lands on top
-      const e = pop(stage(a, 0, 0.7));
-      const wide = SIZE * (0.55 + 0.45 * e);
-      body.scale.set(wide, Math.max(0.001, SIZE * e), wide);
-      shadow.material.opacity = 0.55 * stage(a, 0, 0.4);
-      const h = stage(a, 0.5, 0.5);
-      hat.visible = h > 0;
-      hat.position.y = HAT_Y + (1 - ease.outBounce(h)) * 5 + c.beat * 0.08 * h;
-      const t = c.time;
-      body.rotation.z = Math.sin(t * 0.9) * 0.02;
-      head.rotation.set(Math.sin(t * 0.7) * 0.04, Math.sin(t * 0.45) * 0.18, Math.sin(t * 1.2 + 1) * 0.05);
-      // waves at the board now and then
-      const wave = Math.max(0, Math.sin(t * 0.55));
-      armR.rotation.z = -0.75 - wave * (0.25 + 0.3 * Math.sin(t * 7));
-      armL.rotation.z = 1.85 + Math.sin(t * 0.8) * 0.06;
-    },
-  };
+/** A dining chair with a face, a party hat and trainers on: about 2.7 high, its front is +z. */
+function chair(color: string, second: string, hat: string): Bag {
+  const b = new Bag();
+  const dark = new THREE.Color(color).multiplyScalar(0.62);
+  const box = (w: number, h: number, d: number, r = 0.07, soft = 1) => new RoundedBoxGeometry(w, h, d, soft, r);
+  b.add(box(1.5, 0.2, 1.4), color, [0, 1.22, 0], [0, 0, 0], 1, 'skin');
+  // the cushion, with a button in the middle
+  b.add(box(1.3, 0.24, 1.2, 0.12, 2), second, [0, 1.4, 0.02]);
+  b.add(ball(0.09, 12, 8), hat, [0, 1.51, 0.02], [0, 0, 0], [1, 0.5, 1]);
+  for (const x of [-1, 1]) {
+    for (const z of [-1, 1]) {
+      // legs in striped socks
+      b.add(taper([[x * 0.6, 1.2, z * 0.54], [x * 0.66, 0.6, z * 0.6], [x * 0.7, 0.16, z * 0.64]], [0.1, 0.085, 0.075], 8, 10), (_x, y, _z, out) => out.set(y < 0.62 ? (Math.floor(y / 0.1) % 2 ? '#ffffff' : second) : color), [0, 0, 0], [0, 0, 0], 1, 'skin');
+      b.add(ball(0.2, 12, 8), hat, [x * 0.7, 0.17, z * 0.64 + 0.09], [0, 0, 0], [0.82, 0.72, 1.45], 'skin');
+      b.add(box(0.36, 0.09, 0.62, 0.04), '#ffffff', [x * 0.7, 0.05, z * 0.64 + 0.09]);
+    }
+    // the posts of the back
+    b.add(taper([[x * 0.62, 1.2, -0.6], [x * 0.64, 2.0, -0.7], [x * 0.6, 2.78, -0.86]], [0.1, 0.09, 0.08], 8, 6), color, [0, 0, 0], [0, 0, 0], 1, 'skin');
+  }
+  b.add(box(1.42, 0.62, 0.16, 0.08), color, [0, 2.42, -0.78], [-0.2, 0, 0], 1, 'skin');
+  b.add(box(1.24, 0.22, 0.12, 0.05), dark, [0, 1.86, -0.68], [-0.14, 0, 0], 1, 'skin');
+  // a face on the back
+  for (const x of [-1, 1]) {
+    b.add(ball(0.2, 16, 10), '#ffffff', [x * 0.3, 2.5, -0.68], [0, 0, 0], [1, 1.12, 0.6], 'skin');
+    b.add(ball(0.095, 12, 8), '#15151f', [x * 0.27, 2.47, -0.56], [0, 0, 0], [1, 1.1, 0.5], 'skin');
+    b.add(ball(0.03, 8, 6), '#ffffff', [x * 0.27 + 0.035, 2.52, -0.51], [0, 0, 0], 1, 'skin');
+  }
+  b.add(taper([[-0.2, 2.24, -0.65], [0, 2.17, -0.63], [0.2, 2.24, -0.65]], [0.03, 0.035, 0.03], 8, 12), '#15151f');
+  // the hat sits a little crooked
+  const c = [new THREE.Color(hat), new THREE.Color(CREAM)];
+  b.add(cone(0.36, 0.85, 22), (x, y, _z, out) => out.copy(c[Math.abs(Math.floor((y + x * 0.7) / 0.17)) % 2]), [0.2, 3.12, -0.86], [-0.08, 0, -0.2], 1, 'skin');
+  b.add(ball(0.12, 12, 10), GOLD, [0.29, 3.56, -0.9]);
+  return b;
 }
 
-// ───────────────────────────── Nytårstræ ─────────────────────────────
-
-/** The tiers of branches: radius, height, base height. */
-const TIERS: [number, number, number][] = [
-  [6.2, 5.0, 1.7],
-  [5.2, 4.5, 4.3],
-  [4.2, 4.0, 6.9],
-  [3.1, 3.5, 9.3],
-  [2.0, 3.0, 11.5],
-];
-const TREE_TOP = 14.5;
-
-/** The tree's outline: its radius at height `y`. */
-function treeRadius(y: number): number {
-  let r = 0;
-  for (const [R, h, b] of TIERS) if (y >= b && y <= b + h) r = Math.max(r, R * (1 - (y - b) / h));
-  return r;
-}
-
-export function tree(): Effect {
+/** In Denmark one jumps down from a chair into the new year. These have been practising all by themselves. */
+export function chairs(): Effect {
   const g = new THREE.Group();
-  g.position.copy(TREE_AT);
-  const tiers: THREE.Mesh[] = [];
-  const star = new THREE.Group();
-  const trunk = new THREE.Group();
-  const shadow = blob(7.5, 0.5);
-  let baubles: THREE.InstancedMesh | null = null;
-  const spots: THREE.Vector3[] = [];
-  let bulbs: THREE.InstancedMesh<THREE.SphereGeometry, THREE.MeshBasicMaterial> | null = null;
-  const bulbCol: THREE.Color[] = [];
-  const seeds: number[] = [];
-  const m4 = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  const sc = new THREE.Vector3();
-  const col = new THREE.Color();
+  g.position.copy(CHAIRS_AT);
+  const all: { root: THREE.Group; body: THREE.Group; shadow: ReturnType<typeof blob>; size: number }[] = [];
+  const RX = 3.3;
+  const RZ = 1.75;
+  let hops = 0;
+  const TIME = 0.78;
   return {
-    id: 'tree',
-    look: lookAt(new THREE.Vector3(TREE_AT.x + 1, 7.5, TREE_AT.z), [TREE_AT.x + 13, 7, TREE_AT.z + 30]),
+    id: 'chairs',
+    look: lookAt(new THREE.Vector3(CHAIRS_AT.x + 0.2, 1.8, CHAIRS_AT.z), [CHAIRS_AT.x + 3.2, 3.9, CHAIRS_AT.z + 8.6]),
     build(c) {
-      const green = std('#1f7a43', { roughness: 0.85, flatShading: true, emissive: '#06331b', emissiveIntensity: 0.7, side: THREE.DoubleSide });
-      for (const [r, h, b] of TIERS) {
-        const geo = new THREE.ConeGeometry(r, h, 16, 3, true);
-        geo.translate(0, h / 2, 0); // the base at 0, so it grows from there
-        // a ragged lower edge: every other point droops and sticks out, the rest tucks in
-        const p = geo.attributes.position as THREE.BufferAttribute;
-        for (let i = 0; i < p.count; i++) {
-          const x = p.getX(i);
-          const z = p.getZ(i);
-          const y = p.getY(i);
-          if (y > h - 0.01) continue;
-          const odd = Math.abs(Math.round(Math.atan2(z, x) / (Math.PI / 8))) % 2 === 1;
-          if (y < 0.01) {
-            const k = odd ? 1.1 : 0.9;
-            p.setXYZ(i, x * k, odd ? -0.35 : 0.12, z * k);
-          } else {
-            const k = 1 + (odd ? 0.05 : -0.03);
-            p.setXYZ(i, x * k, y, z * k);
-          }
-        }
-        geo.computeVertexNormals();
-        const m = new THREE.Mesh(geo, green);
-        m.position.y = b;
-        tiers.push(m);
-        g.add(m);
-      }
-      trunk.add(new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.95, 2.2, 10), std('#5a3a20', { roughness: 0.95, emissive: '#1a0d04', emissiveIntensity: 0.5 })));
-      trunk.children[0].position.y = 1.1;
-      // a gold star on top
-      const shape = new THREE.Shape();
-      for (let i = 0; i < 10; i++) {
-        const r = i % 2 ? 0.5 : 1.15;
-        const an = Math.PI / 2 + (i * Math.PI) / 5;
-        if (i === 0) shape.moveTo(Math.cos(an) * r, Math.sin(an) * r);
-        else shape.lineTo(Math.cos(an) * r, Math.sin(an) * r);
-      }
-      shape.closePath();
-      const sg = new THREE.ExtrudeGeometry(shape, { depth: 0.3, bevelEnabled: true, bevelThickness: 0.12, bevelSize: 0.1, bevelSegments: 2 });
-      sg.center();
-      star.add(
-        new THREE.Mesh(sg, std('#ffd23f', { metalness: 0.6, roughness: 0.3, emissive: '#ffb300', emissiveIntensity: 1.0, envMap: c.env() })),
-        glowSprite('#ffd98a', 5, 0.3),
-      );
-      star.position.y = TREE_TOP + 0.9;
-      // shiny baubles along the tiers
-      TIERS.forEach(([r, h, b], k) => {
-        const n = [9, 8, 7, 5, 4][k];
-        for (let i = 0; i < n; i++) {
-          const an = (i / n) * TAU + k * 0.7;
-          const y = b + 0.7;
-          const rr = r * (1 - 0.7 / h) + 0.2;
-          spots.push(new THREE.Vector3(Math.cos(an) * rr, y, Math.sin(an) * rr));
-        }
-      });
-      baubles = new THREE.InstancedMesh(
-        new THREE.SphereGeometry(0.38, 18, 12),
-        std('#ffffff', { metalness: 0.55, roughness: 0.22, envMap: c.env(), envMapIntensity: 1.2 }),
-        spots.length,
-      );
-      spots.forEach((_, i) => baubles!.setColorAt(i, col.set(PARTY[i % PARTY.length])));
-      // a string of little lights winding up to the top
-      const N = 110;
-      bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.12, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffffff' }), N);
-      const warm = ['#ffd27a', '#ff8a5c', '#fff1c9', '#9be8ff'];
-      for (let i = 0; i < N; i++) {
-        const s = i / (N - 1);
-        const y = 2.0 + s * (TREE_TOP - 2.6);
-        const an = s * TAU * 5.5;
-        const r = treeRadius(y) + 0.12;
-        bulbs.setMatrixAt(i, m4.makeTranslation(Math.cos(an) * r, y, Math.sin(an) * r));
-        bulbs.setColorAt(i, col.set(0, 0, 0));
-        bulbCol.push(new THREE.Color(warm[i % warm.length]));
-        seeds.push(Math.random());
-      }
-      g.add(shadow, trunk, star, baubles, bulbs);
-      return g;
-    },
-    update(_dt, a, c) {
-      const t = c.time;
-      // it grows tier by tier, then the star pops out on top
-      shadow.material.opacity = 0.5 * stage(a, 0, 0.3);
-      trunk.scale.setScalar(Math.max(0.001, stage(a, 0, 0.25)));
-      tiers.forEach((m, k) => {
-        const s = pop(stage(a, 0.05 + 0.08 * k, 0.4));
-        m.scale.set(s, Math.max(0.001, s), s);
-      });
-      star.scale.setScalar(Math.max(0.001, pop(stage(a, 0.55, 0.35))));
-      star.rotation.y = t * 0.6;
-      if (baubles && a < 1.001) {
-        const s = pop(stage(a, 0.45, 0.35));
-        baubles.visible = s > 0;
-        spots.forEach((p, i) => baubles!.setMatrixAt(i, m4.compose(p, q, sc.setScalar(Math.max(0.001, s)))));
-        baubles.instanceMatrix.needsUpdate = true;
-      }
-      // the lights come on last and twinkle softly
-      if (bulbs) {
-        const on = stage(a, 0.7, 0.3);
-        for (let i = 0; i < bulbCol.length; i++) {
-          const k = 0.5 + 0.5 * Math.sin(t * (0.7 + seeds[i] * 1.1) + seeds[i] * 20);
-          bulbs.setColorAt(i, col.copy(bulbCol[i]).multiplyScalar(on * (0.45 + 0.75 * k)));
-        }
-        bulbs.instanceColor!.needsUpdate = true;
-      }
-    },
-  };
-}
-
-// ───────────────────────────── Nytårstoget ─────────────────────────────
-
-const TRACK_R = 8.8;
-/** Wheel centre height (they sit on the rails). */
-const WY = 0.66;
-
-function signTexture(): THREE.CanvasTexture {
-  return canvasTexture(512, 256, (ctx) => {
-    ctx.fillStyle = '#fff6df';
-    ctx.fillRect(0, 0, 512, 256);
-    ctx.strokeStyle = '#d62839';
-    ctx.lineWidth = 18;
-    ctx.strokeRect(9, 9, 494, 238);
-    ctx.fillStyle = '#1f3c88';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = '700 46px "Fredoka", "Baloo 2", system-ui, sans-serif';
-    ctx.fillText('NÆSTE STOP', 256, 70);
-    ctx.fillStyle = '#d62839';
-    ctx.font = '700 120px "Fredoka", "Baloo 2", system-ui, sans-serif';
-    ctx.fillText('2027', 256, 168);
-  });
-}
-
-export function train(): Effect {
-  const g = new THREE.Group();
-  g.position.copy(TREE_AT);
-  const track = new THREE.Group();
-  const cars: THREE.Group[] = [];
-  /** How far behind the engine each car rides (along the track). */
-  const behind = [0, 3.35, 6.3, 9.25];
-  const smoke = new Puffs(22, '#e9eeff', 0.6);
-  const chimney = new THREE.Vector3();
-  const rise = new THREE.Vector3();
-  let travelled = -6;
-  let puffT = 0;
-  return {
-    id: 'train',
-    look: lookAt(new THREE.Vector3(TREE_AT.x + 1, 2.5, TREE_AT.z + 3), [TREE_AT.x + 9, 8.5, TREE_AT.z + 21]),
-    build(c) {
-      // the track: two rails on sleepers, round the tree
-      const steel = std('#aab4c8', { metalness: 0.8, roughness: 0.3, envMap: c.env(), emissive: '#202838', emissiveIntensity: 0.4 });
-      for (const r of [TRACK_R - 0.5, TRACK_R + 0.5]) {
-        const rail = new THREE.Mesh(new THREE.TorusGeometry(r, 0.07, 6, 180), steel);
-        rail.rotation.x = Math.PI / 2;
-        rail.position.y = 0.2;
-        track.add(rail);
-      }
-      const N = 72;
-      const sleepers = new THREE.InstancedMesh(new THREE.BoxGeometry(0.32, 0.12, 1.6), std('#6b4a2e', { roughness: 0.95, emissive: '#1d1208', emissiveIntensity: 0.5 }), N);
-      const m4 = new THREE.Matrix4();
-      const q = new THREE.Quaternion();
-      const up = new THREE.Vector3(0, 1, 0);
-      for (let i = 0; i < N; i++) {
-        const an = (i / N) * TAU;
-        q.setFromAxisAngle(up, Math.PI / 2 - an);
-        sleepers.setMatrixAt(i, m4.compose(new THREE.Vector3(Math.cos(an) * TRACK_R, 0.08, Math.sin(an) * TRACK_R), q, new THREE.Vector3(1, 1, 1)));
-      }
-      track.add(sleepers);
-
-      const red = std('#d62839', { roughness: 0.45, metalness: 0.2, emissive: '#3a0610', emissiveIntensity: 0.5 });
-      const navy = std('#2348a8', { roughness: 0.35, metalness: 0.35, envMap: c.env(), emissive: '#0a1430', emissiveIntensity: 0.5 });
-      const black = std('#1c1d24', { roughness: 0.5, metalness: 0.4, emissive: '#08080e', emissiveIntensity: 0.5 });
-      const gold = std('#ffcf4a', { roughness: 0.3, metalness: 0.8, envMap: c.env(), emissive: '#5a3a00', emissiveIntensity: 0.4 });
-      const lit = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.15, 0.6) });
-      const wheel = new THREE.CylinderGeometry(0.4, 0.4, 0.16, 18);
-      wheel.rotateX(Math.PI / 2);
-      const box = new THREE.BoxGeometry(1, 1, 1);
-      const wheels = (xs: number[]) => merge(xs.flatMap((x) => [part(wheel, [x, WY, -0.5]), part(wheel, [x, WY, 0.5])]));
-
-      // the engine (built facing +x, the way it drives)
-      const loco = new THREE.Group();
-      const boilerGeo = new THREE.CylinderGeometry(0.62, 0.62, 2.1, 22);
-      boilerGeo.rotateZ(Math.PI / 2);
-      const band = new THREE.TorusGeometry(0.64, 0.05, 6, 24);
-      band.rotateY(Math.PI / 2);
-      loco.add(
-        new THREE.Mesh(wheels([-1.0, 0.05, 1.05]), red),
-        new THREE.Mesh(merge([
-          part(box, [0, WY + 0.25, 0], [3.3, 0.3, 1.25]),
-          part(new THREE.CylinderGeometry(0.64, 0.64, 0.3, 22), [1.65, 1.68, 0], 1, [0, 0, Math.PI / 2]),
-          part(new THREE.CylinderGeometry(0.34, 0.2, 0.85, 16), [1.3, 2.62, 0]),
-          part(box, [-0.95, 2.67, 0], [1.5, 0.15, 1.65]),
-        ]), black),
-        new THREE.Mesh(boilerGeo, navy),
-        new THREE.Mesh(merge([
-          part(band, [0.0, 1.68, 0]),
-          part(band, [0.8, 1.68, 0]),
-          part(band, [1.45, 1.68, 0]),
-          part(new THREE.SphereGeometry(0.28, 14, 10), [0.45, 2.3, 0]),
-          part(new THREE.TorusGeometry(0.34, 0.06, 6, 18), [1.3, 3.05, 0], 1, [Math.PI / 2, 0, 0]),
-          part(new THREE.ConeGeometry(0.75, 0.8, 4).rotateY(Math.PI / 4), [1.95, 0.62, 0], [1, 1, 1.5], [0, 0, -Math.PI / 2]),
-        ]), gold),
-        new THREE.Mesh(merge([part(box, [-0.95, 1.85, 0], [1.2, 1.5, 1.4]), part(box, [1.72, WY + 0.27, 0], [0.15, 0.35, 1.35])]), red),
-        new THREE.Mesh(merge([
-          part(box, [-0.85, 2.15, 0], [0.55, 0.5, 1.46]),
-          part(new THREE.CylinderGeometry(0.17, 0.17, 0.2, 12), [1.85, 2.15, 0], 1, [0, 0, Math.PI / 2]),
-        ]), lit),
-      );
-      const lamp = glowSprite('#ffd9a0', 1.8, 0.5);
-      lamp.position.set(2.0, 2.15, 0);
-      loco.add(lamp);
-      loco.position.y = 0.12;
-      cars.push(loco);
-
-      // three wagons: presents, snowballs and a sign for where it's going
-      const sign = std('#ffffff', { map: signTexture(), roughness: 0.6, emissive: '#ffffff', emissiveIntensity: 0.25 });
-      sign.emissiveMap = sign.map;
-      const white = std('#ffffff', { roughness: 0.6 });
-      const snow = std('#f2f6ff', { roughness: 0.95, emissive: '#2b3766', emissiveIntensity: 0.5 });
-      ['#ffd23f', '#4ce0a0', '#a66bff'].forEach((color, i) => {
-        const w = new THREE.Group();
-        w.add(
-          new THREE.Mesh(wheels([-0.8, 0.8]), red),
-          new THREE.Mesh(part(box, [0, WY + 0.22, 0], [2.5, 0.25, 1.2]), black),
-          new THREE.Mesh(part(box, [0, 1.45, 0], [2.4, 0.85, 1.2]), std(color, { roughness: 0.45, emissive: color, emissiveIntensity: 0.15 })),
-          new THREE.Mesh(part(box, [0, 1.9, 0], [2.5, 0.1, 1.3]), gold),
-        );
-        if (i === 0) {
-          [['#e23b4f', -0.55, 0.55], ['#3d7bff', 0.45, 0.6], ['#ff7ac8', 0.0, 0.45]].forEach(([cc, x, s], k) => {
-            const p = new THREE.Mesh(box, std(cc as string, { roughness: 0.5, emissive: cc as string, emissiveIntensity: 0.15 }));
-            p.scale.setScalar(s as number);
-            p.position.set(x as number, 2.0 + (s as number) / 2 + (k === 2 ? 0.55 : 0), k === 2 ? 0 : 0.1);
-            p.rotation.y = k * 0.5;
-            w.add(p);
-          });
-        } else if (i === 1) {
-          const balls = [[-0.6, 0.2], [0.0, -0.25], [0.6, 0.15], [-0.25, 0.1], [0.3, 0.0]];
-          w.add(new THREE.Mesh(merge(balls.map(([x, z], k) => part(new THREE.SphereGeometry(0.36, 14, 10), [x, 2.15 + (k > 2 ? 0.45 : 0), z]))), snow));
-        } else {
-          const board = new THREE.Mesh(box, [white, white, white, white, sign, sign]);
-          board.scale.set(2.0, 1.0, 0.1);
-          board.position.set(0, 2.6, 0);
-          w.add(board, new THREE.Mesh(merge([part(box, [-0.7, 2.0, 0], [0.08, 0.4, 0.08]), part(box, [0.7, 2.0, 0], [0.08, 0.4, 0.08])]), gold));
-        }
-        w.position.y = 0.12;
-        cars.push(w);
-      });
-      g.add(track, ...cars, smoke.group);
-      return g;
-    },
-    update(dt, a, c) {
-      track.scale.setScalar(Math.max(0.001, pop(stage(a, 0, 0.4))));
-      // it pulls in and gets up to speed once the track is down
-      const v = 3.2 * smooth(stage(a, 0.3, 0.7));
-      travelled += v * dt;
-      cars.forEach((car, i) => {
-        const th = (travelled - behind[i]) / TRACK_R;
-        car.position.x = Math.cos(th) * TRACK_R;
-        car.position.z = Math.sin(th) * TRACK_R;
-        car.rotation.y = -th - Math.PI / 2;
-        car.rotation.x = Math.sin(travelled * 2.1 + i) * 0.012;
-        car.scale.setScalar(Math.max(0.001, pop(stage(a, 0.25 + i * 0.07, 0.3))));
-      });
-      // puffs of steam from the chimney
-      smoke.update(dt);
-      puffT -= dt * (0.3 + v / 3.2);
-      if (puffT <= 0 && a > 0.4) {
-        puffT = 0.32;
-        const loco = cars[0];
-        loco.updateMatrix();
-        chimney.set(1.3, 3.15, 0).applyMatrix4(loco.matrix);
-        smoke.emit(chimney, rise.set(rand(-0.2, 0.2), rand(1.3, 1.8), rand(-0.2, 0.2)), 0.7, 2.4, 0.5);
-      }
-      if (a <= 0) smoke.clear();
-    },
-  };
-}
-
-// ───────────────────────────── Pingviner ─────────────────────────────
-
-export function penguins(): Effect {
-  const g = new THREE.Group();
-  g.position.copy(PENGUINS_AT);
-  const birds: { root: THREE.Group; body: THREE.Group; fl: THREE.Mesh; fr: THREE.Mesh; size: number }[] = [];
-  const RX = 3.2;
-  const RZ = 1.6;
-  let lap = 0;
-  return {
-    id: 'penguins',
-    look: lookAt(new THREE.Vector3(PENGUINS_AT.x + 0.5, 1.2, PENGUINS_AT.z), [PENGUINS_AT.x + 4, 4.2, PENGUINS_AT.z + 10]),
-    build() {
-      const black = std('#1b2033', { roughness: 0.45, emissive: '#0c1024', emissiveIntensity: 0.6 });
-      const white = std('#f4f6ff', { roughness: 0.6, emissive: '#2b3460', emissiveIntensity: 0.45 });
-      const orange = std('#ff9a1f', { roughness: 0.5, emissive: '#5a2a00', emissiveIntensity: 0.5 });
-      const eyeMat = std('#0c0c10', { roughness: 0.2 });
-      const ball = new THREE.SphereGeometry(1, 24, 16);
-      const dark = merge([part(ball, [0, 0.72, 0], [0.55, 0.72, 0.5]), part(ball, [0, 1.52, 0.02], 0.4)]);
-      const light = merge([
-        part(ball, [0, 0.68, 0.2], [0.44, 0.6, 0.36]),
-        part(ball, [-0.14, 1.56, 0.3], [0.15, 0.18, 0.12]),
-        part(ball, [0.14, 1.56, 0.3], [0.15, 0.18, 0.12]),
-      ]);
-      const eyes = merge([part(ball, [-0.13, 1.6, 0.4], 0.055), part(ball, [0.13, 1.6, 0.4], 0.055)]);
-      const beak = merge([
-        part(new THREE.ConeGeometry(0.1, 0.32, 10), [0, 1.47, 0.5], 1, [Math.PI / 2, 0, 0]),
-        part(ball, [-0.2, 0.05, 0.22], [0.16, 0.06, 0.26]),
-        part(ball, [0.2, 0.05, 0.22], [0.16, 0.06, 0.26]),
-      ]);
-      const flipper = part(ball, [0, -0.35, 0], [0.09, 0.4, 0.22]);
-      const hatGeo = new THREE.ConeGeometry(0.2, 0.55, 14);
-      hatGeo.translate(0, 0.27, 0);
-      [1.15, 0.8, 1.0, 0.75, 0.95].forEach((size, i) => {
+      const of = paints(c.env());
+      const looks: [string, string, string][] = [
+        ['#3557e0', GOLD, PINK], [PINK, CREAM, '#3ddcff'], [GOLD, '#8a4dff', '#3557e0'], ['#26c3b0', PINK, GOLD], ['#8a4dff', GOLD, '#3ddcff'],
+      ];
+      looks.forEach((l, i) => {
         const root = new THREE.Group();
         const body = new THREE.Group();
-        body.add(new THREE.Mesh(dark, black), new THREE.Mesh(light, white), new THREE.Mesh(eyes, eyeMat), new THREE.Mesh(beak, orange));
-        const fl = new THREE.Mesh(flipper, black);
-        fl.position.set(-0.5, 1.05, 0);
-        const fr = new THREE.Mesh(flipper, black);
-        fr.position.set(0.5, 1.05, 0);
-        // party hats, of course
-        const color = PARTY[(i * 2) % PARTY.length];
-        const hat = new THREE.Mesh(hatGeo, std(color, { roughness: 0.5, emissive: color, emissiveIntensity: 0.25 }));
-        hat.position.set(0.05, 1.86, 0);
-        hat.rotation.z = -0.2;
-        const pom = new THREE.Mesh(ball, white);
-        pom.scale.setScalar(0.09);
-        pom.position.y = 0.57;
-        hat.add(pom);
-        body.add(fl, fr, hat);
-        root.add(blob(0.7, 0.45), body);
+        body.add(...chair(...l).build(of));
+        const shadow = blob(1.35, 0.5);
+        root.add(shadow, body);
         g.add(root);
-        birds.push({ root, body, fl, fr, size });
+        all.push({ root, body, shadow, size: [0.86, 0.72, 0.8, 0.66, 0.76][i] });
       });
       return g;
     },
     update(dt, a, c) {
-      // a conga line round and round, waddling
-      lap += dt * 0.32 * smooth(stage(a, 0.3, 0.5));
-      birds.forEach((b, i) => {
-        const th = lap - i * 0.62;
-        b.root.position.set(Math.cos(th) * RX, 0, Math.sin(th) * RZ);
-        b.root.rotation.y = Math.atan2(-RX * Math.sin(th), RZ * Math.cos(th));
-        b.root.scale.setScalar(Math.max(0.001, b.size * pop(stage(a, i * 0.1, 0.35))));
-        const w = c.time * 7 + i * 1.3;
-        b.body.rotation.z = Math.sin(w) * 0.13;
-        b.body.position.y = Math.abs(Math.cos(w)) * 0.06;
-        const flap = Math.abs(Math.sin(w));
-        b.fl.rotation.z = -0.25 - 0.15 * flap;
-        b.fr.rotation.z = 0.25 + 0.15 * flap;
+      hops += (dt / TIME) * smooth(stage(a, 0.55, 0.3));
+      all.forEach((ch, i) => {
+        // each of them gets there from above, one after the other
+        const down = stage(a, i * 0.075, 0.24);
+        const drop = (1 - ease.inQuad(down)) * 9;
+        const hit = stage(a, i * 0.075 + 0.24, 0.16);
+        const thump = Math.sin(hit * Math.PI) * (1 - hit) * 0.55;
+        // a hop: up and forward, then a moment on the ground to gather strength
+        const p = hops * 1 - i * 0.17;
+        const n = Math.floor(p);
+        const f = p - n;
+        const air = Math.min(1, f / 0.62);
+        const still = f > 0.62 ? (f - 0.62) / 0.38 : 0;
+        const go = smooth(stage(a, 0.55, 0.2));
+        const jump = 4 * air * (1 - air) * 0.95 * go;
+        const th = (n + smooth(air)) * 0.13 - i * 0.98;
+        ch.root.position.set(Math.cos(th) * RX, 0, Math.sin(th) * RZ);
+        ch.root.rotation.y = Math.atan2(-RX * Math.sin(th), RZ * Math.cos(th));
+        ch.root.visible = a > i * 0.075;
+        ch.body.position.y = drop + jump;
+        const squash = 1 - 0.15 * Math.sin(still * Math.PI) * go - thump;
+        const long = 1 + 0.07 * (jump > 0 ? Math.abs(1 - 2 * air) : 0) + (down < 1 && down > 0 ? 0.12 : 0);
+        ch.body.scale.set(ch.size * (2 - squash) ** 0.6, ch.size * squash * long, ch.size * (2 - squash) ** 0.6);
+        ch.body.rotation.set((air - 0.5) * 0.26 * go * (jump > 0 ? 1 : 0), 0, Math.sin(c.time * 1.7 + i * 1.9) * 0.03);
+        ch.shadow.material.opacity = 0.5 * stage(a, i * 0.075, 0.2) * (1 - 0.35 * jump);
+        ch.shadow.scale.setScalar(ch.size * (1 - 0.18 * jump));
       });
     },
   };
 }
 
-// ───────────────────────────── Gavebjerg ─────────────────────────────
+// ───────────────────────────── Glastårn ─────────────────────────────
 
-/** [width, height, depth, x, z, bottom, turn, colour, ribbon] – a pile, bottom up. */
-type Gift = [number, number, number, number, number, number, number, string, string];
-const GIFTS: Gift[] = [
-  [1.9, 1.5, 1.7, 0.0, 0.0, 0, 0.15, '#e23b4f', '#ffd23f'],
-  [1.4, 1.1, 1.3, 1.75, 0.35, 0, -0.35, '#2f9e5b', '#ffffff'],
-  [1.6, 1.7, 1.5, -1.75, 0.1, 0, 0.45, '#3d7bff', '#ffd23f'],
-  [1.1, 0.9, 1.1, 0.75, 1.55, 0, 0.6, '#ffd23f', '#e23b4f'],
-  [1.0, 0.8, 1.0, -0.8, 1.6, 0, -0.3, '#a66bff', '#ffffff'],
-  [1.3, 1.2, 1.2, 0.3, -1.6, 0, 0.8, '#ff7ac8', '#ffffff'],
-  [0.9, 0.7, 0.9, 2.55, 1.45, 0, 0.2, '#ff9f1c', '#3d7bff'],
-  [1.2, 1.0, 1.1, -2.7, 1.3, 0, 0.1, '#4ce0a0', '#e23b4f'],
-  [1.35, 1.1, 1.25, 0.15, 0.05, 1.5, -0.25, '#3ddcff', '#e23b4f'],
-  [1.0, 0.85, 0.95, 1.7, 0.35, 1.1, 0.55, '#e23b4f', '#ffffff'],
-  [1.1, 1.0, 1.0, -1.7, 0.15, 1.7, -0.6, '#ffd23f', '#2f9e5b'],
-  [0.95, 0.85, 0.9, 0.25, 0.1, 2.6, 0.35, '#a66bff', '#ffd23f'],
-  [0.7, 0.7, 0.7, -1.6, 0.2, 2.7, 0.9, '#ff7ac8', '#ffffff'],
-  [0.6, 0.6, 0.6, 0.3, 0.15, 3.45, 0.2, '#e23b4f', '#ffd23f'],
-];
+const LAYERS = 4;
+const STEP = 1.14;
+const GLASS_H = 1.07;
+const TABLE = 1.15;
+/** The top glass (the bottle aims for it). */
+export const TOP_GLASS = new THREE.Vector3(GLASSES_AT.x, TABLE + (LAYERS - 0.12) * GLASS_H, GLASSES_AT.z);
 
-export function presents(): Effect {
+/** Thirty glasses on top of each other: first empty and nervous, later full of whatever comes out of the bottle. */
+export function glassTower(): Effect {
   const g = new THREE.Group();
-  g.position.copy(PRESENTS_AT);
-  faceBoard(g, PRESENTS_AT);
-  const boxes: { m: THREE.Group; y: number; turn: number; at: number }[] = [];
-  const shadow = blob(4.4, 0.5);
+  g.position.copy(GLASSES_AT);
+  g.rotation.y = -0.42;
+  const table = new THREE.Group();
+  const shadow = blob(3.9, 0.55);
+  let glasses: THREE.InstancedMesh | null = null;
+  let drinks: THREE.InstancedMesh | null = null;
+  const spots: { layer: number; x: number; z: number; at: number }[] = [];
+  for (let k = 0; k < LAYERS; k++) {
+    const n = LAYERS - k;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) spots.push({ layer: k, x: (i - (n - 1) / 2) * STEP, z: (j - (n - 1) / 2) * STEP, at: 0.12 + k * 0.17 + ((i * 3 + j * 5) % 7) * 0.012 });
+  }
+  /** How many layers are full (from the top). */
+  let full = 0;
+  let before = 0;
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const e = new THREE.Euler();
+  const p = new THREE.Vector3();
+  const s = new THREE.Vector3();
   return {
-    id: 'presents',
-    look: lookAt(new THREE.Vector3(PRESENTS_AT.x - 0.5, 1.9, PRESENTS_AT.z), [PRESENTS_AT.x - 5, 5, PRESENTS_AT.z + 11]),
-    build() {
-      const box = new THREE.BoxGeometry(1, 1, 1);
-      const loop = new THREE.TorusGeometry(0.26, 0.08, 8, 20);
-      const bow = merge([part(loop, [-0.2, 0.14, 0], 1, [0, 0, 0.5]), part(loop, [0.2, 0.14, 0], 1, [0, 0, -0.5]), part(new THREE.SphereGeometry(0.12, 10, 8), [0, 0.06, 0])]);
-      const ribbons = new Map<string, THREE.MeshStandardMaterial>();
-      const ribbon = (cc: string) => {
-        let m = ribbons.get(cc);
-        if (!m) {
-          m = std(cc, { metalness: 0.5, roughness: 0.3, emissive: cc, emissiveIntensity: 0.15 });
-          ribbons.set(cc, m);
-        }
-        return m;
-      };
-      GIFTS.forEach(([w, h, d, x, z, y, turn, color, rib], i) => {
-        const p = new THREE.Group();
-        const body = new THREE.Mesh(box, std(color, { roughness: 0.55, emissive: color, emissiveIntensity: 0.12 }));
-        body.scale.set(w, h, d);
-        body.position.y = h / 2;
-        const bands = merge([
-          part(box, [0, h / 2, 0], [w + 0.03, h + 0.03, 0.16]),
-          part(box, [0, h / 2, 0], [0.16, h + 0.03, d + 0.03]),
-          part(bow, [0, h, 0], Math.min(w, d) * 0.75),
-        ]);
-        p.add(body, new THREE.Mesh(bands, ribbon(rib)));
-        p.position.set(x, y, z);
-        p.rotation.y = turn;
-        g.add(p);
-        boxes.push({ m: p, y, turn, at: (i / GIFTS.length) * 0.6 });
-      });
-      g.add(shadow);
+    id: 'glasses',
+    look: lookAt(new THREE.Vector3(GLASSES_AT.x - 0.4, 3.1, GLASSES_AT.z), [GLASSES_AT.x - 4.4, 5.6, GLASSES_AT.z + 10.5]),
+    build(c) {
+      const of = paints(c.env());
+      const b = new Bag();
+      // a round table with a cloth in folds, and a gold tray
+      const cloth = new THREE.CylinderGeometry(3.1, 3.35, TABLE, 72, 5, true);
+      const cp = cloth.attributes.position as THREE.BufferAttribute;
+      for (let i = 0; i < cp.count; i++) {
+        const low = 0.5 - cp.getY(i) / TABLE;
+        const an = Math.atan2(cp.getZ(i), cp.getX(i));
+        const k = 1 + Math.sin(an * 26) * 0.03 * low;
+        cp.setXYZ(i, cp.getX(i) * k, cp.getY(i), cp.getZ(i) * k);
+      }
+      cloth.computeVertexNormals();
+      b.add(cloth, (_x, y, _z, out) => out.set(y < 0.16 ? GOLD : '#3a4cc4'), [0, TABLE / 2, 0]);
+      b.add(cyl(3.1, 3.1, 0.02, 60), '#3a4cc4', [0, TABLE - 0.02, 0]);
+      b.add(cyl(2.75, 2.75, 0.04, 60), '#141c5c', [0, TABLE + 0.01, 0], [0, 0, 0], 1, 'skin');
+      b.add(turned([[2.72, 0.03], [2.86, 0.16], [2.94, 0.13], [2.78, 0]], 60), GOLD, [0, TABLE, 0], [0, 0, 0], 1, 'metal');
+      table.add(...b.build(of));
+      const glass = turned([[0.32, 0], [0.34, 0.03], [0.08, 0.08], [0.05, 0.2], [0.05, 0.46], [0.1, 0.54], [0.36, 0.66], [0.54, 0.84], [0.57, GLASS_H], [0.545, GLASS_H], [0.51, 0.85], [0.34, 0.69], [0.06, 0.58]], 16);
+      const see = clearGlass('#cfe6ff', 0.6);
+      see.envMap = c.env();
+      see.envMapIntensity = 1.35;
+      glasses = new THREE.InstancedMesh(glass, see, spots.length);
+      glasses.renderOrder = 3;
+      glasses.frustumCulled = false;
+      // what's in them: every glass its own flavour
+      drinks = new THREE.InstancedMesh(turned([[0, 0], [0.28, 0.08], [0.47, 0.26], [0.5, 0.36], [0, 0.36]], 14), withRim(new THREE.MeshStandardMaterial({ roughness: 0.12, envMap: c.env(), envMapIntensity: 0.7 }), { wrap: 1.3, strength: 0.5 }), spots.length);
+      drinks.frustumCulled = false;
+      const col = new THREE.Color();
+      spots.forEach((_, i) => drinks!.setColorAt(i, col.set(['#ffc23d', '#ff7aa8', '#ffd76a', '#ff9a4a', '#ff5f95'][(i * 7) % 5])));
+      g.add(shadow, table, glasses, drinks);
       return g;
     },
-    update(_dt, a, c) {
-      // they drop out of the sky one after the other and bounce into a pile
-      shadow.material.opacity = 0.5 * stage(a, 0, 0.3);
-      for (const b of boxes) {
-        const k = stage(a, b.at, 0.35);
-        b.m.visible = k > 0;
-        b.m.position.y = b.y + (1 - ease.outBounce(k)) * 9;
-        b.m.rotation.y = b.turn;
-      }
-      // now and then the little one on top can't sit still
-      const top = boxes[boxes.length - 1];
-      const ph = (c.time % 4.5) / 0.6;
-      if (a >= 1 && ph < 1) {
-        top.m.position.y = top.y + Math.sin(ph * Math.PI) * 0.6;
-        top.m.rotation.y = top.turn + ease.inOutCubic(ph) * Math.PI * 0.5;
-      }
+    update(dt, a, c) {
+      // the bottle has been opened: it runs down from glass to glass
+      const poured = c.amount('champagne');
+      if (a <= 0) full = 0;
+      else if (poured <= 0) full = Math.max(0, full - dt * 3);
+      else if (before <= 0 && a >= 1 && poured >= 1) full = LAYERS;
+      else if (poured > 0.78) full = Math.min(LAYERS, full + dt * 1.9);
+      before = a;
+      const up = pop(stage(a, 0, 0.2));
+      table.scale.set(up, Math.max(0.001, up), up);
+      shadow.material.opacity = 0.55 * stage(a, 0, 0.2);
+      if (!glasses || !drinks) return;
+      const t = c.time;
+      // when the last one is on, the whole tower has to think about whether it wants to stay up
+      const scare = a < 1 ? stage(a, 0.7, 0.12) * (1 - stage(a, 0.86, 0.14)) : 0;
+      const lean = Math.sin(t * 1.3) * 0.006 + Math.sin(t * 5.2) * 0.05 * scare;
+      spots.forEach((sp, i) => {
+        const k = stage(a, sp.at, 0.2);
+        const y = TABLE + 0.04 + sp.layer * GLASS_H;
+        const drop = (1 - ease.outBounce(k)) * 2.6;
+        const h = y - TABLE;
+        const off = lean * h * (1 + h * 0.22);
+        e.set(Math.sin(t * 1.1 + 1) * 0.003 * h, 0, -lean * (1 + h * 0.4));
+        q.setFromEuler(e);
+        p.set(sp.x + off, y + drop - Math.abs(sp.x) * Math.abs(lean) * 0.2, sp.z + Math.sin(t * 1.1 + 1) * 0.003 * h * h);
+        const size = k > 0 ? 0.6 + 0.4 * Math.min(1, k * 3) : 0;
+        glasses!.setMatrixAt(i, m.compose(p, q, s.setScalar(size)));
+        const f = THREE.MathUtils.clamp(full - (LAYERS - 1 - sp.layer), 0, 1);
+        p.addScaledVector(s.set(0, 1, 0).applyQuaternion(q), 0.61);
+        const w = f <= 0 ? 0 : 0.45 + 0.55 * f ** 0.6;
+        drinks!.setMatrixAt(i, m.compose(p, q, s.set(w, Math.max(0.0001, f), w)));
+      });
+      glasses.instanceMatrix.needsUpdate = true;
+      drinks.instanceMatrix.needsUpdate = true;
+      drinks.visible = full > 0;
     },
   };
 }
@@ -609,7 +227,8 @@ export function presents(): Effect {
 // ───────────────────────────── Børnebobler ─────────────────────────────
 
 function labelTexture(): THREE.CanvasTexture {
-  // wraps round the bottle; the middle of the canvas faces the board
+  // wraps round the bottle; the middle of the canvas faces the board. The text sits a little to the right of it, so that
+  // it can be read both from there and by the camera that shows the bottle being opened
   return canvasTexture(1024, 224, (ctx) => {
     ctx.fillStyle = '#fff3d6';
     ctx.fillRect(0, 0, 1024, 224);
@@ -618,12 +237,13 @@ function labelTexture(): THREE.CanvasTexture {
     ctx.fillRect(0, 204, 1024, 10);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#c8102e';
-    ctx.font = '700 64px "Fredoka", "Baloo 2", system-ui, sans-serif';
-    ctx.fillText('BØRNEBOBLER', 512, 96);
-    ctx.fillStyle = '#8a6a1c';
-    ctx.font = '600 30px "Fredoka", "Baloo 2", system-ui, sans-serif';
-    ctx.fillText('★ ÅRGANG 2027 ★', 512, 160);
+    ctx.fillStyle = NIGHT;
+    ctx.font = `700 60px ${FONT}`;
+    ctx.fillText('BØRNE-', 550, 62);
+    ctx.fillText('BOBLER', 550, 118);
+    ctx.fillStyle = PINK;
+    ctx.font = `700 32px ${FONT}`;
+    ctx.fillText('★ 2027 ★', 550, 174);
   });
 }
 
@@ -631,50 +251,53 @@ export function champagne(): Effect {
   const g = new THREE.Group();
   g.position.copy(BOTTLE_AT);
   faceBoard(g, BOTTLE_AT);
+  g.updateMatrixWorld(true);
   const bottle = new THREE.Group();
   const cork = new THREE.Group();
-  const shadow = blob(2.4, 0.5);
+  const shadow = blob(3, 0.5);
+  const SIZE = 1.25;
+  /** What flies out when it's opened. */
+  let spray: THREE.InstancedMesh | null = null;
+  const drops = Array.from({ length: 46 }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), s: 0, life: 0 }));
+  /** The arc over to the top glass, and the bubbles in it. */
+  let arc: THREE.Mesh<THREE.TubeGeometry, THREE.Material> | null = null;
   let bubbles: THREE.InstancedMesh | null = null;
-  const BUB = 70;
-  const bub = Array.from({ length: BUB }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), t: 0, life: 0, s: 0 }));
-  let nextBub = 0;
-  let fizz = 0;
-  /** -1: in the bottle; then seconds since it popped. */
-  let corkT = -1;
+  const BUB = 52;
+  const ARC = 44;
+  const bub = Array.from({ length: BUB }, () => ({ at: Math.random(), speed: rand(0.42, 0.6), x: rand(-1, 1), y: rand(-1, 1), s: rand(0.55, 1.25) }));
+  const target = g.worldToLocal(TOP_GLASS.clone());
+  /** Seconds since it popped (−1: the cork is in). */
+  let since = -1;
+  let before = 0;
   const corkV = new THREE.Vector3();
   const mouth = new THREE.Vector3();
+  const from = new THREE.Vector3();
+  const at = new THREE.Vector3();
   const m4 = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const sc = new THREE.Vector3();
   const MOUTH_Y = 8.05;
-  let lastA = 0;
-  /** The cork comes down and lies in the snow. */
-  const land = () => {
-    corkT = 9;
-    cork.position.y = 0.45;
-    cork.rotation.set(0.3, 0.6, Math.PI / 2);
+  const TILT = new THREE.Euler(0.13, 0, 0.17);
+  mouth.set(0, MOUTH_Y * SIZE, 0).applyEuler(TILT);
+  /** Along the arc: 0 = at the bottle, 1 = in the glass. */
+  const onArc = (k: number, out: THREE.Vector3) => {
+    out.lerpVectors(mouth, target, k);
+    out.y += 4 * k * (1 - k) * 2.2;
+    return out;
   };
+  const line = new THREE.CatmullRomCurve3(Array.from({ length: 15 }, (_, i) => onArc(i / 14, new THREE.Vector3())));
   const restCork = () => {
-    cork.position.set(-4.7, 0, 3.3);
-    cork.scale.setScalar(1);
-    land();
-  };
-  const spawn = (v: THREE.Vector3, life: number, s: number) => {
-    const b = bub[nextBub];
-    nextBub = (nextBub + 1) % BUB;
-    b.p.copy(mouth);
-    b.v.copy(v);
-    b.t = 0;
-    b.life = life;
-    b.s = s;
+    cork.position.set(-2.4, 0.52, 3.2);
+    cork.rotation.set(0.3, 0.6, Math.PI / 2);
+    cork.scale.setScalar(SIZE);
   };
   return {
     id: 'champagne',
-    look: lookAt(new THREE.Vector3(BOTTLE_AT.x - 0.5, 5, BOTTLE_AT.z), [BOTTLE_AT.x - 8, 6.5, BOTTLE_AT.z + 15]),
+    look: lookAt(new THREE.Vector3(BOTTLE_AT.x - 2.6, 6.2, BOTTLE_AT.z + 2), [BOTTLE_AT.x - 3.6, 7.4, BOTTLE_AT.z + 23]),
     build(c) {
       const v2 = (r: number, y: number) => new THREE.Vector2(r, y);
       const glass = new THREE.MeshPhysicalMaterial({
-        color: '#1f6e3a', roughness: 0.12, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.1, envMap: c.env(), envMapIntensity: 1.4, emissive: '#06240f', emissiveIntensity: 0.7,
+        color: '#27349a', roughness: 0.12, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.1, envMap: c.env(), envMapIntensity: 1.5, emissive: '#0c1348', emissiveIntensity: 0.9,
       });
       const shape = [v2(0, 0), v2(1.25, 0), v2(1.32, 0.15), v2(1.35, 0.5), v2(1.35, 4.2), v2(1.3, 4.7), v2(1.05, 5.4), v2(0.7, 6.0), v2(0.5, 6.5), v2(0.46, 7.6), v2(0.5, 7.75), v2(0.5, 7.95), v2(0.42, 8.0)];
       const gold = std('#e8c25a', { metalness: 0.85, roughness: 0.3, envMap: c.env(), emissive: '#4a3205', emissiveIntensity: 0.4 });
@@ -685,125 +308,162 @@ export function champagne(): Effect {
         std('#ffffff', { map: tex, roughness: 0.6, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.25 }),
       );
       label.position.y = 2.6;
-      // a mushroom of a cork, with a wire cage
+      // a mushroom of a cork
       cork.add(new THREE.Mesh(merge([
         part(new THREE.CylinderGeometry(0.42, 0.38, 0.5, 18), [0, 0.25, 0]),
         part(new THREE.SphereGeometry(0.55, 18, 10, 0, TAU, 0, Math.PI / 2), [0, 0.48, 0], [1, 0.7, 1]),
       ]), std('#c8935a', { roughness: 0.9, emissive: '#3a2410', emissiveIntensity: 0.4 })));
-      cork.position.y = MOUTH_Y - 0.1;
       bottle.add(new THREE.Mesh(new THREE.LatheGeometry(shape, 40), glass), new THREE.Mesh(new THREE.LatheGeometry(foil, 40), gold), label);
-      bottle.rotation.set(0.05, 0, 0.1);
-      bubbles = new THREE.InstancedMesh(
-        new THREE.SphereGeometry(0.16, 12, 8),
-        new THREE.MeshStandardMaterial({ color: '#fff3c4', transparent: true, opacity: 0.8, roughness: 0.05, metalness: 0.2, envMap: c.env(), emissive: '#ffe9a0', emissiveIntensity: 0.45, depthWrite: false }),
-        BUB,
-      );
-      bubbles.frustumCulled = false;
-      for (let i = 0; i < BUB; i++) bubbles.setMatrixAt(i, m4.makeScale(0, 0, 0));
-      g.add(shadow, bottle, cork, bubbles);
+      bottle.rotation.copy(TILT);
+      const drink = new THREE.MeshStandardMaterial({ color: '#ffd77a', transparent: true, opacity: 0.62, roughness: 0.05, envMap: c.env(), emissive: '#ffb43c', emissiveIntensity: 0.55, depthWrite: false });
+      arc = new THREE.Mesh(new THREE.TubeGeometry(line, ARC, 0.13, 8), drink);
+      arc.renderOrder = 2;
+      const shine = new THREE.MeshStandardMaterial({ color: '#fff3c4', roughness: 0.05, metalness: 0.2, envMap: c.env(), emissive: '#ffe08a', emissiveIntensity: 0.6 });
+      bubbles = new THREE.InstancedMesh(new THREE.SphereGeometry(0.17, 12, 8), shine, BUB);
+      spray = new THREE.InstancedMesh(new THREE.SphereGeometry(0.17, 10, 7), shine, drops.length);
+      for (const m of [bubbles, spray]) m.frustumCulled = false;
+      g.add(shadow, bottle, cork, arc, bubbles, spray);
       return g;
     },
     update(dt, a, c) {
+      if (a <= 0) since = -1;
       // it rises out of the snow …
-      const e = pop(stage(a, 0, 0.55));
-      bottle.scale.set(0.6 + 0.4 * e, Math.max(0.001, e), 0.6 + 0.4 * e);
+      const e = pop(stage(a, 0, 0.42));
+      bottle.scale.set(SIZE * (0.6 + 0.4 * e), Math.max(0.001, SIZE * e), SIZE * (0.6 + 0.4 * e));
       shadow.material.opacity = 0.5 * stage(a, 0, 0.3);
-      bottle.updateMatrix();
-      mouth.set(0, MOUTH_Y, 0).applyMatrix4(bottle.matrix);
-      // … and pops its cork (or, back from a game, the cork is already lying in the snow)
-      if (corkT < 0) {
-        if (lastA <= 0 && a >= 1) restCork();
-        else if (a > 0.6) {
-          corkT = 0;
-          corkV.set(-2.2, 12, 1.6);
-          for (let i = 0; i < 40; i++) spawn(new THREE.Vector3(rand(-1.6, 1.6), rand(5, 10), rand(-1.6, 1.6)), rand(1.2, 1.9), rand(0.7, 1.3));
+      if (since < 0) {
+        // … and the cork creeps up, until it can't be held back (back from a game, it's lying in the snow already)
+        if (before <= 0 && a >= 1) {
+          since = 99;
+          restCork();
+        } else if (a > 0.5) {
+          since = 0;
+          corkV.set(-1.6, 13, 2.4);
+          for (const d of drops) {
+            d.p.copy(mouth);
+            d.v.set(rand(-2.2, 1.6), rand(5, 11), rand(-1.4, 2));
+            d.s = rand(0.6, 1.4);
+            d.life = rand(1.1, 1.8);
+          }
         } else {
-          cork.position.copy(mouth);
-          cork.rotation.copy(bottle.rotation);
-          cork.scale.setScalar(Math.max(0.001, e));
+          const creep = stage(a, 0.28, 0.22);
+          cork.position.copy(mouth).multiplyScalar(Math.max(0.001, e) * (1 + creep * 0.045 - 0.012));
+          cork.rotation.set(TILT.x, 0, TILT.z + Math.sin(c.time * 24) * 0.05 * creep);
+          cork.scale.setScalar(Math.max(0.001, SIZE * e));
         }
+      } else if (since < 90) {
+        if (cork.position.y > 0.52 || corkV.y > 0) {
+          corkV.y -= 18 * dt;
+          cork.position.addScaledVector(corkV, dt);
+          cork.rotation.x += dt * 9;
+          cork.rotation.z += dt * 4;
+          if (cork.position.y <= 0.52) {
+            corkV.set(0, 0, 0);
+            restCork();
+          }
+        }
+        since += dt;
       }
-      if (corkT >= 0 && corkT < 9) {
-        corkT += dt;
-        corkV.y -= 18 * dt;
-        cork.position.addScaledVector(corkV, dt);
-        cork.rotation.x += dt * 9;
-        cork.rotation.z += dt * 4;
-        if (cork.position.y < 0.45) land();
+      before = a;
+      if (!bubbles || !spray || !arc) return;
+      // the first of it goes straight up …
+      spray.visible = since >= 0 && since < 2;
+      if (spray.visible) {
+        drops.forEach((d, i) => {
+          d.v.y -= 15 * dt;
+          d.p.addScaledVector(d.v, dt);
+          const left = 1 - since / d.life;
+          spray!.setMatrixAt(i, m4.compose(d.p, q, sc.setScalar(left > 0 ? d.s * Math.min(1, left * 3) : 0)));
+        });
+        spray.instanceMatrix.needsUpdate = true;
       }
-      lastA = a;
-      if (bubbles) bubbles.visible = a > 0;
-      if (!bubbles || a <= 0) return;
-      // a gentle fizz from the open bottle
-      fizz -= dt;
-      if (corkT >= 0 && fizz <= 0) {
-        fizz = rand(0.25, 0.45);
-        spawn(new THREE.Vector3(rand(-0.25, 0.25), rand(1.0, 1.6), rand(-0.25, 0.25)), rand(2.5, 3.5), rand(0.45, 0.8));
-      }
+      // … and then it finds the glasses, if there are any
+      const glasses = c.amount('glasses');
+      const run = since < 0 ? 0 : stage(since, 0.2, 0.55) * Math.min(1, 0.4 + a) * stage(glasses, 0.5, 0.5);
+      arc.visible = bubbles.visible = run > 0;
+      if (!run) return;
+      arc.geometry.setDrawRange(0, Math.floor(run * ARC) * 8 * 6);
       bub.forEach((b, i) => {
-        if (b.t >= b.life) {
-          bubbles!.setMatrixAt(i, m4.makeScale(0, 0, 0));
-          return;
-        }
-        b.t += dt;
-        b.v.y -= (b.v.y > 2.5 ? 7 : 0) * dt;
-        b.p.addScaledVector(b.v, dt);
-        b.p.x += Math.sin(c.time * 3 + i) * dt * 0.3;
-        const k = b.t / b.life;
-        const s = b.s * Math.min(1, k * 8) * (1 - k * k) * a;
-        bubbles!.setMatrixAt(i, m4.compose(b.p, q, sc.setScalar(Math.max(0, s))));
+        b.at = (b.at + dt * b.speed) % 1;
+        const k = b.at;
+        onArc(k, at);
+        from.set(b.x, b.y + Math.sin(c.time * 2 + i) * 0.4, b.x * b.y).multiplyScalar(0.05 + 0.13 * k);
+        at.add(from);
+        bubbles!.setMatrixAt(i, m4.compose(at, q, sc.setScalar(k < run ? b.s * Math.min(1, k * 9, (1 - k) * 7) : 0)));
       });
       bubbles.instanceMatrix.needsUpdate = true;
     },
   };
 }
 
-// ───────────────────────────── Krystal-glimmer om kuberne ─────────────────────────────
+// ───────────────────────────── Isterninger ─────────────────────────────
 
-const SPARK_VERT = /* glsl */ `
-  attribute float seed;
+const FIZZ_VERT = /* glsl */ `
+  attribute vec3 seed;
   uniform float uTime;
-  uniform float uRes;
+  uniform float uScale;
   varying float vA;
+  varying float vRing;
   void main() {
-    vA = pow(max(0.0, sin(uTime * (1.5 + seed * 3.0) + seed * 40.0)), 8.0);
-    vec4 mv = modelViewMatrix * vec4(position, 1.0);
-    gl_PointSize = (8.0 + seed * 10.0) * (20.0 / -mv.z) * uRes;
+    vec3 p = position;
+    vRing = step(0.45, seed.y);
+    // the bubbles rise to the surface and sway a little; the glitter stays where it is
+    float run = uTime * (0.045 + 0.05 * seed.x) + seed.z;
+    float k = fract(run);
+    if (vRing > 0.5) {
+      p.y = k * 15.0;
+      p.x += sin(uTime * (0.6 + seed.x) + seed.z * 40.0) * 0.35;
+      vA = smoothstep(0.0, 0.08, k) * (1.0 - smoothstep(0.86, 1.0, k)) * 0.75;
+    } else {
+      vA = pow(max(0.0, sin(uTime * (0.8 + seed.x * 1.4) + seed.z * 40.0)), 8.0);
+    }
+    vec4 mv = modelViewMatrix * vec4(p, 1.0);
+    gl_PointSize = (0.16 + seed.x * 0.22) * uScale / -mv.z;
     gl_Position = projectionMatrix * mv;
   }
 `;
-const SPARK_FRAG = /* glsl */ `
+const FIZZ_FRAG = /* glsl */ `
   uniform float uAmt;
   varying float vA;
+  varying float vRing;
   void main() {
     vec2 p = gl_PointCoord - 0.5;
-    float star = max((1.0 - smoothstep(0.0, 0.08, abs(p.x))) * (1.0 - smoothstep(0.0, 0.5, abs(p.y))), (1.0 - smoothstep(0.0, 0.08, abs(p.y))) * (1.0 - smoothstep(0.0, 0.5, abs(p.x))));
-    star += (1.0 - smoothstep(0.0, 0.18, length(p)));
-    gl_FragColor = vec4(vec3(2.0, 2.0, 2.4) * star * vA * uAmt, 1.0);
+    float r = length(p);
+    vec3 col;
+    if (vRing > 0.5) {
+      // a bubble: a bright edge, and the light in the corner
+      float edge = smoothstep(0.3, 0.43, r) * (1.0 - smoothstep(0.43, 0.5, r));
+      float dot0 = 1.0 - smoothstep(0.02, 0.1, length(p - vec2(-0.16, -0.16)));
+      col = vec3(1.0, 0.86, 0.55) * edge * 1.1 + vec3(1.5) * dot0;
+    } else {
+      float star = max((1.0 - smoothstep(0.0, 0.08, abs(p.x))) * (1.0 - smoothstep(0.0, 0.5, abs(p.y))), (1.0 - smoothstep(0.0, 0.08, abs(p.y))) * (1.0 - smoothstep(0.0, 0.5, abs(p.x))));
+      col = vec3(2.0, 2.0, 2.4) * (star + 1.0 - smoothstep(0.0, 0.18, r));
+    }
+    gl_FragColor = vec4(col * vA * uAmt, 1.0);
   }
 `;
 
-/** The crystal cubes themselves are restyled by the board; this adds the glitter around them. */
-export function crystalSparkles(): Effect {
+/** The cubes themselves are turned into ice by the board; this puts them in a glass full of bubbles. */
+export function iceCubes(): Effect {
   let mat: THREE.ShaderMaterial | null = null;
   return {
     id: 'crystal',
     look: { pos: [0, 8.2, 17.5], target: [0, 7.4, 0] },
     build() {
-      const N = 260;
+      const N = 230;
       const pos = new Float32Array(N * 3);
-      const seed = new Float32Array(N);
+      const seed = new Float32Array(N * 3);
       for (let i = 0; i < N; i++) {
-        pos.set([rand(-8, 8), rand(0.5, 13), rand(-1.5, 2)], i * 3);
-        seed[i] = Math.random();
+        pos.set([rand(-9.5, 9.5), rand(0.5, 13), rand(-2.2, 1.8)], i * 3);
+        seed.set([Math.random(), Math.random(), Math.random()], i * 3);
       }
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-      geo.setAttribute('seed', new THREE.BufferAttribute(seed, 1));
+      geo.setAttribute('seed', new THREE.BufferAttribute(seed, 3));
       mat = new THREE.ShaderMaterial({
-        vertexShader: SPARK_VERT,
-        fragmentShader: SPARK_FRAG,
-        uniforms: { uTime: { value: 0 }, uAmt: { value: 0 }, uRes: { value: 1 } },
+        vertexShader: FIZZ_VERT,
+        fragmentShader: FIZZ_FRAG,
+        uniforms: { uTime: { value: 0 }, uAmt: { value: 0 }, uScale: { value: 1000 } },
         transparent: true,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
@@ -814,7 +474,7 @@ export function crystalSparkles(): Effect {
       if (!mat) return;
       mat.uniforms.uTime.value = c.time;
       mat.uniforms.uAmt.value = a;
-      mat.uniforms.uRes.value = c.pixelScale;
+      mat.uniforms.uScale.value = pointScale(c);
     },
   };
 }

@@ -18,10 +18,10 @@ export const LOEB = {
 
   // Lyskæden
   lys: 'Lyskæden er tændt! Bliv sammen, til alle pærer lyser. Det er godt for farten og for familien.',
-  slyng1: 'Slynget afsted! Det er fysik. Eller jul. Jeg blander dem sammen.',
+  slyng1: 'Slynget afsted! Det er fysik. Eller fyrværkeri. Jeg blander dem sammen.',
   slyng2: 'Den bageste fik et ordentligt spark. Med lys i. Sådan burde man altid få hjælp.',
   slyng3: 'Fuld lyskæde, fuld fart! Nu ved jeg, hvorfor I gemmer dem i en kasse på loftet.',
-  snubl1: 'Viklet ind i en lyskæde! Den vogn ligner mit juletræ, bare hurtigere.',
+  snubl1: 'Viklet ind i en lyskæde! Den vogn ligner et diskotek på hjul.',
   snubl2: 'Man kører ikke igennem folks lyskæde. Man siger, at den er flot, og kører udenom.',
 
   // Tingene fra gaverne

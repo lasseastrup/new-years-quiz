@@ -5,88 +5,41 @@
 //  og slutningen), og `fieldSecs` er tiden fra ét felt til det næste. Ud fra dem
 //  regner tidsplanen ud, hvornår I er færdige. Den lærer selv jeres tempo.
 // ─────────────────────────────────────────────────────────────────────────────
+import { CONFIG } from './config.ts';
 import type { SceneDef } from './engine/scene.ts';
-import { Slides2023, Takeover, Installer } from './scenes/act0.ts';
-import { FairPlay } from './scenes/fairplay.ts';
-import { TeamsScene } from './scenes/teams.ts';
-import { Board2D } from './scenes/board2d.ts';
+import { Slides2023 } from './scenes/opening/slides.ts';
+import { Takeover } from './scenes/opening/takeover.ts';
+import { FairPlay } from './scenes/opening/fairplay.ts';
+import { TeamsScene } from './scenes/opening/teams.ts';
+import { BoardHall } from './scenes/hall/board.ts';
 import { Board3D } from './scenes/act3.ts';
-import { Enter3D } from './scenes/enter3d.ts';
 import { Trailer } from './scenes/trailer/trailer.ts';
+import { BreakScene } from './scenes/pause/pause.ts';
 import { Midnight } from './scenes/midnight.ts';
 import { Credits } from './scenes/credits.ts';
 import { FinaleGame } from './games/final/final.ts';
 import { ShopScene } from './games/final/shop.ts';
 import { BossGame } from './games/boss/boss.ts';
 import { Ceremony } from './scenes/gala/ceremony.ts';
-import { LINES } from './content/lines.ts';
 
 export const RUNNING_ORDER: SceneDef[] = [
   // ── AKT 0: "Det kedelige diasshow" (ligner 2023 til forveksling) ──
   { id: 'slides2023', title: 'Det kedelige diasshow', secs: 45, create: (s) => new Slides2023(s) },
-  { id: 'takeover', title: 'Kurt overtager showet', secs: 75, create: (s) => new Takeover(s) },
-  {
-    id: 'update1',
-    title: 'Opdatering 1: Farver',
-    secs: 15,
-    create: (s) =>
-      new Installer(s, {
-        n: 1,
-        title: 'FARVE-PAKKEN',
-        sub: 'Fordi grå ikke er en farve. Det er en tilstand.',
-        look: 0,
-        level: 0,
-        mode: 'off',
-        doneText: 'OPDATERING FÆRDIG – genstarter i farver!',
-        steps: [
-          'Downloader farver fra regnbuen …',
-          'Fjerner grå baggrund (den får lov at gå på pension) …',
-          'Installerer en rund og glad skrifttype …',
-          'Fylder konfettikanonerne …',
-          'Leder efter kedelighed … fandt 2.023 stk. Sletter …',
-          'Skruer op for sjov … 11 ud af 10',
-        ],
-      }),
-  },
+  { id: 'takeover', title: 'Kurt bryder ud i 3D', secs: 150, create: (s) => new Takeover(s) },
 
   // ── AKT 1: Farver ──
-  { id: 'teams', title: 'Mød holdene + controllere', secs: 330, create: (s) => new TeamsScene(s) },
-  { id: 'fairplay', title: 'Kurts fair-play-regler', secs: 105, create: (s) => new FairPlay(s) },
+  { id: 'teams', title: 'Mød holdene + controllere', secs: 190, create: (s) => new TeamsScene(s) },
+  { id: 'fairplay', title: 'Kurts fair-play-regler', secs: 62, create: (s) => new FairPlay(s) },
   // ── AKT 2: RUNDE 1 (spilleplade i 2D, 100–400 point) ──
   // Pladen starter som et gråt 2023-dias. "Opdatering 2" installerer sig selv
   // undervejs: én opgradering for hvert felt, der bliver spillet.
-  { id: 'board1', title: 'Runde 1: Spillepladen', secs: 85, fieldSecs: 150, create: (s) => new Board2D(s) },
-  {
-    id: 'update3',
-    title: 'Opdatering 3: Den tredje dimension',
-    secs: 15,
-    create: (s) =>
-      new Installer(s, {
-        n: 3,
-        title: 'DEN TREDJE DIMENSION 🧊',
-        sub: 'Bredde ✔ Højde ✔ Dybde … installeres nu.',
-        look: 1,
-        level: 2,
-        mode: 'backdrop',
-        cls: 'tilt3d',
-        intro: LINES.update3a,
-        doneText: 'KLAR! Hold fast i sofaen …',
-        steps: [
-          'Finder en ekstra dimension i skuffen …',
-          'Puster pixels op til voxels …',
-          'Bygger en by, en måne og 2.500 stjerner …',
-          'Lærer sneen at falde (nedad, for en sikkerheds skyld) …',
-          'Printer en ny krop til Kurt … med hat!',
-          'Varmer fyrværkeriet op …',
-        ],
-      }),
-  },
-
-  // ── AKT 3: 3D ──
-  { id: 'enter3d', title: 'Velkommen til 3D', secs: 95, create: (s) => new Enter3D(s) },
-  // Installationen går i stå på 99 %, og mens man venter, viser Kurt en film
-  // (teksterne står i src/content/trailer.ts).
-  { id: 'update4', title: 'Opdatering 4: Filmtraileren', secs: 225, create: (s) => new Trailer(s) },
+  { id: 'board1', title: 'Runde 1: Spillepladen', secs: 85, fieldSecs: 150, create: (s) => new BoardHall(s) },
+  // ── FØR DESSERTEN: Kurt viser en film om det, der kommer bagefter ──
+  // (teksterne står i src/content/trailer.ts)
+  { id: 'trailer', title: 'Filmtraileren', secs: 187, create: (s) => new Trailer(s) },
+  // ── PAUSE: dessert – et akvarium med en fornærmet torsk, til værten siger stop ──
+  // (teksterne står i src/content/pause.ts, og hvor længe I plejer at spise, i config.ts)
+  { id: 'pause', title: 'Pause: dessert', secs: CONFIG.schedule.breakMinutes * 60, create: (s) => new BreakScene(s) },
 
   // ── AKT 4: RUNDE 2 – kube-pladen i 3D med spil (600–1000 point) ──
   // Spillene (Skattejagt, Racerløbet, Kastekampen, Farvekampen, Lynduellen og

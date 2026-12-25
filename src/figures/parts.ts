@@ -24,7 +24,7 @@ const mix = (a: string, b: string): ((k: number, out: THREE.Color) => void) => {
 };
 
 /** Hats that hide the top of the head: the hair must not stick through. */
-const COVERS = new Set<HatId>(['nisse', 'krone', 'viking', 'trold', 'pirat', 'propel', 'astro', 'kok', 'hojhat', 'cowboy', 'bae', 'kage', 'fest', 'and']);
+const COVERS = new Set<HatId>(['raket', 'kransekage', 'krone', 'viking', 'trold', 'pirat', 'propel', 'astro', 'kok', 'hojhat', 'cowboy', 'bae', 'kage', 'fest', 'and']);
 
 export function addHair(bag: Bag, hair: HairId, color: string, hat: HatId): void {
   if (hair === 'skaldet') return;
@@ -156,11 +156,61 @@ export function addHat(bag: Bag, hat: HatId, team: string, mat: MatFor): Moving[
   switch (hat) {
     case 'none':
       break;
-    case 'nisse':
-      bag.add(taper([[0, 0.16, -0.02], [0.02, 0.45, -0.04], [0.16, 0.72, -0.08], [0.4, 0.66, -0.08], [0.5, 0.45, -0.05]], [0.4, 0.31, 0.19, 0.1, 0.05], 20, 26), (x, y, _z, o) => void o.set('#e0233a').multiplyScalar(0.85 + 0.2 * Math.sin(y * 9 + x * 5)));
-      bag.add(ring(0.39, 0.085, 30, 12), '#fbfbff', [0, 0.18, -0.02], [Math.PI / 2 - 0.08, 0, 0]);
-      bag.add(ball(0.115, 16, 12), '#ffffff', [0.51, 0.39, -0.05]);
+    case 'raket': {
+      // a New Year's rocket that hasn't been let off yet, tied on with a red band
+      bag.add(cyl(0.375, 0.365, 0.1, 34), '#2a2350', [0, 0.27, -0.02]);
+      for (let i = 0; i < 5; i++) bag.add(cyl(0.2, 0.2, 0.112, 30), i % 2 ? '#fff3d6' : '#e0233a', [0, 0.36 + i * 0.11, -0.02]);
+      for (const y of [0.33, 0.84]) bag.add(cyl(0.212, 0.212, 0.05, 30), '#ffcf3a', [0, y, -0.02], [0, 0, 0], 1, 'metal');
+      bag.add(cone(0.235, 0.36, 30), '#ffcf3a', [0, 1.04, -0.02], [0, 0, 0], 1, 'metal');
+      bag.add(ball(0.05, 12, 8), '#ffffff', [0, 1.24, -0.02]);
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+        bag.add(cone(0.14, 0.3, 4), '#2f7bff', [Math.sin(a) * 0.235, 0.42, Math.cos(a) * 0.235 - 0.02], [0, a, 0], [0.22, 1, 1]);
+      }
+      // the stick goes down behind the ear, and the fuse is burning (it's a very long fuse)
+      bag.add(cyl(0.018, 0.018, 1.0, 8), '#c9995c', [-0.24, 0.36, -0.3], [0.06, 0, -0.1]);
+      bag.add(taper([[0.16, 0.34, 0.12], [0.3, 0.3, 0.18], [0.4, 0.4, 0.16], [0.44, 0.56, 0.12]], [0.016, 0.016, 0.014, 0.012], 7, 14), '#e9e2ff');
+      const spark = own((b) => {
+        b.add(ball(0.045, 10, 8), '#ffd873', [0, 0, 0], [0, 0, 0], 1, 'glow');
+        for (let i = 0; i < 7; i++) {
+          const a = (i / 7) * Math.PI * 2;
+          b.add(cone(0.016, 0.13, 5), '#ffb347', [Math.sin(a) * 0.07, Math.cos(a) * 0.07, 0], [0, 0, -a], 1, 'glow');
+        }
+      }, (o, t) => {
+        o.rotation.z = t * 3;
+        o.scale.setScalar(0.85 + 0.15 * Math.sin(t * 9));
+      });
+      spark.position.set(0.44, 0.58, 0.12);
       break;
+    }
+    case 'kransekage': {
+      // rings of cake, each a little smaller than the one below, icing in zigzags, and flags in the side
+      const dough = mix('#d9964a', '#f3c983');
+      const rings = 8;
+      for (let i = 0; i < rings; i++) {
+        const r = 0.37 - i * 0.04;
+        const y = 0.27 + i * 0.105;
+        bag.add(ring(r, 0.062, 34, 12), (_x, py, _z, o) => dough((py - y) * 7 + 0.5, o), [0, y, -0.02], [Math.PI / 2, 0, 0]);
+        const n = Math.max(6, 22 - i * 2);
+        for (let k = 0; k < n; k++) {
+          const a = (k / n) * Math.PI * 2 + i;
+          const up = k % 2 ? 0.036 : -0.028;
+          bag.add(ball(0.026, 8, 6), '#fffaf0', [Math.sin(a) * (r + 0.052), y + up, Math.cos(a) * (r + 0.052) - 0.02], [0, a, k % 2 ? 0.7 : -0.7], [2.1, 0.62, 0.62]);
+        }
+      }
+      const flag = (x: number, y: number, z: number, lean: number, turn: number) => {
+        const [c, s] = [Math.cos(turn), Math.sin(turn)];
+        bag.add(cyl(0.011, 0.011, 0.34, 6), '#f3e3c0', [x, y + 0.12, z], [0, 0, lean]);
+        const at = (u: number, v: number): [number, number, number] => [x - Math.sin(lean) * 0.27 + (0.015 + u) * c, y + 0.23 + v, z - (0.015 + u) * s];
+        bag.add(new THREE.BoxGeometry(0.2, 0.14, 0.012), '#d2122e', at(0.1, 0), [0, turn, 0]);
+        bag.add(new THREE.BoxGeometry(0.2, 0.026, 0.018), '#ffffff', at(0.1, 0), [0, turn, 0]);
+        bag.add(new THREE.BoxGeometry(0.026, 0.14, 0.018), '#ffffff', at(0.075, 0), [0, turn, 0]);
+      };
+      flag(0, 1.0, -0.02, 0, 0);
+      flag(0.33, 0.52, 0.02, -0.75, -0.2);
+      flag(-0.33, 0.52, 0.02, 0.75, 0.2);
+      break;
+    }
     case 'fest': {
       const cols = ['#ff4d8d', '#ffd23f', '#3ddcff', '#4ce0a0'].map((c) => new THREE.Color(c));
       bag.add(new THREE.ConeGeometry(0.3, 0.72, 40, 26), (x, y, z, o) => {
@@ -355,18 +405,6 @@ export function addHat(bag: Bag, hat: HatId, team: string, mat: MatFor): Moving[
         }, (o, t) => o.scale.set(1, 0.85 + 0.3 * Math.sin(t * 17 + x * 40) * Math.sin(t * 9.3), 1));
         f.position.set(x, 0.86, z - 0.02);
       }
-      break;
-    }
-    case 'rensdyr': {
-      const c = mix('#5a3a1e', '#b98a55');
-      const p: Paint = (_x, y, _z, o) => c((y - 0.35) * 1.8, o);
-      for (const s of [-1, 1]) {
-        bag.add(taper([[s * 0.17, 0.36, 0], [s * 0.28, 0.6, -0.02], [s * 0.48, 0.74, 0], [s * 0.52, 0.98, 0.03]], [0.05, 0.045, 0.036, 0.014], 9, 16), p);
-        bag.add(taper([[s * 0.29, 0.62, -0.02], [s * 0.24, 0.76, 0.05], [s * 0.26, 0.9, 0.08]], [0.036, 0.03, 0.012], 8, 10), p);
-        bag.add(taper([[s * 0.46, 0.74, 0], [s * 0.6, 0.78, 0.05], [s * 0.7, 0.92, 0.08]], [0.034, 0.028, 0.012], 8, 10), p);
-        bag.add(ball(0.09, 12, 8), '#8a5a34', [s * 0.4, 0.27, 0], [0, 0, -s * 0.6], [1.5, 0.75, 0.5]);
-      }
-      bag.add(new THREE.TorusGeometry(R * 1.06, 0.025, 8, 30, Math.PI), '#7a1020', [0, 0, -0.01]);
       break;
     }
     case 'blomster': {

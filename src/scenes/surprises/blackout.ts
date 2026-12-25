@@ -3,7 +3,7 @@ import { KURVE, KURVE_TEKST as T } from '../../content/spil/kurve.ts';
 import { TEAM_IDS } from '../../engine/state.ts';
 import { clamp, ease, esc, pick, rand, shuffle } from '../../engine/util.ts';
 import { drawMouse, type MouseLook } from './mouse.ts';
-import type { FlatHome } from './homes.ts';
+import type { HallHome } from './homes.ts';
 import { Surprise } from './surprise.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -42,7 +42,7 @@ interface Thing {
   t: number;
 }
 
-export class Blackout extends Surprise<FlatHome> {
+export class Blackout extends Surprise<HallHome> {
   protected readonly hands = 2;
   private black!: HTMLElement;
   private readonly things = document.createElement('canvas');

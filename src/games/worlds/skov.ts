@@ -1,14 +1,13 @@
 import * as THREE from 'three';
 import type { Placement } from '../kit.ts';
 import { shot, type Ctx, type Stage, type Theme, type WorldDef } from './kit.ts';
-import { ball } from '../../figures/shapes.ts';
 import { Peepers, deer, finches, fox, snowman } from './skov-folk.ts';
 import { cottage, firewood } from './skov-house.ts';
 import { CAMP, HOUSE, POND, TREE, landHeight, stageDrift, stageGround } from './skov-land.ts';
 import { oak } from './skov-oak.ts';
-import { Field, Grove, moonShade, stuff, type Caster } from './skov-set.ts';
+import { Field, Grove, moonShade, type Caster } from './skov-set.ts';
 import { Snowfall, hills } from './skov-snow.ts';
-import { Ice, campfire, candle, dents, fallen, lampPost, neg, onTheIce, porridge, rocket, signpost, sledge, snowLantern, stones, toadstool, walk } from './skov-things.ts';
+import { Ice, birdTable, campfire, candle, dents, fallen, kransekage, lampPost, onTheIce, paperLantern, rocket, signpost, sledge, snowLantern, stones, toadstool, walk } from './skov-things.ts';
 import { bareTree, bush, spruce, type SpruceOpts } from './skov-trees.ts';
 import { buildWild, skyline } from './skov-wild.ts';
 import { Aurora } from './sky.ts';
@@ -147,10 +146,10 @@ function buildStage(ctx: Ctx): void {
   stones(p, -18.8, top(-18.8, -6.8), -6.8, 0.8, rng);
   firewood(p, rng, [-22.6, top(-22.6, -7.2), -7.2], 3.4, 4, 0.5);
 
-  // right: the porridge and somebody who shouldn't be there, birds in the sheaf, a sledge, and the rocket
-  const bowl = porridge(p, 17.0, top(17, -6.3), -6.3);
-  fox(ctx, new THREE.Vector3(14.9, top(14.9, -7.9), -7.9), 1.0, bowl, 1.0);
-  const perch = neg(p, 18.0, top(18, -11.6), -11.6, rng);
+  // right: the kransekage and somebody who shouldn't be there, the birds' own party, a sledge, and the rocket
+  const cake = kransekage(p, 17.0, top(17, -6.3), -6.3);
+  fox(ctx, new THREE.Vector3(14.9, top(14.9, -7.9), -7.9), 1.0, cake, 1.0);
+  const perch = birdTable(p, 18.0, top(18, -11.6), -11.6);
   perch.push({ at: new THREE.Vector3(10.6, top(10.6, -9.3) + 0.05, -9.3), rot: 0.4 }, { at: new THREE.Vector3(11.8, top(11.8, -9.7) + 0.05, -9.7), rot: -0.5 });
   finches(ctx, perch, 1.05);
   sledge(p, [16.4, top(16.4, -2.6) + 0.05, -2.6], 2.4, 0.95);
@@ -163,15 +162,15 @@ function buildStage(ctx: Ctx): void {
   onTheIce(grove.part(ctx, { kind: 'ice', x: POND.x, z: POND.z, y: POND.y + 0.03 }), rng);
   deer(ctx, new THREE.Vector3(-19, top(-19, -47), -47), 0.9, 1.05);
 
-  // a tree with lights on beside the cottage
+  // a bare tree full of paper lanterns beside the cottage (the ice moved our common Build: back to the middle of the world)
+  p.at();
   const tips: THREE.Vector3[] = [];
-  const xmas = { x: 28.8, z: -25.5, s: 0.9 };
-  grove.plant(ctx, spruce({ h: 9.5, r: 3.3, tiers: 8, paws: 9, droop: 0.7, snow: 0.8, seed: 9, lod: 1, tips }), [{ x: xmas.x, z: xmas.z, y: top(xmas.x, xmas.z), rot: 0, scale: xmas.s }], { h: 9.5, r: 3.3 });
+  const lit = { x: 28.8, z: -25.5, s: 0.9 };
+  grove.plant(ctx, bareTree({ h: 10, seed: 3, lod: 2, kind: 'beech', tips }), [{ x: lit.x, z: lit.z, y: top(lit.x, lit.z), rot: 0, scale: lit.s }], { h: 10, r: 3.4, shade: 'bare' });
   tips.forEach((t, i) => {
-    if (i % 2) return;
-    const at: [number, number, number] = [xmas.x + t.x * xmas.s, top(xmas.x, xmas.z) + t.y * xmas.s, xmas.z + t.z * xmas.s];
-    p.add(stuff.glow(mats), ball(0.13, 7, 5), '#ffd08a', at);
-    p.lamp(at, { power: i % 12 ? 0 : 0.3, halo: 1.5, glow: 0.5, flicker: 0.2 });
+    const at: [number, number, number] = [lit.x + t.x * lit.s, top(lit.x, lit.z) + t.y * lit.s, lit.z + t.z * lit.s];
+    paperLantern(p, at, i * 3 + (i >> 1), 0.3);
+    p.lamp(at, { power: i % 6 ? 0 : 0.5, halo: 1.9, glow: 0.4, flicker: 0.15 });
   });
 
   const peep = new Peepers(ctx, [

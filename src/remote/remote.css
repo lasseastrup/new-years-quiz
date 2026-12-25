@@ -202,3 +202,4 @@ form#code input { flex: 1; min-width: 0; margin: 0; font-size: 22px; letter-spac
 }
 #flash.on { opacity: 1; }
 .extra .row + .row { margin-top: 10px; }
+.main .row + .next { margin-top: 10px; }

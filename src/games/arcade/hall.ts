@@ -122,7 +122,7 @@ export class Hall {
     const { body, screen, sign } = cabinet();
     const rng = new Rng(77);
     const bodies = new THREE.InstancedMesh(body, new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 0.42, metalness: 0.15 }), spots.length);
-    this.screenMat = new THREE.ShaderMaterial({ vertexShader: SCREEN_VERT, fragmentShader: SCREEN_FRAG, uniforms: { uTime: { value: 0 } } });
+    this.screenMat = new THREE.ShaderMaterial({ vertexShader: SCREEN_VERT, fragmentShader: SCREEN_FRAG, uniforms: { uTime: { value: 0 }, uOn: { value: 1 } } });
     const screens = new THREE.InstancedMesh(screen, this.screenMat, spots.length);
     const signs = new THREE.InstancedMesh(sign, new THREE.MeshBasicMaterial({ color: '#ffffff' }), spots.length);
     const seeds = new Float32Array(spots.length);
@@ -182,7 +182,7 @@ export class Hall {
   }
 }
 
-const SCREEN_VERT = /* glsl */ `
+export const SCREEN_VERT = /* glsl */ `
   attribute float seed;
   varying vec2 vUv;
   varying float vSeed;
@@ -192,9 +192,10 @@ const SCREEN_VERT = /* glsl */ `
     gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
   }
 `;
-/** Every machine plays its own little game. */
-const SCREEN_FRAG = /* glsl */ `
+/** Every machine plays its own little game. (`uOn`: 0 = nobody has switched them on.) */
+export const SCREEN_FRAG = /* glsl */ `
   uniform float uTime;
+  uniform float uOn;
   varying vec2 vUv;
   varying float vSeed;
   float h(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1)) + vSeed) * 43758.5453); }
@@ -217,12 +218,12 @@ const SCREEN_FRAG = /* glsl */ `
       col += a * (1.0 - smoothstep(0.0, 0.08, abs(fract(r * 4.0 - t * 0.6) - 0.5))) * 0.9;
     }
     col *= 0.8 + 0.2 * sin(vUv.y * 160.0);
-    gl_FragColor = vec4(col * 1.5, 1.0);
+    gl_FragColor = vec4(col * 1.5 * uOn, 1.0);
   }
 `;
 
 /** One arcade machine, about 6 high, its front towards +z. */
-function cabinet(): { body: THREE.BufferGeometry; screen: THREE.BufferGeometry; sign: THREE.BufferGeometry } {
+export function cabinet(): { body: THREE.BufferGeometry; screen: THREE.BufferGeometry; sign: THREE.BufferGeometry } {
   const paint = (g: THREE.BufferGeometry, c: [number, number, number]): THREE.BufferGeometry => {
     const n = g.attributes.position.count;
     const col = new Float32Array(n * 3);
@@ -273,7 +274,7 @@ function cabinet(): { body: THREE.BufferGeometry; screen: THREE.BufferGeometry; 
 }
 
 /** You know the one. */
-function carpetTexture(a: string, b: string): THREE.CanvasTexture {
+export function carpetTexture(a: string, b: string): THREE.CanvasTexture {
   const rng = new Rng(1994);
   return canvasTex(1024, 1024, (g, w, h) => {
     g.fillStyle = '#140a30';

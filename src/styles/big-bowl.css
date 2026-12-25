@@ -1,0 +1,100 @@
+/* ── Keglekampen (games/big/bowl.ts): hver spiller har sin egen stribe af skærmen ── */
+
+/* the lines between the pictures: thin between team mates, thick between the teams */
+.bw-cut { position: absolute; top: 0; width: 6px; height: 1080px; margin-left: -3px; background: #14102a; opacity: 0; transform: scaleY(0); transform-origin: 50% 0; transition: transform .55s cubic-bezier(.3, 0, .2, 1), opacity .2s; z-index: 0; }
+.bw-cut.mid { width: 16px; margin-left: -8px; box-shadow: 0 0 0 3px #fff, 0 0 26px rgba(0, 0, 0, .5); }
+.ar.bowl.cut .bw-cut { opacity: 1; transform: none; }
+.ar.bowl .ar-bar { z-index: 3; }
+/* (at the bottom there's a plate for everybody, so Kurt is up here) */
+.ar.big.bowl .ar-caption { z-index: 5; top: 138px; bottom: auto; max-width: 1240px; }
+/* (big words for everybody are up in the sky, where they hide nothing from those who are on their way down) */
+.ar.big.bowl .ar-msg { z-index: 6; top: 208px; font-size: 132px; }
+
+.bw-col { position: absolute; top: 0; height: 1080px; opacity: 0; transition: opacity .35s; overflow: hidden; --k: 1; --e: 14px; z-index: 1; }
+.bw-col.wide { --k: 1.55; --e: 30px; }
+.bw-col.on { opacity: 1; }
+
+/* whose picture this is: the first seconds in big letters, over the figure's head */
+.bw-hello { position: absolute; left: 0; right: 0; top: 352px; text-align: center; opacity: 0; transition: opacity .35s; }
+.bw-col.kids:not(.wide) .bw-hello i { translate: 74px 0; }
+.bw-col.adults:not(.wide) .bw-hello i { translate: -74px 0; }
+.wide.kids .bw-hello { translate: 205px 0; }
+.wide.adults .bw-hello { translate: -205px 0; }
+.bw-hello b { display: block; font-size: calc(112px * var(--k) * var(--fit)); line-height: 1; font-weight: 700; color: #fff; -webkit-text-stroke: 20px color-mix(in srgb, var(--team) 55%, #14082e); paint-order: stroke; }
+.bw-hello i { display: block; width: 0; height: 0; margin: 22px auto 0; border: solid transparent; border-width: 44px 34px 0; border-top-color: #fff; filter: drop-shadow(0 0 0 #14082e) drop-shadow(0 5px 0 color-mix(in srgb, var(--team) 55%, #14082e)); animation: bw-nod .8s ease-in-out infinite alternate; }
+.bw-col.hi .bw-hello { opacity: 1; }
+.bw-col.hi .bw-hello b { animation: bw-pop .5s cubic-bezier(.2, 1.8, .4, 1); }
+@keyframes bw-nod { to { transform: translateY(16px); } }
+
+/* the plate: face, name, the ten pins of this ball, points in all */
+.bw-plate {
+  position: absolute; left: var(--e); right: var(--e); bottom: 16px; height: 116px; display: flex; align-items: center; gap: 12px; padding: 0 16px 0 6px; border-radius: 30px; box-sizing: border-box;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--team) 88%, #fff), color-mix(in srgb, var(--team) 58%, #1b0b3c)); border: 5px solid #fff; box-shadow: 0 8px 0 rgba(0, 0, 0, .3);
+}
+.wide .bw-plate { left: 90px; right: 90px; gap: 20px; }
+.bw-plate .f { flex: none; align-self: flex-end; width: 104px; height: 104px; }
+.bw-plate .f canvas { width: 112px; height: 112px; margin: -8px 0 0 -4px; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .4)); }
+.bw-plate .w { flex: 1; min-width: 0; }
+.bw-plate .w > b { display: block; font-size: calc(44px * var(--fit)); line-height: 1.1; font-weight: 700; white-space: nowrap; text-shadow: 0 3px 0 rgba(0, 0, 0, .3); }
+.wide .bw-plate .w > b { font-size: calc(50px * var(--fit)); }
+.bw-plate .p { display: flex; gap: 4px; margin-top: 5px; }
+.bw-plate .p i { flex: 1; max-width: 17px; height: 26px; border-radius: 8px 8px 6px 6px; background: rgba(16, 6, 40, .42); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .3); transition: background .15s; }
+.wide .bw-plate .p i { max-width: 26px; height: 30px; }
+.bw-plate .p i.down { background: #ffe14d; box-shadow: inset 0 0 0 2px #fff; animation: bw-pop .3s cubic-bezier(.2, 1.9, .4, 1); }
+.bw-plate .n { flex: none; min-width: 112px; text-align: center; font-size: 92px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; -webkit-text-stroke: 13px #1b0f3d; paint-order: stroke; }
+.bw-plate .n.long { font-size: 74px; letter-spacing: -2px; }
+.bw-plate .n.bump { animation: bw-sum .55s cubic-bezier(.2, 1.8, .4, 1); }
+@keyframes bw-sum { from { transform: scale(1.7); color: #ffe14d; } }
+.bw-plate .a { position: absolute; right: 14px; bottom: 96px; font-size: 76px; line-height: 1; font-weight: 700; color: #ffe14d; -webkit-text-stroke: 14px #1b0f3d; paint-order: stroke; opacity: 0; }
+.bw-plate .a.show { animation: bw-got 1.5s ease-out both; }
+@keyframes bw-got { 0% { transform: translateY(30px) scale(.3); opacity: 0; } 14% { transform: scale(1.15); opacity: 1; } 24% { transform: none; } 78% { transform: none; opacity: 1; } 100% { transform: translateY(34px) scale(.5); opacity: 0; } }
+
+/* how hard one pushes */
+.bw-meter {
+  position: absolute; bottom: 300px; width: 58px; height: 390px; border-radius: 31px; background: linear-gradient(0deg, #ffd34d, #ff9d3a 45%, #f04a58); box-shadow: 0 0 0 7px #fff, 0 10px 30px rgba(0, 0, 0, .5);
+  opacity: 0; transform: scale(.8); transition: opacity .18s, transform .25s cubic-bezier(.2, 1.6, .4, 1);
+}
+.bw-col.kids .bw-meter { left: 34px; transform-origin: 0 100%; }
+.bw-col.adults .bw-meter { right: 34px; transform-origin: 100% 100%; }
+.bw-col.wide.kids .bw-meter { left: 110px; }
+.bw-col.wide.adults .bw-meter { right: 110px; }
+.bw-col:is([data-mode='aim'], [data-mode='hold']) .bw-meter { opacity: 1; transform: none; }
+.bw-meter u { position: absolute; left: 0; right: 0; background: linear-gradient(90deg, #7dea55, #35b04a); box-shadow: inset 0 0 0 4px rgba(255, 255, 255, .85); }
+.bw-meter i { position: absolute; left: -15px; width: 88px; height: 18px; margin-bottom: -9px; border-radius: 9px; background: #14102a; box-shadow: 0 0 0 5px #fff; }
+.bw-meter i.good { background: #0f7a2c; box-shadow: 0 0 0 5px #fff, 0 0 26px 8px #8dff70; }
+
+/* what to do now */
+.bw-tip { position: absolute; left: 0; right: 0; bottom: 206px; padding: 0 10px; text-align: center; font-size: calc(35px * (1 + (var(--k) - 1) * .5)); line-height: 1.12; font-weight: 700; -webkit-text-stroke: 9px #1b1330; paint-order: stroke; opacity: 0; transition: opacity .2s; text-wrap: balance; }
+.bw-tip.show { opacity: 1; }
+/* (the number of pins that fell is in the same place: first that, then what to do now) */
+.bw-col:has(.bw-word.low.show) .bw-tip { opacity: 0; }
+.bw-tip .btn-dot { -webkit-text-stroke: 0; width: auto; min-width: 1.6em; padding: 0 .35em; border-radius: .9em; vertical-align: middle; }
+
+/* a strike has just been made: another one now counts double */
+.bw-lamp { position: absolute; left: 50%; bottom: 120px; width: calc(350px * (1 + (var(--k) - 1) * .5)); translate: -50% 0; padding: 6px 18px 22px; box-sizing: border-box; border-radius: 24px 24px 0 0; background: #ffe14d; color: #1b0f3d; text-align: center; font-size: 33px; font-weight: 700; line-height: 1.15; box-shadow: 0 0 0 5px #1b0f3d; opacity: 0; transform: translateY(70px); transition: opacity .2s, transform .35s cubic-bezier(.2, 1.4, .4, 1); }
+.bw-lamp.show { opacity: 1; transform: none; }
+.bw-lamp i { display: block; height: 10px; margin-top: 5px; border-radius: 6px; background: rgba(27, 15, 61, .22); overflow: hidden; }
+.bw-lamp i b { display: block; height: 100%; border-radius: 6px; background: #e0264a; transform-origin: 0 50%; }
+
+/* big words in one player's picture */
+.bw-word { position: absolute; left: 0; right: 0; top: 360px; padding: 0 12px; text-align: center; font-size: calc(108px * var(--k) * var(--w, 1)); line-height: .98; font-weight: 700; color: #fff; -webkit-text-stroke: calc(17px * var(--k)) #1b0f3d; paint-order: stroke; opacity: 0; text-wrap: balance; }
+.bw-word.low { top: 650px; }
+.wide .bw-word.low { top: 580px; }
+.bw-word span { display: inline-block; }
+.bw-word small { display: block; margin-top: 10px; font-size: calc(56px * var(--k)); -webkit-text-stroke-width: calc(12px * var(--k)); color: #fff; }
+.bw-word.show { opacity: 1; animation: bw-pop .4s cubic-bezier(.2, 1.9, .4, 1); }
+.bw-word:not(.good, .bad, .dim, .strike) { font-size: 190px; }
+.wide .bw-word.low:not(.good, .bad, .dim, .strike) { top: 720px; }
+.bw-word.good { color: #ffe14d; }
+.bw-word.bad { color: #ff8fa0; }
+.bw-word.dim { font-size: calc(76px * var(--k) * var(--w, 1)); }
+.bw-word.strike { color: #ffe14d; font-size: calc(122px * var(--k) * var(--w, 1)); }
+@keyframes bw-pop { from { transform: scale(.3) rotate(-7deg); } }
+
+/* both mates together: one banner over both their pictures (in the sky as well: one of them may be on the way down) */
+.bw-both { position: absolute; top: 222px; text-align: center; z-index: 4; animation: bw-both .5s cubic-bezier(.2, 1.5, .4, 1) both; transition: opacity .4s, transform .4s; }
+.bw-both::before { content: ''; position: absolute; left: -20px; right: -20px; top: -16px; bottom: -20px; background: color-mix(in srgb, var(--team) 84%, #1b0b3c); border: solid #fff; border-width: 8px 0; transform: rotate(-2deg); }
+.bw-both b { position: relative; display: block; font-size: 112px; line-height: 1; font-weight: 700; color: #ffe14d; -webkit-text-stroke: 18px #1b0f3d; paint-order: stroke; }
+.bw-both span { position: relative; display: block; margin-top: 6px; font-size: 50px; font-weight: 600; }
+.bw-both.out { opacity: 0; transform: scale(1.1); }
+@keyframes bw-both { from { transform: scaleX(0); } }

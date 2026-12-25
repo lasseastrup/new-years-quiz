@@ -73,6 +73,8 @@ export abstract class Scene {
   wear(_look: LookId, _atOnce?: boolean): boolean {
     return false;
   }
+  /** The phone's buttons for the break: round two in so many minutes (null = never mind), or it's over now. */
+  dessert(_what: number | null | 'over'): void {}
   /** The phone throws a curveball (only the games can catch them). */
   throwCurve(_id: CurveId | 'any'): void {}
   /** Kurt has something to say about what the phone has done. True = the scene lets him say it; otherwise he pops up in a corner. */

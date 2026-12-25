@@ -332,6 +332,8 @@ export interface BareOpts {
   seed: number;
   lod: 1 | 2;
   kind: 'birch' | 'beech';
+  /** Gets the ends of the branches: that's where lanterns can hang. */
+  tips?: THREE.Vector3[];
 }
 
 /** A birch (white, slender, hanging twigs) or an old beech that has lost its leaves; snow along every branch. */
@@ -389,6 +391,7 @@ export function bareTree(o: BareOpts): THREE.BufferGeometry {
     const k = 6;
     const pts = wander(rng, at, V(Math.cos(a), birch ? 1.05 : 0.62, Math.sin(a)), L, k, { bend: birch ? 0.16 : 0.3, pull: birch ? -0.75 : 0.1 });
     const w = r0 * (1 - t) * (birch ? 0.5 : 0.62) + 0.03;
+    o.tips?.push(pts[k].clone(), pts[3].clone());
     const some = near ? pts : [pts[0], pts[2], pts[4], pts[6]];
     limb(s, some, thin(some.length - 1, w, w * 0.3), near ? 6 : 3, 0.07 + w * 0.9, bark);
     const nt = 6;

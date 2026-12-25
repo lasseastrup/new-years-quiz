@@ -1,9 +1,10 @@
 import type { TeamId } from '../config.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  How everybody in the family looks in the games. Alle vælger selv i "Mød
-//  holdene" – her står, hvad man kan vælge imellem, og hvordan man ser ud, hvis
-//  man ikke når det.
+//  How everybody in the family looks in the games. I "Mød holdene" vælger alle
+//  tre ting selv: en hat, noget tøj og en farve. Resten – hår, øjne, briller og
+//  skæg – står længere nede (HER ER FAMILIEN), sammen med det, man har på, hvis
+//  man ikke når at vælge.
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const SKINS = ['#ffd9bd', '#f6c19b', '#e2a074', '#b87547', '#8a5230', '#5d3620', '#8fe08a', '#8fc7ff', '#d9a3ff'] as const;
@@ -12,8 +13,9 @@ export const COLORS = ['#ff4b5c', '#ff8a1f', '#ffd02e', '#7bd23f', '#1fb67a', '#
 
 export const HATS = [
   { id: 'none', name: 'Ingen hat', emoji: '🚫' },
-  { id: 'nisse', name: 'Nissehue', emoji: '🎅' },
   { id: 'fest', name: 'Festhat', emoji: '🎉' },
+  { id: 'raket', name: 'Nytårsraket', emoji: '🚀' },
+  { id: 'kransekage', name: 'Kransekage', emoji: '🍩' },
   { id: 'krone', name: 'Krone', emoji: '👑' },
   { id: 'viking', name: 'Vikingehjelm', emoji: '🪓' },
   { id: 'trold', name: 'Troldmandshat', emoji: '🧙' },
@@ -29,7 +31,6 @@ export const HATS = [
   { id: 'horebof', name: 'Høretelefoner', emoji: '🎧' },
   { id: 'bae', name: 'Bæ-hat', emoji: '💩' },
   { id: 'kage', name: 'Lagkage med lys', emoji: '🎂' },
-  { id: 'rensdyr', name: 'Rensdyrgevir', emoji: '🦌' },
   { id: 'blomster', name: 'Blomsterkrans', emoji: '🌸' },
   { id: 'ufo', name: 'Svævende ufo', emoji: '🛸' },
   { id: 'and', name: 'Badeand', emoji: '🦆' },
@@ -78,11 +79,11 @@ export type ExtraId = (typeof EXTRAS)[number]['id'];
 
 export const OUTFITS = [
   { id: 'striber', name: 'Stribet trøje', emoji: '👕' },
-  { id: 'jul', name: 'Julesweater', emoji: '🎄' },
+  { id: 'glimmer', name: 'Glitterjakke', emoji: '✨' },
   { id: 'helt', name: 'Superheltekappe', emoji: '🦸' },
   { id: 'smoking', name: 'Smoking', emoji: '🤵' },
   { id: 'kjole', name: 'Prikket kjole', emoji: '👗' },
-  { id: 'rumdragt', name: 'Rumdragt', emoji: '🚀' },
+  { id: 'rumdragt', name: 'Rumdragt', emoji: '👨‍🚀' },
   { id: 'dino', name: 'Dinodragt', emoji: '🦖' },
   { id: 'vinger', name: 'Sommerfuglevinger', emoji: '🦋' },
   { id: 'jetpack', name: 'Jetpack', emoji: '🔥' },
@@ -103,22 +104,15 @@ export interface Look {
   color: number;
 }
 
-/** Det, man kan lave om på sin figur, i den rækkefølge det står på skærmen. */
+/** De tre ting, man selv vælger, i den rækkefølge det står på skærmen. */
 export const PARTS = [
   { id: 'hat', name: 'Hat', icon: '🎩' },
   { id: 'outfit', name: 'Tøj', icon: '👕' },
-  { id: 'color', name: 'Tøjets farve', icon: '🎨' },
-  { id: 'face', name: 'Øjne', icon: '👀' },
-  { id: 'extra', name: 'Pynt', icon: '🕶️' },
-  { id: 'hair', name: 'Hår', icon: '💇' },
-  { id: 'hairColor', name: 'Hårfarve', icon: '🌈' },
-  { id: 'skin', name: 'Hud', icon: '✋' },
+  { id: 'color', name: 'Farve', icon: '🎨' },
 ] as const;
 export type PartId = (typeof PARTS)[number]['id'];
 
 const COLOR_NAMES = ['Rød', 'Orange', 'Gul', 'Lime', 'Grøn', 'Turkis', 'Blå', 'Lilla', 'Pink', 'Lyserød', 'Brun', 'Hvid', 'Sort'];
-const HAIR_NAMES = ['Mørkebrun', 'Brun', 'Lysebrun', 'Blond', 'Rød', 'Sort', 'Grå', 'Pink', 'Blå', 'Grøn', 'Lilla'];
-const SKIN_NAMES = ['', '', '', '', '', '', 'Marsmand', 'Isbjerg', 'Bolsje'];
 
 export interface Option {
   id?: string;
@@ -133,11 +127,6 @@ export const OPTIONS: Record<PartId, readonly Option[]> = {
   hat: HATS,
   outfit: OUTFITS,
   color: swatches(COLORS, COLOR_NAMES),
-  face: FACES,
-  extra: EXTRAS,
-  hair: HAIRS,
-  hairColor: swatches(HAIR_COLORS, HAIR_NAMES),
-  skin: swatches(SKINS, SKIN_NAMES),
 };
 
 /** Which option a look has chosen for a part. */
@@ -151,7 +140,11 @@ export function withChoice(look: Look, part: PartId, index: number): Look {
   return { ...look, [part]: OPTIONS[part][index].id ?? index };
 }
 
-/** Sådan ser man ud, hvis man ikke vælger selv (efter plads på holdet). */
+/**
+ * HER ER FAMILIEN, i samme rækkefølge som i config.ts. Hud, hår, øjne og pynt er
+ * noget, man bare har; hat, tøj og farve er det, man starter med, når der skal
+ * vælges. (skin, hairColor og color er numre i listerne øverst, og 0 er den første.)
+ */
 const DEFAULTS: Record<TeamId, Look[]> = {
   kids: [
     { skin: 0, hair: 'pigget', hairColor: 2, hat: 'propel', face: 'glad', extra: 'none', outfit: 'helt', color: 3 },
@@ -161,7 +154,7 @@ const DEFAULTS: Record<TeamId, Look[]> = {
     { skin: 1, hair: 'krollet', hairColor: 0, hat: 'pirat', face: 'glad', extra: 'none', outfit: 'striber', color: 1 },
   ],
   adults: [
-    { skin: 0, hair: 'page', hairColor: 1, hat: 'fest', face: 'vipper', extra: 'none', outfit: 'jul', color: 0 },
+    { skin: 0, hair: 'page', hairColor: 1, hat: 'fest', face: 'vipper', extra: 'none', outfit: 'glimmer', color: 0 },
     { skin: 0, hair: 'kort', hairColor: 0, hat: 'hojhat', face: 'glad', extra: 'moustache', outfit: 'smoking', color: 6 },
     { skin: 0, hair: 'hestehale', hairColor: 3, hat: 'trold', face: 'store', extra: 'briller', outfit: 'jetpack', color: 7 },
     { skin: 1, hair: 'knold', hairColor: 4, hat: 'cowboy', face: 'sej', extra: 'none', outfit: 'overall', color: 2 },
@@ -175,16 +168,13 @@ export function defaultLook(team: TeamId, index: number): Look {
 
 const any = <T>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)];
 
-/** "Overrask mig!" */
-export function randomLook(): Look {
+/** "Overrask mig!" – the three things one chooses oneself, and never what one has on already. */
+export function surpriseLook(now: Look): Look {
+  const other = <T extends string>(list: readonly { id: T }[], old: T): T => any(list.filter((o) => o.id !== old && o.id !== 'none')).id;
   return {
-    skin: Math.random() < 0.8 ? Math.floor(Math.random() * 6) : 6 + Math.floor(Math.random() * 3),
-    hair: any(HAIRS).id,
-    hairColor: Math.floor(Math.random() * HAIR_COLORS.length),
-    hat: any(HATS.slice(1)).id,
-    face: any(FACES).id,
-    extra: Math.random() < 0.4 ? 'none' : any(EXTRAS).id,
-    outfit: any(OUTFITS).id,
-    color: Math.floor(Math.random() * COLORS.length),
+    ...now,
+    hat: other<HatId>(HATS, now.hat),
+    outfit: other<OutfitId>(OUTFITS, now.outfit),
+    color: (now.color + 1 + Math.floor(Math.random() * (COLORS.length - 1))) % COLORS.length,
   };
 }

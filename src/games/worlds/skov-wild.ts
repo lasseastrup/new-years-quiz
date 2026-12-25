@@ -1,12 +1,11 @@
 import * as THREE from 'three';
-import { ball } from '../../figures/shapes.ts';
 import type { Placement } from '../kit.ts';
 import { Build, type Ctx } from './kit.ts';
 import { Peepers, deer, snowman } from './skov-folk.ts';
 import { robbed, type Level, type Shade } from './skov-forest.ts';
 import { Grove, stuff, type Part } from './skov-set.ts';
 import { CANDLE, Shape, cushion, fuse, hills, white, type Piece } from './skov-snow.ts';
-import { Ice, dents, fallen, signpost, snowLantern, snowStone, toadstool, walk, type Dent } from './skov-things.ts';
+import { Ice, dents, fallen, paperLantern, signpost, snowLantern, snowStone, toadstool, walk, type Dent } from './skov-things.ts';
 import { bareTree, bush, speck, spruce, straws, type SpruceOpts } from './skov-trees.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -248,18 +247,17 @@ export function buildWild(ctx: Ctx, kinds: Omit<SpruceOpts, 'lod'>[], night: Nig
   bare('birch', 16, 9, 5);
   bare('beech', 12, 12, 2);
 
-  // ── a few spruces that somebody has hung lights in ──
+  // ── a few bare trees that somebody has hung paper lanterns in ──
   const tips: THREE.Vector3[] = [];
-  const party = { h: 9.5, r: 3.3, tiers: 8, paws: 9, droop: 0.7, snow: 0.8, seed: 9 };
+  const party = { h: 10, seed: 3, kind: 'beech' as const };
   const dressed = ctx.place(few(6), 2.9, { gap: 1, scale: [0.75, 1], zone: close, spot: true, height: 9 });
-  grove.plant(ctx, [{ geo: spruce({ ...party, lod: 2 }), to: 26 }, { geo: spruce({ ...party, lod: 1, tips }), to: 90 }, { geo: spruce({ ...party, lod: 0 }), to: Infinity }], dressed, { h: party.h, r: party.r, shade: 'spruce', under: 0.6 });
+  grove.plant(ctx, [{ geo: bareTree({ ...party, lod: 2, tips }), to: 26 }, { geo: bareTree({ ...party, lod: 1 }), to: Infinity }], dressed, { h: party.h, r: 3.4, shade: 'bare', under: 0.6 });
   for (const t of dressed) {
     lies(t, 3, 0.5);
     tips.forEach((q, i) => {
-      if (i % 2) return;
       const at = q.clone().multiplyScalar(t.scale).applyAxisAngle(V(0, 1, 0), t.rot).add(V(t.x, t.y, t.z));
-      p.add(stuff.glow(mats), ball(0.12, 6, 4), '#ffd08a', [at.x, at.y, at.z]);
-      p.lamp([at.x, at.y, at.z], { power: 0, halo: 1.4, glow: 0.5, flicker: 0.2 });
+      paperLantern(p, [at.x, at.y, at.z], i * 3 + (i >> 1), 0.27);
+      p.lamp([at.x, at.y, at.z], { power: 0, halo: 1.7, glow: 0.4, flicker: 0.15 });
     });
     // one light stands for all of them
     p.lamp([t.x, t.y + 2.6 * t.scale, t.z], { power: 1.1 });
@@ -280,7 +278,7 @@ export function buildWild(ctx: Ctx, kinds: Omit<SpruceOpts, 'lod'>[], night: Nig
     if (watch.length < 7) {
       const side = watch.length % 2 ? 1 : -1;
       const [x, z] = [t.x + d.x * 0.25 + (d.z / d.length()) * side * (r + 0.4), t.z + d.z * 0.25 - (d.x / d.length()) * side * (r + 0.4)];
-      // (on his toes, or all you'd see is the cap)
+      // (on its toes, or all you'd see is the hat)
       watch.push({ at: V(x, ctx.heightAt(x, z) + 0.55 * t.scale, z), rot: Math.atan2(-d.z * side, d.x * side), size: 1.05 });
     }
     for (const q of [-0.8, -0.27, 0.27, 0.8]) grove.unders.push({ x: t.x + d.x * q, z: t.z + d.z * q, r: 1.1 * t.scale, k: 0.6 });

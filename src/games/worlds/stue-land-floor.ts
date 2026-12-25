@@ -9,7 +9,7 @@ import { WALL, WINDOWS } from './stue-land-plan.ts';
 //  The two things the players see most of: the parquet and the round rug.
 //
 //  The parquet is lacquered, so it mirrors the windows, the fire, the lamp and
-//  the tree in long soft streaks. A real mirror would mean drawing the room
+//  the cake in long soft streaks. A real mirror would mean drawing the room
 //  twice for each of the four players; instead every point of the floor works
 //  out what it would see of the few things that shine, and looks at a small
 //  floor plan (heights and soft shade) to find out what's in the way.
@@ -126,8 +126,8 @@ export function lacquer(room: Room, shine: Shine): THREE.Material {
             float t = (${f1(WALL.n)} - o.z) / r.z; vec3 p = o + r * t; float s = 0.8 + t * 0.028;
             float win = fRect(p.xy, vec4(${f1(w.x[0] - w.hw)}, ${f1(w.x[0] + w.hw)}, ${f1(w.y0)}, ${f1(w.y1)}), s) + fRect(p.xy, vec4(${f1(w.x[1] - w.hw)}, ${f1(w.x[1] + w.hw)}, ${f1(w.y0)}, ${f1(w.y1)}), s) + fRect(p.xy, vec4(${f1(w.x[2] - w.hw)}, ${f1(w.x[2] + w.hw)}, ${f1(w.y0)}, ${f1(w.y1)}), s);
             c += (vec3(0.16, 0.24, 0.62) + uFlash) * win;
-            float star = length((p.xy - vec2(${f1(w.x[1])}, ${f1(w.y0 + 32)})) / vec2(1.0, 1.8));
-            c += vec3(1.5, 0.55, 0.14) * (1.0 - smoothstep(4.0, 9.0 + s, star));
+            // (the mirror ball in the middle window)
+            c += vec3(0.55, 0.6, 0.95) * (1.0 - smoothstep(3.5, 6.5 + s, length(p.xy - vec2(${f1(w.x[1])}, ${f1(w.y0 + 32)}))));
           } else if (r.z > 0.02) {
             float t = (${f1(WALL.s - 8)} - o.z) / r.z; vec3 p = o + r * t; float s = 0.8 + t * 0.03;
             c += uTv * fRect(p.xy, vec4(23.0, 77.0, 18.5, 50.5), s);
@@ -138,13 +138,13 @@ export function lacquer(room: Room, shine: Shine): THREE.Material {
             float fl = 0.85 + 0.15 * sin(uTime * 9.0) * sin(uTime * 5.7);
             c += (vec3(2.4, 0.78, 0.13) * fRect(p.zy, vec4(-15.0, 15.0, 2.0, 24.0), s) + vec3(0.32, 0.07, 0.01) * fRect(p.zy, vec4(-21.0, 21.0, 0.0, 36.0), s * 2.0)) * fl;
           } else if (r.x < -0.02) {
-            // the tree: a dark cone full of lights
+            // the cake: ring upon ring, with a string of lights around it
             vec2 T = vec2(-76.0, 4.0) - o.xz; float L = dot(r.xz, r.xz); float t = dot(T, r.xz) / L;
-            vec3 p = o + r * t; float d = length(p.xz - vec2(-76.0, 4.0)); float R = 28.0 * (1.0 - (p.y - 8.0) / 68.0);
-            float in_ = (1.0 - smoothstep(R * 0.75, R + 2.0, d)) * smoothstep(5.0, 11.0, p.y) * step(p.y, 76.0) * step(0.0, t);
+            vec3 p = o + r * t; float d = length(p.xz - vec2(-76.0, 4.0)); float R = 20.0 - (p.y - 15.0) * 0.267;
+            float in_ = (1.0 - smoothstep(R * 0.86, R + 1.4, d)) * smoothstep(13.0, 17.0, p.y) * step(p.y, 72.0) * step(0.0, t);
             float side = dot(vec2(-r.z, r.x) / sqrt(L), p.xz - vec2(-76.0, 4.0));
             float spark = smoothstep(0.55, 0.95, mNoise(vec2(side * 0.34, p.y * 0.2)));
-            c = mix(c, vec3(0.16, 0.085, 0.026) + vec3(1.5, 0.75, 0.24) * spark, in_);
+            c = mix(c, vec3(0.36, 0.19, 0.075) * (0.8 + 0.2 * sin(p.y * 2.03)) + vec3(1.2, 0.6, 0.2) * spark, in_);
           }
           // the lamp
           vec3 l = vec3(-88.0, 47.0, 34.0) - o; float t = dot(l, r); float d = length((o + r * t - vec3(-88.0, 47.0, 34.0)) * vec3(1.0, 0.45, 1.0));
@@ -197,7 +197,7 @@ export function lacquer(room: Room, shine: Shine): THREE.Material {
             reflectedLight.directDiffuse *= 0.16 + 0.84 * fSpot.r * fSpot.r; reflectedLight.directSpecular *= fSpot.r * fSpot.r;
           #endif
           reflectedLight.indirectSpecular *= 0.16 * fSpot.r;
-          // what the lamp, the tree, the hall and the television add close by
+          // what the lamp, the cake, the hall and the television add close by
           vec2 a = vFw.xz - vec2(-88.0, 34.0); vec2 b = vFw.xz - vec2(-76.0, 4.0); vec2 tv = vFw.xz - vec2(50.0, 88.0);
           vec3 near = vec3(1.0, 0.56, 0.24) * exp(-dot(a, a) / 1300.0) * 1.5 + vec3(1.0, 0.6, 0.24) * exp(-dot(b, b) / 1500.0) * 0.5;
           near += vec3(1.0, 0.62, 0.28) * fSpot.b * 1.35 / (0.35 + 0.65 * fSpot.r) + uTv * exp(-dot(tv, tv) / 1900.0) * 1.1;
@@ -228,7 +228,7 @@ export function lacquer(room: Room, shine: Shine): THREE.Material {
 
 /** The pattern is worked out stitch by stitch, so it's a real woven rug from two centimetres and a clean ornament from across the room. */
 const RUG = /* glsl */ `
-  const vec3 rRed = vec3(0.33, 0.028, 0.035); const vec3 rBlue = vec3(0.022, 0.062, 0.098); const vec3 rCream = vec3(0.6, 0.47, 0.3); const vec3 rGold = vec3(0.52, 0.25, 0.045); const vec3 rGreen = vec3(0.035, 0.135, 0.09);
+  const vec3 rPlum = vec3(0.19, 0.03, 0.2); const vec3 rBlue = vec3(0.02, 0.045, 0.15); const vec3 rCream = vec3(0.6, 0.47, 0.3); const vec3 rGold = vec3(0.52, 0.25, 0.045); const vec3 rSea = vec3(0.03, 0.14, 0.19); const vec3 rPink = vec3(0.45, 0.05, 0.22);
   float rIn(float d, float a) { return (1.0 - smoothstep(-a, a, d)); }
   /** The nearest of n equal slices of a ring: x = along the ring, y = outwards. */
   vec2 rSlice(vec2 p, float n, float at, float turn) {
@@ -239,19 +239,19 @@ const RUG = /* glsl */ `
   float rHeart(vec2 q, float s) { q /= s; q.x = abs(q.x); q.y += 0.32; float d = q.x + q.y > 1.0 ? length(q - vec2(0.25, 0.75)) - 0.3536 : min(length(q - vec2(0.0, 1.0)), length(q - 0.5 * max(q.x + q.y, 0.0))) * sign(q.x - q.y); return d * s; }
   float rLeaf(vec2 q, float w, float h) { return (length(vec2(abs(q.x) + (h * h - w * w) / (2.0 * w), q.y)) - (h * h + w * w) / (2.0 * w)); }
   vec3 rPattern(vec2 p, float a) {
-    float r = length(p); vec3 c = rRed;
+    float r = length(p); vec3 c = rPlum;
     // the middle: a big flower
     c = mix(c, rBlue, rIn(r - 11.4, a));
-    vec2 q = rSlice(p, 12.0, 6.4, 0.0); c = mix(c, rGold, rIn(rLeaf(q, 1.35, 4.3), a)); c = mix(c, rRed, rIn(rLeaf(q, 0.75, 3.1), a));
+    vec2 q = rSlice(p, 12.0, 6.4, 0.0); c = mix(c, rGold, rIn(rLeaf(q, 1.35, 4.3), a)); c = mix(c, rPlum, rIn(rLeaf(q, 0.75, 3.1), a));
     q = rSlice(p, 12.0, 8.6, 0.5); c = mix(c, rCream, rIn(rLeaf(q, 0.7, 1.7), a));
     c = mix(c, rCream, rIn(abs(r - 11.4) - 0.3, a)); c = mix(c, rGold, rIn(abs(r - 12.3) - 0.22, a));
-    // the red field with leaves in two directions
-    q = rSlice(p, 18.0, 16.0, 0.0); c = mix(c, rGreen, rIn(rLeaf(q, 1.5, 3.3), a)); c = mix(c, rCream, rIn(rLeaf(q, 1.0, 2.6), a)); c = mix(c, rRed, rIn(rLeaf(q, 0.42, 1.9), a));
+    // the plum field with leaves in two directions
+    q = rSlice(p, 18.0, 16.0, 0.0); c = mix(c, rSea, rIn(rLeaf(q, 1.5, 3.3), a)); c = mix(c, rCream, rIn(rLeaf(q, 1.0, 2.6), a)); c = mix(c, rPlum, rIn(rLeaf(q, 0.42, 1.9), a));
     q = rSlice(p, 18.0, 14.4, 0.5); c = mix(c, rGold, rIn(length(q) - 0.62, a)); q.y -= 2.6; c = mix(c, rGold, rIn(rLeaf(q, 0.5, 1.5), a));
     // stars and hearts take turns
     c = mix(c, rBlue, rIn(abs(r - 22.1) - 2.35, a));
-    q = rSlice(p, 24.0, 22.1, 0.0); c = mix(c, rCream, rIn(rStar(q, 1.75), a)); c = mix(c, rRed, rIn(length(q) - 0.52, a));
-    q = rSlice(p, 24.0, 21.9, 0.5); c = mix(c, rRed * 1.5, rIn(rHeart(q, 1.7), a));
+    q = rSlice(p, 24.0, 22.1, 0.0); c = mix(c, rCream, rIn(rStar(q, 1.75), a)); c = mix(c, rPlum, rIn(length(q) - 0.52, a));
+    q = rSlice(p, 24.0, 21.9, 0.5); c = mix(c, rPink, rIn(rHeart(q, 1.7), a));
     c = mix(c, rGold, rIn(abs(r - 19.75) - 0.24, a)); c = mix(c, rCream, rIn(abs(r - 24.45) - 0.2, a));
     // teeth along the edge
     q = rSlice(p, 84.0, 25.6, 0.0); c = mix(c, rCream, rIn(abs(q.x) * 1.35 + q.y - 0.55, a) * step(24.6, r));

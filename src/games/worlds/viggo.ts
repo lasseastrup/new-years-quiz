@@ -4,6 +4,7 @@ import { ease } from '../../engine/util.ts';
 import { ball, taper, type V3 } from '../../figures/shapes.ts';
 import { glowTexture } from '../../spectacle/common.ts';
 import { Eye } from './creature.ts';
+import { hands } from './fest.ts';
 import { stripes, type Ctx } from './kit.ts';
 import type { Resident } from './resident.ts';
 import { C, Heap, Stuff, after, more, sheet, type Blob } from './slik-stuff.ts';
@@ -12,9 +13,9 @@ import type { Sweets } from './slik-sweets.ts';
 // ─────────────────────────────────────────────────────────────────────────────
 //  VINGUMMI-VIGGO – a wine-gum bear as big as a house. He's kind, he's calm,
 //  and not much goes on in his head. In honour of New Year he's wearing a bow
-//  tie (a wrapped sweet) – and it's he who has eaten the almond from the rice
-//  pudding: one can see it in his tummy. When the players get too exciting he
-//  has to join in: he bounces, leaps, and lands on his bottom.
+//  tie (a wrapped sweet) – and it's he who has swallowed the clock: one can
+//  see it in his tummy, and it still shows the right time. When the players get
+//  too exciting he has to join in: he bounces, leaps, and lands on his bottom.
 //
 //  Everything about him wobbles: his skin hangs on ten bones, and every bone
 //  hangs in a spring that lags behind when he moves.
@@ -236,7 +237,7 @@ export class Viggo implements Resident {
     const s = this.s;
     this.all = [s.tall, s.leanX, s.leanZ, s.head, s.nod, s.roll, s.belly, s.drop, ...s.ears, ...s.arms, ...s.legs];
     const jelly = more(
-      stuff.jelly('viggo', { blobs: BLOBS, deep: 1.62, milk: 1, rough: 0.2, sugar: 'painted', grain: 11, stuck: { at: [0.3, 3.05, 1.75], r: [0.6, 1.0, 0.4], turn: 0.4, color: '#d79a5c' }, bubbles: 1.1 }),
+      stuff.jelly('viggo', { blobs: BLOBS, deep: 1.62, milk: 1, rough: 0.2, sugar: 'painted', grain: 11, stuck: { at: [0.02, 3.3, 1.8], r: [0.92, 0.92, 0.36], turn: 0.22, hands: hands() }, bubbles: 1.1 }),
       'ripple',
       (sh) => {
         sh.uniforms.uRipple = this.ripple;
@@ -508,7 +509,7 @@ export class Viggo implements Resident {
       }
       pose.glad = h.t < 0.8 ? 1 : 0;
     } else if (h.kind === 'pat') {
-      // two pats on the tummy where the almond is
+      // two pats on the tummy where the clock is
       len = 1.5;
       const k = h.t < 1.2 ? Math.max(0, Math.sin(h.t * 10.5)) * smoothstep(h.t, 0, 0.15) : 0;
       pose.pat = k * h.side;

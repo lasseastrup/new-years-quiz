@@ -714,7 +714,18 @@ export interface Thing {
 
 const CREAM = '#fff7e8';
 
-const rosette = (): THREE.BufferGeometry => turned([[0, 0], [0.17, 0], [0.185, 0.045], [0.135, 0.105], [0.145, 0.135], [0.085, 0.2], [0.09, 0.222], [0, 0.32]], 18);
+/** A swirl from a piping bag: low and wide, with ridges that turn on the way up to a small tip (0.26 high). */
+function rosette(): THREE.BufferGeometry {
+  const g = turned([[0, 0], [0.19, 0], [0.225, 0.04], [0.225, 0.085], [0.18, 0.135], [0.115, 0.175], [0.06, 0.205], [0.028, 0.24], [0, 0.26]], 36);
+  const p = g.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < p.count; i++) {
+    const k = 1 + 0.15 * Math.sin(Math.atan2(p.getX(i), p.getZ(i)) * 6 + p.getY(i) * 15);
+    p.setX(i, p.getX(i) * k);
+    p.setZ(i, p.getZ(i) * k);
+  }
+  g.computeVertexNormals();
+  return g;
+}
 
 /** A cream pie in a tin dish – and the big one is a layer cake with candles and flags. */
 function pie(mats: Mats, big: boolean): Thing {
@@ -722,7 +733,7 @@ function pie(mats: Mats, big: boolean): Thing {
   const b = new Build();
   const cream = mats.get('wax');
   const rng = new Rng(big ? 3 : 1);
-  const berry = (x: number, y: number, z: number, r: number) => b.add(mats.get('gloss'), ball(r, 16, 12), '#e01f35', [x, y, z]);
+  const berry = (x: number, y: number, z: number, r: number, color = '#e01f35') => b.add(mats.get('gloss'), ball(r, 16, 12), color, [x, y, z]);
   if (!big) {
     const s = 0.98;
     b.at([0, -0.24, 0], [0, 0, 0], s);
@@ -731,11 +742,11 @@ function pie(mats: Mats, big: boolean): Thing {
     for (let i = 0; i < 9; i++) {
       const a = (i / 9) * Math.PI * 2;
       b.add(cream, rosette(), CREAM, [Math.sin(a) * 0.5, 0.31, Math.cos(a) * 0.5], [Math.cos(a) * 0.16, 0, -Math.sin(a) * 0.16], 0.92);
-      if (i % 3 === 0) berry(Math.sin(a) * 0.5, 0.62, Math.cos(a) * 0.5, 0.075);
+      berry(Math.sin(a) * 0.49, 0.56, Math.cos(a) * 0.49, 0.062, i % 3 ? '#4a3fb0' : '#e01f35');
     }
     b.add(cream, rosette(), CREAM, [0, 0.44, 0], [0, 0, 0], 1.25);
-    berry(0, 0.88, 0, 0.115);
-    b.add(mats.get('matte'), taper([[0, 0.96, 0], [0.03, 1.08, 0.01], [0.1, 1.17, 0.02]], [0.012, 0.012, 0.016], 6, 8), '#4d7a2c');
+    berry(0, 0.8, 0, 0.115);
+    b.add(mats.get('matte'), taper([[0, 0.88, 0], [0.03, 1.0, 0.01], [0.1, 1.09, 0.02]], [0.012, 0.012, 0.016], 6, 8), '#4d7a2c');
     const cols = ['#ff4d8d', '#ffd23f', '#3ddcff', '#6fdc4c'];
     for (let i = 0; i < 30; i++) {
       const [a, r] = [rng.range(0, 6.28), rng.range(0.12, 0.42)];
@@ -758,7 +769,7 @@ function pie(mats: Mats, big: boolean): Thing {
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2;
       b.add(cream, rosette(), CREAM, [Math.sin(a) * 0.95, 1.58, Math.cos(a) * 0.95], [0, 0, 0], 1.15);
-      if (i % 2) b.add(mats.get('gloss'), turned([[0, -0.16], [0.08, -0.08], [0.13, 0.03], [0.1, 0.1], [0, 0.12]], 14), '#e4203a', [Math.sin(a) * 0.95, 1.98, Math.cos(a) * 0.95]);
+      if (i % 2) b.add(mats.get('gloss'), turned([[0, -0.16], [0.08, -0.08], [0.13, 0.03], [0.1, 0.1], [0, 0.12]], 14), '#e4203a', [Math.sin(a) * 0.95, 1.9, Math.cos(a) * 0.95]);
     }
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2 + 0.3;
@@ -899,9 +910,9 @@ function cream(mats: Mats, n: number): Stain {
     b.add(mats.get('gloss'), ball(0.075, 16, 12), '#e01f35', [0.02, 0.02, 0.51]);
   } else if (n % 3 === 1) {
     // on top, with a cherry
-    b.add(wax, turned([[0, -0.03], [0.42, -0.02], [0.45, 0.06], [0.3, 0.16], [0.32, 0.2], [0.18, 0.3], [0.19, 0.34], [0, 0.48]], 24), CREAM, [0.05, 0.42, 0.02], [0.1, 0, -0.16]);
+    b.add(wax, rosette(), CREAM, [0.05, 0.38, 0.02], [0.1, 0, -0.16], [2.05, 1.6, 2.05]);
     for (const [x, z, l] of [[0.34, 0.16, 0.2], [-0.3, 0.2, 0.3], [0.1, 0.38, 0.24], [-0.12, 0.36, 0.12]]) b.add(wax, pill(0.06, l, 10), CREAM, [x, 0.4 - l / 2, z]);
-    b.add(mats.get('gloss'), ball(0.1, 16, 12), '#e01f35', [0.12, 0.93, 0.02]);
+    b.add(mats.get('gloss'), ball(0.1, 16, 12), '#e01f35', [0.12, 0.84, 0.06]);
   } else {
     for (let i = 0; i < 9; i++) b.add(wax, ball(rng.range(0.08, 0.15), 14, 10), CREAM, [rng.range(-0.22, 0.22), rng.range(0.75, 1.25), 0.33 + rng.range(0, 0.04)], [0, 0, 0], [1, 1, 0.5]);
   }

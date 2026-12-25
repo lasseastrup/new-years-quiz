@@ -130,6 +130,13 @@ export class Remote {
         this.press('KeyE');
         window.setTimeout(() => this.press('KeyE'), 150);
         break;
+      case 'dessert':
+        if (m.minutes === null || (Number.isFinite(m.minutes) && m.minutes > 0 && m.minutes <= 60)) this.show.current?.dessert(m.minutes);
+        break;
+      case 'dessertOver':
+        this.show.closePanel();
+        this.show.current?.dessert('over');
+        break;
       default:
         this.show.wand.handle(m);
         break;
@@ -170,6 +177,7 @@ export class Remote {
       fans: info?.fans ?? false,
       secret: info?.secret ?? false,
       curve: info?.curve ?? null,
+      dessert: info?.dessert ?? null,
       clock: info?.clock ?? null,
       alarm: show.alarm.info(),
       plan: show.plan.info(),

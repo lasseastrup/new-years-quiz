@@ -503,7 +503,7 @@ const PUFF_FRAG = /* glsl */ `
   }
 `;
 
-/** Smoke from the chimney, steam from the porridge: puffs that rise and thin out, all in one draw call. */
+/** Smoke from the chimney, steam from the pot: puffs that rise and thin out, all in one draw call. */
 export class Smokes {
   readonly mesh: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>;
 

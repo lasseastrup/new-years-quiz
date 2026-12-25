@@ -73,8 +73,6 @@ export class Film {
   readonly kurt = new Kurt3D();
   /** The host wants to see the end. */
   enough = false;
-  /** How far the installation in the corner has got. */
-  percent = 99;
 
   private ridge!: Ridge;
   private asphalt!: Asphalt;
@@ -289,8 +287,6 @@ export class Film {
     if (this.star) this.star.star.material.uniforms.uTime.value += d;
     if (this.mark?.root.visible) this.mark.update(s.t);
     this.kurt.update(dt, show.kurt.mouth, show.kurt.speaking);
-    this.percent = Math.min(99.9, this.percent + dt * 0.011);
-    this.screen.progress(this.percent);
   }
 
   // ───────────────────────────── the cutting table ─────────────────────────────
@@ -317,13 +313,13 @@ export class Film {
     this.show.audio.play(name, { vol, pitch, delay });
   }
 
-  /** Something lands on the beat. */
+  /** Something lands on the beat. (One hears it more than one sees it: a cut is quite enough for the eyes.) */
   private hit(k = 1): void {
     const { s } = this;
-    this.zoom = 0.35 * k;
-    s.view.fx.flash = 0.42 * k;
+    this.zoom = 0.15 * k;
+    s.view.fx.flash = 0.1 * k;
     s.view.fx.flashColor.set('#fff0d8');
-    s.lens.shake(0.5 * k);
+    s.lens.shake(0.2 * k);
     this.sfx('drum', 0.95 * k);
     this.sfx('thud', 0.7 * k, 0.6);
   }
@@ -639,8 +635,9 @@ export class Film {
     this.sfx('coin', 0.7, 1, 0.1);
     this.sfx('coin', 0.6, 1.2, 0.3);
     this.wild(0.6);
-    hole.coins.burst(at(0, -0.6, 0), 120, 14, 3.6, undefined, 2.6);
-    hole.clods.burst(at(0, 0, 0), 60, 11, 5, undefined, 2.4);
+    // (not too many: gold that turns in the air flickers)
+    hole.coins.burst(at(0, -0.6, 0), 42, 13, 3.4, undefined, 2.6);
+    hole.clods.burst(at(0, 0, 0), 44, 11, 5, undefined, 2.4);
     crew.forEach((a, i) => {
       const w = (i - 1) * 1.05 - 0.15;
       a.at(S(w) * (HOLE + 1.5), 0.1, -Math.cos(w) * (HOLE + 1.5), -w * 0.5);
@@ -667,7 +664,7 @@ export class Film {
           this.sfx('thud', 0.9);
           this.sfx('coin', 0.6, 0.8);
           s.lens.shake(0.5);
-          hole.coins.burst(at(2.6, 0.8, 5.6), 24, 6, 3);
+          hole.coins.burst(at(2.6, 0.8, 5.6), 12, 6, 3);
         }
         // "Is anybody there? … Oh no."
         if (t < 2) loot.yaw = 0.45 + 0.65 * S((t - b) * 7);
@@ -823,7 +820,7 @@ export class Film {
       };
       if (drop(tub, 0.22, 0.2) > 0 && done === 0) {
         done = 1;
-        s.lens.shake(0.9);
+        s.lens.shake(0.5);
         this.sfx('crunch', 0.8);
         this.sfx('boom', 0.6, 1.2);
         this.sfx('whoosh', 0.8, 0.8, 0.25);
@@ -831,7 +828,7 @@ export class Film {
       }
       if (drop(chair, 0.62, -2.9) > 0 && done === 1) {
         done = 2;
-        s.lens.shake(0.7);
+        s.lens.shake(0.35);
         this.sfx('boom', 0.5, 1.4);
         this.sfx('whoosh', 0.7, 0.7, 0.25);
       }
@@ -932,21 +929,22 @@ export class Film {
     s.act(HIT + 0.012, 0);
     const bang = pillow.position.clone();
     // (a burst goes upwards by itself: these also go down and out to all sides)
-    down.burst(bang, 120, 15, 0.36, ['#ffffff', '#f4f7ff', '#e6edff'], at(-9, -17, 0));
-    down.burst(bang, 130, 13, 0.3, ['#ffffff', '#f4f7ff'], at(-7, -38, 0));
-    down.burst(bang, 60, 5, 0.3, ['#ffffff'], at(-3, -8, 0));
+    // (and not more than one can fly past slowly: white on dark flickers when it's quick)
+    down.burst(bang, 52, 15, 0.36, ['#e8edfb', '#d6def2'], at(-9, -17, 0));
+    down.burst(bang, 48, 13, 0.3, ['#e8edfb', '#d6def2'], at(-7, -38, 0));
+    down.burst(bang, 40, 5, 0.3, ['#f4f7ff'], at(-3, -8, 0));
     b.fig.mood('dizzy');
     a.fig.mood('star');
     await script.pause(0.1);
     s.slow = 0.012;
-    s.view.fx.chroma = 1;
+    s.view.fx.chroma = 0.5;
     this.sfx('freeze', 0.8, 0.7);
     this.sfx('slap', 0.9);
     this.sfx('hum', 0.7, 0.5);
     this.wild(0.1);
     s.lens.follow((q) => {
       const k = E.inOutSine(clamp((this.clock - began) / 4, 0, 1));
-      const w = 0.5 - 3.35 * k;
+      const w = 0.4 - 1.65 * k;
       const r = 7.9 - 1.1 * S(k * PI);
       q.pos.set(0.5 + S(w) * r, 1.75 + 0.9 * S(k * PI), Math.cos(w) * r);
       q.look.set(0.55, 1.62, 0);
@@ -1034,8 +1032,8 @@ export class Film {
     p.fig.mood('scream');
     p.hold({ a0: [-1.2, 1.5], a1: [-1.2, 1.5], l0: [0, 0.4], l1: [0, 0.4], hx: -0.2 }, true);
     tool.rotation.set(0, 0, 0);
-    s.view.fx.chroma = 0.7;
-    s.lens.shake(0.8);
+    s.view.fx.chroma = 0.3;
+    s.lens.shake(0.4);
     this.sfx('splat', 1, 0.8);
     this.sfx('splash', 0.9);
     this.sfx('boom', 0.7);
@@ -1048,12 +1046,12 @@ export class Film {
     let n = 0;
     s.act = (t, dt) => {
       const tt = t - 1.6;
-      // from both sides, and from above
-      if (Math.random() < dt * 30 && tt < 2.2) {
+      // from both sides, and from above (each of them big and slow enough to be seen: many small ones flicker)
+      if (Math.random() < dt * 11 && tt < 2.2) {
         const side = Math.random() < 0.5 ? -1 : 1;
         const ink = n++ % PAINT.length;
-        for (let k = 0; k < 2; k++) white.strand(at(side * 7.5, 0.8 + Math.random() * 3, Math.random() * 6 - 3), v0.set(-side * (9 + Math.random() * 8), 3 + Math.random() * 4, Math.random() * 3 - 1), 0.13 + Math.random() * 0.1, ink);
-        white.drops.crown(at(side * (3 + Math.random() * 3.5), 0.3 + Math.random() * 1.5, -2.5 + Math.random() * 5), 12, 7.5, 0.11, PAINT[ink], ink, 1.1);
+        white.strand(at(side * 7.5, 0.8 + Math.random() * 3, Math.random() * 5 - 3.4), v0.set(-side * (7 + Math.random() * 6), 3.4 + Math.random() * 3.6, Math.random() * 2 - 1), 0.17 + Math.random() * 0.12, ink);
+        if (n % 2) white.drops.crown(at(side * (3 + Math.random() * 3.5), 0.3 + Math.random() * 1.5, -2.5 + Math.random() * 4), 8, 6.5, 0.12, PAINT[ink], ink, 1.1);
       }
       sliders.forEach((a, i) => {
         const x = -12 - i * 3.2 + Math.max(0, tt) * 13;
@@ -1061,7 +1059,7 @@ export class Film {
         a.root.position.set(x, 0.3 + 0.03 * S(t * 30), z);
         a.root.rotation.z = 0.05 * S(t * 9 + i);
         if (Math.random() < dt * 40) white.spill(x - 1.2, z + (Math.random() - 0.5) * 0.5, 0.55 + Math.random() * 0.4, PAINT[i * 2]);
-        if (Math.random() < dt * 60) white.drops.throw(at(x - 0.4, 0.3, z), v0.set(-2 + Math.random() * 3, 3 + Math.random() * 3, Math.random() * 4 - 2), 0.06 + Math.random() * 0.09, PAINT[i * 2], -1);
+        if (Math.random() < dt * 26) white.drops.throw(at(x - 0.4, 0.3, z), v0.set(-2 + Math.random() * 3, 3 + Math.random() * 3, Math.random() * 4 - 2), 0.06 + Math.random() * 0.09, PAINT[i * 2], -1);
       });
     };
     await script.pause(1.15);
@@ -1231,12 +1229,12 @@ export class Film {
       q.hold({ a0: [-2.35, -0.25], a1: [-2.35, -0.25], hx: -0.12 }, true);
       alley.pins.forEach((p) => (p.hop = 1));
       s.act = (t) => {
-        q.fig.body.position.x = 0.02 * S(t * 60);
+        q.fig.body.position.x = 0.014 * S(t * 34);
       };
       this.hit(0.9);
       this.sfx('ooh', 0.9, x < 0 ? 1.7 : 1.2);
       this.sfx('squeak', 0.7, x < 0 ? 1.6 : 1.1);
-      await script.pause(0.55);
+      await script.pause(0.8);
     }
     screen.black(1);
     this.sfx('poweroff', 0.6);
@@ -1276,26 +1274,20 @@ export class Film {
     screen.boring(false);
     await this.music('trailer', 1, 120);
 
-    // everything at once
+    // everything at once (but nobody gets dizzy: each picture may be looked at)
     const all: [() => void, number][] = [
       [() => this.clipDuck(), 2],
-      [() => this.clipYarn(), 1],
-      [() => this.clipPins(), 1],
+      [() => this.clipYarn(), 1.5],
+      [() => this.clipPins(), 1.5],
       [() => this.clipPaint(), 2],
-      [() => this.clipChest(), 1],
-      [() => this.clipJump(), 1],
-      [() => this.clipRoad(), 0.5],
-      [() => this.clipHall(), 0.5],
-      [() => this.clipDuck(), 0.5],
-      [() => this.clipPins(), 0.5],
-      [() => this.clipYarn(), 0.5],
-      [() => this.clipJump(), 1.5],
+      [() => this.clipChest(), 1.5],
+      [() => this.clipHall(), 1.5],
+      [() => this.clipJump(), 2],
     ];
     for (const [fn, n] of all) {
       fn();
-      this.zoom = 0.3;
-      this.s.view.fx.flash = 0.3;
-      this.sfx('drum', 0.7, n < 1 ? 1.2 : 1);
+      this.zoom = 0.1;
+      this.sfx('drum', 0.7, n < 2 ? 1.2 : 1);
       await this.beat(n);
     }
     screen.black(1);
@@ -1530,11 +1522,11 @@ export class Film {
     }, E.outQuad);
     await this.music('trailer', 1, 120);
     s.light(MOODS.blast);
-    s.view.fx.flash = 1;
+    s.view.fx.flash = 0.35;
     s.view.fx.flashColor.set('#ffe2b0');
-    s.view.fx.chroma = 1;
+    s.view.fx.chroma = 0.4;
     s.lens.cut(shot([0, 0.85, 9.6], [0, 2.15, -1], 38), shot([0, 0.95, 11.8], [0, 2.0, 0], 34), 9);
-    s.lens.shake(1.4);
+    s.lens.shake(0.8);
     s.view.pipe.dof.amount = 0;
     s.t = 0;
     // (there were crisps left, after all)
@@ -1564,7 +1556,7 @@ export class Film {
     for (let i = 0; i < 260; i++) s.bits.emit(at((Math.random() - 0.5) * 16, 1 + Math.random() * 4, -8 + Math.random() * 3), { count: 1, spread: 5, vel: v0.set(0, 8, 6), colors: names, size: [0.12, 0.26], life: [3, 6], gravity: 3, drag: 0.5 });
     const start = -3.4;
     s.act = (t, dt) => {
-      const heat = Math.min(1, t * 7) * (0.72 + 0.28 * S(t * 40) * S(t * 27));
+      const heat = Math.min(1, t * 7) * (0.88 + 0.12 * S(t * 7) * S(t * 4.7));
       s.lamp.intensity = 38 * heat;
       this.fires.forEach((f, i) => f.scale.setScalar(clamp((t - 0.03 * (i % 4)) * 7, 0.001, 1) * (0.75 + 0.2 * S(i * 3.1))));
       crew.forEach((a, i) => {
@@ -1628,14 +1620,22 @@ export class Film {
     await this.voice(V.tonight);
     await script.pause(0.55);
     await this.on(2);
-    s = this.cut(dark, MOODS.card('#ff8a3a'), shot([0, -0.4, 16], [0, -0.75, 0], 32), shot([0, -0.4, 15], [0, -0.75, 0], 32), 6);
-    dark.show('now', 9.5);
+    // … but there's something that comes first
+    s = this.cut(dark, MOODS.card('#ff8a3a'), shot([0, -0.9, 17.5], [0, -1.05, 0], 32), shot([0, -0.9, 16], [0, -1.05, 0], 32), 7);
+    const [round, when] = dark.show('after', 11)!.lines;
+    when.visible = false;
     s.act = (_t, dt) => this.embers(dt * 2, ['#ffd76a', '#ffb43a', '#ff7a2a'], 0, 12);
     screen.credits(true);
+    slam(round, 6);
+    this.hit(1);
+    await this.beat(3);
+    when.visible = true;
+    slam(when, 4);
     this.hit(1.2);
     this.sfx('braam', 0.8, 0.841);
-    await this.voice(V.now);
-    await script.pause(1.7);
-    await this.glide(0.5, (k) => screen.black(k), E.linear);
+    await this.voice(V.after);
+    await script.pause(2);
+    this.show.audio.setMusic(null, 1.6);
+    await this.glide(1, (k) => screen.black(k), E.linear);
   }
 }

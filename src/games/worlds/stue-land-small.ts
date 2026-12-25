@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { ball, cyl, ring, taper, turned, type V3 } from '../../figures/shapes.ts';
 import type { Placement } from '../kit.ts';
 import { fade, stripes } from './kit.ts';
-import { bauble, card, cardBack, clementine, confetti, cork, cracker, crayon, kurtDrawing, partyHat, puzzle, signpost, streamer, sweet } from './stue-land-bits.ts';
+import { PINK, card, cardBack, clementine, confetti, cork, cracker, crayon, kurtDrawing, marble, mirrorBall, partyHat, puzzle, signpost, streamer, sweet } from './stue-land-bits.ts';
 import { block, fit, font, lot, sheet, type Room, type Spot } from './stue-land-kit.ts';
 import { ROOM_FIELD, TRACK } from './stue-land-plan.ts';
 
@@ -381,7 +381,7 @@ export function wool(s: Spot, r: number, color: string): void {
   s.post(r * 0.95, r * 1.9);
 }
 
-/** What the cat got for Christmas, from itself. */
+/** What the cat got for its birthday, from itself. */
 function toyMouse(s: Spot): void {
   const { m } = s.room;
   s.add(m.velvet, ball(1.35, 20, 14), fade('#6a5f66', '#9a8c94', 0, 2.4), [0, 1.22, -0.3], [0, 0, 0], [1, 0.92, 1.95]);
@@ -435,13 +435,13 @@ export function smallThings(room: Room): (dt: number, t: number) => void {
   const deal: [number, number, number, string, number, boolean][] = [[-14.6, 34.6, 0.4, 'K', 0, false], [-18.4, 38.6, 1.3, '7', 1, true], [-24.6, 36.4, -0.5, 'D', 2, false], [-30, 39.4, 2.3, 'B', 3, false], [-36.4, 35.4, 0.9, '2', 0, true], [11.6, 38.4, -0.4, 'A', 1, false]];
   deal.forEach(([x, z, a, v, suit, back], i) => card(s.at([x, i * 0.004, z], [0, a, 0]), v, suit, { back }));
 
-  // glass balls that have been out of the tree since the cat was in it, and marbles
-  for (const [x, z, r, c] of [[-20.6, 4.6, 1.5, '#c2202e'], [20.6, -4.6, 1.5, '#1f7a62'], [-17.4, -40.4, 1.4, '#c9973f'], [42.8, 21.2, 1.4, '#2a5fa8']] as const) {
-    bauble(s.at([x, 0, z], [0, x, 0]), r, c);
+  // mirror balls that have been out of the ceiling since the cat was up there, and marbles
+  for (const [x, z, r, c] of [[-20.6, 4.6, 1.5, '#d8dce8'], [20.6, -4.6, 1.5, '#e0b458'], [-17.4, -40.4, 1.4, '#d987b4'], [42.8, 21.2, 1.4, '#7f9be0']] as const) {
+    mirrorBall(s.at([x, 0, z], [0, x, 0]), r, c);
     s.post(r * 0.9, r * 1.9, x, z);
   }
   for (const [x, z, r, c] of [[-22.9, 3.4, 0.62, '#4a9ac0'], [-21.4, 2, 0.5, '#c98a2a'], [22.9, -3.4, 0.62, '#b8405a'], [21.4, -2, 0.5, '#5aa06a'], [18.6, -5.6, 0.46, '#d8dce4']] as const) {
-    bauble(s.at([x, 0, z]), r, c, false);
+    marble(s.at([x, 0, z]), r, c);
     s.post(r * 0.9, r * 2, x, z);
   }
 
@@ -454,9 +454,9 @@ export function smallThings(room: Room): (dt: number, t: number) => void {
   cover.solid(2.4, 1.6, 3.4, { x: -22.4, z: 40.2, rot: 0.14 });
   slipper(cover.at([-22.4, 0, -28.8], [0, 1.72, 0]));
   sweetBowl(cover.at([-41.4, 0, -23.8], [0, 2.4, 0]));
-  wool(cover.at([14.2, 0, -11.8]), 2.5, '#b8433a');
+  wool(cover.at([14.2, 0, -11.8]), 2.5, '#b23f86');
   toyMouse(cover.at([-15.2, 0, 10.8], [0, -2.2, 0]));
-  const T = '#c8564a';
+  const T = '#c25296';
   s.add(m.cloth, taper([[14.2, 0.2, -9.3], [18.4, 0.16, -5], [12.4, 0.16, 3], [16.4, 0.16, 11], [8.6, 0.16, 21], [10.4, 0.16, 36], [-6, 0.16, 40.6], [-14, 0.16, 47], [-34, 0.16, 52], [-52, 0.16, 50]], [0.13, 0.13], 5, 160), T);
 
   brickWalls(room, [
@@ -468,8 +468,8 @@ export function smallThings(room: Room): (dt: number, t: number) => void {
 
   // crackers, corks, streamers – and a clementine for the climbers
   const party = room.zone('bits').at();
-  cracker(party.at([-9.6, 0, 38.4], [0, 0.4, 0]), '#a3202c', true);
-  cracker(party.at([24.4, 0, 21.4], [0, -0.7, 0]), '#1f5f4e');
+  cracker(party.at([-9.6, 0, 38.4], [0, 0.4, 0]), PINK, true);
+  cracker(party.at([24.4, 0, 21.4], [0, -0.7, 0]), '#2b4a9c');
   cork(party.at([-23.8, 0, -38.6]));
   cork(party.at([33.6, 0.86, 3.4 + 19], [HALF, 0, 0.6]));
   cork(party.at([-30.4, 0.9, 7], [HALF, 0, 2.1]));

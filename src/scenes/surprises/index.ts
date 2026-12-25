@@ -4,7 +4,7 @@ import type { BoardDef } from '../../content/boards.ts';
 import type { Show } from '../../engine/show.ts';
 import { Advert } from './advert.ts';
 import { Blackout } from './blackout.ts';
-import type { CubeHome, FlatHome } from './homes.ts';
+import type { CubeHome, HallHome } from './homes.ts';
 import { FalseMidnight, midnightIsFar } from './midnight.ts';
 import { MomCall } from './momcall.ts';
 import { Nibble } from './nibble.ts';
@@ -34,10 +34,10 @@ interface Plan {
 
 const PLAN: Record<BoardDef['id'], Plan[]> = {
   board1: [
-    { id: 'reklame', after: 4, make: (s, h) => new Advert(s, h) },
-    { id: 'strøm', after: 8, make: (s, h) => new Blackout(s, h as FlatHome) },
-    { id: 'gammel', after: 12, make: (s, h) => new OldSlide(s, h as FlatHome) },
-    { id: 'gemme', after: 16, make: (s, h) => new Shuffle(s, h as FlatHome) },
+    { id: 'reklame', after: 3, make: (s, h) => new Advert(s, h) },
+    { id: 'strøm', after: 6, make: (s, h) => new Blackout(s, h as HallHome) },
+    { id: 'gammel', after: 9, make: (s, h) => new OldSlide(s, h as HallHome) },
+    { id: 'gemme', after: 12, make: (s, h) => new Shuffle(s, h as HallHome) },
   ],
   board2: [
     { id: 'dias', after: 3, make: (s, h) => new Nibble(s, h as CubeHome) },

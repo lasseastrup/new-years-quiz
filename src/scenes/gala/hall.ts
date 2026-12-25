@@ -94,7 +94,7 @@ export class Hall {
     this.guests = new Guests(root, mats, noRink, false);
     this.drummer = new Drummer(root, mats, show.state.get('boss.done', false));
     this.light = new GalaLight(w, this.stadium);
-    this.lens = new Lens(w.camera);
+    this.lens = new Lens(w.camera, true);
     this.podium = new Podium(mats);
     this.fan = new Fan(mats);
     this.press = new Press(mats);

@@ -17,8 +17,8 @@ export interface Spot {
   col: number;
 }
 
-/** The flat board of round 1. */
-export interface FlatHome extends Home {
+/** The board of round 1: five machines in the arcade. (The camera stands still while it's lent out.) */
+export interface HallHome extends Home {
   rects(): Spot[];
   /** Has this field been played? */
   used(s: Spot): boolean;
@@ -28,11 +28,12 @@ export interface FlatHome extends Home {
   bite(s: Spot): void;
   /** Show or hide the fields (the headings stay). */
   fields(on: boolean): void;
-  /** A copy of what a field looks like right now, and the classes its parent needs to look that way. */
+  /** What a field looks like right now, as something that fills the box it's put in. */
   face(s: Spot): HTMLElement;
-  look(): string;
-  /** Knock the whole board about: pixels to the side and down. */
+  /** Knock the whole picture about: pixels to the side and down. */
   jolt(x: number, y: number): void;
+  /** Turn all the machines and the lights in the hall off, or on again. (It takes a moment.) */
+  power(on: boolean): void;
 }
 
 /** One of the cubes on the board of round 2. */

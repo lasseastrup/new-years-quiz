@@ -283,7 +283,7 @@ function buildStage(ctx: Ctx): void {
   put(19.3, -10.7, -0.32);
   signs.skilt(4.5, 2.2, 3.5, [['FREDAGSSLIK', 0.5, '#b3123a'], ['– også om torsdagen!', 0.3, '#43200f']], 0.05);
   put(5.9, -11.1, -0.16);
-  signs.skilt(3.7, 1.9, 1.15, [['MANDLEN?', 0.44, '#43200f'], ['Den har jeg ikke set. – V.', 0.27, '#b3123a']], -0.04);
+  signs.skilt(3.7, 1.9, 1.15, [['KLOKKEN?', 0.44, '#43200f'], ['Den har jeg ikke set. – V.', 0.27, '#b3123a']], -0.04);
 
   // ── behind the court, right of Viggo ──
   const mac = (x: number, z: number, s: number, colors: [string, string][]) => colors.forEach(([c, f], i) => put(x + rng.range(-0.14, 0.14), z + rng.range(-0.14, 0.14), i, s, i * 1.98 * s, [rng.range(-0.03, 0.03), rng.range(-0.03, 0.03)]).macaron(c, f));

@@ -1,9 +1,10 @@
 import type { HatId } from '../figures/looks.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  FILMTRAILEREN (Opdatering 4). Installationen går i stå på 99 %, og mens man
-//  venter, har Kurt … tilfældigvis … lavet en film. Familien spiller selv med,
-//  præcis som de så ud, da de valgte tøj i "Mød holdene".
+//  FILMTRAILEREN. Runde 1 er slut, og der er dessert på vej. Men først har Kurt
+//  lavet en film om det, der kommer bagefter. Familien spiller selv med, præcis
+//  som de så ud, da de valgte tøj i "Mød holdene". Når filmen er slut, begynder
+//  pausen af sig selv (den står i src/content/pause.ts).
 //
 //  Alt, hvad der bliver sagt og skrevet, står her. "Næste" én gang springer en
 //  del over, og to gange hurtigt efter hinanden springer hele filmen over.
@@ -14,10 +15,9 @@ import type { HatId } from '../figures/looks.ts';
 
 /** Det, der bliver sagt højt (ændrer man en linje, skal dens stemme laves om: se README). */
 export const TRAILER = {
-  // ── Kurt, mens installationen hænger ──
-  hang1: 'Nioghalvfems procent! Om et øjeblik er spillene klar.',
-  hang2: 'Det plejer altså ikke at tage så lang tid.',
-  hang3: 'Nå. Mens vi venter … så har jeg tilfældigvis lavet en film.',
+  // ── Kurt, når runde 1 er slut ──
+  soon: 'Og nu … er der dessert!',
+  almost: 'Næsten! Først skal I se min film … om alt det, der kommer bagefter.',
   hush: 'Sluk lyset! Og luk munden, når I tygger. Det er en biograf.',
   meow: 'Miav.',
 
@@ -35,37 +35,28 @@ export const TRAILER = {
   from: 'Fra robotten, der gav jer … Det Kedelige Diasshow.',
   title: 'De store spil!',
   tonight: 'Allerede i aften.',
-  now: 'Faktisk … nu.',
+  after: 'Lige efter desserten.',
 
-  // ── Kurt igen ──
+  // ── Kurt spiller også med ──
   chips: 'Undskyld … er der flere chips?',
-  back: 'Hundrede procent! Se, det gik jo helt af sig selv.',
-  ready: 'Runde to er klar. Find controllerne frem!',
 };
 
 /** Det, der kun står på skærmen. */
 export const TRAILER_TEKST = {
-  // ── vinduet med installationen ──
-  bar: 'Kurt-Opdatering 4 af 4',
-  title: 'SPILLEPAKKEN 🎮',
-  sub: 'Nu skal I selv styre. Med knapper. Og råben.',
-  steps: [
-    'Sætter batterier i controllerne …',
-    'Fylder karrene med badevand …',
-    'Ryster puderne …',
-    'Kalibrerer tommelfingre …',
-    'Installerer højt humør og råben …',
-  ],
-  /** De står der én efter én, mens den hænger på 99 %. */
-  stuck: ['Den sidste procent er lidt genert …', 'Prøver at sige »værsgo« …', 'Den har låst sig inde på badeværelset …'],
-  done: 'SPIL KLAR! Find controllerne frem! 🎮',
+  // ── når Kurt siger "nu er der dessert" … og så stemplet hen over det ──
+  sweet: 'DESSERT!',
+  soon: 'OM LIDT',
 
   // ── det grønne skilt før filmen ──
   okHead: 'DENNE TRAILER ER GODKENDT FOR ALLE,',
   okLine: 'DER HAR SPIST OP',
   okAge: '7+',
-  okWhy: ['VOLDSOMME MÆNGDER KONFETTI', 'ENKELTE BLINK', 'EN BADEAND I FARE'],
+  okWhy: ['VOLDSOMME MÆNGDER KONFETTI', 'LØSSLUPNE PUDER', 'EN BADEAND I FARE'],
   okFoot: 'Godkendt af Kurt. Han har også lavet den.',
+  /** Står under skiltet, hvis en langsom computer skal bruge lidt længere tid … */
+  wait: 'Filmen skal lige spoles tilbage …',
+  /** … og hvis det slet ikke lykkes at vise den. */
+  broken: 'Filmen knækkede. Så tager vi bare pausen nu.',
 
   // ── filmselskabet ──
   company: 'KURT PICTURES',
@@ -85,8 +76,9 @@ export const TRAILER_TEKST = {
   as: 'som',
   roles: {
     none: 'DEN UDEN HAT',
-    nisse: 'NISSEN',
     fest: 'FESTEN',
+    raket: 'RAKETTEN',
+    kransekage: 'KRANSEKAGEN',
     krone: 'MAJESTÆTEN',
     viking: 'VIKINGEN',
     trold: 'TROLDMANDEN',
@@ -102,7 +94,6 @@ export const TRAILER_TEKST = {
     horebof: 'DISKJOCKEYEN',
     bae: 'DEN FARLIGE DUFT',
     kage: 'LAGKAGEN',
-    rensdyr: 'RENSDYRET',
     blomster: 'BLOMSTEN',
     ufo: 'DEN FRA RUMMET',
     and: 'BADEANDEN',
@@ -118,7 +109,8 @@ export const TRAILER_TEKST = {
   /** Titlen i guld. */
   name: ['DE STORE', 'SPIL'],
   tonight: 'ALLEREDE I AFTEN',
-  now: 'FAKTISK … NU',
+  /** Det allersidste: hvornår går det løs? */
+  after: ['RUNDE 2', 'EFTER DESSERTEN'],
   /** Den lange, tynde tekst nederst på en filmplakat. */
   small:
     'KURT PICTURES præsenterer EN FILM AF KURT · skrevet af KURT · instrueret af KURT · med KURT som KURT · musik KURT (på savtand) · stunts EN HOVEDPUDE · kaffe EN VOKSEN · ingen badeænder kom til skade',

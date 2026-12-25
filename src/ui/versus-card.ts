@@ -65,7 +65,7 @@ export class VersusCard {
     this.root = el('div', `vc n${Math.max(...TEAM_IDS.map((t) => o.players.filter((p) => p.member.team === t).length))}`);
     if (o.together) this.root.classList.add('together');
     if (o.look) {
-      this.root.classList.add(o.look.plain ? 'from-plain' : 'from');
+      this.root.classList.add('from');
       this.root.style.setProperty('--cat', o.look.color);
     }
     for (const t of TEAM_IDS) {

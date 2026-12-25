@@ -20,7 +20,15 @@ export class Lens {
   /** How much the hands shake (world units, more or less). */
   sway = 0.05;
 
-  constructor(private readonly cam: THREE.PerspectiveCamera) {}
+  /**
+   * `whole`: it films for the whole screen. On one that isn't as wide as 16:9 the
+   * sides would be cut off (and signs wouldn't fit what they belong to): then one
+   * sees more above and below instead.
+   */
+  constructor(
+    private readonly cam: THREE.PerspectiveCamera,
+    private readonly whole = false,
+  ) {}
 
   /** What it sees right now. */
   get shot(): Shot {
@@ -79,8 +87,10 @@ export class Lens {
     cam.position.y += Math.sin(t * 0.83 + 1.3) * s * 0.7 + (Math.sin(q * 1.3 + 2) + Math.sin(q * 2.1)) * 0.3 * j;
     cam.up.set(Math.sin(t * 0.47) * 0.004 + Math.sin(q * 0.8) * j * 0.02, 1, 0);
     cam.lookAt(now.look);
-    if (Math.abs(cam.fov - now.fov) > 1e-3) {
-      cam.fov = now.fov;
+    const narrow = this.whole ? 16 / 9 / cam.aspect : 1;
+    const fov = narrow > 1.001 ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(now.fov / 2)) * narrow)) : now.fov;
+    if (Math.abs(cam.fov - fov) > 1e-3) {
+      cam.fov = fov;
       cam.updateProjectionMatrix();
     }
   }

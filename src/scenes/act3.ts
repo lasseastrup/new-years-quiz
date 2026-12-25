@@ -735,26 +735,59 @@ export class Board3D extends BoardScene {
     const a = this.show.audio;
     const k = this.show.kurt3d;
     switch (u.id) {
-      case 'snowman':
-        a.play('bump', { pitch: 0.6, delay: 0.5 });
+      case 'bomb':
+        // the fuse, the bang, and everything that was in it
+        a.play('sizzle', { delay: 0.35, vol: 0.6 });
+        a.play('boom', { delay: 1.16, vol: 0.6, pitch: 1.35 });
+        a.play('crackle', { delay: 1.2, vol: 0.6 });
+        a.play('horn', { delay: 1.75, vol: 0.5, pitch: 1.3 });
         break;
-      case 'tree':
-        a.play('bell', { delay: 1.3, vol: 0.35, pitch: 2 });
+      case 'kransekage':
+        for (let i = 0; i < 15; i++) a.play('thud', { delay: 0.42 + i * 0.08, vol: 0.28, pitch: 0.8 + i * 0.07 });
+        a.play('sparkle', { delay: 1.9 });
         break;
-      case 'penguins':
-        for (let i = 0; i < 5; i++) a.play('pop', { delay: 0.25 + i * 0.22, pitch: 1.1 + i * 0.12, vol: 0.5 });
+      case 'chairs':
+        for (let i = 0; i < 5; i++) {
+          a.play('boing', { delay: 0.5 + i * 0.167, vol: 0.4, pitch: 0.85 + i * 0.12 });
+          a.play('thud', { delay: 0.53 + i * 0.167, vol: 0.3, pitch: 1.2 });
+        }
         break;
-      case 'presents':
-        for (let i = 0; i < 7; i++) a.play('thud', { delay: 0.3 + i * 0.2, vol: 0.35, pitch: rand(0.9, 1.4) });
+      case 'glasses':
+        // clink, clink, clink … and then it wobbles
+        for (let i = 0; i < 8; i++) a.play('bell', { delay: 0.45 + i * 0.15, vol: 0.13, pitch: 2.5 + (i % 4) * 0.2 + i * 0.06 });
+        a.play('rattle', { delay: 1.6, vol: 0.4, pitch: 1.6 });
+        a.play('bell', { delay: 2.15, vol: 0.2, pitch: 3 });
         break;
       case 'airballoon':
+        for (let i = 0; i < 4; i++) {
+          a.play('pump', { delay: 0.12 + i * 0.38, vol: 0.7, pitch: 0.95 + i * 0.08 });
+          a.play('squeak', { delay: 0.42 + i * 0.38, vol: 0.5, pitch: 0.8 + i * 0.12 });
+        }
+        break;
       case 'moon':
-      case 'planets':
-      case 'whales':
         a.play('whoosh', { pitch: 0.55 });
+        a.play('boing', { delay: 1.37, vol: 0.7, pitch: 0.7 });
+        break;
+      case 'cod':
+        a.play('splash', { delay: 0.1, vol: 0.6 });
+        a.play('whoosh', { delay: 0.3, pitch: 0.6 });
+        a.play('splash', { delay: 0.7, vol: 0.4, pitch: 1.3 });
+        break;
+      case 'butler':
+        // he never sees that tiger
+        for (let i = 0; i < 2; i++) a.play('step', { delay: 0.25 + i * 0.3, vol: 0.5 });
+        a.play('thud', { delay: 0.9, vol: 0.6, pitch: 1.2 });
+        a.play('boing', { delay: 0.95, vol: 0.5, pitch: 1.3 });
+        a.play('rattle', { delay: 1.05, vol: 0.5, pitch: 1.3 });
+        a.play('bell', { delay: 2.05, vol: 0.2, pitch: 2.6 });
+        break;
+      case 'disco':
+        a.play('squeak', { vol: 0.4, pitch: 0.5 });
+        a.play('sparkle', { delay: 1.1 });
+        a.play('tada', { delay: 1.3, vol: 0.4 });
+        k.twirl();
         break;
       case 'wheel':
-      case 'carousel':
         a.play('tada', { delay: 1.2, vol: 0.5 });
         k.twirl();
         break;
@@ -763,16 +796,19 @@ export class Board3D extends BoardScene {
         a.play('choo', { delay: 1.85 });
         break;
       case 'champagne':
-        a.play('pop', { delay: 1.3, pitch: 0.75, vol: 1.3 });
-        a.play('sparkle', { delay: 1.4 });
+        a.play('pop', { delay: 1.1, pitch: 0.75, vol: 1.3 });
+        a.play('sparkle', { delay: 1.2 });
         break;
       case 'crystal':
         a.play('freeze', { vol: 0.6 });
+        a.play('sizzle', { delay: 0.5, vol: 0.35, pitch: 1.4 });
         break;
       case 'clock':
-        a.play('boom', { vol: 0.5, pitch: 0.5 });
-        this.rig.shake(0.2);
-        a.play('bell', { delay: 2.2, vol: 0.8 });
+        a.play('boom', { vol: 0.4, pitch: 0.5 });
+        // somebody rings a bicycle bell up there
+        a.play('bell', { delay: 1.6, vol: 0.3, pitch: 2.2 });
+        a.play('bell', { delay: 1.74, vol: 0.3, pitch: 2.2 });
+        a.play('bell', { delay: 2.4, vol: 0.7 });
         break;
       case 'ufo':
         a.play('freeze', { pitch: 0.6 });
@@ -780,12 +816,12 @@ export class Board3D extends BoardScene {
         break;
       case 'giant':
         a.play('boot', { vol: 0.5, pitch: 0.8 });
+        a.play('sizzle', { delay: 1.8, vol: 0.4, pitch: 1.2 });
         break;
       case 'dragon':
       case 'rocket':
         a.play('boom', { vol: 0.7, pitch: 0.5 });
         a.play('whoosh', { pitch: 0.4, delay: 0.2 });
-        this.rig.shake(0.25);
         break;
     }
   }

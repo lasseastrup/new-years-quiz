@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { FONT_FUN } from '../../engine/textures.ts';
-import { ball, cone, cyl, plate, ring, taper, type V3 } from '../../figures/shapes.ts';
+import { ball, cone, cyl, plate, ring, star, taper, type V3 } from '../../figures/shapes.ts';
 import { canvasTex, type Rng } from '../kit.ts';
 import { box, fade, solidBox, type Ctx, type Hero, type Mats } from './kit.ts';
 import { Grove, stuff, type Part } from './skov-set.ts';
@@ -16,7 +16,7 @@ const sm = THREE.MathUtils.smoothstep;
 
 // ───────────────────────────── pictures ─────────────────────────────
 
-/** Four windows seen from outside: star and candles, a Christmas tree, a cat, and a small round one with a cup on the sill. */
+/** Four windows seen from outside: a mirror ball and three who dance, a kransekage, a cat, and a small round one with a cup on the sill. */
 function drawWindows(c: CanvasRenderingContext2D, W: number): void {
   const S = W / 2;
   const light = (x: number, y: number, warm: string, hot: string) => {
@@ -51,58 +51,87 @@ function drawWindows(c: CanvasRenderingContext2D, W: number): void {
       c.restore();
     }
   };
-  const flameAt = (x: number, y: number, r: number) => {
-    const g = c.createRadialGradient(x, y, 0, x, y, r * 5);
-    g.addColorStop(0, 'rgba(255,250,210,1)');
-    g.addColorStop(0.2, 'rgba(255,230,140,0.7)');
-    g.addColorStop(1, 'rgba(255,200,90,0)');
-    c.fillStyle = g;
-    c.fillRect(x - r * 5, y - r * 5, r * 10, r * 10);
-  };
-  // 1: a paper star, and four candles for Advent
-  light(0, 0, '#ffb14a', '#ffe6a0');
-  c.fillStyle = '#fff6da';
-  c.beginPath();
-  for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * Math.PI * 2 - Math.PI / 2;
-    const r = (i % 2 ? 0.07 : 0.19) * S;
-    c.lineTo(S * 0.5 + Math.cos(a) * r, S * 0.36 + Math.sin(a) * r);
+  // 1: there's dancing in there
+  light(0, 0, '#ff9a5a', '#ffe0b0');
+  const spots = ['#fff3c0', '#ff8fc8', '#8fc4ff', '#ffd45a'];
+  for (let i = 0; i < 26; i++) {
+    c.globalAlpha = 0.75;
+    c.fillStyle = spots[i % 4];
+    c.beginPath();
+    c.ellipse(S * (0.5 + Math.sin(i * 2.4) * (0.14 + (i % 5) * 0.07)), S * (0.3 + Math.cos(i * 2.4) * (0.12 + (i % 4) * 0.07)), 7, 5, i, 0, 7);
+    c.fill();
   }
-  c.fill();
-  c.strokeStyle = '#8a4a1a';
+  c.globalAlpha = 1;
+  c.strokeStyle = '#6a3a5a';
   c.lineWidth = 2;
   c.beginPath();
   c.moveTo(S * 0.5, 0);
-  c.lineTo(S * 0.5, S * 0.18);
+  c.lineTo(S * 0.5, S * 0.16);
   c.stroke();
-  curtain(0, 0, '#c8322e', '#ffe9d0');
-  for (const [i, x] of [0.32, 0.44, 0.56, 0.68].entries()) {
-    c.fillStyle = '#7a2417';
-    c.fillRect(x * S - 5, S * (0.76 + i * 0.012), 11, S * 0.24);
-    flameAt(x * S, S * (0.72 + i * 0.012), 7);
+  c.save();
+  c.beginPath();
+  c.arc(S * 0.5, S * 0.27, S * 0.12, 0, 7);
+  c.clip();
+  for (let j = 0; j < 9; j++)
+    for (let i = 0; i < 11; i++) {
+      c.fillStyle = ['#fffbe8', '#b9a8d8', '#ffd9ec', '#8f8ac0', '#ffe9a8'][(i * 7 + j * 3) % 5];
+      c.fillRect(S * 0.37 + i * S * 0.025, S * 0.145 + j * S * 0.029, S * 0.022, S * 0.026);
+    }
+  c.restore();
+  for (const [x, lean, h] of [[0.32, -0.2, 0.3], [0.52, 0.14, 0.36], [0.7, -0.1, 0.28]]) {
+    c.save();
+    c.translate(S * x, S);
+    c.rotate(lean);
+    c.fillStyle = '#5a2038';
+    c.strokeStyle = '#5a2038';
+    c.lineWidth = 9;
+    c.lineCap = 'round';
+    c.beginPath();
+    c.ellipse(0, -S * 0.1, S * 0.07, S * 0.15, 0, 0, 7);
+    c.arc(0, -S * h, S * 0.055, 0, 7);
+    c.fill();
+    for (const d of [-1, 1]) {
+      c.beginPath();
+      c.moveTo(0, -S * h * 0.62);
+      c.lineTo(d * S * 0.1, -S * (h + (d > 0 ? 0.06 : -0.04)));
+      c.stroke();
+    }
+    c.beginPath();
+    c.moveTo(-S * 0.045, -S * (h + 0.04));
+    c.lineTo(S * 0.01, -S * (h + 0.17));
+    c.lineTo(S * 0.05, -S * (h + 0.04));
+    c.fill();
+    c.restore();
   }
-  // 2: the tree
+  curtain(0, 0, '#3a5ac0', '#e8ecff');
+  // 2: the cake is waiting on the sill
   light(S, 0, '#ffa63c', '#ffd98a');
-  c.fillStyle = '#3c3a1a';
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 9; i++) {
+    const [w, y] = [S * (0.2 - i * 0.019), S * (0.9 - i * 0.075)];
+    c.fillStyle = '#9a5420';
     c.beginPath();
-    c.moveTo(S * 1.5, S * (0.14 + i * 0.16));
-    c.lineTo(S * (1.5 - 0.1 - i * 0.05), S * (0.42 + i * 0.17));
-    c.lineTo(S * (1.5 + 0.1 + i * 0.05), S * (0.42 + i * 0.17));
+    c.ellipse(S * 1.5, y, w, S * 0.047, 0, 0, 7);
     c.fill();
-  }
-  const dots = ['#ffef9e', '#ff5a4a', '#8fe0ff', '#fff'];
-  for (let i = 0; i < 20; i++) {
-    const y = 0.32 + (i / 20) * 0.6;
-    const x = 1.5 + Math.sin(i * 2.4) * (y - 0.16) * 0.26;
-    flameAt(x * S, y * S, 3);
-    c.fillStyle = dots[i % 4];
+    c.strokeStyle = '#fff3dc';
+    c.lineWidth = 3;
     c.beginPath();
-    c.arc(x * S, y * S, 5, 0, 7);
-    c.fill();
+    for (let k = 0; k <= 12; k++) c.lineTo(S * 1.5 - w * 0.9 + (k / 12) * w * 1.8, y + (k % 2 ? 6 : -5));
+    c.stroke();
   }
-  flameAt(S * 1.5, S * 0.13, 8);
-  curtain(S, 0, '#2f7a56', '#f4ecd0');
+  for (const [x, y, d] of [[1.42, 0.44, -1], [1.57, 0.56, 1], [1.39, 0.68, -1], [1.5, 0.27, 1]]) {
+    c.strokeStyle = '#6a3a1a';
+    c.lineWidth = 3;
+    c.beginPath();
+    c.moveTo(S * x, S * y);
+    c.lineTo(S * (x + d * 0.05), S * (y - 0.13));
+    c.stroke();
+    c.fillStyle = '#d3202c';
+    c.fillRect(S * (x + d * 0.05), S * (y - 0.13), d * 26, 18);
+    c.fillStyle = '#fff6e6';
+    c.fillRect(S * (x + d * 0.05) + d * 7, S * (y - 0.13), d * 5, 18);
+    c.fillRect(S * (x + d * 0.05), S * (y - 0.13) + 7, d * 26, 5);
+  }
+  curtain(S, 0, '#a83a78', '#ffe6c8');
   // 3: the cat on the sill, watching the snow
   light(0, S, '#ffb550', '#ffe9ae');
   curtain(0, S, '#d9862e', '#fff0d0');
@@ -169,11 +198,11 @@ export function glassPane(w: number, h: number, n: number, round = false): THREE
 }
 
 const SIGNS: [string, 1 | -1 | 0][] = [
-  ['NORDPOLEN 3.847 km', 1],
-  ['GLØGG (snart)', -1],
-  ['RIS À LA MANDE', 1],
+  ['NÆSTE ÅR: LIGE UD', 1],
+  ['KAKAO (snart)', -1],
+  ['KRANSEKAGE', 1],
   ['BØRGE – må klappes', -1],
-  ['NISSEHUSET', 0],
+  ['FESTHUSET', 0],
   ['STØV STØVLERNE AF', 0],
   ['KUN FISK OVER 30 cm', 0],
   ['BRUG BRILLER!', 0],
@@ -283,18 +312,21 @@ export function icicles(p: Part, rng: Rng, a: V3, b: V3, n: number, long = 1): v
   }
 }
 
-/** A woven paper heart, red and white, about one unit wide. Its point is down, it faces +z. */
-function paperHeart(p: Part, pos: V3, size: number, turn = 0): void {
+/** A big star with a smaller one on it, about two units wide, and streamers under it. It faces +z. */
+function bigStar(p: Part, pos: V3, size: number, streamers = 5): void {
   const paper = stuff.matte(p.mats);
-  const [red, white] = ['#d3202c', '#fff8ee'];
+  const foil = stuff.metal(p.mats);
   const o = p.b.base.clone();
-  p.b.base.multiply(new THREE.Matrix4().compose(new THREE.Vector3(...pos), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, turn, Math.PI / 4)), new THREE.Vector3(size, size, size)));
-  // four by four squares, over and under; then the two round halves
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) p.b.add(paper, box(0.165, 0.165, 0.05, 0.012, 1), (i + j) % 2 ? red : white, [-0.25 + i * 0.167, -0.25 + j * 0.167, (i + j) % 2 ? 0.012 : 0]);
-  const half = () => plate((s) => s.absarc(0, 0, 0.332, 0, Math.PI, false), 0.045, 0.004);
-  p.b.add(paper, half(), red, [0, 0.333, 0]);
-  p.b.add(paper, half(), white, [-0.333, 0, 0], [0, 0, Math.PI / 2]);
-  p.b.add(paper, taper([[0.3, 0.33, 0], [0.55, 0.75, 0], [0.33, 0.95, 0], [0.12, 0.7, 0]], [0.018, 0.018], 5, 10), red, [0, 0, 0]);
+  p.b.base.multiply(new THREE.Matrix4().compose(new THREE.Vector3(...pos), new THREE.Quaternion(), new THREE.Vector3(size, size, size)));
+  // (curled with the back of a knife, as one does)
+  for (let i = 0; i < streamers; i++) {
+    const [x, long] = [(i - (streamers - 1) / 2) * 0.2, 1.1 + ((i * 7) % 5) * 0.14];
+    const line = [...Array(34).keys()].map((k): V3 => [x + Math.cos(k * 0.85 + i) * 0.075, -0.3 - (k / 33) * long, -0.03 + Math.sin(k * 0.85 + i) * 0.05]);
+    p.b.add(paper, taper(line, [0.026, 0.026], 4, 44), ['#e8509a', '#ffd23f', '#4a72e0', '#fff3dc', '#35a8b0'][i % 5]);
+  }
+  p.b.add(foil, plate((q) => star(q, 1), 0.14, 0.04), '#f0bc4a', [0, 0, 0]);
+  p.b.add(paper, plate((q) => star(q, 0.56), 0.1, 0.03), '#e8509a', [0, 0, 0.12]);
+  p.b.add(foil, ball(0.12, 12, 8), '#fff0c0', [0, 0, 0.2]);
   p.b.base.copy(o);
 }
 
@@ -307,15 +339,11 @@ function windowAt(p: Part, x: number, y: number, z: number, n: number, w = 2.1, 
   const frame = '#f1e6d2';
   for (const d of [-1, 1]) {
     p.add(wood, box(0.26, h + 0.5, 0.34, 0.06, 2), frame, [x + d * (w / 2 + 0.08), y, z + 0.06]);
-    // shutters with a heart cut out
-    p.add(wood, box(0.95, h + 0.36, 0.16, 0.05, 2), '#a92b2b', [x + d * (w / 2 + 0.74), y, z + 0.1], [0, -d * 0.16, 0]);
-    p.add(wood, box(0.8, 0.12, 0.1, 0.03, 2), '#8a2020', [x + d * (w / 2 + 0.74), y + h * 0.36, z + 0.2], [0, -d * 0.16, 0]);
-    p.add(wood, box(0.8, 0.12, 0.1, 0.03, 2), '#8a2020', [x + d * (w / 2 + 0.74), y - h * 0.36, z + 0.2], [0, -d * 0.16, 0]);
-    p.add(stuff.matte(p.mats), plate((s) => {
-      s.moveTo(0, -0.24);
-      s.bezierCurveTo(-0.4, 0.05, -0.2, 0.32, 0, 0.12);
-      s.bezierCurveTo(0.2, 0.32, 0.4, 0.05, 0, -0.24);
-    }, 0.05, 0.01), '#fff0d8', [x + d * (w / 2 + 0.74), y, z + 0.2], [0, -d * 0.16, 0]);
+    // shutters with a star cut out
+    p.add(wood, box(0.95, h + 0.36, 0.16, 0.05, 2), '#b03c7c', [x + d * (w / 2 + 0.74), y, z + 0.1], [0, -d * 0.16, 0]);
+    p.add(wood, box(0.8, 0.12, 0.1, 0.03, 2), '#8a2a60', [x + d * (w / 2 + 0.74), y + h * 0.36, z + 0.2], [0, -d * 0.16, 0]);
+    p.add(wood, box(0.8, 0.12, 0.1, 0.03, 2), '#8a2a60', [x + d * (w / 2 + 0.74), y - h * 0.36, z + 0.2], [0, -d * 0.16, 0]);
+    p.add(stuff.matte(p.mats), plate((s) => star(s, 0.3), 0.05, 0.01), '#ffe9b8', [x + d * (w / 2 + 0.74), y, z + 0.2], [0, -d * 0.16, 0]);
   }
   p.add(wood, box(w + 0.6, 0.26, 0.36, 0.06, 2), frame, [x, y + h / 2 + 0.1, z + 0.06]);
   p.add(wood, box(0.11, h, 0.12, 0.03, 2), frame, [x, y, z + 0.06]);
@@ -384,11 +412,11 @@ export function cottage(ctx: Ctx, h: Hero): void {
   for (const s of [-1, 1]) {
     p.add(wood, box(15.8, 0.28, L + 0.2, 0.08, 2), '#6a4630', [0, (ridge + eave) / 2 + 0.05, s * 3.15], [s * tilt, 0, 0]);
     for (const e of [-1, 1]) {
-      p.add(wood, box(0.3, 0.72, L + 1.1, 0.1, 2), '#a92b2b', [e * 7.95, (ridge + eave) / 2 + 0.2, s * 3.02], [s * tilt, 0, 0]);
+      p.add(wood, box(0.3, 0.72, L + 1.1, 0.1, 2), '#3a56b0', [e * 7.95, (ridge + eave) / 2 + 0.2, s * 3.02], [s * tilt, 0, 0]);
       p.add(wood, box(0.2, 0.2, L + 0.8, 0.06, 2), '#f1e6d2', [e * 8.06, (ridge + eave) / 2 - 0.02, s * 3.08], [s * tilt, 0, 0]);
     }
   }
-  for (const e of [-1, 1]) for (const s of [-1, 1]) p.add(wood, taper([[e * 7.95, 12.3, 0], [e * 7.95, 13.4, -s * 0.8], [e * 7.95, 13.9, -s * 1.5], [e * 7.95, 13.6, -s * 1.85]], [0.24, 0.22, 0.16, 0.08], 8, 10), '#a92b2b');
+  for (const e of [-1, 1]) for (const s of [-1, 1]) p.add(wood, taper([[e * 7.95, 12.3, 0], [e * 7.95, 13.4, -s * 0.8], [e * 7.95, 13.9, -s * 1.5], [e * 7.95, 13.6, -s * 1.85]], [0.24, 0.22, 0.16, 0.08], 8, 10), '#3a56b0');
   p.shape(grove.snow, roofSnow(7.85, 6.75, ridge + 0.12, eave - 0.15, 1.15, 2 + (h.x % 3), 34, 34));
   icicles(p, rng, [-7.6, eave - 0.05, 6.55], [-2.6, eave - 0.05, 6.55], 17, 1.25);
   icicles(p, rng, [2.6, eave - 0.05, 6.55], [7.6, eave - 0.05, 6.55], 17, 1.4);
@@ -401,25 +429,19 @@ export function cottage(ctx: Ctx, h: Hero): void {
   p.add(stone, cyl(0.42, 0.42, 0.6, 12), '#3a3540', [3.9, 14.75, -1.3]);
   p.smoke([3.9, 14.9, -1.3], { rise: 13, size: 5.2, life: 11, n: 15, thick: 0.5 });
 
-  // the door, with a wreath, under a little roof of its own
+  // the door, with a star and streamers, under a little roof of its own
   p.add(wood, box(2.6, 4.7, 0.3, 0.12, 2), '#f1e6d2', [0, 2.65, Z + 0.12]);
-  p.add(wood, box(2.05, 4.2, 0.3, 0.1, 2), (x, _y, _z, out) => out.set(Math.abs(((x + 10.03) * 2.4) % 1) < 0.09 ? '#6d1a1c' : '#b8332f'), [0, 2.45, Z + 0.24]);
+  p.add(wood, box(2.05, 4.2, 0.3, 0.1, 2), (x, _y, _z, out) => out.set(Math.abs(((x + 10.03) * 2.4) % 1) < 0.09 ? '#6d1f4c' : '#bc3f82'), [0, 2.45, Z + 0.24]);
   p.add(windowMat(mats), glassPane(0.95, 0.95, 3, true), '#ffffff', [0, 3.55, Z + 0.42]);
   p.add(wood, ring(0.5, 0.09, 22, 8), '#f1e6d2', [0, 3.55, Z + 0.42]);
   p.add(stuff.metal(mats), ball(0.12, 12, 8), '#e8b64a', [0.75, 2.3, Z + 0.46]);
-  const leaf = stuff.matte(mats);
-  for (let i = 0; i < 26; i++) {
-    const a = (i / 26) * Math.PI * 2;
-    p.add(leaf, ball(0.16, 7, 5), i % 3 ? '#2c6b45' : '#3f8a58', [Math.cos(a) * 0.52, 2.0 + Math.sin(a) * 0.52, Z + 0.5 + (i % 2) * 0.06], [0, 0, a], [1, 1.5, 0.9]);
-  }
-  for (let i = 0; i < 6; i++) p.add(matte, ball(0.08, 8, 6), '#e02a2a', [Math.cos(i * 1.05) * 0.52, 2.0 + Math.sin(i * 1.05) * 0.52, Z + 0.66]);
-  paperHeart(p, [0, 1.88, Z + 0.62], 0.55);
+  bigStar(p, [0, 2.25, Z + 0.5], 0.62);
   for (const s of [-1, 1]) {
     p.log([s * 2.0, 0.2, 7.35], [s * 2.0, 5.6, 7.35], 0.2, '#c79a6e');
     p.add(wood, box(0.24, 0.24, 3, 0.06, 2), '#7a5236', [s * 2.0, 5.55, 6.0]);
-    for (const e of [0, 1]) p.add(wood, box(0.2, 0.22, 3.2, 0.06, 2), e ? '#a92b2b' : '#6a4630', [s * 1.3, 6.32, 5.9 + e * 1.62], [0, 0, 0]);
+    for (const e of [0, 1]) p.add(wood, box(0.2, 0.22, 3.2, 0.06, 2), e ? '#3a56b0' : '#6a4630', [s * 1.3, 6.32, 5.9 + e * 1.62], [0, 0, 0]);
     p.add(wood, box(3.05, 0.2, 3.5, 0.07, 2), '#6a4630', [s * 1.28, 6.42, 5.75], [0, 0, -s * 0.62]);
-    p.add(wood, box(3.2, 0.5, 0.24, 0.08, 2), '#a92b2b', [s * 1.28, 6.44, 7.55], [0, 0, -s * 0.62]);
+    p.add(wood, box(3.2, 0.5, 0.24, 0.08, 2), '#3a56b0', [s * 1.28, 6.44, 7.55], [0, 0, -s * 0.62]);
   }
   const porch = roofSnow(1.95, 2.85, 7.35, 5.5, 0.62, 5, 14, 22);
   porch.rotateY(Math.PI / 2);
@@ -434,7 +456,7 @@ export function cottage(ctx: Ctx, h: Hero): void {
 
   windowAt(p, -4.3, 3.15, Z + 0.12, 0);
   windowAt(p, 4.3, 3.15, Z + 0.12, 1);
-  // light in the gables, with the biggest heart in the forest
+  // light in the gables, with the biggest star in the forest
   for (const s of [-1, 1]) {
     const e = grove.part(ctx, h);
     e.at([s * (X + 0.46), 0, 0], [0, (s * Math.PI) / 2, 0]);
@@ -443,7 +465,7 @@ export function cottage(ctx: Ctx, h: Hero): void {
     e.add(wood, box(0.1, 1.7, 0.1, 0.03, 2), '#f1e6d2', [0, 8.6, 0.04]);
     e.add(wood, box(1.7, 0.1, 0.1, 0.03, 2), '#f1e6d2', [0, 8.6, 0.04]);
     windowAt(e, 0, 3.2, 0.08, s > 0 ? 2 : 0, 1.9, 2.0);
-    paperHeart(e, [0, 6.25, 0.25], 1.5);
+    bigStar(e, [0, 6.35, 0.3], 1.05, 0);
     e.lamp([0, 3.4, 2.4], { power: 0.9 });
     e.lamp([0, 8.6, 1.6], { power: 0.35, halo: 4.5, glow: 0.24, flicker: 0.1 });
   }
@@ -458,7 +480,7 @@ export function cottage(ctx: Ctx, h: Hero): void {
   firewood(p, rng, [8.0, 0, 1.0], 4.4, 5, Math.PI / 2);
   p.at([-3.0, 0, 6.6], [0.16, 0.3, 0.12]);
   p.add(wood, cyl(0.075, 0.075, 3.2, 8), '#c79a6e', [0, 2.2, 0]);
-  p.add(wood, box(0.6, 0.12, 0.14, 0.05, 2), '#a92b2b', [0, 3.8, 0]);
+  p.add(wood, box(0.6, 0.12, 0.14, 0.05, 2), '#3a56b0', [0, 3.8, 0]);
   p.add(stuff.metal(mats), box(1.05, 1.2, 0.1, 0.05, 2), '#a9b4c8', [0, 0.55, 0.05]);
   p.at([2.45, 0, 5.05], [0, -0.12, 0]);
   for (const s of [0, 1]) p.add(stuff.gloss(mats), taper([[s * 0.35, 0.2, 0], [s * 0.35, 3.6, 0.0], [s * 0.35, 4.4, 0.1], [s * 0.35, 4.75, 0.42]], [0.13, 0.14, 0.12, 0.05], 6, 14), '#3f7fc0');

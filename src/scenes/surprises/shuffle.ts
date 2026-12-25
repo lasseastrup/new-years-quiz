@@ -3,7 +3,7 @@ import { KURVE, KURVE_TEKST as T } from '../../content/spil/kurve.ts';
 import { BTN_COLORS, type PadEvent } from '../../engine/input.ts';
 import { TEAM_IDS } from '../../engine/state.ts';
 import { clamp, ease, el, esc, lerp, pick, rand, randInt, shuffle } from '../../engine/util.ts';
-import type { FlatHome, Spot } from './homes.ts';
+import type { HallHome, Spot } from './homes.ts';
 import { Surprise } from './surprise.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -38,7 +38,7 @@ interface Card {
 
 type Path = (c: Card, a: Spot, b: Spot, k: number) => { x: number; y: number; z: number };
 
-export class Shuffle extends Surprise<FlatHome> {
+export class Shuffle extends Surprise<HallHome> {
   private cards: Card[] = [];
   private slots: Spot[] = [];
   private cols = 5;
@@ -101,7 +101,7 @@ export class Shuffle extends Surprise<FlatHome> {
     const y0 = Math.min(...all.map((r) => r.y + r.h / 2));
     const y1 = Math.max(...all.map((r) => r.y + r.h / 2));
     this.mid = { x: (x0 + x1) / 2, y: (y0 + y1) / 2, rx: (x1 - x0) / 2, ry: (y1 - y0) / 2 };
-    const table = this.html(`cg ${this.home.look()}`);
+    const table = this.html('cg');
     const back = cardBack();
     this.cards = all.map((s, i) => {
       const d = el('div', 'cg-card', `<div class="cg-shade"></div><div class="cg-in"><div class="cg-front"></div><div class="cg-back"></div></div>`);

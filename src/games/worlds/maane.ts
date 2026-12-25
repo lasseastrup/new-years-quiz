@@ -125,7 +125,7 @@ const stage: Stage = {
     { kind: 'lander', x: 21.4, z: -21, r: 4, scale: 0.48, rot: -0.55 },
     { kind: 'flag', x: 17.4, z: -23, r: 1.5, scale: 0.62, rot: -0.1 },
   ],
-  // home, where it's midnight just now · the cheese and the mice · the pilot · the ones on holiday
+  // home, where it's New Year's Eve · the cheese and the mice · the pilot · the ones on holiday
   tour: [shot([2, 12.5, 14], [13.5, 4.6, -23.5], 16), shot([9.5, 5.2, -4.5], [16, 1, -13.5], 40), shot([3.8, 7.2, -4.2], [-0.5, 5.5, -15], 42), shot([-6.5, 6.5, -1], [-16, 2.2, -9.5], 44)],
   ground: (x, z) => stageHeight(x, z),
 };

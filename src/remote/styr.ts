@@ -2,7 +2,7 @@
 //  STYR: what is going on in the show, a big "next", and the host's other keys.
 // ─────────────────────────────────────────────────────────────────────────────
 import { box, esc, fmt, get, put, TEAMS, type Tab } from './bits.ts';
-import type { RemoteState } from './protocol.ts';
+import type { DessertInfo, RemoteState } from './protocol.ts';
 
 export const openSections = new Set<string>();
 /** The score is a secret in the finale: a tap on it, and it's shown for a moment. */
@@ -67,13 +67,28 @@ function now(s: RemoteState): string {
     const moved = c.shift ? ` Midnat er flyttet <b>${c.shift > 0 ? '+' : '−'}${Math.abs(c.shift)} sek.</b>` : '';
     return info(`🕛 ${clock(c.left)} til midnat${c.rehearsal ? ' (prøve)' : ''}`, `Passer uret ikke med klokkerne i fjernsynet, så flyt midnat et sekund ad gangen.${moved}`);
   }
+  if (s.dessert) return dessert(s.dessert);
   if (s.turn) return info(`${s.teams[s.turn].emoji} ${esc(s.teams[s.turn].name)} vælger et felt`, 'De vælger selv med deres controller.');
   return '';
 }
 
+/** They're eating, and nobody knows how long that takes. */
+function dessert(d: DessertInfo): string {
+  if (d.over) return info('🐟 Pausen er slut', 'Runde 2 begynder om et øjeblik.');
+  if (d.left === null) return info(`🍰 Pause: dessert <small>(${d.minutes} min.)</small>`, 'Den slutter ikke af sig selv. Du kan sætte en nedtælling på TV’et, så alle kan nå at blive klar.');
+  if (d.left > 0) return info(`⏳ Runde 2 om ${clock(d.left)}`, 'Når tiden er gået, lyder der en gong. Runden begynder først, når du siger til.');
+  return info('🔔 Gongen har lydt', 'Sidder alle klar? Så tryk på <b>Pausen er slut</b>.');
+}
+function dessertMain(d: DessertInfo): string {
+  const count = `<div class="row"><button data-cmd="dessert" data-minutes="5">Runde 2 om 5 min.</button><button data-cmd="dessert" data-minutes="10">Runde 2 om 10 min.</button>${d.left === null ? '' : '<button data-cmd="dessert">Fortryd</button>'}</div>`;
+  return `${count}<button class="next" data-cmd="dessertOver" data-confirm="Er pausen slut? Så begynder runde 2.">🐟 Pausen er slut</button>`;
+}
+/** "Next" would end the break: that has a button of its own, which asks first. */
+export const eating = (s: RemoteState): boolean => !!s.dessert && !s.dessert.over && !s.wand.act;
+
 function main(s: RemoteState): string {
   // While a game or round is being played, "next" only ends it: that is the stop button's job (it asks first).
-  const next = s.stop && !s.wand.act ? '<button class="next" disabled>⏳ I gang …</button>' : '<button class="next" data-cmd="next">Næste ▶</button>';
+  const next = eating(s) ? dessertMain(s.dessert!) : s.stop && !s.wand.act ? '<button class="next" disabled>⏳ I gang …</button>' : '<button class="next" data-cmd="next">Næste ▶</button>';
   return `${next}<div class="row"><button data-key="ArrowLeft">◀ Tilbage</button><button class="skip" data-key="KeyT">🤫 Spring replik over</button></div>`;
 }
 
@@ -88,7 +103,8 @@ function extra(s: RemoteState): string {
   }
   // (all of them are under Kaos: this is the quick one)
   if (s.curve?.live && !s.wand.act) time.push(`<button data-cmd="curve" data-id="${s.curve.on ?? 'any'}">${s.curve.on ? '✋ Stop kurvebolden' : '🎲 Kast en kurvebold'}</button>`);
-  b.push(`<button data-cmd="pause">${s.wand.paused ? '▶️ Fortsæt showet' : '⏸️ Pause'}</button>`);
+  // (during dessert it is a pause already)
+  if (!s.dessert || s.wand.paused) b.push(`<button data-cmd="pause">${s.wand.paused ? '▶️ Fortsæt showet' : '⏸️ Pause'}</button>`);
   return `${time.length ? `<div class="row">${time.join('')}</div>` : ''}<div class="row">${b.join('')}</div>`;
 }
 

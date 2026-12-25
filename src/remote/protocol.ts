@@ -60,8 +60,20 @@ export interface SceneHostInfo {
   secret?: boolean;
   /** A game that curveballs can be thrown into. */
   curve?: CurveInfo | null;
+  /** They're having dessert. */
+  dessert?: DessertInfo | null;
   /** It's counting down: the host can move this computer's midnight a second at a time. */
   clock?: ClockInfo | null;
+}
+
+/** The break between the rounds (src/scenes/pause/). */
+export interface DessertInfo {
+  /** How long it has lasted (minutes). */
+  minutes: number;
+  /** Seconds until the gong, 0 when it has sounded; null = the host hasn't started a countdown. */
+  left: number | null;
+  /** The host has ended it, and the goodbye is on. */
+  over: boolean;
 }
 
 export interface ClockInfo {
@@ -119,6 +131,7 @@ export interface RemoteState {
   fans: boolean;
   secret: boolean;
   curve: CurveInfo | null;
+  dessert: DessertInfo | null;
   clock: ClockInfo | null;
   /** It's soon midnight, and the show is somewhere else: how many seconds until it goes there by itself (null = it won't). */
   alarm: { left: number; jump: number | null } | null;
@@ -163,6 +176,9 @@ export type RemoteCmd =
   | { type: 'stop' }
   /** End the board round now: E twice. */
   | { type: 'endRound' }
+  /** The break: round two in so many minutes (null = never mind), or right now. */
+  | { type: 'dessert'; minutes: number | null }
+  | { type: 'dessertOver' }
   | { type: 'hello' }
   | WandCmd;
 

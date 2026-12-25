@@ -4,30 +4,33 @@ import { keep } from '../engine/gfx/revive.ts';
 import type { World3D } from '../engine/world.ts';
 import { BOARD2_UPGRADES } from '../content/upgrades.ts';
 import type { Effect, SpecCtx } from './types.ts';
-import { giantMoon, planets } from './sky.ts';
-import { dragon, giantKurt, spaceWhales } from './creatures.ts';
-import { champagne, crystalSparkles, penguins, presents, snowman, train, tree } from './props.ts';
-import { airBalloon, carousel, clockTower, ferrisWheel, giantRocket, ufo } from './landmarks.ts';
+import { discoBall, giantMoon } from './sky.ts';
+import { butler } from './butler.ts';
+import { dragon, flyingCod, giantKurt } from './creatures.ts';
+import { tableBomb } from './bomb.ts';
+import { kransekage, train } from './cake.ts';
+import { champagne, chairs, glassTower, iceCubes } from './props.ts';
+import { clockTower, ferrisWheel, giantRocket, numberBalloons, ufo } from './landmarks.ts';
 
 /** Every KAOS upgrade, in the order of BOARD2_UPGRADES. */
 function registry(): Effect[] {
   return [
-    snowman(),
-    tree(),
-    penguins(),
-    presents(),
-    airBalloon(),
+    tableBomb(),
+    kransekage(),
+    chairs(),
+    glassTower(),
+    numberBalloons(),
     giantMoon(),
     ferrisWheel(),
     train(),
     champagne(),
-    crystalSparkles(),
-    spaceWhales(),
-    carousel(),
+    iceCubes(),
+    flyingCod(),
+    butler(),
     clockTower(),
     ufo(),
     dragon(),
-    planets(),
+    discoBall(),
     giantKurt(),
     giantRocket(),
   ];
@@ -48,7 +51,7 @@ const RISE = 0.45;
 const FALL = 0.6;
 
 /**
- * The KAOS-PAKKE of round 2: one prop (or creature, or planet …) more in the 3D
+ * The KAOS-PAKKE of round 2: one thing (or creature, or machine …) more in the 3D
  * world for every field played. They live in the world (not in a scene), are
  * built the first time they're needed and glide in and out smoothly.
  */

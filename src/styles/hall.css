@@ -1,0 +1,38 @@
+/* ───────────── Round 1: the board is an arcade (scenes/hall/) ─────────────
+   Nearly all of it is 3D. This is what lies on top of it. */
+
+/* a machine's colour fills the screen: here the picture meets the VS card (versus-card.css) and the curtain */
+.ha-fill {
+  position: absolute; inset: 0; z-index: 30; pointer-events: none; opacity: 0;
+  background: radial-gradient(ellipse at 50% 38%, color-mix(in srgb, var(--cat) 42%, #1a0b3d) 0%, color-mix(in srgb, var(--cat) 10%, #07031a) 78%);
+}
+/* the lights aren't on yet */
+.ha-fill.dark { background: #000; }
+
+/* whose turn it is */
+.ha-turn {
+  position: absolute; top: 18px; left: 50%; translate: -50% 0; transform-origin: 50% 0; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 7px 38px 9px; border-radius: 28px; background: linear-gradient(180deg, color-mix(in srgb, var(--team) 84%, #000), color-mix(in srgb, var(--team) 58%, #14062c));
+  border: 4px solid #fff; box-shadow: 0 0 46px color-mix(in srgb, var(--team) 70%, transparent), 0 8px 0 rgba(0, 0, 0, .3); white-space: nowrap;
+  font-family: var(--fun); color: #fff; transition: opacity .3s, transform .35s cubic-bezier(.2, 1.4, .4, 1);
+}
+.ha-turn.away { opacity: 0; transform: translateY(-40px); }
+.ha-turn b { font-size: 42px; letter-spacing: 2px; line-height: 1.1; }
+.ha-turn .turn-row > span { font-size: 26px; font-weight: 500; display: flex; align-items: center; gap: 8px; }
+.ha-turn .btn-dot { width: 40px; height: 40px; font-size: 22px; }
+
+/* RUNDE 1, in neon */
+.ha-title {
+  position: absolute; left: 0; right: 0; top: 96px; z-index: 4; text-align: center; font: 700 170px/1 var(--fun); letter-spacing: 6px; color: #fff6fb;
+  text-shadow: 0 0 10px #ff4d8d, 0 0 34px #ff4d8d, 0 0 90px rgba(255, 77, 141, .75), 0 6px 0 rgba(90, 10, 60, .6);
+  animation: ha-title 1s cubic-bezier(.2, 1.1, .4, 1) both;
+}
+.ha-title.out { transition: opacity .6s, transform .6s ease-in; opacity: 0; transform: translateY(-60px); animation: none; }
+@keyframes ha-title { from { opacity: 0; transform: scale(.86); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+
+/* a plate, as something a surprise can hold in its hand */
+.ha-tile {
+  position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 26px; background: #0b0618;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--cat) 72%, #fff), 0 0 26px color-mix(in srgb, var(--cat) 60%, transparent), 0 9px 0 color-mix(in srgb, var(--cat) 32%, #000);
+}
+.ha-tile canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }

@@ -2,13 +2,14 @@ import * as THREE from 'three';
 import { Clay } from '../../engine/gfx/clay.ts';
 import { ball, cone, cyl, pill, ring, taper, turned, type V3 } from '../../figures/shapes.ts';
 import { box, dye, flock, Loom, own, windy } from './hav-green.ts';
-import { drink, FESTIVE, santaHat, type Bag } from './hav-props.ts';
+import { goggles, inside, partyHat } from './fest.ts';
+import { drink, FESTIVE, party, type Bag } from './hav-props.ts';
 import { stuff, type Surf } from './hav-sea.ts';
 import { Build, type Ctx, type Mats } from './kit.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  Everybody else who's here tonight: gulls (one of them a thief), a crab with
-//  somewhere to be, Santa on his holidays – and far out a tall ship and a
+//  somewhere to be, a walrus on holiday – and far out a tall ship and a
 //  balloon on their way to the party.
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -217,76 +218,90 @@ export function crab(ctx: Ctx, stops: [number, number][], color = '#f0442c', siz
   });
 }
 
-// ───────────────────────────── Santa's day off ─────────────────────────────
+// ───────────────────────────── the walrus's day off ─────────────────────────────
 
-/** Santa on his holidays (made once per evening): `body` lies on its back, the head to −x; `head` looks towards +z. */
-let santaSkin: { body: THREE.BufferGeometry; head: THREE.BufferGeometry } | null = null;
-export function santaShape(): NonNullable<typeof santaSkin> {
-  if (santaSkin) return santaSkin;
-  const [SKIN, RED, WHITE] = ['#f0a07a', '#d81e35', '#fff6ec'];
-  const k = new Clay([-1.9, 0, -1.35], [2.2, 1.45, 1.35], 0.064);
-  k.egg([-0.05, 0.62, 0], [0.82, 0.58, 0.7], SKIN);
-  k.egg([-0.72, 0.66, 0], [0.5, 0.42, 0.66], SKIN, 0.25);
-  k.egg([0.6, 0.52, 0], [0.5, 0.42, 0.66], RED, 0.08);
+/** The brown of a walrus, and the shorts it goes on holiday in. */
+export const WALRUS = '#b9806a';
+export const SHORTS = '#2f55c8';
+
+/** A walrus who has had enough of ice (made once per evening): `body` lies on its back, the head to −x; `head` looks towards +z. */
+let walrusSkin: { body: THREE.BufferGeometry; head: THREE.BufferGeometry } | null = null;
+export function walrusShape(): NonNullable<typeof walrusSkin> {
+  if (walrusSkin) return walrusSkin;
+  const k = new Clay([-1.9, 0, -1.35], [2.2, 1.45, 1.35], 0.07);
+  k.egg([-0.08, 0.64, 0], [0.92, 0.62, 0.76], WALRUS);
+  k.egg([-0.78, 0.64, 0], [0.55, 0.46, 0.7], WALRUS, 0.25);
+  k.egg([0.6, 0.52, 0], [0.5, 0.42, 0.68], SHORTS, 0.08);
   for (const s of [-1, 1]) {
-    k.limb([0.7, 0.45, s * 0.3], [1.12, 0.45, s * 0.36], 0.32, 0.3, RED, 0.1);
-    k.limb([1.05, 0.44, s * 0.36], [1.75, 0.42, s * 0.42], 0.2, 0.15, SKIN, 0.03);
-    k.egg([1.9, 0.6, s * 0.46], [0.14, 0.28, 0.17], SKIN, 0.08, [0, s * -0.2, -0.15]);
-    k.ball(1.93, 0.88, s * 0.42, 0.075, SKIN, 0.05);
+    k.limb([0.7, 0.45, s * 0.3], [1.12, 0.45, s * 0.36], 0.32, 0.28, SHORTS, 0.1);
+    k.limb([1.05, 0.44, s * 0.36], [1.62, 0.42, s * 0.44], 0.2, 0.14, WALRUS, 0.03);
+    k.egg([1.84, 0.64, s * 0.52], [0.1, 0.36, 0.26], WALRUS, 0.08, [s * 0.25, s * -0.2, -0.15]);
   }
-  // one hand behind his head, the other holds a drink on his stomach
-  k.limb([-0.85, 0.72, -0.6], [-1.2, 0.72, -1.14], 0.2, 0.17, SKIN, 0.1);
-  k.limb([-1.2, 0.72, -1.14], [-1.62, 0.85, -0.6], 0.17, 0.15, SKIN, 0.08);
-  k.limb([-0.8, 0.7, 0.62], [-0.3, 0.52, 1.08], 0.2, 0.17, SKIN, 0.1);
-  k.limb([-0.3, 0.52, 1.08], [0.18, 1.0, 0.66], 0.17, 0.14, SKIN, 0.08);
-  k.ball(0.24, 1.08, 0.58, 0.17, SKIN, 0.08);
-  k.dab([0.12, 1.18, 0], [0.06, 0.06, 0.06], '#c26a4c', 0.4);
-  k.tint((c, x) => void (c.r > 0.75 && c.g > 0.25 && c.g < 0.6 && c.lerp(dye('#e88a66'), 0.25 + 0.25 * smooth(x, 0.8, 1.6))));
+  // one flipper behind the head, the other holds a drink on the stomach
+  k.limb([-0.85, 0.72, -0.6], [-1.2, 0.72, -1.14], 0.2, 0.17, WALRUS, 0.1);
+  k.limb([-1.2, 0.72, -1.14], [-1.62, 0.85, -0.6], 0.17, 0.15, WALRUS, 0.08);
+  k.limb([-0.8, 0.7, 0.62], [-0.3, 0.52, 1.08], 0.2, 0.17, WALRUS, 0.1);
+  k.limb([-0.3, 0.52, 1.08], [0.18, 1.0, 0.66], 0.17, 0.14, WALRUS, 0.08);
+  k.egg([0.24, 1.05, 0.58], [0.18, 0.12, 0.21], WALRUS, 0.08);
+  k.dab([-0.15, 1.24, 0], [0.6, 0.22, 0.5], '#dca88e', 0.7);
+  k.dab([0.08, 1.24, 0], [0.06, 0.06, 0.06], '#8a5040', 0.4);
+  // gold spots on the shorts
+  for (const [x, y, z] of [[0.42, 0.94, -0.24], [0.62, 0.93, 0.2], [0.86, 0.78, -0.42], [0.5, 0.82, 0.52], [0.98, 0.76, 0.3], [0.72, 0.9, -0.1]]) k.dab([x, y, z], [0.085, 0.085, 0.085], '#ffd23f', 0.15);
 
   // the head looks towards +z and stands upright
-  const h = new Clay([-0.75, -1.0, -0.65], [0.75, 0.75, 0.75], 0.045);
-  h.egg([0, 0, 0], [0.47, 0.5, 0.45], SKIN);
+  const h = new Clay([-0.75, -1.05, -0.65], [0.75, 0.7, 0.8], 0.05);
+  h.egg([0, 0.02, 0], [0.5, 0.48, 0.46], WALRUS);
+  h.egg([0, -0.36, 0.0], [0.48, 0.38, 0.42], WALRUS, 0.12);
+  // it smiles in its sleep
+  h.scoop([0, -0.4, 0.46], [0.15, 0.08, 0.14], '#7a2c34', 0.03);
   for (const s of [-1, 1]) {
-    h.ball(s * 0.46, 0.0, 0, 0.1, SKIN, 0.04);
-    h.egg([s * 0.36, -0.12, 0.08], [0.2, 0.34, 0.3], WHITE, 0.08);
-    h.dab([s * 0.27, -0.03, 0.4], [0.12, 0.1, 0.12], '#f0705e', 0.7);
+    h.egg([s * 0.17, -0.18, 0.41], [0.24, 0.18, 0.2], '#e2b79c', 0.05);
+    h.limb([s * 0.16, -0.32, 0.5], [s * 0.2, -0.88, 0.56], 0.075, 0.035, '#fff6e0', 0.015);
+    h.dab([s * 0.38, -0.02, 0.32], [0.13, 0.1, 0.13], '#f07e70', 0.7);
   }
-  h.egg([0, -0.42, 0.2], [0.44, 0.36, 0.32], WHITE, 0.08);
-  h.egg([0, -0.68, 0.24], [0.28, 0.24, 0.22], WHITE, 0.14);
-  // he smiles in his sleep
-  h.scoop([0, -0.27, 0.5], [0.13, 0.06, 0.1], '#8a2a2a', 0.03);
-  for (const s of [-1, 1]) h.egg([s * 0.15, -0.14, 0.47], [0.2, 0.085, 0.1], WHITE, 0.03, [0, 0, s * 0.35]);
-  h.ball(0, 0.0, 0.5, 0.115, '#ee7a62', 0.02);
-  santaSkin = { body: k.skin(), head: h.skin() };
-  return santaSkin;
+  h.egg([0, -0.02, 0.53], [0.115, 0.075, 0.07], '#4a2a34', 0.02);
+  walrusSkin = { body: k.skin(), head: h.skin() };
+  return walrusSkin;
 }
 
-/** An air mattress with a man in red shorts on it, on the water at a point. */
-export function santaAfloat(ctx: Ctx, surf: Surf, bag: Bag, x: number, z: number, rot: number, scale = 1): void {
+/** The head with everything on it: whiskers, a party hat, and sunglasses or (for somebody with work to do) safety goggles. */
+export function walrusHead(bag: Bag, sun: boolean): void {
+  const { b, m } = bag;
+  own(b, m.skin, walrusShape().head.clone());
+  for (const s of [-1, 1])
+    for (let i = 0; i < 4; i++) {
+      const y = -0.1 - i * 0.055;
+      b.add(m.gloss, taper([[s * 0.24, y, 0.56], [s * 0.42, y + 0.05 - i * 0.03, 0.6], [s * 0.6, y - 0.02 - i * 0.05, 0.5]], [0.014, 0.007], 4, 5), '#fff0dc');
+    }
+  if (sun) {
+    for (const s of [-1, 1]) {
+      b.add(m.gloss, cyl(0.155, 0.155, 0.05, 22), '#15121c', [s * 0.18, 0.13, 0.46], [Math.PI / 2 - 0.05, 0, -s * 0.28]);
+      b.add(m.gloss, taper([[s * 0.32, 0.15, 0.43], [s * 0.46, 0.15, 0.2], [s * 0.5, 0.11, 0]], [0.024, 0.02], 6, 8), '#15121c');
+    }
+    b.add(m.gloss, taper([[-0.06, 0.16, 0.49], [0, 0.19, 0.5], [0.06, 0.16, 0.49]], [0.022, 0.022], 6, 6), '#15121c');
+  } else {
+    goggles(inside(party(bag), [0, 0.13, 0.42]), 0.78, '#ffc629');
+    b.add(m.gloss, ring(0.485, 0.028, 26, 5), '#2c2a44', [0, 0.13, 0.0], [Math.PI / 2, 0, 0], [1.03, 0.95, 1]);
+  }
+  partyHat(inside(party(bag), [0.02, 0.36, -0.06], [sun ? -0.12 : -0.2, 0, sun ? 0.08 : -0.08]), 0.34, 0.74, sun ? 0 : 1);
+}
+
+/** An air mattress with a walrus in shorts on it, on the water at a point. */
+export function walrusAfloat(ctx: Ctx, surf: Surf, bag: Bag, x: number, z: number, rot: number, scale = 1): void {
   const g = new THREE.Group();
   const b = new Build();
   const { m } = bag;
   const cols = ['#ffc629', '#fff6ea', '#19a7a8', '#fff6ea', '#ffc629'];
   for (let i = 0; i < 5; i++) b.add(m.gloss, pill(0.32, 3.7, 14), cols[i], [0.1, 0.1, (i - 2) * 0.55], [0, 0, Math.PI / 2], [1, 1, 1.02]);
   b.add(m.gloss, pill(0.36, 2.3, 14), '#19a7a8', [-1.95, 0.36, 0], [Math.PI / 2, 0, 0]);
-  const { skin } = m;
-  const { body, head } = santaShape();
-  own(b, skin, body.clone());
+  own(b, m.skin, walrusShape().body.clone());
   const mine = bag.within(b);
-  // his head lies on the pillow, with the crown away from his feet, and is turned a little to the side
+  // the head lies on the pillow, with the crown away from the feet, and is turned a little to the side
   const up = V(-0.62, 0.78, -0.1).normalize();
   const face = V(0.5, 0.34, 0.8);
   face.addScaledVector(up, -face.dot(up)).normalize();
   const turn = new THREE.Euler().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V().crossVectors(up, face), up, face));
-  mine.in([-1.42, 1.12, 0.02], [turn.x, turn.y, turn.z], 1.08, () => {
-    own(b, skin, head.clone());
-    for (const s of [-1, 1]) {
-      b.add(m.gloss, cyl(0.155, 0.155, 0.05, 22), '#15121c', [s * 0.18, 0.12, 0.45], [Math.PI / 2 - 0.05, 0, -s * 0.28]);
-      b.add(m.gloss, taper([[s * 0.32, 0.14, 0.42], [s * 0.45, 0.14, 0.2], [s * 0.49, 0.1, 0]], [0.024, 0.02], 6, 8), '#15121c');
-    }
-    b.add(m.gloss, taper([[-0.06, 0.15, 0.48], [0, 0.18, 0.49], [0.06, 0.15, 0.48]], [0.022, 0.022], 6, 6), '#15121c');
-    mine.in([0, 0.27, -0.04], [-0.12, 0, 0.08], 1, () => santaHat(mine, 0.44, 1));
-  });
+  mine.in([-1.42, 1.12, 0.02], [turn.x, turn.y, turn.z], 1.08, () => walrusHead(mine, true));
   mine.in([0.3, 1.14, 0.56], [0, 0, 0], 0.62, () => drink(mine, '#35b7d8'));
   for (const mesh of b.into(g)) mesh.userData.noCast = true;
   g.scale.setScalar(scale);

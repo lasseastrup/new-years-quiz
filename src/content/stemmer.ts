@@ -95,7 +95,7 @@ export const GAESTER: Gaest[] = [
     fart: 0.94,
     siger: [
       TRAILER.world, TRAILER.seven, TRAILER.flock, TRAILER.dig, TRAILER.drive, TRAILER.toss, TRAILER.paint,
-      TRAILER.duel, TRAILER.pins, TRAILER.from, TRAILER.title, TRAILER.tonight, TRAILER.now,
+      TRAILER.duel, TRAILER.pins, TRAILER.from, TRAILER.title, TRAILER.tonight, TRAILER.after,
     ],
   },
   {
@@ -131,7 +131,7 @@ export const REGI: [regi: string, replikker: string[]][] = [
   ['[whispers urgently]', [SKAT.cat1, KURVE.mom1]],
   ['[whispers with a mouth full of crisps]', [TRAILER.chips]],
   ['[nervous, almost whispering]', [KURVE.oldGrowl, KURVE.big1]],
-  ['[lowers voice, mysterious]', [DYBDE.vindue1, DYBDE.vindue2, KAARING.secret1, KAARING.secret2, FINALE.leg2]],
+  ['[lowers voice, mysterious]', [LINES.takeover6, KAARING.secret1, KAARING.secret2, FINALE.leg2]],
   ['[hushed, holding breath]', [KAARING.dark, MAGI.lots[1], MAGI.contestWait[0]]],
 
   // ── råb og jubel ──
@@ -145,11 +145,12 @@ export const REGI: [regi: string, replikker: string[]][] = [
   ]],
   ['[football commentator, ecstatic, voice breaking]', [FINALE.winKids, FINALE.winAdults, FINALE.winBoth, FINALE.goldenWalk]],
   ['[shouting with overwhelming joy]', [KAARING.winKids, KAARING.winAdults, KAARING.winBoth, LINES.midnightGo, KURVE.mid2, KEDE.points]],
+  ['[astonished, thrilled]', [DYBDE.vindue]],
   ['[game show host, thrilled]', [
-    KURVE.wheel1, KURVE.wheelJackpot, HJOERNE, KEGLE.strike1, KEGLE.strike2, KEGLE.strike3,
-    KEGLE.spare1, KEGLE.spare2, 'Må jeg bede om et kæmpe bifald!',
+    DYBDE.hal2, KURVE.wheel1, KURVE.wheelJackpot, HJOERNE, KEGLE.strike1, KEGLE.strike2, KEGLE.strike3,
+    KEGLE.double1, KEGLE.double2, KEGLE.spare1, KEGLE.spare2, 'Må jeg bede om et kæmpe bifald!',
   ]],
-  ['[excited, building up to something enormous]', [GRAFIK.ultra.say, LINES.update3a, KAST.giants, SKAT.gold1, SKAT.gold2, FINALE.legLast, FINALE.golden]],
+  ['[excited, building up to something enormous]', [GRAFIK.ultra.say, DYBDE.ud, KAST.giants, SKAT.gold1, SKAT.gold2, FINALE.legLast, FINALE.golden]],
   ['[shouting a warning]', [
     KANON.giant, KANON.kurt1, KAST.roll, VERDEN.maane_op, VERDEN.stue_op, SKAT.zorp1, SKAT.troll1, FARVE.wave1, FARVE.pin1,
     KEDE.jump, KEDE.light, KEDE.pie, KEDE.suck,
@@ -164,7 +165,7 @@ export const REGI: [regi: string, replikker: string[]][] = [
   ['[grand award show host]', [KAARING.welcome, KAARING.all]],
   ['[stadium announcer, booming]', [FINALE.open1, FINALE.open2]],
   ['[stadium announcer, very pleased with himself]', [FINALE.dear]],
-  ['[solemn judge]', [RET.sat, RET.hævet]],
+  ['[solemn judge]', [RET.regel5]],
   ['[pretentious art critic]', [FARVE.art1, FARVE.art2, FARVE.art3, KAARING.photo1, KAARING.photo3]],
   ['[dramatic, like the showdown in a western]', [DUEL.stue, DUEL.hav, DUEL.maane]],
   ['[rehearsing a speech, deeply moved by himself]', [KAARING.practise]],
@@ -172,8 +173,7 @@ export const REGI: [regi: string, replikker: string[]][] = [
   ['[breathless with nerves]', [KAARING.to4, KAARING.close, KEDE.trash1]],
 
   // ── lyde og tilstande ──
-  ['[giggles]', [DYBDE.pump1]],
-  ['[laughing, begging for mercy]', [DYBDE.pump3]],
+  ['[shivering, teeth chattering]', [DYBDE.hal1]],
   ['[sneezes]', MAGI.sneeze],
   ['[yawns, sleepy]', MAGI.pauseEnd],
   ['[sleepy, content]', MAGI.pause],
@@ -187,7 +187,7 @@ export const REGI: [regi: string, replikker: string[]][] = [
   ['[yelps in pain]', [KURVE.oldBite, PONG.kurtHit1, DANS.kurtHit1, KEDE.miss1, MIDNAT.fell]],
 
   // ── følelser ──
-  ['[embarrassed]', [KURVE.mom2, KURVE.mom3, KURVE.mom4, KURVE.mid4, KAARING.caught, KAARING.kurt2, RET.regel1kurt, DYBDE.ups, KURVE.wheelPants]],
+  ['[embarrassed]', [KURVE.mom2, KURVE.mom3, KURVE.mom4, KURVE.mid4, KAARING.caught, KAARING.kurt2, DYBDE.ups, KURVE.wheelPants]],
   ['[mortified, shouting]', [KURVE.mom5]],
   ['[humiliated, flat]', [KURVE.mom6]],
   ['[panicking]', [KURVE.oldNo, KEDE.inside1, KANON.hiccup]],
@@ -199,7 +199,7 @@ export const REGI: [regi: string, replikker: string[]][] = [
   ['[triumphant]', [KEDE.hit1, KEDE.hit2, KEDE.hit3, KEDE.perfect, ORME.popBig, DUEL.save1, DUEL.save2]],
   ['[relieved, happy]', [KURVE.darkOn, KEDE.restart, KEDE.out]],
   ['[warm, gentle]', [KEDE.yes, KEDE.hat, MIDNAT.hug, MIDNAT.night, RULLE.bye, KAARING.thanks, LINES.outro2, LOEB.hjemme]],
-  ['[soft, full of wonder]', [DYBDE.vindue3, MIDNAT.lanterns, MIDNAT.face]],
+  ['[soft, full of wonder]', [MIDNAT.lanterns, MIDNAT.face]],
   ['[cosy, quiet, outdoors at night]', [RULLE.walk, RULLE.zorp]],
 
   // ── gæsterne, når de ikke er helt sig selv ──

@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { Clay } from '../../engine/gfx/clay.ts';
 import { ball, cyl, plate, ring, star, taper, turned, type V3 } from '../../figures/shapes.ts';
 import { box, dye, Loom, own } from './hav-green.ts';
-import { drink, FESTIVE, puddle, rock, santaHat, topStar, type Bag } from './hav-props.ts';
+import { curl, FEST, goggles, inside, partyHat, year } from './fest.ts';
+import { drink, FESTIVE, mirrorBall, party, puddle, rock, streamers, topStar, type Bag } from './hav-props.ts';
 import { Build, glow, type Hero } from './kit.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -104,11 +105,11 @@ export function ringCake(bag: Bag, rings = 9): void {
   }
 }
 
-/** Nobody could get a fir tree. */
-export function pineappleTree(bag: Bag, s = 1): void {
+/** The guest nobody had invited: a pineapple that has remembered its goggles. */
+export function pineappleGuest(bag: Bag, s = 1): void {
   const { b, m, rng } = bag;
   bag.in([0, 0, 0], [0, 0, 0], s, () => {
-    b.add(m.gloss, turned([[0, 0], [0.34, 0], [0.42, 0.3], [0.38, 0.32], [0, 0.26]], 18), '#c8263c');
+    b.add(m.gloss, turned([[0, 0], [0.34, 0], [0.42, 0.3], [0.38, 0.32], [0, 0.26]], 18), '#2f55c8');
     b.add(
       m.varnish,
       new THREE.SphereGeometry(1, 30, 26),
@@ -133,20 +134,17 @@ export function pineappleTree(bag: Bag, s = 1): void {
       loom.ribbon(mid, [0.075, 0.07, 0.04, 0], V(-sn, 0, c), [C('#2c6b3c'), C('#4f9a48'), C('#8cc05a')], 0.5);
     }
     own(b, m.paper, loom.done());
-    const balls = ['#e0243c', '#ffcf4a', '#2f8fe0', '#e0243c', '#ffcf4a', '#ff6fb5', '#e0243c'];
-    balls.forEach((c, i) => {
-      const a = i * 2.2 + 0.4;
-      const y = 0.5 + ((i * 0.41) % 0.75);
-      const r = 0.44 * Math.sqrt(Math.max(0.1, 1 - ((y - 0.85) / 0.62) ** 2)) + 0.05;
-      b.add(m.gloss, ball(0.085, 12, 9), c, [Math.cos(a) * r, y, Math.sin(a) * r]);
-    });
+    // ready for the evening: goggles, a smile, and a hat on top of its hair
+    const p = party(bag);
+    goggles(inside(p, [0, 1.0, 0.42]), 0.6, FEST.pink);
+    b.add(m.gloss, taper([[-0.16, 0.74, 0.43], [0, 0.66, 0.46], [0.16, 0.74, 0.43]], [0.03, 0.03], 6, 10), '#5a2a14');
+    partyHat(inside(p, [0.1, 1.95, 0.06], [0.1, 0, -0.2]), 0.24, 0.56, 0);
     for (let i = 0; i < 12; i++) {
       const y = 0.42 + i * 0.075;
       const a = i * 1.15;
       const r = 0.44 * Math.sqrt(Math.max(0.1, 1 - ((y - 0.85) / 0.62) ** 2)) + 0.03;
       bag.lamp(Math.cos(a) * r, y, Math.sin(a) * r, rng.pick(['#ffd76a', '#ffe9b0']), 0.03);
     }
-    topStar(bag, 0.2, 2.5);
   });
 }
 
@@ -216,7 +214,7 @@ export function bar(bag: Bag): THREE.Object3D[] {
   }
   // the counter is laid for a party
   bag.in([-2.7, 2.56, 3.15], [0, 0, 0], 1.08, () => ringCake(bag));
-  bag.in([2.75, 2.56, 3.05], [0, 0.4, 0], 0.92, () => pineappleTree(bag));
+  bag.in([2.75, 2.56, 3.05], [0, 0.4, 0], 0.92, () => pineappleGuest(bag));
   for (const [x, z, c] of [[-1.35, 3.45, '#ff5f8a'], [-0.7, 3.3, '#ffc629'], [1.5, 3.5, '#35b7d8']] as const) bag.in([x, 2.55, z], [0, x, 0], 0.95, () => drink(bag, c));
   b.add(m.varnish, turned([[0, 0], [0.24, 0], [0.46, 0.22], [0.44, 0.25], [0.2, 0.06], [0, 0.06]], 22), '#8a4f24', [0.45, 2.56, 3.2]);
   for (let i = 0; i < 9; i++) b.add(m.matte, ball(0.13, 12, 9), i % 3 ? '#ff8a1f' : '#ff9d33', [0.45 + Math.cos(i * 2.4) * 0.2 * (i < 6 ? 1 : 0.4), 2.72 + (i < 6 ? 0 : 0.18), 3.2 + Math.sin(i * 2.4) * 0.2 * (i < 6 ? 1 : 0.4)]);
@@ -228,11 +226,12 @@ export function bar(bag: Bag): THREE.Object3D[] {
   });
   b.add(m.gloss, ring(0.62, 0.19, 32, 12), bag.own((_x, y, z, o) => void o.copy(dye(Math.abs(Math.sin(Math.atan2(y - 3.9, z - 0.5) * 2)) > 0.72 ? '#fff4e2' : '#e23a3e'))), [-4.2, 3.9, 0.5], [0, Math.PI / 2, 0]);
 
-  // the roof, and a star on it
+  // the roof, and the year on it
   thatch(bag, [[6.9, 5.35], [4.9, 6.75], [2.9, 7.9], [1.25, 9.1], [0.3, 10.1]], 0.88, 11, 112);
   b.add(m.cloth, ring(0.62, 0.1, 18, 8), '#c0392f', [0, 9.55, 0], [Math.PI / 2, 0, 0], [1, 0.88, 1]);
-  topStar(bag, 0.7, 10.75);
-  bag.pole(m.varnish, 0.06, '#c08a4c', [0, 9.6, 0], [0, 10.3, 0], 7);
+  for (const x of [-1.1, 1.1]) bag.pole(m.varnish, 0.06, '#c08a4c', [x * 0.35, 9.5, 0], [x, 10.35, 0], 7);
+  bag.pole(m.varnish, 0.07, '#c08a4c', [-1.75, 10.32, 0], [1.75, 10.32, 0], 7);
+  bag.in([0, 10.36, 0], [0, 0, 0], 1, () => year(party(bag), 1.35, '#ffc23a'));
   // the sign stands on the front of the roof
   bag.in([0, 6.78, 5.35], [-0.2, 0, 0.012], 1, () => {
     b.add(m.wood, box(6.7, 1.82, 0.16, 0.05), '#7c4a26');
@@ -330,7 +329,7 @@ export function lighthouse(bag: Bag, h: Hero): void {
       if (i) b.add(m.matte, ring(R(a) + 0.02, 0.09, 40, 7), '#fff6ea', [0, a, 0], [Math.PI / 2, 0, 0]);
     }
     b.add(m.stone, turned([[5.5, 1.2], [5.4, 2.5], [5.1, 2.75], [4.7, 2.8]], 36), '#a89aa0');
-    // a door with a wreath, and windows with somebody at home
+    // a door with a star on it, and windows with somebody at home
     const door = (y: number, w: number, hh: number, lit: boolean, turn: number) => {
       bag.in([0, 0, 0], [0, turn, 0], 1, () => {
         const r = R(y + hh / 2);
@@ -345,8 +344,9 @@ export function lighthouse(bag: Bag, h: Hero): void {
           b.add(lit ? m.glow : m.wood, shape(1), lit ? '#ffbe5c' : '#1a7f88', [0, 0, 0.16]);
           if (lit) for (const [bw, bh, bx, by] of [[0.09, hh * 1.1, 0, hh * 0.5], [w * 2, 0.09, 0, hh * 0.5]] as const) b.add(m.matte, box(bw, bh, 0.1, 0.02), '#fff4e2', [bx, by, 0.36]);
           else {
-            b.add(m.paper, ring(0.5, 0.15, 22, 8), '#2f7a44', [0, hh * 0.62, 0.42]);
-            for (let i = 0; i < 6; i++) b.add(m.gloss, ball(0.08, 9, 7), '#e0243c', [Math.cos(i * 1.05) * 0.5, hh * 0.62 + Math.sin(i * 1.05) * 0.5, 0.56]);
+            const p = party(bag);
+            for (let i = 0; i < 3; i++) curl(inside(p, [(i - 1) * 0.24, hh * 0.6, 0.44]), 1.1 + (i % 2) * 0.16, 0.09, 4, [FEST.pink, '#ffc23a', '#35a7ff'][i]);
+            b.add(m.gold, plate((q) => star(q, 0.62, 0.46), 0.12, 0.04), '#ffc23a', [0, hh * 0.64, 0.44]);
             b.add(m.gold, ball(0.11, 10, 8), '#ffc23a', [w * 0.62, hh * 0.36, 0.42]);
           }
         });
@@ -373,7 +373,7 @@ export function lighthouse(bag: Bag, h: Hero): void {
     b.add(m.glow, turned([[0, 0], [0.7, 0.1], [1.05, 0.9], [1.05, 1.5], [0.7, 2.3], [0, 2.4]], 18), bag.own((_x, y, _z, o) => void o.copy(dye(Math.floor(y * 4) % 2 ? '#fff0b8' : '#ffca62'))), [0, 34.5, 0]);
     b.add(m.matte, turned([[2.75, 37.1], [2.8, 37.3], [2.5, 37.5], [2.35, 38.1], [1.6, 39.1], [0, 39.7]], 30), '#b3202f');
     // tonight it wears a hat
-    bag.in([0, 37.75, 0], [0.06, -0.5, -0.12], 1, () => santaHat(bag, 2.55, 1));
+    bag.in([0, 37.3, 0], [0.05, -0.5, -0.08], 1, () => partyHat(party(bag), 2.75, 5.9, 0));
     // and a string of lamps, all the way round and up
     const pts: V3[] = [];
     const turns = 5;
@@ -575,8 +575,8 @@ export function tinted(g: THREE.BufferGeometry, color: string): THREE.BufferGeom
   return g;
 }
 
-/** One palm got to be the Christmas tree. */
-export function dressPalm(bag: Bag, line: THREE.Curve<THREE.Vector3>, r: number): void {
+/** Lamps wound round the trunk of a palm, all the way up. */
+export function lightPalm(bag: Bag, line: THREE.Curve<THREE.Vector3>, r: number): void {
   const { b, m } = bag;
   const n = 74;
   const f = line.computeFrenetFrames(n, false);
@@ -594,7 +594,8 @@ export function dressPalm(bag: Bag, line: THREE.Curve<THREE.Vector3>, r: number)
   b.add(m.matte, taper(pts, [0.02, 0.02], 4, 150), '#3a2c34');
 }
 
-/** A gold star that points at the camera's side of the world. */
-export function crownStar(bag: Bag, at: THREE.Vector3, r: number): void {
-  bag.b.add(bag.m.gold, plate((s) => star(s, r, 0.46), r * 0.24, r * 0.08), '#ffc23a', [at.x, at.y, at.z], [0, 0.1, 0.1]);
+/** The best place for a mirror ball: in the shade of a palm. `at` = its crown, `side` = where the ball hangs free of the trunk. */
+export function discoPalm(bag: Bag, at: THREE.Vector3, side: [number, number], r: number): void {
+  mirrorBall(bag, [at.x + side[0], at.y - 0.1, at.z + side[1]], r, 1.1);
+  streamers(bag, [at.x, at.y - 0.35, at.z], 1.7, 7, 2.2);
 }

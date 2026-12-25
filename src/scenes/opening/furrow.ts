@@ -1,69 +1,8 @@
 import * as THREE from 'three';
-import { snowMaterial } from '../engine/gfx/materials.ts';
-import type { Kurt3D } from '../engine/kurt3d.ts';
-import { FONT_FUN } from '../engine/textures.ts';
-import { clamp, lerp, rand } from '../engine/util.ts';
-import { ball } from '../figures/shapes.ts';
-import { canvasTex } from '../games/kit.ts';
-
-// ─────────────────────────────────────────────────────────────────────────────
-//  Kurt with (much) too much air in him: as round as a ball, with his arms
-//  sticking out. And the furrow he makes in the snow when he has run out of it.
-// ─────────────────────────────────────────────────────────────────────────────
-
-const HEAD_Y = 2.25;
-
-export class KurtBalloon {
-  /** 1 = as round as can be, 0 = himself. */
-  air = 0;
-  /** Trembling, 0–1. */
-  tremble = 0;
-  /** How much he shines by himself (he's just been on a lit screen). */
-  shine = 0;
-  private readonly ball: THREE.Mesh<THREE.SphereGeometry, THREE.MeshPhysicalMaterial>;
-  private t = 0;
-
-  constructor(private readonly kurt: Kurt3D) {
-    // ("AI" is on the front of him: a quarter of the way round the ball)
-    const tex = canvasTex(1024, 512, (g, w, h) => {
-      g.fillStyle = '#f4f7ff';
-      g.fillRect(0, 0, w, h);
-      g.fillStyle = '#0b1530';
-      g.beginPath();
-      g.roundRect(w * 0.25 - 104, h * 0.5 - 58, 208, 116, 40);
-      g.fill();
-      g.font = `700 88px ${FONT_FUN}`;
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillStyle = '#ff4d8d';
-      g.fillText('AI', w * 0.25, h * 0.5 + 6);
-    });
-    this.ball = new THREE.Mesh(new THREE.SphereGeometry(1, 56, 36), new THREE.MeshPhysicalMaterial({ map: tex, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0, roughness: 0.2, metalness: 0.02, clearcoat: 1, clearcoatRoughness: 0.08 }));
-    this.ball.castShadow = true;
-    kurt.body.add(this.ball);
-    this.update(0);
-  }
-
-  update(dt: number): void {
-    this.t += dt;
-    const a = clamp(this.air, 0, 1.2);
-    const q = Math.sin(this.t * 38) * 0.035 * this.tremble;
-    const r = lerp(0.36, 1.62, a);
-    this.ball.visible = a > 0.01;
-    this.ball.material.emissiveIntensity = this.shine;
-    this.ball.scale.set(r * (1 + q), r * (1 - q) * 0.97, r * (1 + q * 0.6));
-    this.ball.position.y = 0.75 + 0.3 * a;
-    this.kurt.head.position.y = HEAD_Y + 1.02 * a;
-  }
-
-  dispose(): void {
-    this.kurt.head.position.y = HEAD_Y;
-    this.ball.removeFromParent();
-    this.ball.geometry.dispose();
-    this.ball.material.map?.dispose();
-    this.ball.material.dispose();
-  }
-}
+import { snowMaterial } from '../../engine/gfx/materials.ts';
+import { lerp, rand } from '../../engine/util.ts';
+import { ball } from '../../figures/shapes.ts';
+import { canvasTex } from '../../games/kit.ts';
 
 /** A furrow in the snow along z, with what was in it on both sides. */
 export class Furrow {

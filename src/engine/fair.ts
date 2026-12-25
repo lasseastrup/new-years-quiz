@@ -57,7 +57,7 @@ export function goalWorth(state: GameState): number {
 }
 
 /** What there is to win at a time: a field on the board that's on (or comes next), and in the finale a goal. */
-const ROUND2 = ['update3', 'enter3d', 'update4', BOARD2.id];
+const ROUND2 = ['update3', 'enter3d', 'trailer', 'pause', BOARD2.id];
 const FINALE = ['boss', 'shop', 'bumper', 'finale', 'credits', 'midnight'];
 
 /** ?help=0 – the same amount all evening (for trying things out). */

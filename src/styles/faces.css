@@ -8,16 +8,3 @@
 .ht-faces { height: 70px; display: flex; align-items: flex-end; flex: none; --w: 70px; }
 .ht-faces .face canvas { animation: face-up .5s cubic-bezier(.2, 1.7, .4, 1) both; animation-delay: calc(var(--i) * 90ms); }
 @keyframes face-up { from { transform: translateY(105%); } to { transform: none; } }
-/* the old show had neither colours nor round corners */
-body.jb-noround .face, body.jb-noround .face::before { border-radius: 0; }
-body.jb-nocolor .face { filter: grayscale(1) contrast(1.1); }
-
-/* a field somebody has won: their heads stand along its bottom edge */
-.jb-res .faces { display: none; position: absolute; left: 50%; bottom: 0; translate: -50% 0; --w: 128px; }
-.jb-res .faces.n3, .jb-res .faces.n4 { --w: 92px; }
-/* (as big as the field: whenever it pulses, everything in it is placed after its own edges) */
-.jb.up-emoji .jb-res.heads { position: absolute; inset: 0; transform-origin: 50% 100%; }
-.jb-res .face { border-radius: 0; }
-.jb-res .face::before { display: none; }
-.jb.up-emoji .jb-res .faces { display: flex; }
-.jb.up-emoji .jb-res .faces + i { display: none; }

@@ -432,16 +432,6 @@
   color: #ffe9a8;
   text-shadow: 0 0 26px rgba(255, 214, 110, 0.6), 0 0 14px #000, 0 0 14px #000;
 }
-/* the mouse stays */
-.jb-mouse {
-  position: absolute;
-  z-index: 7;
-  left: 0;
-  top: 0;
-  width: 260px;
-  height: 180px;
-  pointer-events: none;
-}
 
 /* ── the old question that bites ── */
 .os-cv {
@@ -559,22 +549,11 @@
 .kurt.alone .kurt-bubble { display: none; }
 .kurt.chewed .kurt-bubble { display: block; margin-left: 240px; }
 .kurt.chewed .kurt-avatar { filter: grayscale(1) contrast(0.85); }
-.jb.empty .jb-tile { visibility: hidden; }
-/* something has had a bite of it */
-.jb-tile.bitten {
-  -webkit-mask:
-    radial-gradient(circle at 100% 4%, transparent 44px, #000 46px),
-    radial-gradient(circle at 84% -8%, transparent 40px, #000 42px),
-    radial-gradient(circle at 104% 46%, transparent 38px, #000 40px);
-  -webkit-mask-composite: source-in;
-  mask-composite: intersect;
-}
 
 /* ── the shell game: the fields are playing cards ── */
 .cg-card { position: absolute; left: 0; top: 0; will-change: transform; }
 .cg-in { position: absolute; inset: 0; transform-style: preserve-3d; }
 .cg-front, .cg-back { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 26px; }
-.cg-front > .jb-tile { width: 100%; height: 100%; }
 .cg-back {
   background: center / 100% 100% no-repeat;
   overflow: hidden;

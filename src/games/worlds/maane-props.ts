@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Clay } from '../../engine/gfx/clay.ts';
-import { ball, cone, cyl, plate, taper, turned, type Paint, type V3 } from '../../figures/shapes.ts';
+import { ball, cone, cyl, plate, star, taper, turned, type Paint, type V3 } from '../../figures/shapes.ts';
 import { canvasTex, type Placement } from '../kit.ts';
 import { Build, box, fade, stripes, type Ctx } from './kit.ts';
 import { rod } from './maane-craft.ts';
@@ -59,7 +59,7 @@ export interface SnowmanLook {
 }
 
 /** A snowman of moon dust. He's careful: he wears safety goggles on New Year's Eve. */
-export function snowman(ctx: Ctx, at: Spot, look: SnowmanLook = { hat: 'top', scarf: [RED, '#fff6ea'], sparkler: true }): void {
+export function snowman(ctx: Ctx, at: Spot, look: SnowmanLook = { hat: 'top', scarf: ['#3a50b8', '#ffd23f'], sparkler: true }): void {
   const { g, b, lamp } = stand(ctx, at);
   const { mats } = ctx;
   const dust = moonKit(ctx).rock;
@@ -313,14 +313,14 @@ export function partyTable(ctx: Ctx, at: Spot): void {
   for (let i = 0; i < 9; i++) {
     const r = 0.5 - i * 0.048;
     const y = 1.7 + i * 0.155;
-    b.add(wax, new THREE.TorusGeometry(r, 0.088, 8, 26), i % 2 ? '#dba45c' : '#e4b26c', [-0.3, y, 0], [Math.PI / 2, 0, 0]);
+    b.add(wax, new THREE.TorusGeometry(r, 0.088, 7, 24), i % 2 ? '#dba45c' : '#e4b26c', [-0.3, y, 0], [Math.PI / 2, 0, 0]);
     // icing that swings up and down round every ring
     const z: V3[] = [];
     for (let k = 0; k <= 30; k++) {
       const a = (k / 30) * Math.PI * 2;
       z.push([-0.3 + Math.cos(a) * (r + 0.078), y + 0.055 * Math.sin(a * 9), Math.sin(a) * (r + 0.078)]);
     }
-    b.add(gloss, taper(z, [0.017, 0.017], 3, 56), '#ffffff');
+    b.add(gloss, taper(z, [0.017, 0.017], 3, 40), '#ffffff');
   }
   b.add(wax, ball(0.11, 12, 9), '#e4b26c', [-0.3, 3.08, 0]);
   for (let i = 0; i < 7; i++) {
@@ -437,7 +437,7 @@ function emptySuit(): THREE.BufferGeometry {
   return (hung = c.skin());
 }
 
-/** The washing: a space suit, long johns, a Christmas jumper and socks that don't match. */
+/** The washing: a space suit, long johns, a jumper with stars and socks that don't match. */
 export function washing(ctx: Ctx, at: Spot, len = 7.2): void {
   const { g, b } = stand(ctx, at);
   const { mats } = ctx;
@@ -483,8 +483,8 @@ export function washing(ctx: Ctx, at: Spot, len = 7.2): void {
   // the jumper everybody's aunt has knitted
   hang(len * 0.165, (q) => {
     const j = plate((s) => { s.moveTo(-0.2, -0.02); s.quadraticCurveTo(0, -0.16, 0.2, -0.02); s.lineTo(0.52, -0.06); s.lineTo(1.05, -0.95); s.lineTo(0.78, -1.1); s.lineTo(0.5, -0.66); s.lineTo(0.52, -1.42); s.lineTo(-0.52, -1.42); s.lineTo(-0.5, -0.66); s.lineTo(-0.78, -1.1); s.lineTo(-1.05, -0.95); s.lineTo(-0.52, -0.06); s.closePath(); }, 0.1, 0.07);
-    bands(j, [-0.4, -0.52, -0.82, -0.94, -1.3]).forEach((g, i) => q.add(matte, g, i % 2 ? '#fff6ea' : '#1f8a5a'));
-    for (let i = -2; i <= 2; i++) q.add(matte, cone(0.09, 0.2, 5), RED, [i * 0.19, -0.67, 0.12], [0, 0, 0], [1, 1, 0.3]);
+    bands(j, [-0.4, -0.52, -0.82, -0.94, -1.3]).forEach((g, i) => q.add(matte, g, i % 2 ? '#fff6ea' : '#3a50b8'));
+    for (let i = -2; i <= 2; i++) q.add(matte, plate((s) => star(s, 0.095, 0.45), 0.04, 0.01), '#ffc93c', [i * 0.19, -0.67, 0.12]);
   }, [-0.42, 0.42], 2);
   for (const [i, x] of [0.345, 0.43].entries()) {
     hang(len * x, (q) => {

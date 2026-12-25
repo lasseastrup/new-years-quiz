@@ -284,7 +284,7 @@ export class Sweets {
     return this.add(this.stuff.bake, g, color);
   }
 
-  /** A pebernød: a Christmas biscuit no bigger than a nut. */
+  /** A pebernød: a spiced biscuit no bigger than a nut. */
   pebernod(): this {
     return this.add(this.stuff.bake, turned([[0, 0], [0.78, 0], [0.96, 0.14], [1, 0.34], [0.86, 0.64], [0.5, 0.86], [0, 0.93]], this.seg(16)), this.rng.pick(['#b8743a', '#a9652a', '#c4854a']));
   }
@@ -371,8 +371,8 @@ export class Sweets {
     return this;
   }
 
-  /** A candy cane: `h` high, the hook bends towards +x. */
-  stok(h = 5, r = 0.34, colors: readonly string[] = [C.white, C.berry, C.white, C.mint], share = [0.32, 0.42, 0.14, 0.12]): this {
+  /** A walking stick of candy in party colours: `h` high, the hook bends towards +x. */
+  stok(h = 5, r = 0.34, colors: readonly string[] = [C.white, '#f0559a', C.white, C.lemon], share = [0.32, 0.42, 0.14, 0.12]): this {
     const k = r * 3.1;
     const pts: V3[] = [[0, -0.2, 0], [0, (h - k) * 0.5, 0], [0, h - k - 0.05, 0]];
     for (let i = 0; i <= 8; i++) {

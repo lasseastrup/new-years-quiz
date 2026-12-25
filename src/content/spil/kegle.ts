@@ -2,18 +2,20 @@
 
 export const KEGLE = {
   // forklaringen, første gang spillet dukker op
-  rule1: 'Keglekampen! Én skubber kuglen i gang, og makkeren balancerer oven på den og styrer. Ja, oven på den!',
-  rule2: 'Skub, når pilen er i det grønne. Den, der styrer, kan hoppe med A. Står der kegler tilbage, får I en reservekugle. Flest væltede kegler vinder!',
+  rule1: 'Keglekampen! Alle bowler på én gang. I har hver jeres bane og hver jeres kugle, og I kører selv med. Ja, oven på den!',
+  rule2: 'Hold A nede, og slip, når måleren er i det grønne. Styr med pinden, og hop med A. Holdets kegler bliver lagt sammen, og to strikes lige efter hinanden giver fem ekstra!',
 
   // hvad der er særligt ved hvert sted
   slik: 'Keglekampen i Slikland, to mod to! Banen er af glasur, og keglerne er skumfiduser. De ved godt, hvad der skal ske. Se deres øjne!',
-  skov: 'Keglekampen i Skoven, to mod to! Banen er af is, og keglerne er nisser. De har fået risengrød for at stille op.',
+  skov: 'Keglekampen i Skoven, to mod to! Banen er af is, og keglerne er nisser i festtøj. De har fået kransekage for at stille op.',
   maane: 'Keglekampen på Månen, to mod to! Her er næsten ingen tyngdekraft, så keglerne lander måske først til næste år.',
 
   // undervejs
   strike1: 'STRIKE! Alle sammen! Det giver fem ekstra!',
   strike2: 'STRIKE! Ikke én blev stående!',
   strike3: 'STRIKE! Sådan! Kongen af kegler!',
+  double1: 'DOBBELT STRIKE! I må være i familie! Fem ekstra!',
+  double2: 'To strikes lige efter hinanden! Det er dobbelt op, og det giver fem ekstra!',
   spare: 'Der står nogen tilbage! Sigt med pilen, og skyd reservekuglen af sted!',
   spare1: 'SPARE! De sidste måtte også ned at ligge!',
   spare2: 'SPARE! Tre ekstra for flot oprydning!',
@@ -32,26 +34,30 @@ export const KEGLE = {
   help_skov: 'Børge ramte keglerne. Det tæller! Reglerne er reglerne.',
   help_maane: 'Strålen løftede keglerne op og tabte dem igen. Det tæller!',
   last: 'Tiden er gået! Men kugler, der ruller, får lov at rulle færdigt.',
-  tie: 'Præcis lige! Så får hvert hold én kugle til. Alt eller intet!',
+  tie: 'Præcis lige! Så får I én kugle til hver. Alt eller intet!',
 };
 
-/** Det, der kun står på skærmen. */
+/** Det, der kun står på skærmen. (\u00AD i et ord: her må det deles, når billedet er smalt.) */
 export const KEGLE_TEKST = {
-  push: 'skubber',
-  steer: 'styrer',
-  press: 'Tryk i det grønne!',
-  steerHelp: 'Styr!',
-  spareBall: 'RESERVEKUGLE!',
+  /** Foran står den knap, man skal trykke på. */
+  hold: 'Hold nede!',
+  slip: 'Slip i det grønne!',
+  /** Efter den står knappen. */
+  steer: 'Styr med pinden, og hop med',
+  spareBall: 'RESERVE\u00ADKUGLE!',
   spareTip: 'Skyd, når pilen peger rigtigt!',
-  aims: 'sigter',
   spare: 'SPARE!',
+  /** På den andens billede, når ens makker lige har lavet en strike. */
+  lamp: 'Strike nu: 5 ekstra!',
+  double: 'DOBBELT STRIKE!',
+  doubleSmall: '+5 ekstra',
   perfect: 'PERFEKT!',
   weak: 'LIDT SLAPT …',
   strike: 'STRIKE!',
-  gutter: 'RENDESTENEN!',
+  gutter: 'RENDE\u00ADSTENEN!',
   none: 'NUL!',
-  big: 'KÆMPEKUGLE!',
+  big: 'KÆMPE\u00ADKUGLE!',
   three: 'TRE KUGLER!',
-  bomb: 'KUGLEBOMBE!',
-  racks: { tower: 'CIRKUS!', gold: 'GULDKEGLEN: 5 POINT', giant: 'KÆMPEKEGLEN: 5 POINT', run: 'NERVØSE KEGLER', wall: 'MUREN', sway: 'KEGLEDANS' } as Record<string, string>,
+  bomb: 'KUGLE\u00ADBOMBE!',
+  racks: { tower: 'CIRKUS!', gold: 'GULD\u00ADKEGLEN: 5 POINT', giant: 'KÆMPE\u00ADKEGLEN: 5 POINT', run: 'NERVØSE KEGLER', wall: 'MUREN', sway: 'KEGLE\u00ADDANS' } as Record<string, string>,
 };

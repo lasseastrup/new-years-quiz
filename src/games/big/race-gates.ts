@@ -111,7 +111,8 @@ function slikGate(site: Site, root: THREE.Group, big: boolean, tone: number): Fr
   const sw = new Sweets(site.ctx, h, big ? 0.62 : 0.5);
   const { glaze, cream, bake, choc } = sw.stuff;
   const high = big ? 12.4 : 9.6;
-  const stripes = big ? [C.white, C.berry, C.white, C.mint] : tone ? [C.white, C.sky, C.white, C.lemon] : [C.white, C.pink, C.white, C.berry];
+  // (not red and white: then they hang on a tree in December)
+  const stripes = big ? [C.white, '#f0559a', C.white, C.lemon] : tone ? [C.white, C.sky, C.white, C.lemon] : [C.white, C.pink, C.white, '#f0559a'];
   for (const s of [-1, 1]) {
     sw.at(s * POST, 0, 0, s > 0 ? Math.PI : 0).stok(high, big ? 0.62 : 0.5, stripes);
     // a foot of cream and sweets

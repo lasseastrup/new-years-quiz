@@ -1,11 +1,12 @@
 import * as THREE from 'three';
-import { ball, cone, cyl, dome, plate, ring, star, taper, turned, type V3 } from '../../figures/shapes.ts';
+import { ball, cone, cyl, plate, ring, star, taper, turned, type V3 } from '../../figures/shapes.ts';
 import { box, fade, pillow, stripes, type Hero } from './kit.ts';
-import { star3 } from './stue-land-bits.ts';
+import { hands, sentry, standing } from './fest.ts';
+import { PINK } from './stue-land-bits.ts';
 import { block, fit, lot, sheet, type Room, type Spot } from './stue-land-kit.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  The rest of the toy box: a troll in a box, a tin robot, nutcrackers on
+//  The rest of the toy box: a troll in a box, a tin robot, two bottles on
 //  guard, the railway station, a music box in the moonlight, the chest it all
 //  comes from – and the bear, who has seen this party many times before.
 //  What moves returns a function to be called every frame.
@@ -197,59 +198,16 @@ export function catCushion(s: Spot): void {
   }
 }
 
-// ───────────────────────────── nutcrackers ─────────────────────────────
+// ───────────────────────────── the guards ─────────────────────────────
 
-/** A nutcracker on guard; `h.rot` = where he looks. */
+/** A bottle of fizz on guard; `h.rot` = where it looks. The one in the west has a sparkler, the one in the east a party horn. */
 export function guard(room: Room, h: Hero): void {
   const { m } = room;
-  const s = room.zone(h.x < 0 ? 'gateW' : 'gateE').at([h.x, 0, h.z], [0, h.rot ?? 0, 0], 0.92);
-  const coat = h.x < 0 ? '#b3202a' : '#24508a';
-  const K = '#17171c';
-  const skin = '#e2b388';
-  s.add(m.gloss, box(6, 1.2, 5, 0.3, 2), '#1f6f5c', [0, 0.6, 0]);
-  s.add(m.gold, block(6.1, 0.24, 5.1, 0.08), '#d9a441', [0, 1.02, 0]);
-  for (const k of [-1, 1]) {
-    s.add(m.gloss, cyl(0.85, 0.9, 4.2, 16), K, [k * 1.05, 3.2, 0]);
-    s.add(m.gloss, box(1.7, 0.9, 2.6, 0.35, 2), K, [k * 1.05, 1.6, 0.4]);
-    s.add(m.gold, ring(0.9, 0.1, 16, 6), '#d9a441', [k * 1.05, 4.9, 0], [HALF, 0, 0]);
-    s.add(m.gloss, cyl(0.62, 0.62, 4.2, 14), coat, [k * 2.75, 8, 0], [0, 0, k * 0.1]);
-    s.add(m.gold, cyl(0.7, 0.7, 0.5, 14), '#d9a441', [k * 2.93, 6.3, 0], [0, 0, k * 0.1]);
-    s.add(m.soft, ball(0.72, 14, 10), skin, [k * 2.98, 5.6, 0]);
-    s.add(m.gold, dome(1.05, 1.3, 18, 8), '#d9a441', [k * 2.5, 9.9, 0]);
-    for (let i = 0; i < 8; i++) s.add(m.gold, cyl(0.08, 0.08, 0.7, 5), '#c9973f', [k * 2.5 + Math.cos(i * 0.785) * 0.98, 9.8, Math.sin(i * 0.785) * 0.98]);
-  }
-  s.add(m.gloss, cyl(1.8, 2.1, 5, 24), coat, [0, 7.7, 0]);
-  s.add(m.gold, cyl(1.95, 1.95, 0.6, 24), '#d9a441', [0, 6.1, 0]);
-  s.add(m.gloss, block(0.9, 0.8, 0.2, 0.05), '#e8c25a', [0, 6.1, 1.95]);
-  for (const k of [-1, 1]) s.add(m.gloss, taper([[k * 1.7, 9.9, 1], [k * 0.4, 8.2, 1.95], [-k * 0.9, 6.5, 1.75]], [0.2, 0.2], 6, 10), '#e6dcc4', [0, 0, 0], [0, 0, 0], [1, 1, 1]);
-  for (let i = 0; i < 3; i++) for (const k of [-1, 1]) s.add(m.gold, ball(0.2, 8, 6), '#e8b84a', [k * 0.75, 7 + i * 1.1, 1.97]);
-  s.add(m.soft, box(3.5, 3.4, 3.2, 1, 3), skin, [0, 12, 0]);
-  // the jaw: teeth, beard and moustache
-  s.add(m.gloss, box(2.3, 0.8, 0.36, 0.1, 1), '#f0e9da', [0, 11.4, 1.56]);
-  for (let i = -3; i <= 3; i++) s.add(m.gloss, block(0.05, 0.8, 0.4, 0.01), '#8a6a50', [i * 0.32, 11.4, 1.58]);
-  s.add(m.gloss, block(2.3, 0.06, 0.4, 0.01), '#6a4a3a', [0, 11.42, 1.58]);
-  for (let i = 0; i < 9; i++) s.add(m.cloth, taper([[-1.1 + i * 0.275, 10.95, 1.5], [-1.1 + i * 0.27, 10.1, 1.86], [-0.8 + i * 0.2, 9.1 + Math.abs(i - 4) * 0.16, 1.75]], [0.22, 0.2, 0.05], 6, 6), '#e9e4d8');
-  s.add(m.cloth, taper([[-1.6, 11.9, 1.6], [-0.7, 11.9, 1.95], [0, 12.12, 1.95], [0.7, 11.9, 1.95], [1.6, 11.9, 1.6]], [0.06, 0.3, 0.24, 0.3, 0.06], 9, 16), '#e9e4d8');
-  for (const k of [-1, 1]) {
-    s.add(m.gloss, ball(0.42, 14, 10), '#f4efe4', [k * 0.75, 12.85, 1.38]);
-    s.add(m.gloss, ball(0.24, 12, 8), K, [k * 0.72, 12.83, 1.68]);
-    s.add(m.soft, ball(0.45, 12, 8), '#d87a6a', [k * 1.3, 12.1, 1.35], [0, 0, 0], [1, 0.8, 0.4]);
-    s.add(m.gloss, taper([[k * 0.35, 13.35, 1.62], [k * 0.8, 13.6, 1.6], [k * 1.25, 13.4, 1.45]], [0.07, 0.13, 0.05], 6, 8), K);
-  }
-  s.add(m.soft, ball(0.4, 12, 8), '#d89a78', [0, 12.42, 1.8], [0, 0, 0], [0.9, 1.1, 1.1]);
-  s.add(m.gloss, cyl(1.8, 2.1, 3.2, 24), K, [0, 15.2, 0]);
-  s.add(m.gold, cyl(1.9, 1.9, 0.5, 24), '#d9a441', [0, 13.9, 0]);
-  s.add(m.gloss, turned([[1.95, 0], [2.25, 0.1], [2.2, 0.22], [1.9, 0.24]], 24), K, [0, 13.65, 0.2]);
-  star3(s.at([0, 15.4, 2.02]), 0.85, '#e8b84a');
-  s.add(m.cloth, taper([[0, 16.6, 0.8], [0, 18, 0.9], [0.1, 19, 0.5], [0.2, 19.2, -0.3]], [0.4, 0.55, 0.45, 0.1], 9, 10), h.x < 0 ? '#e6dcc4' : '#c4232f');
-  // a spear made of a knitting needle, or a lolly for the one off duty
-  if (h.x < 0) {
-    s.add(m.metal, cyl(0.16, 0.16, 17, 8), '#b9bcc4', [-3.5, 8.6, 0.6], [0.02, 0, 0.03]);
-    s.add(m.gloss, ball(0.6, 12, 9), '#c4232f', [-3.75, 17.2, 0.8]);
-  } else {
-    s.add(m.matte, cyl(0.16, 0.16, 7, 8), '#e6dcc4', [3.3, 7.2, 0.7], [0.1, 0, -0.06]);
-    s.add(m.gloss, cyl(1.5, 1.5, 0.7, 24), (x, y, _z, out) => out.set(Math.sin(Math.atan2(y - 11.6, x - 3.5) + Math.hypot(x - 3.5, y - 11.6) * 3.4) > 0 ? '#d9486a' : '#f0e4d4'), [3.5, 11.6, 1.1], [HALF, 0, 0]);
-  }
+  const west = h.x < 0;
+  const s = room.zone(west ? 'gateW' : 'gateE').at([h.x, 0, h.z], [0, h.rot ?? 0, 0], 0.92);
+  if (west) sentry(standing(s), '#2b3f94', PINK, 'sparkler');
+  else sentry(standing(s), '#6a3a92', '#e0b040', 'horn');
+  if (west) room.glows.add(s.out(-3.7, 16.4, 1.7), 9, '#ffd28a', 0.55, 1);
   s.solid(3, 2.5, 16);
   // his packed lunch, where nobody sees it (and where somebody could have fallen in between books, pedestal and fence)
   const p = s.at([-0.24, 0, -3.24], [0, 0.04, 0]);
@@ -318,7 +276,8 @@ export function station(room: Room, h: Hero): void {
     c.strokeStyle = '#2a1a10';
     c.lineWidth = w * 0.05;
     c.lineCap = 'round';
-    for (const [a, l] of [[5.7, 0.24], [4.95, 0.36]]) {
+    for (const [k, a] of hands().entries()) {
+      const l = k ? 0.36 : 0.24;
       c.beginPath();
       c.moveTo(w / 2, hh / 2);
       c.lineTo(w / 2 + Math.sin(a) * w * l, hh / 2 - Math.cos(a) * w * l);
@@ -343,9 +302,9 @@ export function station(room: Room, h: Hero): void {
     }, { px: 34, key, pos: [x, y, z + 0.1] });
   };
   sign(0, 6.3, 3.4, 6.4, 1.2, 'STUEN H', '#24508a', '#ffffff', 'stuenh');
-  // the board: news about the 22.51
+  // the board: news about the next train
   for (const x of [5.9, 11.1]) s.add(m.metal, cyl(0.13, 0.13, 5.4, 7), '#4a4a50', [x, 3.2, 4.4]);
-  sign(8.5, 4.7, 4.45, 5.6, 2.8, 'NÆSTE TOG: 22.51\nForsinket pga.\nkat på sporet', '#15171c', '#ffc24a', 'avgang');
+  sign(8.5, 4.7, 4.45, 5.6, 2.8, 'NÆSTE TOG: SNART\nForsinket pga.\nkat på sporet', '#15171c', '#ffc24a', 'avgang');
   glows.add(s.out(8.5, 4.7, 5), 9, '#ffb03a', 0.2);
   // a lamp post, a signal, and people with suitcases (well back from the edge: whoever runs past must be able to get out between them)
   for (const x of [-11, 4]) {

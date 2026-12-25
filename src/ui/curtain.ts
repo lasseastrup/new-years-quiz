@@ -10,8 +10,6 @@ import { clamp, ease, el } from '../engine/util.ts';
 /** How a field looks when it fills the screen. */
 export interface FieldLook {
   color: string;
-  /** Grey as a slide (round 1 before the board has got its colours). */
-  plain: boolean;
 }
 
 const BARS = 7;
@@ -26,7 +24,6 @@ export class Curtain {
   private readonly bars: HTMLElement[] = [];
   private mode: 'off' | 'closing' | 'closed' | 'opening' = 'off';
   private t = 0;
-  private plain = false;
   private done: (() => void) | null = null;
 
   constructor(parent: HTMLElement) {
@@ -48,10 +45,9 @@ export class Curtain {
   /** Resolves when nothing can be seen behind it. */
   close(look: FieldLook): Promise<void> {
     this.done?.();
-    this.plain = look.plain;
-    this.root.className = `curtain${look.plain ? ' plain' : ''}`;
+    this.root.className = 'curtain';
     this.root.style.setProperty('--cat', look.color);
-    this.root.style.opacity = look.plain ? '0' : '1';
+    this.root.style.opacity = '1';
     this.mode = 'closing';
     this.t = 0;
     this.draw();
@@ -86,11 +82,6 @@ export class Curtain {
 
   private draw(): void {
     const k = clamp(this.t / CLOSE, 0, 1);
-    if (this.plain) {
-      this.root.style.opacity = String(k);
-      for (const b of this.bars) b.style.transform = 'none';
-      return;
-    }
     this.bars.forEach((b, i) => {
       // each bar a little after the one before it, from alternating sides
       const v = ease.outCubic(clamp((k - (i / BARS) * 0.42) / 0.58, 0, 1));

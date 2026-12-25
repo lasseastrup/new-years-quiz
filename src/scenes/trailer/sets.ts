@@ -506,7 +506,7 @@ export class WhiteRoom implements FilmSet {
       b.o.rotation.z = Math.random() * 6;
       b.r = b.size;
       b.k = 0;
-      b.wait = all ? (i - 3) * 0.017 : i * 0.13;
+      b.wait = all ? (i - 3) * 0.026 : i * 0.16;
       b.run = 0;
     });
   }
@@ -537,7 +537,7 @@ export class WhiteRoom implements FilmSet {
       if (b.k < 0) continue;
       b.wait -= dt;
       if (b.wait > 0) continue;
-      b.k = Math.min(1, b.k + dt * 9);
+      b.k = Math.min(1, b.k + dt * 6);
       b.run += dt;
       const s = b.r * (b.k < 1 ? b.k * (2.4 - 1.4 * b.k) : 1);
       b.o.visible = true;
@@ -788,6 +788,6 @@ export function castAll(d: Darkness): (() => void)[] {
   });
   jobs.push(() => void d.cast('name', T.name, [1, 1.9], 0.5));
   jobs.push(() => void d.cast('tonight', [T.tonight], [1]));
-  jobs.push(() => void d.cast('now', [T.now], [1]));
+  jobs.push(() => void d.cast('after', T.after, [1.7, 1], 0.6));
   return jobs;
 }

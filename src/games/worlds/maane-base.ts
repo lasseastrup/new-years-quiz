@@ -1,14 +1,15 @@
 import * as THREE from 'three';
 import { FONT_FUN } from '../../engine/textures.ts';
 import { ball, cone, cyl, dome, ring, taper, turned, type V3 } from '../../figures/shapes.ts';
+import { building, curl, inside } from './fest.ts';
 import { Build, box, fade, glow, heroGroup, type Ctx, type Hero } from './kit.ts';
-import { firTree, groundUnder, rod } from './maane-craft.ts';
-import { board, lampWire, moonKit, pennants, sag, settle } from './maane-kit.ts';
+import { groundUnder, rod, tallCake } from './maane-craft.ts';
+import { board, lampWire, moonKit, partyHat, pennants, sag, settle } from './maane-kit.ts';
 import { clearGlass } from './zorp.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  The moon base: a greenhouse of glass with the Christmas tree in the middle,
-//  a blown-up house with an airlock (and a wreath on it), an observatory that
+//  The moon base: a greenhouse of glass with a kransekage in the middle, a
+//  blown-up house with an airlock (that wears a party hat), an observatory that
 //  looks at the Earth all night, and tubes to run through between them.
 //  It faces +z.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -32,19 +33,12 @@ function porthole(b: Build, ctx: Ctx, at: V3, rot: V3, r: number, frame = GOLD):
   b.base.copy(old);
 }
 
-/** A green wreath with berries and a red bow (facing +z). */
-export function wreath(b: Build, ctx: Ctx, at: V3, r: number): void {
-  const { mats } = ctx;
-  const leaf = mats.get('leaf');
-  for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * Math.PI * 2;
-    b.add(leaf, new THREE.IcosahedronGeometry(r * 0.3, 1), i % 2 ? '#2d7a3c' : '#1d5c30', [at[0] + Math.cos(a) * r, at[1] + Math.sin(a) * r, at[2]], [i, i * 1.7, 0]);
-    if (i % 2) b.add(mats.get('gloss'), ball(r * 0.1, 8, 6), '#ff3346', [at[0] + Math.cos(a + 0.12) * r * 1.02, at[1] + Math.sin(a + 0.12) * r * 1.02, at[2] + r * 0.26]);
-  }
-  for (const s of [-1, 1]) {
-    b.add(mats.get('matte'), new THREE.TorusGeometry(r * 0.24, r * 0.09, 8, 16), '#e02f3c', [at[0] + s * r * 0.26, at[1] - r * 0.98, at[2] + r * 0.32], [0, 0, 0], [1, 0.7, 1]);
-    b.add(mats.get('matte'), box(r * 0.17, r * 0.7, r * 0.06, 0.01, 1), '#e02f3c', [at[0] + s * r * 0.16, at[1] - r * 1.36, at[2] + r * 0.3], [0, 0, s * 0.3]);
-  }
+/** A round door dressed for the evening: a hat on top of its window, and streamers on both sides (facing +z). `r` = how big the window is. */
+function dressed(b: Build, ctx: Ctx, at: V3, r: number): void {
+  const p = building(ctx, b);
+  partyHat(b, ctx.mats.get('gloss'), [at[0] + r * 0.28, at[1] + r * 0.98, at[2]], r * 0.62, r * 1.5, ['#ff5c9a', '#ffd23f'], [0, 0, -0.24]);
+  for (const s of [-1, 1])
+    for (let k = 0; k < 2; k++) curl(inside(p, [at[0] + s * r * (1.3 + k * 0.4), at[1] + r * (0.35 - k * 0.2), at[2]]), r * (1.9 - k * 0.4), r * 0.13, 4, s > 0 === !k ? '#ff5c9a' : '#ffd23f');
 }
 
 /** A plant with big soft leaves. */
@@ -154,7 +148,7 @@ export function base(ctx: Ctx, h: Hero): void {
     if (i % 2) porthole(b, ctx, [Math.sin(a) * 9.28, 1.32, Math.cos(a) * 9.28], [0, a, 0], 0.27);
     else lamp(v(Math.sin(a) * 9.35, 2.25, Math.cos(a) * 9.35), i % 4 ? '#ffb84d' : '#ff6b7f', 0.32);
   }
-  firTree(b, ctx, [0, 1.5, 0], 5.9, (p, color, size) => lamp(p, color, size * 1.15, 1.9), 18);
+  tallCake(b, ctx, [0, 1.5, 0], 6.2, (p, color, size) => lamp(p, color, size * 1.15, 1.9), { seg: 24, date: true });
   for (let i = 0; i < 11; i++) {
     const a = (i / 11) * Math.PI * 2 + 0.2;
     const r = 5.4 + (i % 3) * 0.7;
@@ -206,10 +200,10 @@ export function base(ctx: Ctx, h: Hero): void {
   // the airlock: a short tunnel, a round door, a doormat, boots outside, and somebody's shovel
   const dz = bz + 8.3;
   b.add(plaster, new THREE.CylinderGeometry(2.0, 2.0, 4.2, 36).rotateX(Math.PI / 2), WHITE, [bx, 1.85, dz - 2.1]);
-  for (const z of [0.05, -1.3]) b.add(gloss, ring(2.02, 0.2, 40, 12), ORANGE, [bx, 1.85, dz + z]);
+  for (const z of [0.05, -1.3]) b.add(gloss, ring(2.02, 0.2, 36, 9), ORANGE, [bx, 1.85, dz + z]);
   b.add(gloss, new THREE.CylinderGeometry(1.7, 1.7, 0.3, 32).rotateX(Math.PI / 2), TEAL, [bx, 1.85, dz + 0.05]);
   porthole(b, ctx, [bx, 2.35, dz + 0.24], [0, 0, 0], 0.62);
-  wreath(b, ctx, [bx, 2.35, dz + 0.3], 0.92);
+  dressed(b, ctx, [bx, 2.35, dz + 0.3], 0.62);
   b.add(plaster, box(4.6, 0.3 - foot, 3.0, 0.2, 2), '#c9ccd4', [bx, (0.6 + foot) / 2, dz + 1.5]);
   b.add(matte, box(2.0, 0.09, 1.1, 0.03, 1), '#a5713f', [bx, 0.34, dz + 1.2]);
   for (const x of [-0.28, 0.28]) {

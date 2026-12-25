@@ -2,18 +2,19 @@ import * as THREE from 'three';
 import { Clay } from '../../engine/gfx/clay.ts';
 import { Fur } from '../../engine/gfx/fur.ts';
 import { FONT_FUN } from '../../engine/textures.ts';
-import { ball, cone, cyl, dome, plate, ring, star, taper, turned, type V3 } from '../../figures/shapes.ts';
+import { ball, cone, cyl, plate, ring, taper, turned } from '../../figures/shapes.ts';
 import { canvasTex, lathe } from '../kit.ts';
 import { Cat } from './cat.ts';
+import { FEST, battery, bigCake, bomb, building, curl, digitCard, festive, goggles, inside, partyHat, print, rockets, sentry, type Crust } from './fest.ts';
 import { FarFireworks, flame, flameClock } from './fire.ts';
 import { Build, box, fade, glow, heroGroup, pillow, shot, solidBox, stripes, type Ctx, type Hero, type Stage, type Theme, type WorldDef } from './kit.ts';
 import { LAND_HEROES, landLight, finishRoom, isRoom } from './stue-land.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  STUEN – the living room at home on New Year's Eve, seen from the floor by
-//  people the size of toys (1 unit is about 2.5 cm). Herringbone parquet, the
-//  Christmas tree that nobody has thrown out yet, a fire in the fireplace,
-//  fireworks behind the window – and Misser, the cat.
+//  people the size of toys (1 unit is about 2.5 cm). Herringbone parquet, a
+//  kransekage as tall as a tree, boxes of fireworks, a fire in the fireplace,
+//  rockets behind the window – and Misser, the cat.
 // ─────────────────────────────────────────────────────────────────────────────
 
 const theme: Theme = {
@@ -112,8 +113,8 @@ function parquet(): THREE.CanvasTexture {
 
 // ───────────────────────────── furniture ─────────────────────────────
 
-const TEAL = '#2f5f68';
-const TEAL2 = '#3f7580';
+const TEAL = '#2c5478';
+const TEAL2 = '#3b6a92';
 
 function sofa(ctx: Ctx, h: Hero): void {
   const g = heroGroup(ctx, h);
@@ -131,12 +132,12 @@ function sofa(ctx: Ctx, h: Hero): void {
     b.add(cloth, pillow(25, 20, 9, 0.5).rotateX(0), TEAL2, [-25.6 + i * 25.6, 29, -8.5], [-0.16, 0, 0]);
   }
   const knit = ctx.mats.get('knit', 2.4);
-  b.add(knit, pillow(15, 15, 5, 0.9), '#d9483b', [-31, 28, 2], [-0.35, 0.3, 0.14]);
+  b.add(knit, pillow(15, 15, 5, 0.9), '#c93a78', [-31, 28, 2], [-0.35, 0.3, 0.14]);
   b.add(knit, pillow(14, 14, 5, 0.9), '#f0c04a', [-21, 27, 4], [-0.45, 0.05, -0.2]);
   b.add(knit, pillow(15, 15, 5, 0.9), '#f4efe2', [30, 28, 2], [-0.35, -0.25, -0.16]);
   // a blanket somebody forgot, over the arm
-  b.add(knit, box(13, 1.4, 31, 0.6), stripes(['#f4efe2', '#d9483b', '#f4efe2', '#2f7a57'], 3.2, 'z'), [42, 28.6, 0.5], [0, 0, 0.02]);
-  b.add(knit, box(1.4, 15, 30, 0.6), stripes(['#f4efe2', '#d9483b', '#f4efe2', '#2f7a57'], 3.2, 'z'), [47.6, 21.4, 0.5], [0, 0, 0.05]);
+  b.add(knit, box(13, 1.4, 31, 0.6), stripes(['#f4efe2', '#c93a78', '#f4efe2', '#33489c'], 3.2, 'z'), [42, 28.6, 0.5], [0, 0, 0.02]);
+  b.add(knit, box(1.4, 15, 30, 0.6), stripes(['#f4efe2', '#c93a78', '#f4efe2', '#33489c'], 3.2, 'z'), [47.6, 21.4, 0.5], [0, 0, 0.05]);
   for (const x of [-37, 37]) for (const z of [-12, 12]) b.add(wood, turned([[0.9, 0], [1.3, 1], [1.8, 5], [2.3, 5.4]], 16), '#6b3f1f', [x, 0, z]);
   b.into(g);
   solidBox(ctx, h, 46, 17, 30);
@@ -160,150 +161,26 @@ function armchair(ctx: Ctx, h: Hero): void {
   solidBox(ctx, h, 21, 17, 30);
 }
 
-/** One branch: a stem with needles all around, drooping a little. */
-function branchGeo(): THREE.BufferGeometry {
-  const pos: number[] = [];
-  const nor: number[] = [];
-  const col: number[] = [];
-  const c = new THREE.Color();
-  const v = new THREE.Vector3();
-  const d = new THREE.Vector3();
-  const s = new THREE.Vector3();
-  const n = 210;
-  for (let i = 0; i < n; i++) {
-    const t = i / n;
-    // the main stem, and side twigs that get shorter outwards
-    const side = i % 3 === 0 ? 0 : i % 3 === 1 ? 1 : -1;
-    const u = Math.random();
-    const twig = (1 - t) * 0.42 * u;
-    v.set(side * twig, -0.16 * t * t - twig * 0.12, t * 0.94 + twig * 0.55);
-    const a = Math.random() * Math.PI * 2;
-    d.set(Math.cos(a) * 0.8 + side * 0.4, Math.sin(a) * 0.6 + 0.2, 0.75).normalize();
-    s.set(-d.z, 0.35, d.x).normalize().multiplyScalar(0.0085);
-    const L = 0.1 + Math.random() * 0.05;
-    const p = [v.clone().sub(s), v.clone().add(s), v.clone().addScaledVector(d, L)];
-    const nn = new THREE.Vector3(d.x * 0.3, 0.9, d.z * 0.3).normalize();
-    c.set(Math.random() < 0.2 ? '#3f7d45' : '#1f5730').multiplyScalar(0.6 + 0.55 * t + Math.random() * 0.2);
-    for (let q = 0; q < 3; q++) {
-      pos.push(p[q].x, p[q].y, p[q].z);
-      nor.push(nn.x, nn.y, nn.z);
-      const k = q === 2 ? 1.35 : 0.8;
-      col.push(c.r * k, c.g * k, c.b * k);
-    }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  return g;
-}
-
-/** Danish paper heart, woven in red and white. */
-function heartGeo(): THREE.BufferGeometry {
-  return plate((s) => {
-    s.moveTo(0, -1);
-    s.bezierCurveTo(-1.5, 0.1, -1.05, 1.15, -0.45, 1.05);
-    s.bezierCurveTo(-0.15, 1.0, 0, 0.75, 0, 0.6);
-    s.bezierCurveTo(0, 0.75, 0.15, 1.0, 0.45, 1.05);
-    s.bezierCurveTo(1.05, 1.15, 1.5, 0.1, 0, -1);
-  }, 0.12, 0.03);
-}
-
-function xmasTree(ctx: Ctx, h: Hero): void {
+/** A kransekage as tall as a tree, with flags and lights all the way up – and the year on top. */
+function cake(ctx: Ctx, h: Hero): void {
   const g = heroGroup(ctx, h);
-  const { rng } = ctx;
-  const H = 74;
-  const needles = ctx.mats.dress(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }), { rimK: 0.25, wrap: 0.03 });
-  const layers = 26;
-  const list: THREE.Matrix4[] = [];
-  const cols: THREE.Color[] = [];
-  const q = new THREE.Quaternion();
-  const e = new THREE.Euler();
-  for (let i = 0; i < layers; i++) {
-    const t = i / layers;
-    const R = 27 * Math.pow(1 - t, 0.92) + 2.2;
-    const count = Math.round((9 + R * 0.62) * Math.min(1.2, 0.55 + ctx.density * 0.5));
-    for (let k = 0; k < count; k++) {
-      const a = (k / count) * Math.PI * 2 + i * 1.3 + rng.range(-0.15, 0.15);
-      const r = R * rng.range(0.86, 1.1);
-      e.set(0.16 + (1 - t) * 0.16 - t * 0.55 + rng.range(-0.08, 0.08), a, rng.range(-0.3, 0.3), 'YXZ');
-      list.push(new THREE.Matrix4().compose(new THREE.Vector3(0, 9 + t * (H - 11) + rng.range(-0.8, 0.8), 0), q.setFromEuler(e).clone(), new THREE.Vector3(r * 0.9, r * 0.9, r)));
-      cols.push(new THREE.Color().setScalar(rng.range(0.75, 1.15)));
-    }
-  }
-  const im = new THREE.InstancedMesh(branchGeo(), needles, list.length);
-  list.forEach((m, i) => im.setMatrixAt(i, m));
-  cols.forEach((c, i) => im.setColorAt(i, c));
-  im.computeBoundingSphere();
-  g.add(im);
-  const b = new Build();
-  b.add(ctx.mats.get('bark', 2), cyl(2, 0.5, H - 4, 12), '#4a2f1c', [0, H / 2, 0]);
-  b.add(ctx.mats.get('wood', 3), lathe([[7, 0], [8.6, 1], [10, 8], [10.4, 8.6], [9.4, 8.6], [9, 7.6], [0, 7.6]], 28), '#8a3b22', [0, 0, 0]);
-  // the star
-  b.add(ctx.mats.get('gold'), plate((s) => star(s, 4.4, 0.46), 1, 0.25), '#ffc83a', [0, H + 2.6, 0]);
-  b.into(g);
-  const sg = glow('#ffd98a', 22, 0.75);
-  sg.position.set(0, H + 2.6, 0);
+  const H = 70;
+  let at!: Crust;
+  festive(ctx, g, (p) => void (at = bigCake(p, H, 21)));
+  const sg = glow('#ffd98a', 34, 0.5);
+  sg.position.set(0, H + 7, -1);
   g.add(sg);
 
-  // where things hang: on the tips of the branches
-  const tip = (t: number, a: number, out = 1): V3 => {
-    const R = (27 * Math.pow(1 - t, 0.92) + 2.2) * 0.93 * out;
-    return [Math.sin(a) * R, 9 + t * (H - 11) - R * (0.24 + (1 - t) * 0.1) + t * R * 0.5, Math.cos(a) * R];
-  };
-  const deco = new Build();
-  const gloss = ctx.mats.get('gloss');
-  const gold = ctx.mats.get('gold');
-  for (let i = 0; i < 46; i++) {
-    const t = Math.pow((i + 0.5) / 46, 1.25) * 0.93;
-    const p = tip(t, i * 2.39996 + 0.4, rng.range(0.9, 1.02));
-    p[1] -= 1.9;
-    const kind = i % 4;
-    if (kind === 0) deco.add(gloss, ball(1.65, 20, 14), rng.pick(['#c81e2e', '#c81e2e', '#e9e4da']), p);
-    else if (kind === 1) deco.add(gold, ball(1.4, 20, 14), '#ffcf5a', p);
-    else if (kind === 2) deco.add(ctx.mats.get('matte'), heartGeo(), stripes(['#d8232f', '#fff8f0'], 0.42, i % 8 < 4 ? 'x' : 'y'), p, [0, i * 2.39996 + 0.4, 0], 1.75);
-    else deco.add(gloss, lathe([[0, -1.9], [0.7, -1.1], [1.2, 0], [0.7, 1.1], [0, 1.7]], 14), rng.pick(['#2f8f6a', '#3a6fc4', '#ffcf5a']), p);
-  }
-  deco.into(g);
-
-  // a string of little Danish flags, and the lights
-  const flags = new Build();
-  const N = 84;
-  for (let i = 0; i < N; i++) {
-    const t = 0.04 + (i / N) * 0.86;
-    const a = i * 0.36;
-    const p = tip(t, a, 1.03);
-    const red = new THREE.Color('#d8101f');
-    const white = new THREE.Color('#ffffff');
-    const f = new THREE.PlaneGeometry(2.6, 2, 12, 8);
-    const at = f.attributes.position as THREE.BufferAttribute;
-    for (let k = 0; k < at.count; k++) at.setZ(k, Math.sin(at.getX(k) * 2.2) * 0.12);
-    f.computeVertexNormals();
-    const m = new THREE.Matrix4().makeRotationY(a + Math.PI / 2).setPosition(...p);
-    const inv = m.clone().invert();
-    const v = new THREE.Vector3();
-    flags.add(
-      ctx.mats.get('cloth', 1),
-      f,
-      (x, y, z, out) => {
-        v.set(x, y, z).applyMatrix4(inv);
-        out.copy(Math.abs(v.y) < 0.24 || Math.abs(v.x + 0.42) < 0.24 ? white : red);
-      },
-      p,
-      [0, a + Math.PI / 2, 0],
-    );
-  }
-  for (const m of flags.into(g)) (m.material as THREE.Material).side = THREE.DoubleSide;
-
-  const L = 170;
+  // a string of lights lies in the groove between the rings
+  const L = 150;
   const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.42, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }), L);
   const m4 = new THREE.Matrix4();
   const warm = new THREE.Color('#ffc46a').multiplyScalar(4.2);
   const tmp = new THREE.Color();
   for (let i = 0; i < L; i++) {
-    const t = Math.pow(i / L, 1.15) * 0.95;
-    const p = tip(t, i * 0.52 + 2, 0.98);
-    bulbs.setMatrixAt(i, m4.makeTranslation(...p));
+    const t = Math.pow((i + 0.5) / L, 1.3) * 0.97;
+    const [x, y, z] = at(t, t * 40, 0.1);
+    bulbs.setMatrixAt(i, m4.makeTranslation(x, y + 1.2, z));
     bulbs.setColorAt(i, warm);
   }
   bulbs.computeBoundingSphere();
@@ -313,81 +190,27 @@ function xmasTree(ctx: Ctx, h: Hero): void {
     for (let i = 0; i < L; i++) bulbs.setColorAt(i, tmp.copy(warm).multiplyScalar(0.55 + 0.45 * Math.sin(t * 1.6 + i * 1.7)));
     bulbs.instanceColor!.needsUpdate = true;
   });
-  const l = new THREE.PointLight('#ffbf70', 700 * (h.scale ?? 1) ** 2, 120, 1.7);
-  l.position.set(h.x + 12, 20, h.z + 26);
+  const l = new THREE.PointLight('#ffbf70', 330 * (h.scale ?? 1) ** 2, 120, 1.7);
+  l.position.set(h.x + 15, 20, h.z + 36);
   ctx.light(l);
   ctx.solid(h.x, h.z, 12 * (h.scale ?? 1), 60);
   ctx.spot(h.x + 24, 0, h.z + 8);
 }
 
-/** A wrapped present: paper with a pattern, ribbon and a bow. */
-function present(b: Build, ctx: Ctx, w: number, hh: number, d: number, paper: string, paper2: string, ribbon: string, pattern: number): void {
-  const p1 = new THREE.Color(paper);
-  const p2 = new THREE.Color(paper2);
-  const seg = new THREE.BoxGeometry(w, hh, d, 16, 12, 16);
-  seg.translate(0, hh / 2, 0);
-  const s = Math.min(w, hh, d);
-  b.add(
-    ctx.mats.get('gloss'),
-    box(w, hh, d, s * 0.05).translate(0, hh / 2, 0),
-    paper,
-  );
-  seg.dispose();
-  // the pattern lies on the paper as thin bands or dots
-  const mat = ctx.mats.get('matte');
-  if (pattern === 0) {
-    for (let i = 1; i < 6; i++) b.add(mat, box(w + 0.06, hh * 0.05, d + 0.06, 0.01, 1), `#${p2.getHexString()}`, [0, (i / 6) * hh, 0]);
-  } else if (pattern === 1) {
-    for (let i = 0; i < 26; i++) {
-      const a = i * 2.4;
-      const y = ((i * 0.37) % 1) * hh * 0.86 + hh * 0.07;
-      const f = i % 4;
-      const u = ((i * 0.618) % 1) - 0.5;
-      const at: V3 = f === 0 ? [u * w * 0.9, y, d / 2] : f === 1 ? [w / 2, y, u * d * 0.9] : f === 2 ? [u * w * 0.9, hh, (((a * 0.31) % 1) - 0.5) * d * 0.9] : [-w / 2, y, u * d * 0.9];
-      b.add(mat, ball(s * 0.055, 8, 6), `#${p2.getHexString()}`, at, [0, 0, 0], [f === 0 || f === 2 ? 1 : 0.15, f === 2 ? 0.15 : 1, f === 0 ? 0.15 : 1]);
-    }
-  } else {
-    for (let i = 1; i < 6; i++) b.add(mat, box(w * 0.05, hh + 0.06, d + 0.06, 0.01, 1), `#${p2.getHexString()}`, [(i / 6 - 0.5) * w, hh / 2, 0]);
-  }
-  void p1;
-  const satin = ctx.mats.get('gloss');
-  b.add(satin, box(w * 0.13, hh + 0.24, d + 0.24, 0.05, 1), ribbon, [0, hh / 2, 0]);
-  b.add(satin, box(w + 0.24, hh + 0.24, d * 0.13, 0.05, 1), ribbon, [0, hh / 2, 0]);
-  for (const k of [-1, 1]) {
-    b.add(satin, ring(s * 0.17, s * 0.05, 20, 8), ribbon, [k * s * 0.17, hh + s * 0.14, 0], [0, 0, k * 0.5], [1, 0.75, 2.2]);
-    b.add(satin, box(s * 0.36, s * 0.03, s * 0.12, 0.02, 1), ribbon, [k * s * 0.24, hh + s * 0.05, s * 0.14], [0, -k * 0.7, -k * 0.12]);
-  }
-  b.add(satin, ball(s * 0.07, 12, 8), ribbon, [0, hh + s * 0.12, 0]);
-}
-
-const PAPERS: [string, string, string][] = [
-  ['#c8242f', '#ffd9a0', '#ffd45a'],
-  ['#1f6f5c', '#ffffff', '#e5323f'],
-  ['#2a4f9e', '#ffd45a', '#ffffff'],
-  ['#f4eee0', '#c8242f', '#c8242f'],
-  ['#6a3fa0', '#ffb3e0', '#ffd45a'],
-  ['#e28a2b', '#fff2d8', '#1f6f5c'],
-];
-
-function presents(ctx: Ctx, h: Hero): void {
+/** What is going up in the air later on: boxes, table bombs and a cooler full of rockets. */
+function fireworks(ctx: Ctx, h: Hero): void {
   const g = heroGroup(ctx, h);
   const { rng } = ctx;
-  const b = new Build();
-  const spots: [number, number, number, number, number][] = [
-    [0, 0, 13, 11, 12],
-    [12.5, 3, 9, 7, 10],
-    [-11.5, 4, 10, 8.5, 8],
-    [3, 11, 8, 5, 8],
-    [-4, 10.5, 6, 6, 6],
-  ];
-  spots.forEach(([x, z, w, hh, d], i) => {
-    const [p, p2, r] = PAPERS[(i + Math.floor(rng.next() * 2) * 3) % PAPERS.length];
-    b.at([x, 0, z], [0, rng.range(-0.5, 0.5), 0]);
-    present(b, ctx, w, hh, d, p, p2, r, i % 3);
+  festive(ctx, g, (p) => {
+    const put = (x: number, z: number, y = 0, turn = rng.range(-0.4, 0.4)) => inside(p, [x, y, z], [0, turn, 0]);
+    battery(put(0, 0), 13, 11, 12, 0);
+    battery(put(12.5, 3), 9, 7, 10, 1);
+    bomb(put(-11.5, 4), 4.4, 8.5, 1);
+    battery(put(3, 11), 8, 5, 8, 2);
+    bomb(put(-4, 10.5), 3, 6, 2);
+    battery(put(1, 0, 11, 0.5), 7, 5.4, 6.4, 4);
+    rockets(put(-9.5, -5.6), 3.3, 6);
   });
-  b.at([1, 11, 0], [0, 0.6, 0]);
-  present(b, ctx, 8, 6, 8, PAPERS[3][0], PAPERS[3][1], PAPERS[3][2], 1);
-  b.into(g);
   ctx.solid(h.x, h.z + 3, 14 * (h.scale ?? 1), 12);
   ctx.spot(h.x + 14, 0, h.z + 12);
 }
@@ -411,13 +234,18 @@ function fireplace(ctx: Ctx, h: Hero): void {
   for (const [x, y, z, r, a] of [[-4, 4.6, 1, 2.1, 0.2], [4, 4.6, -1, 2.3, -0.15], [0, 8, 0, 2, 0.5]] as const) b.add(bark, cyl(r, r * 0.92, 22, 14), fade('#1a0c06', '#5a3520', 3, 10), [x, y, z], [0, a, Math.PI / 2]);
   const iron = ctx.mats.get('metal', 1);
   for (let i = -3; i <= 3; i++) b.add(iron, box(0.6, 0.6, 9, 0.2), '#2a2a2e', [i * 3.4, 3, 0.5]);
-  // stockings, candles and a clock on the mantelpiece
-  const knit = ctx.mats.get('knit', 1.4);
-  for (const [x, c] of [[-22, '#c8242f'], [-12, '#2f7a57'], [12, '#c8242f'], [22, '#3a5fa8']] as const) {
-    b.add(knit, cyl(1.9, 2.4, 9, 16), c, [x, 41, 8.6]);
-    b.add(knit, ball(2.2, 16, 12), c, [x + 1.4, 36, 9.4], [0, 0, 0], [1.5, 0.95, 1]);
-    b.add(ctx.mats.get('cloth', 1), cyl(2.7, 2.7, 2, 16), '#fffaf0', [x, 46, 8.6]);
-  }
+  // the year on a string; hats, a table bomb and candles on the mantelpiece – and goggles for whoever has to light the fuse
+  festive(ctx, g, (p) => {
+    p.add('matte', taper([[-29, 46.6, 8.4], [-15, 43.6, 8.6], [0, 42.8, 8.7], [15, 43.6, 8.6], [29, 46.6, 8.4]], [0.16, 0.16], 6, 30), '#f2e7d2');
+    [...'2027'].forEach((d, i) => {
+      const x = (i - 1.5) * 11.4;
+      print(p, 9.4, 11, digitCard(d, [FEST.night, FEST.pink, FEST.gold, FEST.plum][i], i === 2 ? '#22307c' : '#ffe2a0'), `card${i}`, [x, 37.4 + Math.abs(i - 1.5) * 0.7, 8.8], [-0.04, 0, [0.07, -0.04, 0.05, -0.08][i]], { fine: 0.6 });
+    });
+    goggles(inside(p, [-31, 41, 8.2], [0.1, -0.2, 0.1]), 8, FEST.pink);
+    partyHat(inside(p, [-15.5, 50, 1.5]), 2.8, 7.6, 1);
+    partyHat(inside(p, [18.5, 50, 1.5], [0, 0.4, 0]), 2.5, 6.6, 0);
+    bomb(inside(p, [11, 50, 1.5], [0, -0.2, 0]), 2.4, 5, 0);
+  });
   const wax = ctx.mats.get('wax');
   for (const [x, hh] of [[-28, 8], [-24, 5.5], [27, 7]] as const) {
     b.add(wax, cyl(1.2, 1.2, hh, 14), '#f7ecd4', [x, 50 + hh / 2, 1]);
@@ -518,9 +346,9 @@ function windowWall(ctx: Ctx, h: Hero): void {
   const W = 460;
   const T = 130;
   const paper = canvasTex(256, 256, (c, w, hh) => {
-    c.fillStyle = '#4a5a4e';
+    c.fillStyle = '#4b5c90';
     c.fillRect(0, 0, w, hh);
-    c.strokeStyle = 'rgba(220,205,160,0.22)';
+    c.strokeStyle = 'rgba(232,206,140,0.26)';
     c.lineWidth = 3;
     for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
       const x = 64 + i * 128;
@@ -574,9 +402,12 @@ function windowWall(ctx: Ctx, h: Hero): void {
       p.setXYZ(i, (k > 0 ? u : u - 1) * 30 * gather * 1 + (k > 0 ? 0 : 0), p.getY(i), Math.sin(u * 26) * 1.8 * gather);
     }
     cg.computeVertexNormals();
-    b.add(cloth, cg, fade('#6e1a22', '#8d2530', 0, 100), [k > 0 ? x1 - 6 : x0 + 6, 52, 6]);
+    b.add(cloth, cg, fade('#4a1a4c', '#74286a', 0, 100), [k > 0 ? x1 - 6 : x0 + 6, 52, 6]);
   }
   b.add(ctx.mats.get('gold'), cyl(1, 1, 150, 12), '#d9a441', [0, 104, 6], [0, 0, Math.PI / 2]);
+  // somebody has been throwing streamers
+  const party = building(ctx, b);
+  for (let i = 0; i < 11; i++) curl(inside(party, [-52 + i * 10.4, 103.4, 7.6 + (i % 2)]), 20 + ((i * 7) % 5) * 5, 1.5, 5 + (i % 3), [FEST.gold, FEST.pink, FEST.sea, FEST.cream][i % 4]);
   for (const m of b.into(g)) if ((m.material as THREE.Material).name === 'cloth') (m.material as THREE.Material).side = THREE.DoubleSide;
 
   // outside: night, snow on the lawn, the neighbours' roofs
@@ -654,9 +485,9 @@ function windowWall(ctx: Ctx, h: Hero): void {
 function rug(ctx: Ctx, h: Hero): void {
   const tex = canvasTex(1024, 1024, (c, w) => {
     const r = w / 2;
-    c.fillStyle = '#7d2338';
+    c.fillStyle = '#26357c';
     c.fillRect(0, 0, w, w);
-    const rings: [number, string][] = [[1, '#7d2338'], [0.94, '#d9a441'], [0.9, '#1f3f52'], [0.7, '#d9a441'], [0.67, '#8e2c44'], [0.42, '#e8d8b8'], [0.38, '#1f3f52'], [0.2, '#d9a441'], [0.16, '#7d2338']];
+    const rings: [number, string][] = [[1, '#26357c'], [0.94, '#d9a441'], [0.9, '#6b2c8a'], [0.7, '#d9a441'], [0.67, '#2c3e8c'], [0.42, '#e8d8b8'], [0.38, '#6b2c8a'], [0.2, '#d9a441'], [0.16, '#26357c']];
     for (const [k, col] of rings) {
       c.fillStyle = col;
       c.beginPath();
@@ -673,9 +504,9 @@ function rug(ctx: Ctx, h: Hero): void {
       }
     };
     petals(24, 0.8, 34, 13, '#e8d8b8');
-    petals(24, 0.8, 18, 6, '#b8324a');
+    petals(24, 0.8, 18, 6, '#2f6f86');
     petals(12, 0.54, 44, 18, '#d9a441');
-    petals(12, 0.54, 24, 9, '#1f3f52');
+    petals(12, 0.54, 24, 9, '#6b2c8a');
     petals(8, 0.28, 28, 12, '#e8d8b8');
   });
   tex.anisotropy = 16;
@@ -733,13 +564,13 @@ function blocks(ctx: Ctx, h: Hero): void {
   const g = heroGroup(ctx, h);
   const b = new Build();
   const wood = ctx.mats.get('wood', 1.4);
-  const C = ['#d8433b', '#f0b83a', '#3f8f5f', '#3a78c0', '#e8c79a', '#d98a3a'];
+  const C = ['#d8429a', '#f0b83a', '#2f93a0', '#3a62c0', '#e8c79a', '#d98a3a'];
   const cube = (x: number, y: number, z: number, w: number, hh: number, d: number, c: number, r = 0) => b.add(wood, box(w, hh, d, 0.22), C[c % C.length], [x, y + hh / 2, z], [0, r, 0]);
   for (const s of [-1, 1]) {
     cube(s * 8, 0, 0, 4.4, 4.4, 4.4, s > 0 ? 0 : 3, 0.06 * s);
     cube(s * 8, 4.4, 0, 4, 4, 4, s > 0 ? 1 : 2, -0.1);
     cube(s * 8.1, 8.4, 0.1, 3.7, 2.4, 3.7, 4, 0.14);
-    b.add(wood, cone(3.1, 4.6, 24), s > 0 ? '#3a78c0' : '#d8433b', [s * 8.1, 13.1, 0.1]);
+    b.add(wood, cone(3.1, 4.6, 24), s > 0 ? '#3a62c0' : '#d8429a', [s * 8.1, 13.1, 0.1]);
   }
   cube(-3.1, 0, 0, 2.4, 6, 3.6, 4);
   cube(3.1, 0, 0, 2.4, 6, 3.6, 4);
@@ -750,7 +581,7 @@ function blocks(ctx: Ctx, h: Hero): void {
     s.lineTo(3.6, 0);
     s.lineTo(3.6, 0);
     s.absarc(0, 0, 3.6, 0, Math.PI, false);
-  }, 3.2, 0.12), '#d8433b', [0, 8.1, 0]);
+  }, 3.2, 0.12), '#d8429a', [0, 8.1, 0]);
   cube(14.5, 0, 4, 3.4, 3.4, 3.4, 1, 0.5);
   cube(-13.5, 0, 5, 3.4, 3.4, 3.4, 2, -0.3);
   cube(-11.6, 0, 8.6, 2.8, 2.8, 2.8, 0, 0.8);
@@ -759,38 +590,9 @@ function blocks(ctx: Ctx, h: Hero): void {
   solidBox(ctx, h, 11, 3, 14);
 }
 
-/** A nutcracker standing guard. */
-function nutcracker(ctx: Ctx, h: Hero): void {
-  const g = heroGroup(ctx, h);
-  const b = new Build();
-  const L = ctx.mats.get('gloss');
-  const gold = ctx.mats.get('gold');
-  const red = '#c4202c';
-  const black = '#17171c';
-  b.add(L, box(6, 1.2, 5, 0.3), '#1f6f5c', [0, 0.6, 0]);
-  for (const s of [-1, 1]) {
-    b.add(L, cyl(0.85, 0.9, 4.2, 16), black, [s * 1.05, 3.2, 0]);
-    b.add(L, box(1.7, 0.9, 2.6, 0.35), black, [s * 1.05, 1.6, 0.4]);
-    b.add(L, cyl(0.62, 0.62, 4.2, 14), red, [s * 2.75, 8, 0], [0, 0, s * 0.1]);
-    b.add(L, ball(0.72, 14, 10), '#f3c9a0', [s * 2.95, 5.7, 0]);
-    b.add(gold, dome(1.05, 1.3, 18, 8), '#ffcf5a', [s * 2.5, 9.9, 0]);
-  }
-  b.add(L, cyl(1.8, 2.1, 5, 24), red, [0, 7.7, 0]);
-  b.add(gold, cyl(1.95, 1.95, 0.6, 24), '#ffcf5a', [0, 6.1, 0]);
-  for (let i = 0; i < 3; i++) for (const s of [-1, 1]) b.add(gold, ball(0.2, 8, 6), '#ffcf5a', [s * 0.75, 7 + i * 1.1, 1.95]);
-  b.add(L, box(3.5, 3.4, 3.2, 1), '#f3c9a0', [0, 12, 0]);
-  b.add(L, box(2.3, 0.7, 0.3, 0.1), '#ffffff', [0, 11.4, 1.6]);
-  b.add(ctx.mats.get('cloth', 0.6), box(2.4, 2.2, 0.7, 0.3), '#ffffff', [0, 9.9, 1.6]);
-  b.add(ctx.mats.get('cloth', 0.6), taper([[-1.5, 11.6, 1.7], [-0.6, 11.95, 1.9], [0, 12.05, 1.9], [0.6, 11.95, 1.9], [1.5, 11.6, 1.7]], [0.08, 0.26, 0.24, 0.26, 0.08], 10, 16), '#ffffff');
-  for (const s of [-1, 1]) {
-    b.add(L, ball(0.3, 12, 8), black, [s * 0.75, 12.8, 1.5]);
-    b.add(L, ball(0.45, 12, 8), '#f29a90', [s * 1.3, 12.1, 1.35], [0, 0, 0], [1, 0.8, 0.4]);
-  }
-  b.add(L, ball(0.36, 12, 8), '#eda98a', [0, 12.35, 1.75]);
-  b.add(L, cyl(1.8, 2.1, 3.2, 24), black, [0, 15.2, 0]);
-  b.add(gold, cyl(1.9, 1.9, 0.5, 24), '#ffcf5a', [0, 13.9, 0]);
-  b.add(gold, plate((s) => star(s, 0.85), 0.2, 0.05), '#ffcf5a', [0, 15.4, 2]);
-  b.into(g);
+/** A bottle on guard. Those on the left have a sparkler, those on the right a party horn. */
+function guard(ctx: Ctx, h: Hero): void {
+  festive(ctx, heroGroup(ctx, h), (p) => (h.x < 0 ? sentry(p, FEST.night, FEST.pink, 'sparkler') : sentry(p, FEST.plum, FEST.gold, 'horn')));
   ctx.solid(h.x, h.z, 3.4 * (h.scale ?? 1), 16);
 }
 
@@ -813,15 +615,15 @@ function train(ctx: Ctx, h: Hero): void {
     for (const x of [-1.2, 1.2]) for (const z of [-1.3, 1.3]) wheel(q, x, z, 0.62);
     if (i === 0) {
       q.add(L, box(2.2, 0.6, 4.8, 0.2), '#1f1f26', [0, 1.5, 0]);
-      q.add(L, cyl(1.05, 1.05, 3, 24), '#d8433b', [0, 2.8, 0.7], [Math.PI / 2, 0, 0]);
+      q.add(L, cyl(1.05, 1.05, 3, 24), FEST.night, [0, 2.8, 0.7], [Math.PI / 2, 0, 0]);
       q.add(ctx.mats.get('gold'), cyl(1.12, 1.12, 0.3, 24), '#ffcf5a', [0, 2.8, 2.2], [Math.PI / 2, 0, 0]);
-      q.add(L, box(2.3, 2.6, 1.8, 0.25), '#3a78c0', [0, 3, -1.5]);
-      q.add(L, box(2.8, 0.35, 2.3, 0.15), '#d8433b', [0, 4.5, -1.5]);
+      q.add(L, box(2.3, 2.6, 1.8, 0.25), FEST.pink, [0, 3, -1.5]);
+      q.add(L, box(2.8, 0.35, 2.3, 0.15), FEST.night, [0, 4.5, -1.5]);
       q.add(L, turned([[0.35, 0], [0.35, 1], [0.6, 1.6], [0.6, 1.8], [0, 1.8]], 18), '#f0b83a', [0, 3.6, 1.6]);
     } else {
-      const col = ['#3f8f5f', '#f0b83a', '#3a78c0'][i - 1];
+      const col = ['#2f93a0', '#f0b83a', FEST.plum][i - 1];
       q.add(L, box(2.3, 1.3, 4.2, 0.25), col, [0, 2, 0]);
-      for (let k = 0; k < 3; k++) q.add(ctx.mats.get('gloss'), ball(0.8, 14, 10), ['#d8433b', '#f0b83a', '#e8e4da'][(k + i) % 3], [0, 2.9, -1.3 + k * 1.3]);
+      for (let k = 0; k < 3; k++) q.add(ctx.mats.get('gloss'), ball(0.8, 14, 10), [FEST.pink, '#f0b83a', '#e8e4da'][(k + i) % 3], [0, 2.9, -1.3 + k * 1.3]);
     }
     q.into(c);
     g.add(c);
@@ -948,13 +750,13 @@ const stage: Stage = {
   heroes: [
     { kind: 'cat', x: 0, z: -15.6, scale: 0.84 },
     { kind: 'sofa', x: 4, z: -62 },
-    { kind: 'tree', x: -50, z: -48 },
+    { kind: 'cake', x: -50, z: -48 },
     { kind: 'train', x: -50, z: -48, scale: 25 },
-    { kind: 'presents', x: -30, z: -24, rot: 0.3 },
+    { kind: 'fireworks', x: -30, z: -24, rot: 0.3 },
     { kind: 'fireplace', x: 74, z: -46, rot: -0.75 },
     { kind: 'blocks', x: 25, z: -21, rot: -0.25 },
-    { kind: 'nutcracker', x: -18.5, z: -13, rot: 0.35 },
-    { kind: 'nutcracker', x: 37, z: -30, rot: -0.4 },
+    { kind: 'sentry', x: -18.5, z: -13, rot: 0.35 },
+    { kind: 'sentry', x: 37, z: -30, rot: -0.4 },
     { kind: 'lamp', x: 52, z: -72 },
     { kind: 'window', x: 0, z: -104 },
     { kind: 'tv', x: -112, z: -20, rot: 1.35 },
@@ -1006,9 +808,9 @@ export const STUE: WorldDef = {
     );
     if (ctx.stage) return;
 
-    // a whole room to walk around in: toys and presents all over the floor
+    // a whole room to walk around in: toys, fireworks and party hats all over the floor
     const wood = ctx.mats.get('wood', 1.2);
-    for (const [k, c] of ['#d8433b', '#f0b83a', '#3f8f5f', '#3a78c0'].entries()) {
+    for (const [k, c] of ['#d8429a', '#f0b83a', '#2f93a0', '#3a62c0'].entries()) {
       const b = new Build();
       if (k % 2) b.add(wood, box(3.6, 3.6, 3.6, 0.25), c, [0, 1.8, 0]);
       else b.add(wood, cyl(1.7, 1.7, 4.4, 24), c, [0, 2.2, 0]);
@@ -1016,16 +818,17 @@ export const STUE: WorldDef = {
     }
     for (let k = 0; k < 4; k++) {
       const b = new Build();
-      const [p, p2, r] = PAPERS[k];
-      present(b, ctx, 7, 5.6, 7, p, p2, r, k % 3);
+      const p = building(ctx, b);
+      if (k < 3) battery(p, 7, 5.6, 7, k);
+      else bomb(p, 3.2, 6, 1);
       ctx.add(b.many(ctx.place(4, 5, { scale: [0.7, 1.5], spot: true, height: 6 }), rng));
     }
-    const hat = new Build();
-    const HAT = ['#ff4d6d', '#ffd23f', '#3a78c0'];
-    hat.add(ctx.mats.get('gloss'), cone(2.4, 6, 28), stripes(HAT, 0.9, 'y'), [0, 3, 0]);
-    hat.add(ctx.mats.get('cloth', 0.6), ball(0.8, 12, 9), '#ffffff', [0, 6.1, 0]);
-    ctx.add(hat.many(ctx.place(8, 2.6, { scale: [0.8, 1.3], spot: true, height: 6 }), rng));
+    for (let k = 0; k < 2; k++) {
+      const b = new Build();
+      partyHat(building(ctx, b), 2.4, 6, k);
+      ctx.add(b.many(ctx.place(4, 2.6, { scale: [0.8, 1.3], spot: true, height: 6 }), rng));
+    }
   },
-  heroes: { sofa, armchair, tree: xmasTree, presents, fireplace, lamp: floorLamp, tv, window: windowWall, rug, table, blocks, nutcracker, train, tiger, cat, ...LAND_HEROES },
+  heroes: { sofa, armchair, cake, fireworks, fireplace, lamp: floorLamp, tv, window: windowWall, rug, table, blocks, sentry: guard, train, tiger, cat, ...LAND_HEROES },
   stage,
 };

@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { ball, cone, cyl, plate, ring, star, taper, turned, type V3 } from '../../figures/shapes.ts';
 import { box, fade, stripes, type Hero } from './kit.ts';
-import { flag, gift, kransekage } from './stue-land-bits.ts';
+import { battery, bomb, corkMan, hands, standing } from './fest.ts';
+import { PINK, flag, kransekage } from './stue-land-bits.ts';
 import { block, fit, font, lot, type Glows, type Room, type Spot } from './stue-land-kit.ts';
 import { TRACK } from './stue-land-plan.ts';
 import type { Shine } from './stue-land-floor.ts';
@@ -9,8 +10,8 @@ import type { Shine } from './stue-land-floor.ts';
 // ─────────────────────────────────────────────────────────────────────────────
 //  What moves in the living room all by itself: the train on its long way
 //  round (under the sofa, behind the camps, under the table), the television
-//  with the countdown, a fly that can't leave the lamp alone, and a mouse who
-//  has been to the kitchen.
+//  that knows what time it is, a fly that can't leave the lamp alone, and a
+//  mouse who has been to the kitchen.
 // ─────────────────────────────────────────────────────────────────────────────
 
 const HALF = Math.PI / 2;
@@ -93,7 +94,7 @@ function chassis(s: Spot, half: number, color: string): void {
   const { m } = s.room;
   s.add(m.wood, block(2, 0.5, half * 2, 0.12), color, [0, 1.05, 0]);
   for (const x of [-1.05, 1.05]) for (const z of [-half * 0.58, half * 0.58]) {
-    s.add(m.gloss, cyl(0.66, 0.66, 0.3, 20), '#b3262e', [x, 0.92, z], [0, 0, HALF]);
+    s.add(m.gloss, cyl(0.66, 0.66, 0.3, 20), PINK, [x, 0.92, z], [0, 0, HALF]);
     s.add(m.metal, ring(0.66, 0.1, 20, 6), '#c9ccd2', [x, 0.92, z], [0, HALF, 0]);
     s.add(m.gold, ball(0.16, 8, 6), '#d9a441', [x * 1.16, 0.92, z]);
   }
@@ -105,9 +106,9 @@ function chassis(s: Spot, half: number, color: string): void {
 
 function engine(s: Spot): void {
   const { m } = s.room;
-  const G = '#1f6a4e';
+  const G = '#2c44a0';
   chassis(s, 3, '#1c1c22');
-  s.add(m.gloss, cyl(1.16, 1.16, 3.7, 24), fade('#164a38', G, 1.4, 3.4), [0, 2.46, 0.9], [HALF, 0, 0]);
+  s.add(m.gloss, cyl(1.16, 1.16, 3.7, 24), fade('#1b2b6c', G, 1.4, 3.4), [0, 2.46, 0.9], [HALF, 0, 0]);
   for (const z of [-0.6, 0.6, 1.8]) s.add(m.gold, ring(1.17, 0.09, 26, 6), '#d9a441', [0, 2.46, z]);
   s.add(m.gloss, cyl(1.2, 1.2, 0.3, 24), '#17171c', [0, 2.46, 2.8], [HALF, 0, 0]);
   s.add(m.gold, plate((q) => star(q, 0.72), 0.14, 0.03), '#e8b84a', [0, 2.46, 2.98]);
@@ -117,33 +118,30 @@ function engine(s: Spot): void {
   // the driver's cab
   s.add(m.gloss, block(2.7, 1.5, 2.4, 0.14), G, [0, 2.1, -1.8]);
   for (const x of [-1.2, 1.2]) for (const z of [-2.85, -0.75]) s.add(m.gloss, block(0.24, 1.8, 0.24, 0.05), G, [x, 3.6, z]);
-  s.add(m.gloss, block(3.2, 0.3, 3, 0.12), '#b3262e', [0, 4.6, -1.8]);
-  // the driver: a gnome with goggles
-  s.add(m.cloth, ball(0.62, 12, 9), '#2b5c96', [0, 3, -1.9], [0, 0, 0], [1, 1.1, 0.9]);
-  s.add(m.soft, ball(0.46, 12, 9), '#e8b48c', [0, 3.85, -1.8]);
-  s.add(m.cloth, turned([[0.5, 0], [0.4, 0.4], [0, 1.5]], 12), '#c4232f', [0, 4.05, -1.9], [-0.5, 0, 0]);
-  s.add(m.matte, ball(0.42, 10, 8), '#f0eadc', [0, 3.6, -1.6], [0, 0, 0], [1, 1, 0.6]);
-  // the lamp in front, and a wreath for the season
+  s.add(m.gloss, block(3.2, 0.3, 3, 0.12), PINK, [0, 4.6, -1.8]);
+  // the driver: he popped out of a bottle an hour ago, and now he's the captain
+  corkMan(standing(s.at([0, 2.3, -1.95], [0, 0, 0], 0.4)), '#2a8592', 1);
+  // the lamp in front, and a garland for the evening
   s.add(m.gold, cyl(0.4, 0.44, 0.4, 16), '#d9a441', [0, 3.9, 2.7], [HALF, 0, 0]);
   s.add(m.glow, cyl(0.34, 0.34, 0.08, 16), (_x, _y, _z, out) => out.setRGB(6, 4.6, 2.4), [0, 3.9, 2.92], [HALF, 0, 0]);
-  for (let i = 0; i < 16; i++) s.add(m.matte, ball(0.26, 7, 5), i % 2 ? '#2f6a42' : '#24583a', [Math.cos((i / 16) * TAU) * 1.02, 2.46 + Math.sin((i / 16) * TAU) * 1.02, 3.02]);
-  for (const k of [-1, 1]) s.add(m.gloss, cone(0.24, 0.5, 8), '#c4232f', [k * 0.26, 1.5, 3.16], [0, 0, k * HALF], [1, 1, 0.5]);
+  for (let i = 0; i < 16; i++) s.add(m.cloth, ball(0.24, 7, 5), ['#e2b04a', PINK, '#efe4cc', '#2a8592'][i % 4], [Math.cos((i / 16) * TAU) * 1.02, 2.46 + Math.sin((i / 16) * TAU) * 1.02, 3.02]);
+  for (const k of [-1, 1]) s.add(m.gloss, cone(0.24, 0.5, 8), '#e2b04a', [k * 0.26, 1.5, 3.16], [0, 0, k * HALF], [1, 1, 0.5]);
   // cow-catcher
-  for (let i = -3; i <= 3; i++) s.add(m.gloss, cyl(0.07, 0.07, 1, 5), '#b3262e', [i * 0.3, 0.62, 3.5 - Math.abs(i) * 0.06], [0.7, 0, 0]);
+  for (let i = -3; i <= 3; i++) s.add(m.gloss, cyl(0.07, 0.07, 1, 5), PINK, [i * 0.3, 0.62, 3.5 - Math.abs(i) * 0.06], [0.7, 0, 0]);
 }
 
 function wagon(s: Spot, k: number): void {
   const { m } = s.room;
   const half = 2.7;
   chassis(s, half, '#1c1c22');
-  const c = ['#b3262e', '#2b5c96', '#d99a26', '#7a3f96'][k % 4];
+  const c = [PINK, '#2b5c96', '#d99a26', '#7a3f96'][k % 4];
   const load = s.at([0, 1.3, 0]);
   if (k === 0) {
-    // presents that didn't get there in time
+    // what is going up in the air later on
     s.add(m.wood, block(2.6, 0.9, half * 2 - 0.2, 0.12), c, [0, 1.75, 0]);
-    gift(load.at([0, 0.8, -1.3], [0, 0.2, 0]), 1.8, 1.5, 1.8, 1);
-    gift(load.at([0.1, 0.8, 1], [0, -0.3, 0]), 2, 1.1, 2.2, 2);
-    gift(load.at([0, 1.9, 1], [0, 0.4, 0]), 1.2, 0.9, 1.2, 0);
+    battery(standing(load.at([0, 0.8, -1.3], [0, HALF + 0.2, 0])), 1.8, 1.5, 1.8, 0);
+    battery(standing(load.at([0.1, 0.8, 1], [0, HALF - 0.3, 0])), 2.2, 1.1, 2, 3);
+    bomb(standing(load.at([0, 2, 1], [0, HALF + 0.4, 0])), 0.6, 1.2, 1);
   } else if (k === 1) {
     // the cake has a wagon of its own
     s.add(m.wood, block(2.7, 0.3, half * 2, 0.1), c, [0, 1.45, 0]);
@@ -158,10 +156,10 @@ function wagon(s: Spot, k: number): void {
     s.add(m.wood, block(2.2, 0.1, half * 2 - 0.7, 0.03), '#3a2418', [0, 2.42, 0]);
     s.add(m.gloss, box(1.3, 1.3, 1.3, 0.24, 2), '#ece4d2', [0, 3, -1.6], [0, 0.4, 0]);
     for (const [x, y] of [[-0.3, 0.3], [0.3, -0.3], [0, 0]]) s.add(m.matte, cyl(0.13, 0.13, 0.03, 8), '#1c1a20', [x * 0.92 + 0.26, 3 + y, -0.98], [HALF, 0, 0]);
-    for (const [z, col] of [[0, '#2f7a4a'], [1.5, '#c49a2a']] as const) {
+    for (const [z, col] of [[0, '#2a8592'], [1.5, '#c49a2a']] as const) {
       s.add(m.gloss, turned([[0, 0], [0.6, 0], [0.3, 1.1], [0.26, 1.4], [0, 1.4]], 14), col, [0, 2.4, z]);
       s.add(m.gloss, ball(0.46, 12, 9), col, [0, 4.1, z]);
-      s.add(m.gloss, cone(0.36, 0.9, 12), stripes(['#b3262e', '#e8c25a'], 0.2, 'y'), [0.06, 4.9, z], [0, 0, -0.1]);
+      s.add(m.gloss, cone(0.36, 0.9, 12), stripes([PINK, '#e8c25a'], 0.2, 'y'), [0.06, 4.9, z], [0, 0, -0.1]);
       for (const x of [-0.16, 0.16]) s.add(m.gloss, ball(0.07, 6, 5), '#15100c', [x, 4.2, z + 0.42]);
     }
     s.add(m.cloth, block(2.8, 0.24, 0.24, 0.06), '#e6dcc4', [0, 2.4, 2.4]);
@@ -259,8 +257,8 @@ export function television(room: Room, at: THREE.Vector3, turn: number, shine: S
   screen.name = 'tv';
   room.ctx.add(screen);
   const glows = [new THREE.Color(0.3, 0.42, 0.95), new THREE.Color(0.5, 0.78, 0.95), new THREE.Color(0.95, 0.55, 0.25)];
-  // it's 22.47 when the game begins; midnight is an hour and thirteen minutes away
-  let left = 73 * 60;
+  /** How many seconds it has been on. */
+  let on = 0;
   let clock = 1;
   let scene = 0;
   let stay = 7;
@@ -274,9 +272,10 @@ export function television(room: Room, at: THREE.Vector3, turn: number, shine: S
     g.addColorStop(1, '#3a4a9a');
     c.fillStyle = g;
     c.fillRect(0, 0, W, H);
-    // rockets behind the town hall, new ones every second
+    // rockets behind the town hall, new ones every other second
+    const shot = on >> 1;
     for (let i = 0; i < 5; i++) {
-      const [x, y, r] = [40 + lot(i + left * 3) * (W - 80), 24 + lot(i * 7 + left) * 82, 14 + lot(i + left * 5) * 26];
+      const [x, y, r] = [40 + lot(i + shot * 3) * (W - 80), 24 + lot(i * 7 + shot) * 82, 14 + lot(i + shot * 5) * 26];
       c.strokeStyle = ['#ffd24a', '#ff6a8a', '#7ae0ff', '#a8ff8a', '#ffffff'][i];
       c.lineWidth = 2.4;
       for (let k = 0; k < 14; k++) {
@@ -305,8 +304,9 @@ export function television(room: Room, at: THREE.Vector3, turn: number, shine: S
     c.fill();
     c.strokeStyle = '#2a1a10';
     c.lineCap = 'round';
-    const now = 24 * 60 - left / 60;
-    for (const [a, l, w] of [[(now / 720) * TAU, 11, 4.4], [(now / 60) * TAU, 17, 3]]) {
+    const d = new Date();
+    const [hour, minute] = hands();
+    for (const [a, l, w] of [[hour, 11, 4.4], [minute, 17, 3]]) {
       c.lineWidth = w;
       c.beginPath();
       c.moveTo(203, 84);
@@ -318,9 +318,9 @@ export function television(room: Room, at: THREE.Vector3, turn: number, shine: S
     c.roundRect(278, 128, 158, 72, 12);
     c.fill();
     c.fillStyle = '#ffffff';
-    fit(c, `${Math.floor(left / 3600)}:${two((left / 60) % 60)}:${two(left % 60)}`, 357, 170, 140, 44, 800);
+    fit(c, `${two(d.getHours())}.${two(d.getMinutes())}.${two(d.getSeconds())}`, 357, 170, 140, 44, 800);
     c.fillStyle = '#ffd24a';
-    fit(c, 'TIL MIDNAT', 357, 142, 120, 16);
+    fit(c, 'KLOKKEN ER', 357, 142, 120, 16);
   };
   const weather = () => {
     c.fillStyle = '#7ac0e0';
@@ -337,7 +337,7 @@ export function television(room: Room, at: THREE.Vector3, turn: number, shine: S
     blob([[218, 122], [256, 112], [272, 146], [256, 190], [232, 204], [214, 166]]);
     c.fillStyle = '#ffffff';
     for (let i = 0; i < 34; i++) {
-      const [x, y] = [lot(i) * W, (lot(i + 60) * H + left * -9 * (0.5 + lot(i + 9)) + 1e5) % H];
+      const [x, y] = [lot(i) * W, (lot(i + 60) * H + on * 9 * (0.5 + lot(i + 9))) % H];
       c.beginPath();
       c.arc(x, y, 3 + lot(i + 20) * 3, 0, TAU);
       c.fill();
@@ -354,7 +354,7 @@ export function television(room: Room, at: THREE.Vector3, turn: number, shine: S
     c.fillStyle = g;
     c.fillRect(0, 0, W, H);
     // the cake that everybody's talking about
-    const q = 1 + (left % 2) * 0.05;
+    const q = 1 + (on % 2) * 0.05;
     for (let i = 0; i < 8; i++) {
       const w = (92 - i * 10.6) * q;
       c.fillStyle = '#a8621e';
@@ -383,7 +383,7 @@ export function television(room: Room, at: THREE.Vector3, turn: number, shine: S
     c.font = font(16, 600);
     c.textAlign = 'left';
     const w = c.measureText(NEWS).width;
-    c.fillText(NEWS + NEWS, -((left * -34 + 1e6) % w), H - 12);
+    c.fillText(NEWS + NEWS, -((on * 34) % w), H - 12);
     c.textAlign = 'center';
     c.fillRect(W - 84, 9, 74, 19);
     c.fillStyle = '#b3202a';
@@ -398,7 +398,7 @@ export function television(room: Room, at: THREE.Vector3, turn: number, shine: S
     stay -= dt;
     if (clock < 0) {
       clock += 1;
-      left = Math.max(0, left - 1);
+      on++;
       if (stay < 0) {
         scene = (scene + 1) % 3;
         stay = scene ? 5 : 9;

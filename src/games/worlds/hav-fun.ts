@@ -2,14 +2,15 @@ import * as THREE from 'three';
 import { ball, cone, cyl, plate, ring, taper, turned, type V3 } from '../../figures/shapes.ts';
 import type { Placement, Rng } from '../kit.ts';
 import { box, dye, flock, Loom, own, soften, windy } from './hav-green.ts';
-import { santaShape } from './hav-life.ts';
-import { boot, FESTIVE, puddle, rock, santaHat, SIGNS, type Bag } from './hav-props.ts';
+import { FEST, goggles, inside, partyHat } from './fest.ts';
+import { SHORTS, WALRUS, walrusHead } from './hav-life.ts';
+import { FESTIVE, party, puddle, rock, shoe, SIGNS, type Bag } from './hav-props.ts';
 import { boulder, Build, type Ctx } from './kit.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  The jokes of the island: a snowman made of sand, a gull who has borrowed an
-//  aeroplane (with a banner), Santa on water-skis behind a boat that Rudolf
-//  steers, pools between the stones, and pineapples growing in rows.
+//  aeroplane (with a banner), a walrus on water-skis behind a boat that the
+//  New Year's cod steers, pools between the stones, and pineapples in rows.
 // ─────────────────────────────────────────────────────────────────────────────
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -76,9 +77,9 @@ export function sandman(bag: Bag): void {
     }, 0.03, 0.006), '#ffc629', [0, 0.32, 0.41], [-0.2, 0, 0]);
   });
   // a scarf all the same, and the sign
-  const scarf = bag.own((x, _y, z, o) => void o.copy(dye(Math.sin(Math.atan2(z, x) * 11) > 0 ? '#d8243a' : '#fff3dc')));
+  const scarf = bag.own((x, _y, z, o) => void o.copy(dye(Math.sin(Math.atan2(z, x) * 11) > 0 ? '#3f63d8' : '#ffd76a')));
   b.add(m.cloth, ring(0.43, 0.115, 30, 9), scarf, [0, 1.99, 0], [Math.PI / 2, 0, 0], [1, 1, 0.85]);
-  b.add(m.cloth, taper([[-0.3, 2.0, 0.36], [-0.38, 1.7, 0.6], [-0.36, 1.36, 0.7]], [0.12, 0.15, 0.13], 8, 9), bag.own((_x, y, _z, o) => void o.copy(dye(Math.sin(y * 24) > 0 ? '#d8243a' : '#fff3dc'))), [0, 0, 0], [0, 0, 0], [1, 1, 1]);
+  b.add(m.cloth, taper([[-0.3, 2.0, 0.36], [-0.38, 1.7, 0.6], [-0.36, 1.36, 0.7]], [0.12, 0.15, 0.13], 8, 9), bag.own((_x, y, _z, o) => void o.copy(dye(Math.sin(y * 24) > 0 ? '#3f63d8' : '#ffd76a'))), [0, 0, 0], [0, 0, 0], [1, 1, 1]);
   bag.in([0.06, 0.74, 1.0], [-0.05, 0.06, 0.06], 1, () => {
     b.add(m.wood, box(1.2, 0.36, 0.06, 0.02), '#fff0d0', [0, 0, 0]);
     bag.face('dry', 1.14, 0.31, [0, 0, 0.033]);
@@ -165,7 +166,7 @@ function bathhut(bag: Bag, color: string, busy: boolean): void {
   b.add(m.gold, ball(0.045, 9, 7), '#ffc23a', [0.29, FLOOR + 0.78, front + 0.12]);
   b.add(m.gloss, ring(0.24, 0.075, 28, 9), bag.own((x, y, _z, o) => void o.copy(dye(Math.sin(Math.atan2(y - FLOOR - 2.05, x) * 4) > 0 ? '#e23a2e' : '#fff4e4'))), [0, FLOOR + 2.05, front + 0.06]);
   if (busy) {
-    // guess who
+    // whoever left a jacket on the chair further down the beach
     bag.in([0.02, FLOOR + 0.98, front + 0.11], [0, 0, 0.08], 1, () => {
       b.add(m.wood, box(0.78, 0.2, 0.03, 0.012), '#d8243a');
       bag.face('busy', 0.74, 0.153, [0, 0, 0.018]);
@@ -173,8 +174,8 @@ function bathhut(bag: Bag, color: string, busy: boolean): void {
     const porch = bag.within(b);
     porch.floor = () => 0;
     porch.in([0.52, FLOOR, front + 0.34], [0, 0, 0], 0.66, () => {
-      boot(porch, 0, 0, 0.3);
-      boot(porch, 0.5, 0.1, -0.2);
+      shoe(porch, 0, 0, 0.3);
+      shoe(porch, 0.5, 0.1, -0.2);
     });
   }
 }
@@ -392,7 +393,7 @@ export function banner(ctx: Ctx, bag: Bag, x: number, y: number, z: number, r: n
 
 // ───────────────────────────── on the water ─────────────────────────────
 
-/** Rudolf steers, Santa stands on the skis: once around the island along `way` (points in the sea). */
+/** The New Year's cod steers (it would rather be here than on the table), the walrus stands on the skis: once around the island along `way` (points in the sea). */
 export function waterski(ctx: Ctx, bag: Bag, way: [number, number][], speed = 13, scale = 1.5): void {
   const { m, surf } = bag;
   const tow = 9.5;
@@ -400,56 +401,73 @@ export function waterski(ctx: Ctx, bag: Bag, way: [number, number][], speed = 13
   // ── the boat, the bow towards +x
   const boat = new THREE.Group();
   const b = new Build();
-  b.add(m.gloss, new THREE.SphereGeometry(1, 28, 16, 0, TAU, Math.PI / 2, Math.PI / 2), (_x, y, _z, o) => void o.copy(dye(y > 0.42 ? '#fff6ea' : y > 0.3 ? '#ffc629' : '#d8243a')), [0, 0.72, 0], [0, 0, 0.05], [2.5, 0.95, 1.05]);
+  b.add(m.gloss, new THREE.SphereGeometry(1, 28, 16, 0, TAU, Math.PI / 2, Math.PI / 2), (_x, y, _z, o) => void o.copy(dye(y > 0.42 ? '#fff6ea' : y > 0.3 ? '#ffc629' : '#2f55c8')), [0, 0.72, 0], [0, 0, 0.05], [2.5, 0.95, 1.05]);
   b.add(m.gloss, ball(1, 26, 6), '#a4602c', [0, 0.72, 0], [0, 0, 0.05], [2.46, 0.09, 1.02]);
-  b.add(m.gloss, ball(1, 18, 10), '#d8243a', [-0.55, 0.86, 0], [0, 0, 0], [0.55, 0.34, 0.85]);
+  b.add(m.gloss, ball(1, 18, 10), '#e0508f', [-0.55, 0.86, 0], [0, 0, 0], [0.55, 0.34, 0.85]);
   b.add(m.gloss, box(0.06, 0.5, 1.5, 0.03), '#bfe9f4', [0.75, 1.12, 0], [0, 0, 0.45]);
   b.add(m.matte, box(0.5, 0.8, 0.5, 0.12), '#2c2a38', [-2.35, 1.0, 0]);
-  // Rudolf, with goggles and a scarf that flies behind him
-  const brown = '#8a5632';
-  b.add(m.matte, taper([[-0.15, 0.7, 0], [-0.1, 1.3, 0], [0.0, 1.72, 0]], [0.4, 0.34, 0.22], 14, 8), brown);
-  b.add(m.matte, taper([[-0.05, 1.95, 0], [0.22, 1.93, 0], [0.55, 1.8, 0]], [0.3, 0.29, 0.2], 14, 9), brown);
-  b.add(m.matte, ball(0.2, 14, 10), '#c79a72', [0.58, 1.76, 0], [0, 0, 0], [1, 0.85, 1.05]);
-  b.add(m.gloss, ball(0.125, 12, 9), '#ff3326', [0.76, 1.86, 0]);
-  for (const s of [-1, 1]) {
-    b.add(m.gloss, ball(0.09, 10, 8), '#1a1420', [0.3, 2.07, s * 0.2]);
-    b.add(m.matte, ball(0.14, 10, 7), brown, [-0.16, 2.1, s * 0.33], [0, 0, s * 0.3], [0.8, 0.5, 1.2]);
-    b.add(m.gloss, taper([[-0.1, 2.18, s * 0.12], [-0.18, 2.55, s * 0.3], [-0.05, 2.95, s * 0.42]], [0.05, 0.04, 0.025], 7, 8), '#d9b27a');
-    b.add(m.gloss, taper([[-0.17, 2.52, s * 0.29], [0.1, 2.72, s * 0.36]], [0.04, 0.02], 6, 4), '#d9b27a');
-    b.add(m.gloss, taper([[-0.12, 2.76, s * 0.37], [-0.36, 2.98, s * 0.46]], [0.035, 0.02], 6, 4), '#d9b27a');
-    b.add(m.matte, taper([[0.02, 1.45, s * 0.3], [0.35, 1.3, s * 0.34], [0.6, 1.32, s * 0.2]], [0.11, 0.08], 8, 7), brown);
+  // the cod sits upright: brown with spots at the back, pale in front, and a beard on its chin
+  const line = new THREE.CatmullRomCurve3([V(-0.5, 0.72, 0), V(-0.42, 1.15, 0), V(-0.24, 1.6, 0), V(0.1, 1.94, 0), V(0.5, 2.02, 0), V(0.88, 1.9, 0)]);
+  const spine = [...Array(25).keys()].map((i) => [line.getPoint(i / 24), line.getTangent(i / 24)] as const);
+  const [back, spot, gold, belly] = [C('#8f8436'), C('#5d5524'), C('#d9b955'), C('#fff6e2')];
+  b.add(m.gloss, taper(line.points.map((q): V3 => [q.x, q.y, q.z]), [0.2, 0.34, 0.42, 0.45, 0.38, 0.19], 18, 26), (x, y, z, o) => {
+    let [near, front] = [1e9, 0];
+    for (const [q, t] of spine) {
+      const d = (x - q.x) ** 2 + (y - q.y) ** 2;
+      if (d < near) [near, front] = [d, (x - q.x) * t.y - (y - q.y) * t.x];
+    }
+    o.copy(back).lerp(gold, smooth(front, -0.2, 0.05));
+    if (Math.sin(x * 9 + z * 7) * Math.sin(y * 11 - z * 5) > 0.45 && front < 0.05) o.lerp(spot, 0.75);
+    o.lerp(belly, smooth(front, 0.05, 0.2));
+  });
+  b.add(m.gloss, ring(0.13, 0.05, 16, 6), '#c98a5a', [0.98, 1.86, 0], [0, Math.PI / 2 + 0.1, 0.1], [1.25, 0.9, 1]);
+  b.add(m.matte, ball(0.11, 9, 7), '#4a2030', [0.96, 1.86, 0], [0, 0, 0], [0.5, 0.9, 1.2]);
+  b.add(m.gloss, taper([[0.74, 1.66, 0], [0.8, 1.5, 0.02], [0.72, 1.38, 0]], [0.035, 0.015], 5, 6), '#c98a5a');
+  for (const e of [-1, 1]) {
+    b.add(m.gloss, ball(0.15, 14, 10), '#ffffff', [0.62, 2.12, e * 0.26], [0, 0, 0], [0.9, 1, 0.7]);
+    b.add(m.gloss, ball(0.085, 10, 8), '#14121c', [0.7, 2.13, e * 0.33], [0, 0, 0], [0.8, 1, 0.6]);
+    // two fins on the wheel
+    b.add(m.gloss, taper([[0.0, 1.52, e * 0.32], [0.34, 1.36, e * 0.4], [0.66, 1.34, e * 0.2]], [0.13, 0.09, 0.05], 8, 8), '#a89a44', [0, 0, 0], [0, 0, 0], [1, 1, 1]);
   }
-  b.add(m.matte, ring(0.26, 0.1, 20, 8), '#2fae6a', [0, 1.66, 0], [Math.PI / 2, 0.15, 0]);
-  b.add(m.matte, taper([[-0.22, 1.7, 0], [-0.75, 1.9, 0.08], [-1.25, 1.78, -0.06]], [0.11, 0.15, 0.09], 7, 9), '#2fae6a');
+  b.add(m.gloss, ring(0.26, 0.04, 18, 6), '#3a2c34', [0.68, 1.34, 0], [0, Math.PI / 2, 0.5]);
+  // a fin along its back, and the tail over the edge of the seat
+  for (const [x, y, turn, long] of [[-0.62, 1.42, 1.25, 0.55], [-0.3, 2.02, 0.7, 0.5]] as const) b.add(m.gloss, plate((q) => {
+    q.moveTo(0, 0);
+    q.quadraticCurveTo(long * 0.15, long * 0.72, long * 0.5, long * 0.62);
+    q.quadraticCurveTo(long * 0.85, long * 0.4, long, 0);
+  }, 0.05, 0.01), '#a89a44', [x, y, 0], [0, 0, turn], [1, 1, 1]);
+  // goggles, a hat, and a scarf that flies behind it
+  bag.within(b).in([0.6, 2.16, 0], [0, Math.PI / 2, 0], 1, () => {
+    const p = party(bag.within(b));
+    goggles(inside(p, [0, -0.02, 0.24]), 0.82, '#ff8a1f');
+    partyHat(inside(p, [0, 0.2, -0.22], [-0.28, 0, 0]), 0.27, 0.62, 0);
+  });
+  b.add(m.matte, ring(0.41, 0.1, 26, 9), FEST.pink, [-0.24, 1.58, 0], [Math.PI / 2, -0.58, 0]);
+  for (const e of [-1, 1]) b.add(m.matte, taper([[-0.58, 1.8, e * 0.04], [-1.0, 1.98 + e * 0.05, e * 0.14], [-1.42, 1.9 - e * 0.06, e * 0.06], [-1.85 + e * 0.12, 2.02, e * 0.2]], [0.1, 0.13, 0.11, 0.02], 8, 14), e > 0 ? FEST.pink : '#ffd76a');
   for (const mesh of b.into(boat)) mesh.userData.noShadow = true;
 
-  // ── Santa leans back in the line; he looks towards +x
-  const santa = new THREE.Group();
+  // ── the walrus leans back in the line and looks towards +x
+  const skier = new THREE.Group();
   const s = new Build();
   const it = bag.within(s);
-  const [SKIN, RED, WHITE] = ['#f0a07a', '#d81e35', '#fff6ec'];
+  const [SKIN, WHITE] = [WALRUS, '#fff6ec'];
   for (const z of [-0.34, 0.34]) {
-    s.add(m.gloss, taper([[-1.1, 0.06, z], [0.6, 0.06, z], [1.25, 0.12, z], [1.7, 0.42, z]], [0.13, 0.15, 0.14, 0.06], 8, 16), (x, _y, _z, o) => void o.copy(dye(Math.sin(x * 9) > 0.2 ? '#ffc629' : RED)), [0, 0, 0], [0, 0, 0], [1, 0.5, 1]);
+    s.add(m.gloss, taper([[-1.1, 0.06, z], [0.6, 0.06, z], [1.25, 0.12, z], [1.7, 0.42, z]], [0.13, 0.15, 0.14, 0.06], 8, 16), (x, _y, _z, o) => void o.copy(dye(Math.sin(x * 9) > 0.2 ? '#ffc629' : '#e0508f')), [0, 0, 0], [0, 0, 0], [1, 0.5, 1]);
     s.add(m.skin, taper([[0.1, 0.12, z], [0.28, 0.62, z * 1.05], [-0.1, 1.05, z * 0.9]], [0.15, 0.17, 0.24], 11, 12), SKIN);
     s.add(m.skin, taper([[-0.5, 1.95, z * 1.7], [0.0, 1.72, z * 1.8], [0.72, 1.74, z * 0.7]], [0.2, 0.15, 0.12], 10, 12), SKIN);
     s.add(m.skin, ball(0.15, 10, 8), SKIN, [0.76, 1.74, z * 0.7]);
   }
-  s.add(m.skin, ball(1, 24, 16), RED, [-0.16, 1.15, 0], [0, 0, 0.25], [0.56, 0.42, 0.6]);
-  s.add(m.skin, ball(1, 26, 18), SKIN, [-0.3, 1.62, 0], [0, 0, 0.25], [0.62, 0.62, 0.64]);
-  s.add(m.gloss, ring(0.57, 0.05, 28, 7), '#fff6ec', [-0.2, 1.32, 0], [Math.PI / 2, 0.22, 0]);
-  it.in([-0.62, 2.62, 0], [0, Math.PI / 2, 0], 1, () => {
-    own(s, m.skin, santaShape().head.clone());
-    for (const k of [-1, 1]) s.add(m.gloss, cyl(0.155, 0.155, 0.05, 20), '#15121c', [k * 0.18, 0.12, 0.45], [Math.PI / 2 - 0.05, 0, -k * 0.28]);
-    s.add(m.gloss, taper([[-0.06, 0.15, 0.48], [0, 0.18, 0.49], [0.06, 0.15, 0.48]], [0.022, 0.022], 6, 6), '#15121c');
-    it.in([0, 0.27, -0.04], [-0.2, 0, 0], 1, () => santaHat(it, 0.44, 1));
-  });
+  s.add(m.skin, ball(1, 24, 16), SHORTS, [-0.16, 1.15, 0], [0, 0, 0.25], [0.56, 0.42, 0.6]);
+  s.add(m.skin, ball(1, 26, 18), (x, _y, _z, o) => void o.copy(dye(SKIN)).lerp(dye('#dca88e'), smooth(x, 0, 0.25) * 0.8), [-0.3, 1.62, 0], [0, 0, 0.25], [0.64, 0.64, 0.66]);
+  s.add(m.gloss, ring(0.57, 0.05, 28, 7), '#ffc629', [-0.2, 1.32, 0], [Math.PI / 2, 0.22, 0]);
+  it.in([-0.62, 2.62, 0], [0, Math.PI / 2, 0], 1, () => walrusHead(it, false));
   // the handle and the line to the boat
   s.add(m.gloss, cyl(0.05, 0.05, 0.9, 8), '#7a4526', [0.8, 1.74, 0], [Math.PI / 2, 0, 0]);
   s.add(m.gloss, taper([[0.8, 1.74, 0], [tow * 0.5, 1.2, 0], [tow - 2.2, 1.15, 0]], [0.03, 0.03], 5, 12), WHITE);
-  for (const mesh of s.into(santa)) mesh.userData.noShadow = true;
-  boat.name = 'rudolf';
-  santa.name = 'santa';
-  for (const g of [boat, santa]) {
+  for (const mesh of s.into(skier)) mesh.userData.noShadow = true;
+  boat.name = 'cod';
+  skier.name = 'walrus';
+  for (const g of [boat, skier]) {
     g.scale.setScalar(scale);
     ctx.add(g);
   }
@@ -485,15 +503,15 @@ export function waterski(ctx: Ctx, bag: Bag, way: [number, number][], speed = 13
     at(d + 1.5, q);
     boat.position.set(p.x, surf.at(p.x, p.z) - 0.1 + hop * 0.6, p.z);
     boat.rotation.set(Math.sin(t * 2.3) * 0.05, Math.atan2(-(q.z - p.z), q.x - p.x), 0.1 + hop * 0.35, 'YXZ');
-    // he swings from side to side behind it
+    // it swings from side to side behind the boat
     at(d - tow * scale, w);
     const swing = Math.sin(t * 0.7) * 2.6 * scale;
     const [dx, dz] = [p.x - w.x, p.z - w.z];
     const l = Math.hypot(dx, dz) || 1;
     w.x += (-dz / l) * swing;
     w.z += (dx / l) * swing;
-    santa.position.set(w.x, surf.at(w.x, w.z) + 0.04 + Math.abs(hop) * 0.7, w.z);
-    santa.rotation.set(-Math.cos(t * 0.7) * 0.2, Math.atan2(-(p.z - w.z), p.x - w.x), 0.06 + hop * 0.3, 'YXZ');
+    skier.position.set(w.x, surf.at(w.x, w.z) + 0.04 + Math.abs(hop) * 0.7, w.z);
+    skier.rotation.set(-Math.cos(t * 0.7) * 0.2, Math.atan2(-(p.z - w.z), p.x - w.x), 0.06 + hop * 0.3, 'YXZ');
     for (let i = 0; i <= N; i++) {
       const u = i / N;
       at(d - 1.5 * scale - u * 34, p);

@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-//  MØD HOLDENE – papirteatret, hvor hele familien bliver lavet om til figurer.
+//  MØD HOLDENE – i Kurts spillehal, hvor hele familien bliver lavet om til figurer.
 //
 //  HOLD siger Kurt højt: ret frit, og kør `npm run voice` bagefter.
 //  HOLD_TEKST står kun på skærmen.
@@ -8,7 +8,8 @@
 import { CONFIG } from '../config.ts';
 
 export const HOLD = {
-  velkommen: 'Velkommen til mit teater! Det hele er lavet af papir. Det var det, der var råd til.',
+  velkommen: 'Velkommen til Kurts Spillehal! Øjeblik … jeg skal lige finde kontakten.',
+  lys: 'Sådan! Nej, nej, nej … I må ikke kigge under lagnerne endnu! Først vil jeg se, hvem I er.',
 
   // ── Controllerne ──
   styr1: 'Først skal vi have styr på controllerne. Tag en controller, og skub pinden over mod jeres eget hold. Tryk så på A!',
@@ -19,76 +20,58 @@ export const HOLD = {
   styrKlar: 'Perfekt! Så er der styr på det.',
 
   // ── Figurerne ──
-  lav1: 'Nu skal I laves om til spilfigurer! Jeg har klippet jer ud i papir … men I bestemmer selv, hvordan I ser ud.',
+  lav1: 'Nu skal I laves om til spilfigurer! I må selv vælge tre ting: en hat, noget tøj … og en farve.',
   lav2: 'Skub pinden til siden, når I vil skifte. Tryk på A, når I vil videre. Og hvis I er i tvivl, så tryk på B. Så overrasker jeg jer!',
   naeste: 'Flot, flot, flot! Så er det de næste. Giv controllerne videre!',
   rykker: 'I ser fantastiske ud. Men nytåret venter altså ikke på nogen. Tryk på A, til I er færdige!',
 
   // ── Kurts små bemærkninger, når nogen vælger noget bestemt ──
   bae: 'Er det … en bæ? På hovedet? … Okay. Jeg dømmer ingen.',
-  robot: 'Robotøjne! Endelig en med god smag.',
+  raket: 'En raket på hovedet! Husk nu at holde god afstand til dig selv.',
+  kransekage: 'Kransekage på hovedet! Så er der da lidt til senere.',
+  glimmer: 'Uh, en glitterjakke! Nu ligner det nytårsaften.',
   ens: 'Hov! To af jer har den samme hat på. Det er sådan noget, der sker til meget fine fester.',
-  skaldet: 'Helt skaldet! Det er meget aerodynamisk. Godt til racerløb.',
   tilfaeldig: 'Det var mig, der valgte det dér. Det klæder dig … synes jeg selv.',
-  marsmand: 'Grøn hud! Velkommen til Jorden. Vi spiser kransekage her.',
-  skaeg: 'Sikke et flot skæg! Er det dit eget?',
   dino: 'En dinosaur! Dem har jeg ikke set nogen af i flere år.',
-
-  // ── Pumpen ──
-  flade1: 'Se lige der! Hele familien. I ser simpelthen så godt ud … Lad os lige se jer fra siden!',
-  flade2: 'Hov. I er jo … helt flade. Som pandekager!',
-  pumpe: 'Bare rolig. Jeg har en pumpe! Alle sammen: Tryk på A, så hurtigt I kan!',
-  pumpet: 'Så! Nu er der luft i jer. Og nej … I kan ikke få den ud igen.',
 
   // ── Holdfotoet ──
   foto: 'Og nu: holdfoto! Find en sjov stilling med A. Når kameraet tæller ned, skal I stå helt stille!',
   fotoKlar: 'Flot! I blinkede næsten ikke. Og hov … jeg kom vist til at gå ind foran. Det billede gemmer jeg til senere!',
-  flad: 'Jeg er forresten selv stadig helt flad. Men det taler vi om en anden dag. Eller … senere i aften.',
 };
 
 /**
- * Kurts fair-play-regler: en retssag i papirteatret (scenes/fairplay.ts).
- * Den første og de to sidste replikker (fair1, fairRule6 og fair2) står i lines.ts.
+ * Kurts fair-play-regler, med hele familien på en vippe (scenes/opening/fairplay.ts).
+ * Den første og den sidste replik (fair1 og fair2) står i lines.ts.
  */
 export const RET = {
-  sat: 'Retten er sat!',
   regel1: 'Første regel: Jeg vælger, hvem der skal spille. Og jeg holder regnskab, så alle kommer lige meget til!',
-  regel1kurt: 'Hvad? … Nå, det der! Det er bare … overarbejde.',
   regel2: `Anden regel: ${CONFIG.teams.kids.name} får en lille smule hjælp i spillene.`,
   regel2ikke: 'Det er ikke snyd. Det er pædagogik!',
-  regel3: 'Tredje regel: Når to spiller sammen, skal de samarbejde. Man må gerne råbe ad sin makker.',
-  regel3pænt: 'Men kun pæne ting!',
-  regel4: 'Fjerde regel: Hvert hold har en joker. Læg den på et felt, inden I spiller det.',
-  regel4dobbelt: 'Vinder I, får I dobbelt så mange point!',
-  regel5: 'Femte regel: Er man langt bagud …',
-  regel5joker: '… får man en ekstra joker!',
-  hævet: 'Retten er … hævet!',
+  regel3: 'Tredje regel: Hvert hold har en joker. Læg den på et felt, inden I spiller det.',
+  regel3dobbelt: 'Vinder I, får I dobbelt så mange point!',
+  regel4: 'Fjerde regel: Er man langt bagud …',
+  regel4joker: '… får man en ekstra joker!',
+  regel5: 'Femte og sidste regel: Det er mig, der er dommer.',
 };
 
 export const RET_TEKST = {
-  sat: 'RETTEN ER SAT!',
-  hævet: 'RETTEN ER HÆVET!',
+  titel: 'KURTS FAIR-PLAY-REGLER',
+  klar: 'SÅ ER VI KLAR!',
   regel: 'REGEL',
   /** Kortene forneden: [ikon, reglen, med småt] */
   regler: [
     ['🔄', 'Kurt vælger, hvem der spiller.', 'Alle kommer lige meget til.'],
-    ['🧒', `${CONFIG.teams.kids.name} får en lille smule hjælp i spillene.`, 'Det er ikke snyd. Det er pædagogik.'],
-    ['🤝', 'Når to spiller sammen, skal de samarbejde.', 'Man må gerne råbe. Men kun pæne ting.'],
+    ['🪶', `${CONFIG.teams.kids.name} får en lille smule hjælp i spillene.`, 'Det er ikke snyd. Det er pædagogik.'],
     ['🃏', 'Hvert hold har en joker: dobbelt op på et felt!', 'Hvis I altså vinder det.'],
     ['🛟', 'Er man langt bagud, får man en ekstra joker.', ''],
     ['🤖', 'Kurt er dommer. Kurt er 100 % retfærdig.*', '*næsten'],
   ] as [string, string, string][],
-  regnskab: 'REGNSKAB',
-  fjer: 'EN LILLE SMULE HJÆLP',
-  lod: ['HJÆLP', '1.000 KG'],
+  /** På vippen, på fjeren, på stemplet og på feltet (før og efter jokeren) */
+  skilt: '100 % FAIR',
+  fjer: 'LIDT HJÆLP',
   stempel: 'PÆDAGOGIK',
-  /** Først det, man ikke må. Så det, man må: to på hvert hold. */
-  råb: [
-    ['HEY! DIN …', 'SELV DIN …'],
-    ['DIT HÅR ER PERFEKT!', 'DU DUFTER AF VANILJE!'],
-    ['SIKKE EN FLOT PARKERING!', 'DIN SOVS ER HELT UDEN KLUMPER!'],
-  ],
   felt: ['200', '400'],
+  /** Det, der sidder bagpå: overskriften og håndtagets tre stillinger */
   snyd: ['SNYD', 'NUL', 'LIDT', 'MEGET'],
 };
 
@@ -102,9 +85,6 @@ export const HOLD_TEKST = {
   /** Knapperne sættes ind, hvor der er {} */
   kryds: 'På PlayStation er {A} krydset {✕}, og {B} er cirklen {○}',
   lav: 'LAV JERES FIGURER!',
-  pumpe: 'PUMP!',
-  pumpeSmaa: 'Tryk løs på A!',
-  pumpet: ['PUMPET!', 'FULD AF LUFT!'],
   foto: 'HOLDFOTO!',
   fotoSmaa: 'Find en sjov stilling med A',
   stille: 'STÅ STILLE!',

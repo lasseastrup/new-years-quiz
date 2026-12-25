@@ -8,7 +8,7 @@ import { STILL, lot, type Room } from './stue-land-kit.ts';
 import { WALL, WINDOWS, moonDir } from './stue-land-plan.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  The light in the living room at 22.47 on New Year's Eve: a floor lamp in
+//  The light in the living room late on New Year's Eve: a floor lamp in
 //  the south-west (the world's own light, whose shadows follow the players),
 //  the full moon through three windows in the north, and the fire in the
 //  east. The moon and the fire throw shadows too, but those are drawn only
@@ -27,7 +27,7 @@ export const landLight = (): Partial<Theme> => ({
     strength: 0.42,
     ground: '#2c1709',
     lamps: [
-      // the windows, the fire, the lamp and the tree, as shiny things see them
+      // the windows, the fire, the lamp and the cake, as shiny things see them
       { dir: [0.05, 0.42, -1], color: '#7d9cff', strength: 3.4, size: 0.24 },
       { dir: [0.62, 0.42, -0.9], color: '#7d9cff', strength: 3, size: 0.2 },
       { dir: [1, 0.12, 0], color: '#ff7a2a', strength: 7, size: 0.22 },

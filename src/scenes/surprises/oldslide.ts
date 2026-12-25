@@ -3,7 +3,7 @@ import { KURVE, KURVE_TEKST as T } from '../../content/spil/kurve.ts';
 import { BTN_COLORS, type PadEvent } from '../../engine/input.ts';
 import { TEAM_IDS } from '../../engine/state.ts';
 import { clamp, ease, esc, formatPoints, lerp, pick, rand } from '../../engine/util.ts';
-import type { FlatHome } from './homes.ts';
+import type { HallHome } from './homes.ts';
 import { Surprise } from './surprise.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -69,7 +69,7 @@ interface Bit {
 
 type G = CanvasRenderingContext2D;
 
-export class OldSlide extends Surprise<FlatHome> {
+export class OldSlide extends Surprise<HallHome> {
   protected readonly hands = 2;
   private readonly cv = document.createElement('canvas');
   /** Behind Kurt: the lower half of the mouth that's closing around him. */

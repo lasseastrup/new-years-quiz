@@ -2,12 +2,13 @@ import * as THREE from 'three';
 import { taper, type V3 } from '../../figures/shapes.ts';
 import { canvasTex } from '../kit.ts';
 import type { Mats } from './kit.ts';
-import { lot, sheet } from './stue-land-kit.ts';
+import { font, lot, sheet } from './stue-land-kit.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  Heaps of crumpled wrapping paper, left over from Christmas Eve: what one
-//  digs in when one hunts for treasure in a living room. One shape, four kinds
-//  of paper; however many heaps there are, they're a single draw call.
+//  Heaps of crumpled party paper with curls of ribbon in it: the table bombs
+//  and the crackers have been busy. It's what one digs in when one hunts for
+//  treasure in a living room. One shape, four kinds of paper; however many
+//  heaps there are, they're a single draw call.
 //
 //    paperHeap(mats, kind)      – one heap by itself
 //    new PaperHeaps(mats, max)  – a pool: set(i, …), hide(i)
@@ -19,14 +20,14 @@ export const HEAP_H = 1.75;
 export const HEAP_KINDS = 4;
 /** Scraps that fly when somebody digs, for each kind of paper. */
 export const HEAP_BITS: string[][] = [
-  ['#b3202a', '#e9dfca', '#d9a441', '#cfc8ba'],
-  ['#1f5f4e', '#e9dfca', '#c4232f', '#cfc8ba'],
-  ['#274a86', '#e8c25a', '#e9dfca', '#cfc8ba'],
-  ['#d8c49a', '#b3202a', '#7a5230', '#cfc8ba'],
+  ['#2b3f94', '#e2b04a', '#efe4cc', '#cfc8ba'],
+  ['#c2367e', '#e2b04a', '#2b3f94', '#cfc8ba'],
+  ['#d9a441', '#2b3f94', '#efe4cc', '#cfc8ba'],
+  ['#2a8592', '#efe4cc', '#c2367e', '#cfc8ba'],
 ];
-const RIBBONS = ['#e0ae3c', '#c4232f', '#e6dcc4', '#b3202a'];
+const RIBBONS = ['#e0ae3c', '#2f4aa0', '#b8367a', '#efe4cc'];
 
-/** Four patterns on one sheet: hearts, trees, stars, and brown paper with red string. */
+/** Four patterns on one sheet: rockets that burst, confetti, the year, and streamers. */
 function patterns(): THREE.CanvasTexture {
   const S = 1024;
   const t = canvasTex(S, S, (c) => {
@@ -45,60 +46,60 @@ function patterns(): THREE.CanvasTexture {
     const rows = (n: number, w: number, fn: (x: number, y: number, i: number) => void) => {
       for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) fn(((i + (j % 2) / 2) / n) * w, (j / n) * w, i + j * 3);
     };
-    tile(0, '#ab1d28', (w) =>
-      rows(7, w, (x, y, i) => {
-        c.fillStyle = i % 2 ? '#ecdfc6' : '#dca840';
-        c.beginPath();
-        c.moveTo(x, y + 19);
-        c.bezierCurveTo(x - 34, y - 6, x - 16, y - 28, x, y - 9);
-        c.bezierCurveTo(x + 16, y - 28, x + 34, y - 6, x, y + 19);
-        c.fill();
-      }),
-    );
-    tile(1, '#1c5747', (w) =>
-      rows(6, w, (x, y, i) => {
-        c.fillStyle = i % 3 ? '#e9dfca' : '#c4232f';
-        for (let k = 0; k < 3; k++) {
+    tile(0, '#20327c', (w) =>
+      rows(5, w, (x, y, i) => {
+        c.strokeStyle = c.fillStyle = ['#e2b04a', '#efe4cc', '#e27ab0'][i % 3];
+        c.lineWidth = 5;
+        const n = 11 + (i % 2) * 2;
+        for (let k = 0; k < n; k++) {
+          const [a, r] = [(k / n) * Math.PI * 2 + i, k % 2 ? 25 : 34];
           c.beginPath();
-          c.moveTo(x, y - 34 + k * 15);
-          c.lineTo(x - 12 - k * 5, y - 8 + k * 15);
-          c.lineTo(x + 12 + k * 5, y - 8 + k * 15);
+          c.moveTo(x + Math.cos(a) * 10, y + Math.sin(a) * 10);
+          c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+          c.stroke();
+          c.beginPath();
+          c.arc(x + Math.cos(a) * (r + 7), y + Math.sin(a) * (r + 7), 3.6, 0, Math.PI * 2);
           c.fill();
         }
-        c.fillRect(x - 3, y + 20, 6, 10);
       }),
     );
-    tile(2, '#23437c', (w) => {
-      for (let i = 0; i < 9; i++) {
-        c.fillStyle = 'rgba(255,255,255,0.07)';
-        c.fillRect(0, i * 60, w, 28);
-      }
-      rows(6, w, (x, y, i) => {
-        c.fillStyle = i % 2 ? '#e8c25a' : '#e9e4d6';
-        c.beginPath();
-        for (let k = 0; k < 10; k++) {
-          const [a, r] = [(k / 10) * Math.PI * 2, k % 2 ? 9 : 24];
-          c.lineTo(x + Math.sin(a) * r, y - Math.cos(a) * r);
+    tile(1, '#b62f78', (w) => {
+      for (let i = 0; i < 330; i++) {
+        c.fillStyle = ['#efe4cc', '#e2b04a', '#2b3f94', '#e58cc0', '#38a0ac'][i % 5];
+        c.save();
+        c.translate(lot(i) * w, lot(i + 400) * w);
+        c.rotate(lot(i + 800) * 6.28);
+        if (i % 3) c.fillRect(-9, -5, 18, 10);
+        else {
+          c.beginPath();
+          c.arc(0, 0, 8, 0, Math.PI * 2);
+          c.fill();
         }
-        c.fill();
+        c.restore();
+      }
+    });
+    tile(2, '#d09c36', (w) => {
+      c.font = font(58, 800);
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      rows(3, w, (x, y, i) => {
+        c.save();
+        c.translate(x, y);
+        c.rotate(-0.24);
+        c.fillStyle = i % 2 ? '#fdf3dc' : '#22357e';
+        c.fillText('2027', 0, 0);
+        c.restore();
       });
     });
-    tile(3, '#c9a468', (w) => {
-      for (let i = 0; i < 1500; i++) {
-        c.fillStyle = i % 2 ? 'rgba(90,56,24,0.16)' : 'rgba(255,236,196,0.2)';
-        c.fillRect(Math.random() * w, Math.random() * w, 1.5 + Math.random() * 9, 1.4);
+    tile(3, '#217a88', (w) => {
+      c.lineWidth = 9;
+      c.lineCap = 'round';
+      for (let i = 0; i < 11; i++) {
+        c.strokeStyle = ['#efe4cc', '#e2b04a', '#d9569a'][i % 3];
+        c.beginPath();
+        for (let y = -10; y <= w + 10; y += 6) c.lineTo((i + 0.5) * (w / 11) + Math.sin(y * 0.085 + i * 1.9) * (11 + (i % 3) * 4), y);
+        c.stroke();
       }
-      rows(5, w, (x, y) => {
-        c.strokeStyle = '#a3202a';
-        c.lineWidth = 6;
-        for (let k = 0; k < 6; k++) {
-          const a = (k / 6) * Math.PI * 2;
-          c.beginPath();
-          c.moveTo(x, y);
-          c.lineTo(x + Math.cos(a) * 27, y + Math.sin(a) * 27);
-          c.stroke();
-        }
-      });
     });
   });
   t.anisotropy = 8;
@@ -234,12 +235,12 @@ const CRUMPLE = /* glsl */ `
   }`;
 
 const stuffs = new WeakMap<Mats, THREE.MeshStandardMaterial>();
-/** Wrapping paper: printed on one side, white on the other. */
+/** Party paper: printed on one side, white on the other. */
 function paperStuff(mats: Mats): THREE.MeshStandardMaterial {
   let m = stuffs.get(mats);
   if (m) return m;
   m = new THREE.MeshStandardMaterial({ map: patterns(), roughness: 0.42, metalness: 0.06, side: THREE.DoubleSide });
-  m.name = 'wrapping paper';
+  m.name = 'party paper';
   const ribbons = RIBBONS.map((c) => new THREE.Color(c));
   m.onBeforeCompile = (s) => {
     s.uniforms.uRibbon = { value: ribbons };
