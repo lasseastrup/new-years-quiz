@@ -411,6 +411,18 @@ export class ShopScene extends Scene {
     this.wordsT = 3.6;
     void this.show.kurt.say(text, { bubble: false });
   }
+  /**
+   * Somebody always buys the hats, regrets it, and buys them again. So for the small things he
+   * takes something he hasn't said yet, and otherwise not the same thing for half a minute.
+   */
+  private chat(lines: readonly string[], rank: number): void {
+    const open = lines.filter((l) => this.time - (this.chatted.get(l) ?? -1e3) > 30);
+    const fresh = open.filter((l) => !this.chatted.has(l));
+    if (!open.length) return;
+    const line = pick(fresh.length ? fresh : open);
+    if (this.talk.line(line, rank)) this.chatted.set(line, this.time);
+  }
+  private readonly chatted = new Map<string, number>();
   /** … and wait until he has said it (or somebody can't wait any longer). */
   private async tell(text: string): Promise<void> {
     this.words.innerHTML = `<b>KURT:</b> ${esc(text)}`;
@@ -563,7 +575,7 @@ export class ShopScene extends Scene {
       this.sound('error', { vol: 0.35 });
       this.note(t, text);
       this.show.input.rumble(id, 0.1, 0.5, 120);
-      if (line) this.talk.line(line, 1);
+      if (line) this.chat([line], 1);
     };
     if (mine.some((m) => m.id === p.id)) return no(T.mine);
     if (mine.length >= CONFIG.finale.slots) return no(T.full, F.full);
@@ -584,9 +596,11 @@ export class ShopScene extends Scene {
     k.bounce();
     k.setMood('happy', 1.6);
     // the first who buys a thing hear all about it
-    const line = this.said.has(p.id) ? pick(PRAISE.filter((l) => !this.said.has(l)).concat(PRAISE[0])) : ABOUT[p.id];
-    this.said.add(p.id).add(line);
-    this.talk.line(line, 2);
+    if (this.said.has(p.id)) this.chat(PRAISE, 2);
+    else {
+      this.said.add(p.id);
+      this.talk.line(ABOUT[p.id], 2);
+    }
   }
 
   /** It flies through the air, and is screwed on. */
@@ -708,7 +722,7 @@ export class ShopScene extends Scene {
     p?.nudge();
     this.note(t, last.free ? T.undo : `+${formatPoints(last.paid)}`, true);
     if (p) this.choose(t, p);
-    if (this.talk.line(this.said.has(F.undo1) ? F.undo2 : F.undo1, 1)) this.said.add(F.undo1);
+    this.chat([F.undo1, F.undo2], 1);
   }
 
   /** Ding! They've finished. */

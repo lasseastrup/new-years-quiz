@@ -1056,7 +1056,7 @@ export class DuelGame extends BigGame {
     if (this.phase !== 'play') return;
     for (const w of who) this.hit(w, w.held!, r.last);
     if (!both) this.addPoints(otherTeam(f.p.team), 1);
-    this.comment(both ? DUEL.both : how === 'wrong' ? DUEL.wrong : r.word ? DUEL.early2 : pick([DUEL.early1, DUEL.early3, DUEL.early4]), true);
+    this.comment(both ? DUEL.both : how === 'wrong' ? DUEL.wrong : r.word ? DUEL.early2 : [DUEL.early1, DUEL.early3, DUEL.early4], true);
     await this.rest(both ? 0.9 : 1.25);
     this.focusAt = null;
     this.release(2.6);

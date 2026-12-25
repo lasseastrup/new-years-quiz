@@ -60,9 +60,13 @@ export const LINES = {
   turnKids: `${K}, det er jeres tur! Vælg et felt.`,
   turnKids2: `Så er det ${K}! Hvilket felt skal det være?`,
   turnKids3: `${K}! Hvad vælger I?`,
+  turnKids4: `Så vælger ${K}! Tag det, der ser vildest ud.`,
+  turnKids5: `Nu er det ${K}! I må gerne diskutere. Men kun lidt.`,
   turnAdults: `${V}, det er jeres tur! Vælg et felt.`,
   turnAdults2: `Så er det ${V}! Hvilket felt skal det være?`,
   turnAdults3: `${V}! Hvad vælger I?`,
+  turnAdults4: `Så vælger ${V}! Og nej, I må ikke ringe til en ven.`,
+  turnAdults5: `Nu er det ${V}! Tag jer god tid. Men ikke så god.`,
   // Når runden er ved at være slut (værten kan gøre den kortere, se README)
   threeFields: 'Så er der kun tre felter mere i den her runde. Vælg med omhu!',
   lastFieldKids: `Sidste felt i runden! Og det er ${K}, der vælger.`,

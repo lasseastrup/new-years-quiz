@@ -289,14 +289,17 @@ export abstract class BoardScene extends Scene {
     this.show.hud.pulse(this.turn);
     if (this.quietTurn) this.quietTurn = false;
     else {
+      const { state } = this.show;
       const kids = this.turn === 'kids';
       const left = this.limit - this.played;
       const line =
         left === 1
           ? kids ? LINES.lastFieldKids : LINES.lastFieldAdults
-          : left === 3 && this.show.state.firstTime(this.k('tre'))
+          : left === 3 && state.firstTime(this.k('tre'))
             ? LINES.threeFields
-            : pick(kids ? [LINES.turnKids, LINES.turnKids2, LINES.turnKids3] : [LINES.turnAdults, LINES.turnAdults2, LINES.turnAdults3]);
+            : kids
+              ? state.oneOf('turn-kids', [LINES.turnKids, LINES.turnKids2, LINES.turnKids3, LINES.turnKids4, LINES.turnKids5])
+              : state.oneOf('turn-adults', [LINES.turnAdults, LINES.turnAdults2, LINES.turnAdults3, LINES.turnAdults4, LINES.turnAdults5]);
       void this.run(() => this.say(line, { bubble: false }));
     }
   }

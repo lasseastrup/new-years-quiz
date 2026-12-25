@@ -305,7 +305,7 @@ export class PillowGame extends ThrowGame {
       this.show.input.rumble(r.p.team, 0.6, 0.4, 180, r.p.slot);
       if (t.cool <= 0) {
         t.cool = 14;
-        this.comment(t.trips === 1 ? KAST.tiger1 : pick([KAST.tiger2, KAST.tiger3]), t.trips === 1);
+        this.comment(t.trips === 1 ? KAST.tiger1 : [KAST.tiger2, KAST.tiger3], t.trips === 1);
       }
     }
   }

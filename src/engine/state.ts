@@ -1,5 +1,6 @@
 import { CONFIG, type TeamId } from '../config.ts';
 import { defaultLook, mended, type Look } from '../figures/looks.ts';
+import { shuffle } from './util.ts';
 
 export const TEAM_IDS: readonly TeamId[] = ['kids', 'adults'];
 export const otherTeam = (t: TeamId): TeamId => (t === 'kids' ? 'adults' : 'kids');
@@ -248,6 +249,23 @@ export class GameState {
     if (this.get<boolean>(key, false)) return false;
     this.set(key, true);
     return true;
+  }
+
+  /**
+   * One of several lines about the same thing: a new one each time, and none of them comes
+   * back until all the others have been used (also after a reload).
+   */
+  oneOf(what: string, lines: readonly string[]): string {
+    const key = `lines:${what}`;
+    const was = this.get<{ left?: number[]; last?: number }>(key, {});
+    let left = (was.left ?? []).filter((i) => i < lines.length);
+    if (!left.length) {
+      left = shuffle(lines.map((_, i) => i));
+      if (left[0] === was.last) left.reverse(); // (never the same one twice in a row)
+    }
+    const [i, ...rest] = left;
+    this.set(key, { left: rest, last: i });
+    return lines[i];
   }
 
   save(): void {

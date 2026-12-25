@@ -766,8 +766,8 @@ export abstract class ArcadeGame extends Scene {
     const line = !team
       ? ARKADE.tie
       : team === 'kids'
-        ? pick([ARKADE.winKids1, ARKADE.winKids2, ARKADE.winKids3, ARKADE.winKids4])
-        : pick([ARKADE.winAdults1, ARKADE.winAdults2, ARKADE.winAdults3, ARKADE.winAdults4]);
+        ? this.show.state.oneOf('win-kids', [ARKADE.winKids1, ARKADE.winKids2, ARKADE.winKids3, ARKADE.winKids4, ARKADE.winKids5, ARKADE.winKids6, ARKADE.winKids7])
+        : this.show.state.oneOf('win-adults', [ARKADE.winAdults1, ARKADE.winAdults2, ARKADE.winAdults3, ARKADE.winAdults4, ARKADE.winAdults5, ARKADE.winAdults6, ARKADE.winAdults7]);
     await this.say(line, { bubble: false });
   }
 
