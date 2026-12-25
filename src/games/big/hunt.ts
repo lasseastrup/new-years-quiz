@@ -161,6 +161,7 @@ export class HuntGame extends BigGame {
   // ═════════════════════════════ the place ═════════════════════════════
 
   protected build(): void {
+    this.view.style.fine = 1.3; // (four small pictures: smaller letters and bricks, when Kurt changes the look)
     const plan = (this.plan = planOf(this.worldId));
     const land = this.makeLand({ extent: plan.extent, shadows: 50, turn: plan.turn, heroes: plan.heroes, tour: plan.tour, free: plan.free, ground: plan.ground });
     this.field = new HuntField(plan, land);

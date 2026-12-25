@@ -233,11 +233,15 @@ const FRAG = /* glsl */ `
     p.f = g - p.id;
     p.uv = (p.id + 0.5) / p.n;
     vec3 c = src(p.uv, p.lod);
-    float l = clamp(lum(c) * 1.5 + abs(team(c)) * 0.3, 0.0, 0.999);
+    // (in a light world what counts is what's lighter or darker than the rest)
+    float all = lum(src(vec2(0.5), 9.0));
+    float l = mix(lum(c) * 1.5, 0.36 + (lum(c) - all) * 2.0, smoothstep(0.28, 0.5, all));
+    l = clamp(l + abs(team(c)) * 0.3, 0.0, 0.999);
     float ch = floor(l * 12.0);
     float on = textureLod(tGlyphs, vec2((ch + p.f.x) / 12.0, p.f.y), 0.0).r;
     float m = max(c.r, max(c.g, c.b));
-    vec3 tint = mix(vec3(0.3, 1.0, 0.45), c / max(m, 0.1), smoothstep(0.15, 0.4, abs(team(c))));
+    float hue = (m - min(c.r, min(c.g, c.b))) / max(m, 0.1);
+    vec3 tint = mix(vec3(0.3, 1.0, 0.45), pow(c / max(m, 0.1), vec3(1.4)), max(smoothstep(0.15, 0.4, abs(team(c))), smoothstep(0.35, 0.65, hue) * smoothstep(0.1, 0.3, m)));
     // (light things are filled in behind the letters too, so that one can see what they are)
     return vec3(0.0, 0.03, 0.012) + tint * (on * (0.6 + 0.8 * l) + l * l * 0.42 * (1.0 - on));
   }

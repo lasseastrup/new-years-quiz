@@ -149,6 +149,7 @@ export class RaceGame extends BigGame {
   // ═════════════════════════════ the place ═════════════════════════════
 
   protected build(): void {
+    this.view.style.fine = 1.3; // (four small pictures: smaller letters and bricks, when Kurt changes the look)
     const world = this.place;
     const { renderer } = this.show.stage;
     const { scene, pipe } = this.view;
