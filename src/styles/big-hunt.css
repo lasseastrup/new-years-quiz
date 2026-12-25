@@ -39,8 +39,8 @@
 .hn-gauge.h2 { --heat: #ffc542; }
 .hn-gauge.h3 { --heat: #ff5a45; }
 .hn-gauge.h0 .f0, .hn-gauge.h1 .f1, .hn-gauge.h2 .f2, .hn-gauge.h3 .f3 { display: inline; }
-.hn-gauge.h0 .fc { animation: hn-cold 0.12s linear infinite alternate; }
-.hn-gauge.h3:not(.off) { animation: hn-burn 0.22s ease-in-out infinite alternate; }
+.hn-gauge.h0 .fc { animation: hn-cold 0.4s ease-in-out infinite alternate; }
+.hn-gauge.h3:not(.off) { animation: hn-burn 0.45s ease-in-out infinite alternate; }
 @keyframes hn-cold { from { transform: translateX(-2.5px); } to { transform: translateX(2.5px); } }
 @keyframes hn-burn { from { transform: scale(1) rotate(-2deg); } to { transform: scale(1.09) rotate(2deg); } }
 .hn-gauge b { position: absolute; left: -20px; right: -20px; bottom: -2px; text-align: center; font-size: 40px; font-weight: 700; line-height: 1; color: #fff; -webkit-text-stroke: 16px var(--ink); paint-order: stroke fill; }
@@ -58,7 +58,7 @@
 .hn-tip.on { transform: translate(-50%, 0); opacity: 1; }
 .hn-tip span { position: relative; }
 .hn-tip .btn-dot { position: relative; font-style: normal; width: auto; min-width: 1.5em; padding: 0 0.35em; border-radius: 0.9em; font-size: 38px; }
-.hn-tip.hot { background: rgba(200, 24, 48, 0.88); box-shadow: 0 0 0 4px #fff; animation: hn-hot 0.16s ease-in-out infinite alternate; }
+.hn-tip.hot { background: rgba(200, 24, 48, 0.88); box-shadow: 0 0 0 4px #fff; animation: hn-hot 0.4s ease-in-out infinite alternate; }
 @keyframes hn-hot { from { transform: translate(-50%, 0) rotate(-1.4deg) scale(1); } to { transform: translate(-50%, 0) rotate(1.4deg) scale(1.06); } }
 .hn-tip s { position: absolute; inset: 0; text-decoration: none; }
 .hn-tip s u { display: block; height: 100%; width: 0; background: linear-gradient(180deg, #ffd95a, #ff9a2e); opacity: 0.85; }

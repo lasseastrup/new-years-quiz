@@ -178,7 +178,7 @@
 .kg-mash { position: absolute; left: 0; right: 0; bottom: 34px; display: flex; justify-content: center; align-items: center; gap: 30px; animation: kg-up .35s cubic-bezier(.2, 1.5, .4, 1); transition: transform .3s; }
 @keyframes kg-up { from { transform: translateY(300px); } }
 .kg-mash.out { transform: translateY(330px); }
-.kg-mw { font-size: 78px; line-height: 1; font-weight: 700; margin: 0 14px; -webkit-text-stroke: 18px #1b0f3d; paint-order: stroke; animation: kg-shake .16s linear infinite; }
+.kg-mw { font-size: 78px; line-height: 1; font-weight: 700; margin: 0 14px; -webkit-text-stroke: 18px #1b0f3d; paint-order: stroke; animation: kg-shake .5s ease-in-out infinite; }
 @keyframes kg-shake { 0%, 100% { transform: rotate(-1.4deg); } 50% { transform: rotate(1.4deg) scale(1.04); } }
 .kg-m { position: relative; width: 190px; height: 190px; }
 .kg-m .kg-disc { position: absolute; left: 3px; top: 3px; }

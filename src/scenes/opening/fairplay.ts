@@ -790,6 +790,11 @@ export class FairPlay extends Scene {
     this.view.fx.decay(dt);
   }
 
+  /** (In the picture he says himself what the phone wants said.) */
+  override get hasKurt(): boolean {
+    return !!this.kurt && this.view.project(this.kurt.head.getWorldPosition(new THREE.Vector3())).visible;
+  }
+
   next(): boolean {
     if (this.gone) return false;
     if (this.over) void this.leave();

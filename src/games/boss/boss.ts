@@ -1618,7 +1618,7 @@ export class BossGame extends ArcadeGame {
           this.once('more', KEDE.more);
           meter.classList.add('on');
         }
-        const loud = clamp(0.25 + push * 0.6 + Math.random() * 0.28, 0, 1) * lamps.length;
+        const loud = clamp(0.3 + push * 0.6 + Math.sin(t * 5.1) * 0.07 + Math.sin(t * 8.3) * 0.05, 0, 1) * lamps.length;
         lamps.forEach((l, i) => l.classList.toggle('on', i < loud));
         k.to.flutter = u;
         if (Math.random() < dt * 9 * u) k.scales.tear(k.heart(v).clone(), 40, 20, 0.03);

@@ -54,7 +54,7 @@ const heatColor = (k: number, out: THREE.Color): THREE.Color => {
 const GOLD_AT = 20;
 /** How long somebody may go on carrying when the time is up, and how long a draw can go on. */
 const LAST_RUN = 10;
-const TIE_MAX = 80;
+const TIE_MAX = 45;
 
 const SUB = { stue: 'I Stuen, midt i festpapiret', slik: 'I Slikland', skov: 'I Skoven, hvor Børge bor', hav: 'Ved Havet', maane: 'På Månen, under Zorp' } as const;
 

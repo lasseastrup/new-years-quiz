@@ -478,7 +478,7 @@
 }
 .ob-row .btn-dot {
   font: 700 52px/1.5 var(--fun);
-  animation: ob-press 0.24s infinite alternate;
+  animation: ob-press 0.3s infinite alternate;
 }
 @keyframes ob-press {
   to { transform: translateY(9px) scale(0.92); }
@@ -734,7 +734,7 @@
 }
 .fw-win.gold {
   font-size: 150px;
-  animation: fw-in 0.5s cubic-bezier(0.2, 1.7, 0.4, 1) backwards, fw-gold 0.35s 0.5s infinite alternate;
+  animation: fw-in 0.5s cubic-bezier(0.2, 1.7, 0.4, 1) backwards, fw-gold 0.8s 0.5s ease-in-out infinite alternate;
 }
 @keyframes fw-gold {
   to {
@@ -928,7 +928,7 @@
   font-size: 110px;
   color: #fff;
   text-shadow: 6px 0 #ff2f5a, -6px 0 #2fe0ff;
-  animation: mid-blink 0.4s steps(2) infinite;
+  animation: mid-blink 1.6s ease-in-out infinite;
 }
 .mid-tape i {
   position: absolute;

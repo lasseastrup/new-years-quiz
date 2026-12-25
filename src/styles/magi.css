@@ -167,7 +167,7 @@ body > .magi-room { left: 0; top: 0; }
 .mu-scan div.over u { background: linear-gradient(90deg, #ff9f1c, #ffe27a); box-shadow: 0 0 26px rgba(255, 210, 63, .8); }
 .mu-scan footer { min-height: 40px; padding: 14px 38px 34px; font: 700 37px/1.1 var(--fun); color: #ffe27a; opacity: 0; transform: scale(1.5); transition: transform .3s cubic-bezier(.2, 1.6, .4, 1), opacity .15s; white-space: nowrap; }
 .mu-label.sum .mu-scan footer { opacity: 1; transform: none; }
-.mu-broke { position: absolute; left: 0; right: 0; bottom: 270px; margin: 0 auto; width: fit-content; padding: 34px 60px; border-radius: 26px; background: #06140f; color: #4dffa6; box-shadow: inset 0 0 0 8px #2fb6a4, 0 20px 0 rgba(20, 6, 4, .4); font: 62px/1 var(--pixel); animation: mu-broke .16s steps(2) infinite; }
+.mu-broke { position: absolute; left: 0; right: 0; bottom: 270px; margin: 0 auto; width: fit-content; padding: 34px 60px; border-radius: 26px; background: #06140f; color: #4dffa6; box-shadow: inset 0 0 0 8px #2fb6a4, 0 20px 0 rgba(20, 6, 4, .4); font: 62px/1 var(--pixel); animation: mu-broke 1.2s ease-in-out infinite alternate; }
 .mu-broke.out { opacity: 0; transition: opacity .3s; }
 @keyframes mu-broke { 0% { transform: translate(-7px, 3px) skewX(-3deg); } 50% { transform: translate(6px, -4px) skewX(4deg); color: #ff5a8a; } }
 .mu-judge { position: absolute; left: 0; right: 0; bottom: 84px; text-align: center; animation: magi-in .4s both; }

@@ -105,7 +105,7 @@ export interface Framing {
 
 const DEG = Math.PI / 180;
 /** The longest a sudden death may take (seconds). After that they're equally good. */
-const SUDDEN_MAX = 120;
+const SUDDEN_MAX = 75;
 const tmp = new THREE.Vector3();
 const tmp2 = new THREE.Vector3();
 

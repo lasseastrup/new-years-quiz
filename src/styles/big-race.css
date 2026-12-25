@@ -44,7 +44,7 @@
 .rc-item.on .pic, .rc-item.wrap .pic { opacity: 1; }
 .rc-item .pic canvas { width: 158px; height: 158px; filter: drop-shadow(0 7px 5px rgba(0, 0, 0, .4)); }
 .rc-item.on .pic { animation: rc-pop .45s cubic-bezier(.2, 2, .4, 1); }
-.rc-item.wrap .pic { animation: rc-shake .14s linear infinite alternate; }
+.rc-item.wrap .pic { animation: rc-shake .36s ease-in-out infinite alternate; }
 .rc-item b { position: absolute; top: -14px; font-size: 56px; -webkit-text-stroke: 11px #1b0f3d; paint-order: stroke; color: #ffe14d; }
 .left .rc-item b { right: -16px; }
 .right .rc-item b { left: -16px; }

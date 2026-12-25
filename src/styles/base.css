@@ -120,9 +120,7 @@ body[data-level="0"] .hud-board { display: none; }
 .hud-team.kids .ht-jokers { left: 30px; }
 .hud-team.adults .ht-jokers { right: 30px; }
 .hud-team.pulse { animation: pill-pulse .5s ease-out; }
-.hud-team.buzzed { animation: pill-buzz .9s ease-out; }
 @keyframes pill-pulse { 0% { transform: scale(1); } 30% { transform: scale(1.15); } 100% { transform: scale(1); } }
-@keyframes pill-buzz { 0%, 100% { box-shadow: 0 0 0 0 var(--team); } 30% { box-shadow: 0 0 0 26px transparent; transform: scale(1.12); } }
 body[data-level="1"] .hud-team { background: #2a1d5c; }
 body[data-level="3"] .hud-team, body[data-level="4"] .hud-team, body[data-level="5"] .hud-team {
   background: rgba(10, 8, 40, 0.55); backdrop-filter: blur(6px); box-shadow: 0 0 30px color-mix(in srgb, var(--team) 60%, transparent);

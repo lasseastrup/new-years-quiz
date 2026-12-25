@@ -404,6 +404,9 @@ export class BreakScene extends Scene {
   }
 
   /** What the phone makes him say, he says himself: he's right there in his glass ball. */
+  override get hasKurt(): boolean {
+    return this.open && !this.ending;
+  }
   override letKurtSay(line: string): boolean {
     if (!this.open || this.ending) return false;
     void this.script.run(() => this.talk(line));

@@ -25,8 +25,6 @@
 @keyframes flicker { 0%, 100% { filter: none; } 47% { filter: brightness(1.4) contrast(1.4); } 48% { filter: none; } 81% { filter: hue-rotate(40deg); } 82% { filter: none; } }
 .s23.g3 { animation: flicker 2.4s infinite steps(1); }
 .s23.g3 .line, .s23.g3 .disclaimer { text-shadow: -4px 0 rgba(255, 0, 60, .8), 4px 0 rgba(0, 255, 255, .8); }
-.glitch-slices { position: absolute; inset: 0; pointer-events: none; }
-.glitch-slices div { position: absolute; left: 0; right: 0; background: inherit; }
 
 /* ───────────── Takeover terminal ───────────── */
 .terminal {
@@ -44,37 +42,24 @@
 }
 .crt-off { animation: crt-off .5s ease-in forwards; }
 @keyframes crt-off { 0% { transform: scale(1, 1); filter: brightness(1); } 60% { transform: scale(1, .004); filter: brightness(4); } 100% { transform: scale(0, .004); filter: brightness(8); } }
-.tear { animation: tear .34s steps(2) infinite; }
-@keyframes tear { 0% { clip-path: inset(10% 0 60% 0); transform: translateX(-30px); } 50% { clip-path: inset(50% 0 20% 0); transform: translateX(40px); } }
+/* (it jumps and goes crooked, but the light stays the same: nothing may flash) */
+.tear { animation: tear .4s steps(2) infinite; }
+@keyframes tear { 0% { transform: translateX(-34px) skewX(-5deg); filter: hue-rotate(50deg); } 50% { transform: translateX(42px) skewX(7deg) scaleY(1.05); filter: hue-rotate(-70deg); } }
 
 /* ───────────── Installer ("OPDATERING x af 4") ───────────── */
-.installer { position: absolute; inset: 0; display: grid; place-items: center; }
-.installer.lvl0 { background: #000; }
 .inst-win {
   width: 1240px; border-radius: 18px; overflow: hidden; background: #f2f2f7; color: #1a1a2e;
   box-shadow: 0 40px 120px rgba(0, 0, 0, .6); font-family: var(--fun); transform-origin: 50% 50%;
 }
-.installer.lvl0 .inst-win { border-radius: 0; background: #000; color: #33ff66; border: 3px solid #33ff66; font-family: var(--pixel); box-shadow: 0 0 60px rgba(51,255,102,.3); }
 .inst-bar { display: flex; align-items: center; gap: 14px; padding: 18px 26px; background: linear-gradient(90deg, #6a3df5, #ff4d8d); color: #fff; font-size: 34px; font-weight: 700; }
-.installer.lvl0 .inst-bar { background: #33ff66; color: #000; font-size: 22px; }
 .inst-dots { display: flex; gap: 10px; }
 .inst-dots i { width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,.7); }
-.installer.lvl0 .inst-dots i { border-radius: 0; background: #000; }
 .inst-body { padding: 36px 48px 44px; }
 .inst-title { font-size: 64px; font-weight: 700; margin-bottom: 10px; }
-.installer.lvl0 .inst-title { font-size: 40px; line-height: 1.4; }
 .inst-sub { font-size: 30px; opacity: .7; margin-bottom: 30px; }
-.installer.lvl0 .inst-sub { font-size: 18px; }
 .inst-progress { height: 56px; border-radius: 28px; background: #dcdcea; overflow: hidden; position: relative; }
-.installer.lvl0 .inst-progress { border-radius: 0; background: #002a10; border: 3px solid #33ff66; }
 .inst-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: repeating-linear-gradient(45deg, #4ce0a0 0 30px, #3ddcff 30px 60px); background-size: 85px 85px; animation: stripes 1s linear infinite; }
-.installer.lvl0 .inst-fill { background: #33ff66; animation: none; }
 @keyframes stripes { to { background-position: 85px 0; } }
 .inst-pct { position: absolute; inset: 0; display: grid; place-items: center; font-size: 32px; font-weight: 700; color: #1a1a2e; }
-.installer.lvl0 .inst-pct { color: #fff; mix-blend-mode: difference; font-size: 22px; }
 .inst-log { margin-top: 28px; font-size: 32px; line-height: 1.55; min-height: 300px; }
-.installer.lvl0 .inst-log { font-size: 20px; line-height: 2; }
 .inst-log .ok { color: #1aa86a; font-weight: 700; }
-.installer.lvl0 .inst-log .ok { color: #b8ffcc; }
-.inst-done { font-size: 54px; font-weight: 700; color: #ff4d8d; margin-top: 10px; text-align: center; }
-.installer.lvl0 .inst-done { font-size: 32px; color: #fff; }

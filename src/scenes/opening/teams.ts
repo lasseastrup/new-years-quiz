@@ -783,6 +783,11 @@ export class TeamsScene extends Scene implements Room {
     }
   }
 
+  /** (In the picture he says himself what the phone wants said.) */
+  override get hasKurt(): boolean {
+    return !!this.kurt && this.view.project(this.kurt.head.getWorldPosition(tmp)).visible;
+  }
+
   onPad(e: PadEvent): void {
     if (this.doing === 'pads') this.corner.press(e);
     else if (this.doing === 'make' && e.team) this.room.press(e);
