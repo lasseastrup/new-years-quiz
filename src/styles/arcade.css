@@ -82,7 +82,7 @@
 .ar-ad .ab { display: flex; justify-content: space-between; padding: 6px 12px; background: linear-gradient(90deg, #0a246a, #a6caf0); color: #fff; font-size: 24px; font-weight: 700; }
 .ar-ad .ab em { font-style: normal; background: #d4d0c8; color: #111; border: 2px outset #fff; padding: 0 8px; }
 .ar-ad .ai { font: 118px/1.15 var(--emoji); margin-top: 8px; }
-.ar-ad .ah { font-size: 38px; font-weight: 700; color: #d6001c; animation: ar-blink .5s steps(2) infinite; }
+.ar-ad .ah { font-size: 38px; font-weight: 700; color: #d6001c; animation: ar-blink 1.4s ease-in-out infinite; }
 @keyframes ar-blink { 50% { color: #0033cc; } }
 .ar-ad .at { font-size: 27px; padding: 6px 22px; }
 .ar-ad .ak { display: inline-block; margin-top: 8px; padding: 8px 26px; border: 3px outset #fff; background: #ece9d8; font-size: 26px; font-weight: 700; }

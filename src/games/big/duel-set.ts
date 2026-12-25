@@ -306,13 +306,14 @@ export class Sign {
       let k = 0.6;
       let tone = 0;
       if (this.mode === 'calm') k = 0.75 + 0.2 * Math.sin(this.t * 2 + i * 0.7);
-      else if (this.mode === 'chase') k = (Math.floor(this.t * 9) + i) % 4 === 0 ? 3.2 : 0.35;
+      // (light that wanders from bulb to bulb: nothing here goes on and off at once)
+      else if (this.mode === 'chase') k = 0.5 + 2 * Math.max(0, Math.cos((this.t * 1.1 - i / 6) * Math.PI * 2)) ** 3;
       else if (this.mode === 'beat') {
         tone = i % 2;
-        k = 0.5 + 3 * beat * (i % 2 ? 1 : 0.6);
+        k = 0.8 + 1.5 * beat * (i % 2 ? 1 : 0.6);
       } else if (this.mode === 'alarm') {
-        tone = Math.floor(this.t * 12) % 2;
-        k = (i + tone) % 2 ? 4 : 1;
+        tone = i % 2;
+        k = 1.7 + 1.3 * Math.sin(this.t * 7 + i * Math.PI);
       } else k = 0.03;
       c.copy(this.on[tone]).multiplyScalar(k);
       this.bulbs.setColorAt(i, c);

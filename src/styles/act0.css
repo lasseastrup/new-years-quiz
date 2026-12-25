@@ -23,7 +23,7 @@
 .s23.g2 { animation: flicker 3.7s infinite steps(1); }
 .s23 .falling { display: inline-block; will-change: transform; }
 @keyframes flicker { 0%, 100% { filter: none; } 47% { filter: brightness(1.4) contrast(1.4); } 48% { filter: none; } 81% { filter: hue-rotate(40deg); } 82% { filter: none; } }
-.s23.g3 { animation: flicker .9s infinite steps(1); }
+.s23.g3 { animation: flicker 2.4s infinite steps(1); }
 .s23.g3 .line, .s23.g3 .disclaimer { text-shadow: -4px 0 rgba(255, 0, 60, .8), 4px 0 rgba(0, 255, 255, .8); }
 .glitch-slices { position: absolute; inset: 0; pointer-events: none; }
 .glitch-slices div { position: absolute; left: 0; right: 0; background: inherit; }
@@ -44,7 +44,7 @@
 }
 .crt-off { animation: crt-off .5s ease-in forwards; }
 @keyframes crt-off { 0% { transform: scale(1, 1); filter: brightness(1); } 60% { transform: scale(1, .004); filter: brightness(4); } 100% { transform: scale(0, .004); filter: brightness(8); } }
-.tear { animation: tear .12s steps(2) infinite; }
+.tear { animation: tear .34s steps(2) infinite; }
 @keyframes tear { 0% { clip-path: inset(10% 0 60% 0); transform: translateX(-30px); } 50% { clip-path: inset(50% 0 20% 0); transform: translateX(40px); } }
 
 /* ───────────── Installer ("OPDATERING x af 4") ───────────── */

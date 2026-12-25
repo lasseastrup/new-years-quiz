@@ -47,7 +47,7 @@ import { FakeShop } from './trick.ts';
 //  or sees stars), so everybody in the family gets a turn (family.ts).
 //
 //  Nobody can lose: a hit puts you to sleep until a friend wakes you up. The
-//  whole thing takes about seven minutes, however well they do.
+//  whole thing takes about six minutes, however well they do.
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** Thrown through the script when the host stops the fight, or jumps to its next part. */
@@ -522,8 +522,9 @@ export class BossGame extends ArcadeGame {
     for (const p of this.players) this.show.input.rumble(p.team, 0.5, 0.2, 900, p.slot);
     await this.wait(2.4);
     a.setMusic(null, 0.9);
-    await this.say(KEDE.grey);
-    this.show.kurt.hide();
+    // (he's still complaining when the wind comes)
+    const grey = this.say(KEDE.grey).catch(() => {});
+    await this.wait(2.6);
     a.setAge(0);
 
     // … and a whirlwind of paper takes the shop
@@ -537,13 +538,15 @@ export class BossGame extends ArcadeGame {
     k.setMood('wow');
     void this.tl.tween(1.2, (x) => (k.root.rotation.y = Math.PI * 0.86 * x), ease.inOutSine);
     void this.fly([{ pos: V(0, 4.3, 15), look: V(0, 4.15, 0), fov: 38 }, { pos: V(5, 5, 24), look: V(0, 10, -14), fov: 48 }, { pos: V(2, 5.5, 36), look: V(0, 20, DEN), fov: 58 }], 4.6);
-    void this.tl.tween(7.2, (x) => (this.kede.gather = x), ease.inOutSine);
-    for (let i = 0; i < 22; i++) {
+    void this.tl.tween(5.8, (x) => (this.kede.gather = x), ease.inOutSine);
+    for (let i = 0; i < 18; i++) {
       a.play(i % 3 ? 'paper' : 'svup', { pitch: 0.6 + i * 0.03, vol: 0.35 + i * 0.012 });
       if (i % 4 === 0) this.shake(0.18 + i * 0.012);
       if (i % 5 === 0) for (const p of this.players) this.show.input.rumble(p.team, 0.1 + i * 0.02, 0.2, 260, p.slot);
       await this.wait(0.32);
     }
+    await grey;
+    this.show.kurt.hide();
     this.kede.gather = 1;
     this.kede.bare = false;
     this.shake(0.8);
@@ -668,31 +671,30 @@ export class BossGame extends ArcadeGame {
   private async paintPart(): Promise<void> {
     const a = this.show.audio;
     this.now = 'paint';
-    this.target(1350, 78);
+    this.target(1350, 50);
     a.setIntensity(0.5, 0.5);
     this.kede.gaze = V(0, 2, 10);
-    await this.pause(5.5);
+    await this.pause(4.5);
     this.once('first', KEDE.first);
     this.kede.face.set('huh');
-    await this.pause(2);
-    await this.doStomp(2);
+    await this.pause(1.5);
+    await this.doStomp(2, 2);
     await this.doBullets([3, 3, 4]);
-    await this.doLetters(5.5, 4.2);
-    await this.shakeOff();
+    await this.doLetters(4, 4.2);
     a.setIntensity(0.7, 1);
     await this.doPie();
-    await this.doBars(3);
-    await this.doBeam(8);
     await this.shakeOff();
     a.setIntensity(0.85, 1);
+    await this.doBars(2);
+    await this.doBeam(6.5);
     // everything at once, until it's had enough
-    for (let i = 0; i < 5 && this.count > this.goal; i++) {
+    for (let i = 0; i < 4 && this.count > this.goal; i++) {
       if (i % 2 === 0) {
         this.letters.rain(4, 2.6);
         await this.doBullets([2, 3]);
       } else await this.doStomp(3, 1.5);
     }
-    await this.pause(30, () => this.count <= this.goal);
+    await this.pause(20, () => this.count <= this.goal);
   }
 
   // ═════════════════════════════ somebody else's turn ═════════════════════════════
@@ -937,7 +939,7 @@ export class BossGame extends ArcadeGame {
   // ═════════════════════════════ part 2: inside the slide show ═════════════════════════════
 
   private async flatPart(): Promise<void> {
-    this.target(700, 70);
+    this.target(700, 48);
     try {
       await this.suckIn();
       await this.insideOut();
@@ -1050,22 +1052,22 @@ export class BossGame extends ArcadeGame {
     f.show(FLAT[0], 'zoom');
     await this.pause(1.6);
     this.comment(KEDE.inside1, true);
-    await this.pause(4.6, () => f.colour > 0.35);
+    await this.pause(4, () => f.colour > 0.35);
     f.goal = T.goal;
     this.comment(KEDE.inside2, true);
-    await this.solve(16);
+    await this.solve(11);
     // ── TIL DEN STORE NYTÅRS QUIZ 2023! ──
     this.mutter(KEDE.m_next, 2);
     f.show(FLAT[1], 'spin');
     a.setTempo(124);
-    await this.pause(5.5);
+    await this.pause(4);
     this.once('mouse', KEDE.mouse);
-    await this.solve(24, () => f.rewrite(2, `${CONFIG.year}!`));
+    await this.solve(14, () => f.rewrite(2, `${CONFIG.year}!`));
     // ── (Disclaimer) ──
     this.mutter(KEDE.m_next, 2);
     f.show(FLAT[2], 'cube');
     a.setTempo(134);
-    await this.solve(26);
+    await this.solve(16);
     // ── the way out ──
     f.goal = T.goalYes;
     f.question();
@@ -1074,7 +1076,7 @@ export class BossGame extends ArcadeGame {
     await this.pause(6, () => f.knap.loose);
     await this.pause(0.9);
     this.comment(KEDE.runaway, true);
-    await this.pause(21, () => f.knap.caught);
+    await this.pause(13, () => f.knap.caught);
     f.giveUp();
     await this.pause(6, () => f.knap.caught);
     await this.pause(0.75);
@@ -1085,7 +1087,7 @@ export class BossGame extends ArcadeGame {
     await this.pause(1.9);
     f.goal = T.goalSmash;
     this.comment(KEDE.smash, true);
-    await this.pause(9, () => f.cracked >= 1);
+    await this.pause(7, () => f.cracked >= 1);
     while (f.cracked < 1) {
       f.crackMore(0.12);
       this.sound('crackle', { vol: 0.8 });
@@ -1204,27 +1206,23 @@ export class BossGame extends ArcadeGame {
 
   private async giantPart(): Promise<void> {
     const a = this.show.audio;
-    this.target(LEFT_OVER, 80);
+    this.target(LEFT_OVER, 55);
     try {
       await this.enough();
       await this.climb();
-      // ── one at a time ──
+      // ── one at a time: first the shield, so that everybody sees what a ring is ──
       await this.cues([['shield', 0]], 2.5);
-      await this.cues([['fist', 0]]);
-      await this.cues([['laser', 0]]);
-      await this.cues([['rocket', 0]]);
-      // ── two and two ──
+      await this.cues([['fist', 0], ['laser', 4], ['rocket', 8]]);
+      // ── faster ──
       a.setTempo(108);
       a.setIntensity(0.9, 1);
-      await this.cues([['shield', 0], ['fist', 2]], 1.9, 'lunge');
-      await this.cues([['laser', 0], ['shield', 2], ['fist', 4], ['fist', 6], ['rocket', 8]]);
+      await this.cues([['laser', 0], ['shield', 2], ['fist', 4], ['rocket', 6]], 1.9, 'lunge');
       await this.together();
       await this.hangUp();
       // ── everybody somewhere else, and faster ──
       a.setTempo(118);
       a.setIntensity(1, 0.5);
-      await this.cues([['fist', 0], ['shield', 2], ['laser', 4], ['fist', 6], ['shield', 8], ['fist', 10], ['laser', 12], ['rocket', 14]], 2, 'lunge');
-      await this.together();
+      await this.cues([['fist', 0], ['shield', 2], ['laser', 4], ['shield', 6], ['fist', 8], ['rocket', 10]], 2, 'lunge');
       await this.beams();
     } finally {
       this.rings.clear();
@@ -1518,7 +1516,7 @@ export class BossGame extends ArcadeGame {
     const fill = box.querySelector<HTMLElement>('.pr u')!;
     const h = (this.hammer = { n: 0, heat: 0 });
     this.rings.mash(true);
-    const NEED = 84;
+    const NEED = 50;
     let got = 0;
     let t = 0;
     let last = this.partT;
@@ -1528,7 +1526,7 @@ export class BossGame extends ArcadeGame {
         await this.pause(0);
         t += this.partT - last;
         last = this.partT;
-        got = h.n + Math.max(0, t - 6.5) * 14;
+        got = h.n + Math.max(0, t - 5) * 14;
         fill.style.width = `${Math.min(100, (got / NEED) * 100)}%`;
         // the monster would like to know if he's broken
         g.nosy = clamp((t - 0.6) / 1.6, 0, 1);
@@ -1612,8 +1610,8 @@ export class BossGame extends ArcadeGame {
         t += dt;
         const push = clamp(h.heat / 16, 0, 1.6);
         // first it's the stronger one, whatever they do. Then it's up to them (and it can't go wrong)
-        if (t < 3.3) u = damp(u, 0.08 + 0.08 * push, 1.3, dt);
-        else u += dt * (0.05 + 0.105 * push + Math.max(0, t - 10) * 0.035);
+        if (t < 2.8) u = damp(u, 0.08 + 0.08 * push, 1.5, dt);
+        else u += dt * (0.07 + 0.13 * push + Math.max(0, t - 8) * 0.04);
         g.clash = u + Math.sin(t * 3.4) * 0.018;
         this.count = Math.min(this.count, Math.max(1, Math.round(from * (1 - clamp((u - 0.15) / 0.85, 0, 1)))));
         if (t > 2.6 && !this.said.has('more')) {
@@ -1691,14 +1689,14 @@ export class BossGame extends ArcadeGame {
       k.to.jaw = 1;
       k.to.flutter = 0.35;
       this.bullets.fire(k.mouth(v).clone(), Bullets.lanes(n), 0.95);
-      await this.pause(1.15);
+      await this.pause(1.1);
       k.to.jaw = 0.25;
       k.to.flutter = 0;
-      await this.pause(1.25);
+      await this.pause(1);
     }
     k.to.jaw = k.to.lean = 0;
     k.face.set('look');
-    await this.pause(1.4);
+    await this.pause(1.2);
   }
 
   private async doLetters(secs: number, rate: number): Promise<void> {
@@ -1739,12 +1737,12 @@ export class BossGame extends ArcadeGame {
     // from above, so everybody can see the whole cake
     this.look(V(0, 27, 41), V(0, 3.5, 3.5), 50, 2.2);
     await this.pause(1.6);
-    for (const [i, [share, secs, words]] of ([[0.3, 3.3, T.pie1], [0.16, 2.8, T.pie2], [0.085, 2.7, T.pie3]] as const).entries()) {
+    for (const [i, [share, secs, words]] of ([[0.3, 3.3, T.pie1], [0.085, 3, T.pie2]] as const).entries()) {
       k.to.charge = 1;
       this.pie.serve(share, secs, [...words]);
       this.tagPie(this.pie.labels);
       if (i === 0) this.once('pie', KEDE.pie);
-      if (i === 2) this.comment(KEDE.pie2, true);
+      if (i === 1) this.comment(KEDE.pie2, true);
       await this.pause(secs);
       k.to.charge = 0;
       this.tagPie();
@@ -2268,7 +2266,7 @@ export class BossGame extends ArcadeGame {
     this.sound('cheer', { vol: 0.8 });
     this.show.stage.fx.rain(200);
     await this.say(KEDE.points, { bubble: false });
-    await this.wait(2.2);
+    await this.wait(1.4);
     sign.classList.add('out');
     a.setIntensity(0.6, 1);
     await this.say(KEDE.back);

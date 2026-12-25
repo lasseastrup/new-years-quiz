@@ -46,7 +46,7 @@ export const RUNNING_ORDER: SceneDef[] = [
 
   // ── KURVEBOLD: det ligner butikken … men det er det ikke ──
   // Alle spiller sammen mod aftenens monster (tekster: content/spil/kede.ts).
-  { id: 'boss', title: 'Butikken åbner (eller gør den?)', secs: 505, create: (s) => new BossGame(s) },
+  { id: 'boss', title: 'Butikken åbner (eller gør den?)', secs: 430, create: (s) => new BossGame(s) },
 
   // ── FINALERUNDEN – alle på holdene spiller ──
   // Først bruger holdene deres point i Kurts butik (opgraderinger til finalen),

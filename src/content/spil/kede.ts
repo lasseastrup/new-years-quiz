@@ -130,10 +130,9 @@ export const KEDE_TEKST = {
   pie: 'Lagkagediagram',
   stomp: 'Næste slide',
   beam: 'Projektor',
-  /** Lagkagen: først det gode stykke, så resten. */
-  pie1: ['SJOVT 30 %', 'KEDELIGT', 'GAB', 'MØDE', 'KEDELIGT'],
-  pie2: ['SJOVT 15 %', 'MEGET KEDELIGT', 'GAB', 'SKEMA', 'BILAG'],
-  pie3: ['SJOVT 2 %', 'KEDELIGT', 'KEDELIGT', 'KEDELIGT', 'KEDELIGT'],
+  /** Lagkagen, de to gange den bliver serveret: først det gode stykke, så resten. */
+  pie1: ['SJOVT 30 %', 'KEDELIGT', 'GAB', 'MØDE', 'MEGET KEDELIGT'],
+  pie2: ['SJOVT 2 %', 'KEDELIGT', 'SKEMA', 'KEDELIGT', 'BILAG'],
 
   // Skiftet: monsteret holder pause (på dets skærm, på dets krus og på dets kiks)
   break: ['Pause', '10 sekunder'],

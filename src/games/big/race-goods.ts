@@ -280,7 +280,7 @@ export class Goods {
       if (c.aloft) this.balloons[i].rotation.set(Math.sin(t * 1.3 + i) * 0.07, Math.sin(t * 0.5) * 0.3, Math.sin(t * 1.1 + i) * 0.08);
       if (!k.racing) continue;
       if (k.shield > 0) {
-        const s = smoothstep(k.shield, 0, 0.25) * (k.shield < 2 && Math.sin(t * 22) > 0.4 ? 0.9 : 1);
+        const s = smoothstep(k.shield, 0, 0.25) * (k.shield < 2 ? 0.94 + 0.06 * Math.cos(t * 13) : 1);
         q0.setFromEuler(e0.set(0.1 * Math.sin(t * 3 + i), t * 2.4, 0.1 * Math.cos(t * 2.6)));
         c.root.getWorldPosition(v0);
         v0.y += 1.05 + 0.12 * Math.sin(t * 4 + i);

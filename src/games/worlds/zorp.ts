@@ -832,7 +832,7 @@ export class Zorp implements Resident {
       // thin rings of light run down a funnel that closes round the target
       u.uFill.value = 0;
       u.uFront.value = 0.2 + 1.2 * clamp((t - 0.25) / 0.3, 0, 1);
-      u.uPower.value = clamp((t - 0.25) / 0.25, 0, 1) * (0.75 + 0.25 * Math.sin(t * 70));
+      u.uPower.value = clamp((t - 0.25) / 0.25, 0, 1) * (0.85 + 0.15 * Math.sin(t * 9));
       u.uR0.value = 0.34;
       u.uR1.value = this.reach * lerp(1.7, 0.2, aim * aim);
     } else {

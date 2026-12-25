@@ -367,12 +367,12 @@ export class Kurt3D {
       c.position.y = 0.56 + k * 0.1;
     });
 
-    // thruster flicker
-    const f = 0.85 + Math.random() * 0.3;
+    // the flame breathes. (Never anything new every frame: his light falls on all that's around him.)
+    const f = 1 + Math.sin(t * 9.1) * 0.07 + Math.sin(t * 14.3 + 1) * 0.05;
     this.flame.scale.set(0.7 + 0.3 * this.thrust, f * this.thrust, 0.7 + 0.3 * this.thrust);
     this.flame.position.y = 0.05 - 0.45 * f * this.thrust;
-    this.flame.material.opacity = 0.55 + Math.random() * 0.3;
-    this.thrusterLight.intensity = 2 * f;
+    this.flame.material.opacity = 0.7 + Math.sin(t * 11.7 + 2) * 0.08;
+    this.thrusterLight.intensity = 2 + Math.sin(t * 5.3) * 0.12;
 
     // face
     this.blinkT -= dt;

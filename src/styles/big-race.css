@@ -142,7 +142,7 @@
 
 /* the finish: nothing in the way of the picture, and then a photograph with a white edge */
 .ar.race.final :is(.rc-map, .rc-top, .rc-place, .rc-item, .rc-mate, .rc-job, .rc-name, .rc-cream) { opacity: 0; transition: opacity .25s; }
-.rc-flash { position: absolute; inset: 0; z-index: 9; background: #fff; animation: rc-flash .8s ease-out forwards; }
+.rc-flash { position: absolute; inset: 0; z-index: 9; background: #fff; opacity: .5; animation: rc-flash .8s ease-out forwards; }
 @keyframes rc-flash { to { opacity: 0; } }
 /* (what Kurt was saying is old news; on the podium he gets the top of the screen) */
 .ar.race.won .ar-caption { top: 14px; bottom: auto; max-width: 960px; font-size: 34px; }
