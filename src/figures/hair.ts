@@ -409,10 +409,11 @@ const CUTS: Record<HairId, Cut> = {
     pulled(m, dye, 1.98, -0.12);
     fringe(m, dye, 1);
     for (const s of [-1, 1]) {
-      const [x, y, z] = scalp(s * 1.95, -0.16, 0.05);
+      const [x, y, z] = scalp(s * 1.8, -0.1, 0.05);
       const p = new Model();
-      const long = 0.62;
-      const path = (t: number): V3 => [s * (0.03 * S(t * PI) + 0.012), -long * t - 0.02, 0.13 * soft(0, 0.7, t) + 0.05 * t];
+      const long = 0.6;
+      // out from the head and then down on the outside of the shoulder (straight down it would hang right through it)
+      const path = (t: number): V3 => [s * (0.012 + 0.2 * soft(-0.1, 0.62, t)), -long * (t - 0.16 * S(t * PI)) - 0.01, 0.09 * soft(0, 0.7, t)];
       braid(p, dye, path, long, 0.058, 5);
       p.add(ball(0.066, 18, 12), dye(), 'hair', [0, 0, 0]);
       const e = path(1);
@@ -423,7 +424,16 @@ const CUTS: Record<HairId, Cut> = {
         p.add(lock([[e[0], e[1], e[2]], [e[0] + C(a) * 0.04, e[1] - 0.055, e[2] + S(a) * 0.036], [e[0] + C(a) * 0.024, e[1] - 0.14 - 0.03 * rnd(), e[2] + S(a) * 0.02]], 0.03, 0.02, { rings: 8, strands: 4, from: [e[0], e[1] - 0.08, e[2]] }), dye(), 'hair');
       }
       bow(p, c.team, 'satin', [e[0], e[1] + 0.012, e[2] + 0.052], [0.1, s * 0.2, 0], 0.115, 0.75);
-      parts.push({ model: p, at: [x, y, z], move: swing(1.5, 6) });
+      const hang = swing(1.5, 6);
+      parts.push({
+        model: p,
+        at: [x, y, z],
+        // (it swings out from the shoulder, but not into it)
+        move: (o, w) => {
+          hang(o, w);
+          o.rotation.z = s * Math.max(-0.05, s * o.rotation.z);
+        },
+      });
     }
   },
 

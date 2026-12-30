@@ -161,11 +161,11 @@ const HATS: Record<Exclude<HatId, 'none'>, Hatter> = {
   propel: (m, parts, c) => {
     const side = line([[0, 0.462], [0.06, 0.466], [0.14, 0.452], [0.245, 0.405], [0.325, 0.32], [0.375, 0.2], [0.392, 0.08], [0.394, 0]]);
     for (let i = 0; i < 8; i++) {
-      // each piece bulges a little between the seams
+      // each piece bulges a little between the seams (but not down at the band: it would show through)
       m.add(sheet((u, v) => {
         const a = ((i + u) / 8) * PI * 2;
         const y = 0.394 * S(v * PI * 0.5);
-        const r = (v > 0.999 ? 0.002 : side(y)) * (1 + 0.022 * S(u * PI));
+        const r = (v > 0.999 ? 0.002 : side(y)) * (1 + 0.022 * S(u * PI) * soft(0.1, 0.45, v));
         return [S(a) * r, y, C(a) * r * 0.97];
       }, 0.012, 9, 14), ['#ff4757', '#ffd32a', '#2ed573', '#1e90ff'][i % 4], 'cotton', [0, 0.15, -0.02], [-0.13, 0, 0]);
       const a = (i / 8) * PI * 2;
