@@ -4,7 +4,7 @@ import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bow, swing } from './hair.ts';
 import type { Look, OutfitId } from './looks.ts';
 import { J, onArm, onChest, onLeg, type Limb } from './rig.ts';
-import { ball, block, bodySkin, chance, hand, onBody, pill, plate, post, ring, seat, sheet, shoe, soft, sole, spike, star, tube, turned, type Fit, type Grip, type ShoeId } from './sculpt.ts';
+import { ball, block, bodySkin, chance, hand, onBody, onChestAt, pill, plate, post, ring, seat, sheet, shoe, soft, sole, spike, star, tube, turned, type Fit, type Grip, type ShoeId } from './sculpt.ts';
 import { Model, type Made, type Paint, type Part, type Stuff, type V3 } from './stuff.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -38,6 +38,8 @@ export interface Dressed {
   cape?: { color: string; lining: string };
   /** The scarf is made of something finer than wool. */
   scarf?: Stuff;
+  /** How far out the pin with the letter sits, when there's something under it. */
+  pin?: number;
 }
 
 const mixed = (a: THREE.ColorRepresentation, b: THREE.ColorRepresentation, k: number): string => `#${new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString()}`;
@@ -67,22 +69,40 @@ function sleeves(t: Tailor, paint: Paint, made: Stuff | Made, o: { r?: number; w
   }
 }
 
+interface LegCut {
+  r?: number;
+  end?: number;
+  low?: number;
+  folds?: number;
+}
+/** How thick a trouser leg is, k = how far down (0–1) and a = how far round. */
+const legWide = (o: LegCut) => (k: number, a: number): number =>
+  lerp(o.r ?? 0.148, o.end ?? 0.118, soft(0.05, 0.95, k)) + (o.folds ?? 1) * (0.005 * S(k * 38 + C(a) * 1.4) * Math.exp(-(((k - 0.56) / 0.14) ** 2)) + 0.006 * S(k * 44 + S(a) * 1.7) * soft(0.74, 0.95, k));
+/** A stripe down the outside of a trouser leg, lying on the cloth. `turn` = how far from the very side. */
+const legStripe = (o: LegCut, i: number, wide: number, turn = 0): THREE.BufferGeometry =>
+  sheet((u, v) => {
+    const a = (i ? 1 : -1) * PI * 0.5 + turn + (u - 0.5) * wide;
+    const low = o.low ?? -0.585;
+    const y = -0.03 - v * (-low - 0.05);
+    const r = legWide(o)((0.02 - y) / (0.02 - low), -a) + 0.0015;
+    return [S(a) * r, y, C(a) * r];
+  }, 0.006, 6, 30);
+
 /** Both trouser legs and the seat. */
-function trousers(t: Tailor, paint: Paint, made: Stuff | Made, o: { r?: number; end?: number; low?: number; folds?: number; turnUp?: { paint: Paint; made: Stuff | Made } | null; wide?: number } = {}): void {
-  const r = o.r ?? 0.148;
+function trousers(t: Tailor, paint: Paint, made: Stuff | Made, o: LegCut & { turnUp?: { paint: Paint; made: Stuff | Made } | null; wide?: number } = {}): void {
   const e = o.end ?? 0.118;
   const low = o.low ?? -0.585;
-  const f = o.folds ?? 1;
   t.m.on(J.body).add(seat(o.wide ?? 1), paint, made);
   for (const i of [0, 1]) {
     t.m.on(onLeg(i)).add(
-      tube([[0, 0.02, 0], [0, -0.2, 0.004], [0, -0.4, 0], [0, low, 0]], (k, a) => lerp(r, e, soft(0.05, 0.95, k)) + f * (0.005 * S(k * 38 + C(a) * 1.4) * Math.exp(-(((k - 0.56) / 0.14) ** 2)) + 0.006 * S(k * 44 + S(a) * 1.7) * soft(0.74, 0.95, k)), { sides: 24, rings: 30, end: 0.3 }),
+      tube([[0, 0.02, 0], [0, -0.2, 0.004], [0, -0.4, 0], [0, low, 0]], legWide(o), { sides: 24, rings: 30, end: 0.3 }),
       paint, made,
     );
     if (o.turnUp) t.m.add(turned([[e - 0.004, -0.05], [e + 0.012, -0.052], [e + 0.022, -0.04], [e + 0.021, 0.03], [e + 0.01, 0.042], [e - 0.006, 0.04]], { seg: 28, rows: 3 }), o.turnUp.paint, o.turnUp.made, [0, low + 0.045, 0]);
   }
 }
 
+// ('boot' has a wide shaft and is worn outside the trousers; under a trouser leg it would stick out through the cloth)
 interface ShoeOpts {
   /** Top, toe, sole, and what it's made of. */
   main: string;
@@ -95,7 +115,8 @@ interface ShoeOpts {
 }
 function shoes(t: Tailor, kind: ShoeId, o: ShoeOpts): void {
   const z = o.scale ?? 1.16;
-  const paint: Paint = (_x, y, z0, c) => void c.set(o.toe && z0 > 0.165 * z && y + G < 0.115 * z ? o.toe : o.main);
+  const toe = new THREE.Color(o.toe ?? o.main);
+  const paint: Paint = (_x, y, z0, c) => void c.set(o.main).lerp(toe, soft(0.157 * z, 0.173 * z, z0) * soft(0.123 * z, 0.107 * z, y + G));
   const thick = o.thick ?? 0.036;
   for (const i of [0, 1]) {
     // (toes a little outwards)
@@ -146,10 +167,10 @@ function scarf(t: Tailor, made: Stuff): void {
 }
 
 /** A round enamel pin with the first letter of the name. */
-function pin(t: Tailor, fit: Fit, initial: string): void {
+function pin(t: Tailor, fit: Fit, initial: string, out = 0): void {
   const turn = -0.58;
   const y = 1.165;
-  const [x, , z] = onBody(fit, t.grown, turn, y, 0.004);
+  const [x, , z] = onBody(fit, t.grown, turn, y, 0.004 + out);
   const rot: V3 = [-0.12, turn * 0.92, 0];
   const e = new THREE.Euler(...rot, 'YXZ');
   const q = new THREE.Quaternion().setFromEuler(e);
@@ -210,11 +231,10 @@ function lapels(t: Tailor, fit: Fit, color: string, made: Stuff | Made, low: num
   for (const s of [-1, 1]) {
     t.m.on(J.chest).add(sheet((u, v) => {
       const y = lerp(low, high, v);
-      const [, , z] = onBody(fit, t.grown, 0, y);
-      // broad over the chest, with a notch near the collar
+      // broad over the chest, with a notch near the collar, and in under the scarf (not out over the shoulder)
       const wide = 0.016 + 0.105 * Math.pow(S(Math.min(1, v * 1.12) * PI * 0.62), 1.6) - (v > 0.74 && v < 0.82 ? 0.03 * (1 - Math.abs(v - 0.78) / 0.04) : 0);
-      const x = half(y) - 0.012 + u * wide;
-      return onBody(fit, t.grown, (s * (s > 0 ? x : half(y) - 0.012 + (1 - u) * wide)) / z, y, 0.012 + 0.012 * S((s > 0 ? u : 1 - u) * PI) + 0.004);
+      const k = s > 0 ? u : 1 - u;
+      return onChestAt(fit, t.grown, s * (Math.min(0.13, half(y) - 0.012) + k * wide), y, 0.016 + 0.012 * S(k * PI));
     }, 0.012, 9, 28), color, made);
   }
 }
@@ -295,14 +315,11 @@ const WARDROBE: Record<OutfitId, Cut> = {
     torso(t, 'shirt', t.main, sequins);
     sleeves(t, t.main, sequins, { folds: 0.6, cuff: { paint: '#ffffff', made: 'cotton', high: 0.05, wide: -0.002 } });
     const black = '#17151f';
-    trousers(t, black, { of: 'satin', rough: 0.45 }, { r: 0.142, end: 0.108 });
+    const cut: LegCut = { r: 0.142, end: 0.108 };
+    trousers(t, black, { of: 'satin', rough: 0.45 }, cut);
     for (const i of [0, 1]) {
       // a stripe of sequins down the side of each leg, and gold cufflinks
-      t.m.on(onLeg(i)).add(sheet((u, v) => {
-        const a = (i ? 1 : -1) * PI * 0.5 + (u - 0.5) * 0.5;
-        const r = lerp(0.149, 0.114, v) + 0.004;
-        return [S(a) * r, -0.05 - v * 0.52, C(a) * r];
-      }, 0.006, 6, 20), t.main, sequins);
+      t.m.on(onLeg(i)).add(legStripe(cut, i, 0.5), t.main, sequins);
       t.m.on(J.fore[i]).add(ball(0.014, 12, 10), '#ffd76a', 'gold', [(i ? 1 : -1) * 0.106, -0.425, 0.0]);
     }
     const half = (y: number) => 0.02 + Math.max(0, y - 0.8) * 0.3;
@@ -313,7 +330,7 @@ const WARDROBE: Record<OutfitId, Cut> = {
     // a handkerchief in the breast pocket, on the side without the pin
     for (const [a, h] of [[0.5, 0.05], [0.58, 0.06], [0.66, 0.045]]) t.m.add(spike(0.026, h, 4), '#ffffff', 'satin', onBody('shirt', t.grown, a, 1.2 + h * 0.3, 0.012), [0, a, 0], [1, 1, 0.4]);
     shoes(t, 'smart', { main: '#ffcf4a', sole: '#17151f', made: { of: 'gold', rough: 0.26 }, thick: 0.026 });
-    return { fit: 'shirt', scarf: 'satin' };
+    return { fit: 'shirt', scarf: 'satin', pin: 0.024 };
   },
 
   /** A dinner jacket with silk lapels, a waistcoat, and a flower in the buttonhole. */
@@ -322,7 +339,8 @@ const WARDROBE: Record<OutfitId, Cut> = {
     const cloth: Made = { of: 'cotton', fine: 1.3 };
     torso(t, 'shirt', black, cloth);
     sleeves(t, black, cloth, { folds: 0.8, cuff: { paint: '#ffffff', made: 'cotton', high: 0.05, wide: -0.002 } });
-    trousers(t, black, cloth, { r: 0.142, end: 0.108 });
+    const cut: LegCut = { r: 0.142, end: 0.108 };
+    trousers(t, black, cloth, cut);
     const half = (y: number) => 0.024 + Math.max(0, y - 0.82) * 0.34;
     shirtFront(t, 'shirt', '#ffffff', 0.8, 1.36, half, '#1a1a26');
     lapels(t, 'shirt', '#0f0f18', { of: 'satin', rough: 0.2 }, 0.81, 1.375, half);
@@ -340,10 +358,10 @@ const WARDROBE: Record<OutfitId, Cut> = {
     t.m.add(ball(0.026, 12, 8), '#2f9e4f', 'cotton', [at[0] + 0.02, at[1] - 0.024, at[2] - 0.004], [0, 0.5, 0.7], [1, 0.5, 0.25]);
     for (const i of [0, 1]) {
       t.m.on(J.fore[i]).add(ball(0.0135, 12, 10), t.main, 'gem', [(i ? 1 : -1) * 0.104, -0.425, 0]);
-      t.m.on(onLeg(i)).add(tube([[(i ? 1 : -1) * 0.146, -0.05, 0], [(i ? 1 : -1) * 0.13, -0.3, 0], [(i ? 1 : -1) * 0.112, -0.56, 0]], () => 0.009, { sides: 6, rings: 20, flat: 0.5 }), '#0c0c14', 'satin');
+      t.m.on(onLeg(i)).add(legStripe(cut, i, 0.24), '#0c0c14', { of: 'satin', rough: 0.2 });
     }
     shoes(t, 'smart', { main: '#14141c', sole: '#0b0b10', made: 'patent', thick: 0.026, laces: '#2a2a36' });
-    return { fit: 'shirt', scarf: 'satin' };
+    return { fit: 'shirt', scarf: 'satin', pin: 0.024 };
   },
 
   /** A dotted dress with puffed sleeves, a wide skirt with lace under it, and a big bow at the back. */
@@ -631,8 +649,8 @@ const WARDROBE: Record<OutfitId, Cut> = {
     t.m.add(post(0.052, 0.03, 0.008, 28).rotateX(PI / 2), '#ffffff', 'plastic', [0, 1.17, -0.478]);
     t.m.add(block(0.006, 0.04, 0.008, 0.002), '#ff2a3c', 'plastic', [0.008, 1.182, -0.497], [0, 0, -0.6]);
     t.m.add(tube([[-0.06, 1.38, -0.42], [0, 1.44, -0.43], [0.06, 1.38, -0.42]], () => 0.017, { sides: 9, rings: 14 }), '#2b2f45', 'rubber');
-    shoes(t, 'boot', { main: '#6a4326', sole: '#2a1c14', laces: '#e8d2ae', thick: 0.044 });
-    return { fit: 'puffy', glove: { paint: times(hide, 0.5), made: 'leather' } };
+    shoes(t, 'sneaker', { main: '#6a4326', sole: '#2a1c14', laces: '#e8d2ae', thick: 0.044 });
+    return { fit: 'puffy', pin: 0.024, glove: { paint: times(hide, 0.5), made: 'leather' } };
   },
 
   /** Dungarees with brass buttons, orange stitching, a tool in the pocket – and a checked shirt. */
@@ -684,8 +702,8 @@ const WARDROBE: Record<OutfitId, Cut> = {
     t.m.add(ring(0.027, 0.0105, 22, 8, PI * 1.55), '#dfe5f0', 'steel', on(0.045, 1.168, 0.046), [-0.1, 0, 0.9]);
     t.m.add(post(0.0085, 0.1, 0.002, 6), '#ffb52e', 'plastic', on(-0.045, 1.085, 0.045), [-0.1, 0, 0.1]);
     t.m.add(spike(0.0085, 0.024, 8), '#f3d9ae', 'wood', on(-0.05, 1.147, 0.045), [-0.1, 0, 0.1]);
-    shoes(t, 'boot', { main: '#b8763a', sole: '#3a2417', laces: '#fff0cf', thick: 0.046 });
-    return { fit: 'shirt' };
+    shoes(t, 'sneaker', { main: '#b8763a', sole: '#3a2417', laces: '#fff0cf', thick: 0.046 });
+    return { fit: 'shirt', pin: 0.03 };
   },
 
   /** A knight: hammered plates over chain mail, and a coat of arms. */
@@ -773,16 +791,13 @@ const WARDROBE: Record<OutfitId, Cut> = {
     // a big star on the chest, sewn on
     const p = onBody('puffy', t.grown, 0.02, 1.03, 0.014);
     t.m.add(STARS(0.078, 0.022), t.light, 'velvet', p, [-0.05, 0.02, 0.12]);
-    trousers(t, '#3a3f58', fleece, { r: 0.156, end: 0.12, folds: 1.3, low: -0.55 });
+    const cut: LegCut = { r: 0.156, end: 0.12, folds: 1.3, low: -0.55 };
+    trousers(t, '#3a3f58', fleece, cut);
     for (const i of [0, 1]) {
       t.m.on(J.shin[i]).add(turned([[0.098, -0.6], [0.118, -0.6], [0.124, -0.57], [0.12, -0.535], [0.104, -0.53]], { seg: 30 }), '#2a2e44', 'rib');
-      for (const k of [-0.16, 0.16]) t.m.on(onLeg(i)).add(sheet((u, v) => {
-        const a = (i ? 1 : -1) * PI * 0.5 + k + (u - 0.5) * 0.14;
-        const r = lerp(0.161, 0.128, v);
-        return [S(a) * r, -0.04 - v * 0.49, C(a) * r];
-      }, 0.006, 4, 20), t.main, 'cotton');
+      for (const k of [-0.16, 0.16]) t.m.on(onLeg(i)).add(legStripe(cut, i, 0.14, k), t.main, 'cotton');
     }
-    shoes(t, 'boot', { main: t.main, toe: '#fbfbff', laces: '#ffffff', made: 'cotton', thick: 0.046 });
+    shoes(t, 'sneaker', { main: t.main, toe: '#fbfbff', laces: '#ffffff', made: 'cotton', thick: 0.046 });
     return { fit: 'puffy' };
   },
 };
@@ -803,7 +818,7 @@ export function dress(o: { look: Look; grown: boolean; main: string; team: strin
   };
   const dressed = WARDROBE[o.look.outfit](t);
   scarf(t, dressed.scarf ?? 'knit');
-  if (o.initial) pin(t, dressed.fit, o.initial);
+  if (o.initial) pin(t, dressed.fit, o.initial, dressed.pin);
   // the light doesn't get in under the arms, under the scarf or between the legs
   return { model: t.m, parts: t.parts, limbs: t.limbs, dressed };
 }

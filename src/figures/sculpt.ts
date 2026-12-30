@@ -561,13 +561,26 @@ function bodyClay(fit: Fit, grown: boolean): Clay {
   return k;
 }
 /** The upper body in its clothes, with a stub for each arm. */
-export const bodySkin = (fit: Fit, grown: boolean): THREE.BufferGeometry => once(`body-${fit}-${grown}`, () => bodyClay(fit, grown).skin());
+export const bodySkin = (fit: Fit, grown: boolean): THREE.BufferGeometry =>
+  once(`body-${fit}-${grown}`, () => {
+    const g = bodyClay(fit, grown).skin();
+    // (round an arm the cloth is sewn like a sleeve, see `open` in stuff.ts)
+    g.userData.sleeves = true;
+    return g;
+  });
 /** A point on the clothes: how far round (0 = the middle of the chest), and how high up. */
 export function onBody(fit: Fit, grown: boolean, turn: number, y: number, out = 0): V3 {
   const g = girth(fit, grown);
   const d: V3 = [Math.sin(turn), 0, Math.cos(turn)];
   const r = bodyClay(fit, grown).reach([0, y, g.c(y)], d, 1) + out;
   return [d[0] * r, y, g.c(y) + d[2] * r];
+}
+/** The same, but found by how far it is to the side (x), also where the chest runs into the shoulders. */
+export function onChestAt(fit: Fit, grown: boolean, x: number, y: number, out = 0): V3 {
+  const c = girth(fit, grown).c(y);
+  let turn = 0;
+  for (let k = 0; k < 4; k++) turn = Math.asin(Math.max(-0.97, Math.min(0.97, x / bodyClay(fit, grown).reach([0, y, c], [Math.sin(turn), 0, Math.cos(turn)], 1))));
+  return onBody(fit, grown, turn, y, out);
 }
 
 /** The seat of the trousers, down to where the legs begin. */
@@ -612,6 +625,9 @@ export const shoe = (kind: ShoeId): THREE.BufferGeometry =>
   once(`shoe-${kind}`, () => {
     const c = new Clay([-0.19, -0.03, -0.2], [0.19, 0.34, 0.32], 0.0135);
     const s = '#ffffff';
+    // straight sides all the way down to the sole (an egg on a plate has air under its edges, and that shows when somebody jumps)
+    const side = (y: number, z: number, rx: number, rz: number) =>
+      c.shape([-rx, 0, z - rz], [rx, y, z + rz], s, 0.02, (px, py, pz) => Math.max((Math.hypot(px / rx, (pz - z) / rz) - 1) * Math.min(rx, rz), py - y, -py));
     if (kind === 'paw') {
       c.egg([0, 0.08, 0.05], [0.125, 0.085, 0.16], s);
       for (const [x, z] of [[-0.075, 0.17], [0, 0.2], [0.075, 0.17]]) c.egg([x, 0.062, z], [0.05, 0.055, 0.06], s, 0.03);
@@ -620,11 +636,15 @@ export const shoe = (kind: ShoeId): THREE.BufferGeometry =>
       c.egg([0, 0.1, 0.075], [0.118, 0.09, 0.175], s);
       c.egg([0, 0.1, -0.035], [0.112, 0.095, 0.11], s, 0.05);
       c.limb([0, 0.14, -0.01], [0, 0.27, 0], 0.115, 0.125, s, 0.04);
+      side(0.1, 0.075, 0.114, 0.17);
+      side(0.1, -0.035, 0.108, 0.106);
       c.warp((d, _x, y) => d + 0.006 * Math.cos(y * 88) * soft(0.13, 0.17, y));
     } else if (kind === 'smart') {
       c.egg([0, 0.066, 0.125], [0.083, 0.048, 0.128], s);
       c.egg([0, 0.084, -0.01], [0.078, 0.066, 0.115], s, 0.05);
       c.limb([0, 0.09, -0.02], [0, 0.18, -0.01], 0.078, 0.08, s, 0.04);
+      side(0.066, 0.125, 0.081, 0.124);
+      side(0.084, -0.01, 0.076, 0.111);
     } else {
       const high = kind === 'boot';
       c.egg([0, 0.078, 0.125], [0.094, 0.062, 0.104], s);
@@ -632,6 +652,9 @@ export const shoe = (kind: ShoeId): THREE.BufferGeometry =>
       c.egg([0, 0.1, -0.05], [0.08, 0.085, 0.068], s, 0.04);
       c.limb([0, 0.13, 0.035], [0, 0.18, -0.005], 0.062, 0.075, s, 0.05);
       c.limb([0, 0.11, -0.02], [0, high ? 0.29 : 0.19, -0.005], 0.082, high ? 0.112 : 0.088, s, 0.045);
+      side(0.078, 0.125, 0.091, 0.1);
+      side(0.09, 0.03, 0.083, 0.12);
+      side(0.1, -0.05, 0.077, 0.064);
     }
     // flat underneath
     c.warp((d, _x, y) => Math.max(d, 0.02 - y));
