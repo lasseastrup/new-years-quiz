@@ -207,6 +207,8 @@ export class Cells {
       c.look = look;
       name.firstElementChild!.textContent = pair.map((x) => x.p.name).join(' & ');
       c.wide = name.offsetWidth;
+      // (right in its new place: a longer one would slide in from outside the picture)
+      c.at = null;
     }
     const to = this.spot(c, r, tall);
     const at = (c.at ??= { ...to });
