@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { NOISE3 } from '../engine/gfx/fur.ts';
 import { MAT_NOISE } from '../engine/gfx/materials.ts';
-import { BUMP } from '../engine/gfx/surface.ts';
+import { BUMP, SLOPES } from '../engine/gfx/surface.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  WHAT THE FIGURES ARE MADE OF
@@ -406,8 +406,36 @@ function open(geo: THREE.BufferGeometry): { pos: Float32Array; nor: Float32Array
   const again = new Map<number, number>();
   const extra: number[] = [];
   const out = Uint32Array.from(idx);
+  const sewn = new Map<number, [number, number]>();
   for (let i = 0; i < out.length; i += 3) {
     const t = [out[i], out[i + 1], out[i + 2]];
+    if (geo.userData.sleeves) {
+      // The beginning of an arm: here the pattern goes round the arm, as on the sleeve that comes next. (Round the body
+      // it would be pulled out into long stripes on top of the shoulder.) Where the two meet there's a seam.
+      const mid = (a: number) => (pos[t[0] * 3 + a] + pos[t[1] * 3 + a] + pos[t[2] * 3 + a]) / 3;
+      const side = Math.sign(mid(0));
+      if (Math.abs(mid(0)) > 0.2 + 0.35 * Math.max(0, 1.45 - mid(1))) {
+        const at = t.map((p) => {
+          // (the arm's own direction: from the chest, outwards and a little up)
+          const [x, y, z] = [pos[p * 3] * side - 0.17, pos[p * 3 + 1] - 1.265, pos[p * 3 + 2]];
+          return [Math.atan2(z, y * 0.96 - x * 0.28), x * 0.96 + y * 0.28];
+        });
+        const over = Math.max(...at.map((a) => a[0])) - Math.min(...at.map((a) => a[0])) > Math.PI;
+        t.forEach((p, k) => {
+          const more = over && at[k][0] < 0;
+          const key = p * 4 + (side > 0 ? 1 : 0) + (more ? 2 : 0);
+          let q = again.get(-1 - key);
+          if (q === undefined) {
+            q = n + extra.length;
+            extra.push(p);
+            again.set(-1 - key, q);
+            sewn.set(q, [(at[k][0] + (more ? Math.PI * 2 : 0)) * 0.14 / around, -at[k][1] / around]);
+          }
+          out[i + k] = q;
+        });
+        continue;
+      }
+    }
     const us = t.map((p) => u[p]);
     if (Math.max(...us) - Math.min(...us) < 0.5) continue;
     t.forEach((p, k) => {
@@ -435,8 +463,9 @@ function open(geo: THREE.BufferGeometry): { pos: Float32Array; nor: Float32Array
   });
   for (let i = 0; i < total; i++) {
     const p = i < n ? i : extra[i - n];
-    pat[i * 2] = u[p] + (i < n ? 0 : 1);
-    pat[i * 2 + 1] = pos[p * 3 + 1] / around;
+    const s = sewn.get(i);
+    pat[i * 2] = s ? s[0] : u[p] + (i < n ? 0 : 1);
+    pat[i * 2 + 1] = s ? s[1] : pos[p * 3 + 1] / around;
   }
   pos = p2;
   nor = n2;
@@ -476,7 +505,7 @@ const VERT_BODY = /* glsl */ `
 `;
 const FRAG_HEAD = /* glsl */ `
   #include <common>
-  uniform vec3 uRim; uniform float uSpark;
+  uniform vec3 uRim; uniform float uSpark; uniform int uSlopes;
   varying vec2 vPat; varying vec3 vObj; varying vec3 vStrand;
   flat varying vec4 vSurf; flat varying vec3 vInk; flat varying vec2 vPrint;
   vec3 gGlow = vec3(0.0);
@@ -531,113 +560,138 @@ const PRINT = /* glsl */ `
   }
 `;
 
-/** Threads, stitches, sequins, scales …: h = height (0–1), k = how deep, t = lighter or darker. */
+/**
+ * Threads, stitches, sequins, scales …: h = height (0–1), k = how deep, t = lighter or darker. The height is also worked
+ * out one pixel to the right and one pixel up (see SLOPES): then stitches are round, and not made of small squares.
+ */
 const GRAIN = /* glsl */ `
   #include <normal_fragment_maps>
   roughnessFactor = vSurf.y;
   metalnessFactor = vSurf.z * metalness;
   if (vPrint.x > 15.5) { metalnessFactor = mix(metalnessFactor, 0.95, gInk); roughnessFactor = mix(roughnessFactor, 0.3, gInk); }
   {
-    vec2 q = vPat;
-    vec2 fw = fwidth(q);
+    vec2 qx = dFdx(vPat); vec2 qy = dFdy(vPat); vec3 ox = dFdx(vObj); vec3 oy = dFdy(vObj);
+    vec2 fw = abs(qx) + abs(qy);
     float fine = 1.0 - smoothstep(0.2, 0.52, max(fw.x, fw.y));
-    float px = max(length(dFdx(vObj)), length(dFdy(vObj)));
-    float h = 0.5; float k = 0.0; float t = 0.0;
+    float px = max(length(ox), length(oy));
+    float h0 = 0.5; float k = 0.0; float t = 0.0; vec2 dh = vec2(0.0);
     #define nz(p, f) mix(0.5, mNoise3((p) * (f)), 1.0 - smoothstep(0.3, 0.8, px * (f)))
-    if (gId == 1) {
-      fine = 1.0 - smoothstep(0.08, 0.26, max(fw.x, fw.y));
-      vec2 s = sin(q * 6.28318);
-      h = 0.5 + 0.5 * s.x * s.y * fine; k = 0.0009;
-      t = (h - 0.5) * 0.07 + (nz(vObj, 7.0) - 0.5) * 0.09;
-    } else if (gId == 2) {
-      float u = abs(fract(q.x) - 0.5); float v = fract(q.y * 0.86 + u * 1.5) - 0.5;
-      float leg = 1.0 - smoothstep(0.06, 0.29, abs(u - 0.25));
-      h = mix(0.7, 0.18 + 0.82 * leg * sqrt(max(0.0, 1.0 - 2.5 * v * v)), fine); k = 0.0105;
-      t = (h - 0.7) * 0.5 + (nz(vObj, 60.0) - 0.5) * 0.14;
-    } else if (gId == 3) {
-      h = mix(0.6, pow(0.5 + 0.5 * cos(q.x * 6.28318), 0.7), fine); k = 0.016;
-      t = (h - 0.62) * 0.75 + (nz(vObj, 60.0) - 0.5) * 0.15;
-    } else if (gId == 4) {
-      float w = abs(fract(q.x + q.y) - 0.5) * 2.0;
-      float thread = mHash(floor(vec2(q.x + q.y, (q.x - q.y) * 0.5)));
-      h = mix(0.5, w, fine); k = 0.003;
-      float worn = nz(vObj, 3.4);
-      t = (h - 0.5) * 0.3 + (thread - 0.5) * 0.34 * fine + (worn - 0.5) * 0.55 + (nz(vObj * vec3(1.0, 0.18, 1.0), 40.0) - 0.5) * 0.22;
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.72, 0.88), clamp(t, 0.0, 0.5) * 0.45);
-    } else if (gId == 5) {
-      t = (nz(vObj, 5.0) - 0.5) * 0.3 + (nz(vObj, 70.0) - 0.5) * 0.16;
-    } else if (gId == 6) {
-      h = nz(vObj, 58.0) * 0.55 + nz(vObj + 4.0, 110.0) * 0.45; k = 0.0024;
-      t = (h - 0.5) * 0.24 + (nz(vObj, 6.0) - 0.5) * 0.2;
-      roughnessFactor += (0.5 - h) * 0.25;
-    } else if (gId == 7 || gId == 16) {
-      bool big = gId == 7;
-      vec2 c = vec2(q.x + 0.5 * mod(floor(q.y * 1.12), 2.0), q.y * 1.12); vec2 id = floor(c); vec2 f = fract(c) - 0.5;
-      vec3 r = vec3(mHash(id + 1.3), mHash(id + 7.7), mHash(id + 13.1));
-      vec3 T = normalize(cross(normal, vec3(0.03, 1.0, 0.05))); vec3 B = cross(normal, T);
-      f += big ? vec2(0.0) : (r.xy - 0.5) * 0.36;
-      float disc = big ? 1.0 - smoothstep(0.42, 0.53, length(f)) : 1.0 - smoothstep(0.24, 0.36, length(f));
-      vec3 n2 = normalize(normal + (T * (r.x - 0.5) + B * (r.y - 0.5)) * (big ? 1.0 : 1.7) * fine);
-      // each one is a tiny mirror: now and then one of them catches a lamp
-      vec3 V = normalize(vViewPosition);
-      vec3 L = normalize(vec3(0.35, 0.8, 0.55));
-      float hit = pow(max(dot(reflect(-V, n2), L), 0.0), big ? 26.0 : 60.0) * (big ? 1.0 : step(0.72, r.z));
-      gGlow += (diffuseColor.rgb * 1.6 + 0.35) * hit * disc * (0.25 + 0.75 * fine) * (big ? 1.5 : 2.4) * uSpark;
-      t = big ? (disc - 0.85) * 0.75 + (r.z - 0.5) * 0.4 * fine : (r.z - 0.35) * 0.55 * fine * disc;
-      normal = big ? normalize(mix(normal, n2, 0.85)) : normalize(mix(normal, n2, 0.55 * disc));
-      roughnessFactor = mix(roughnessFactor + 0.16, roughnessFactor, fine);
-    } else if (gId == 8) {
-      t = (nz(vObj, 34.0) - 0.5) * 0.05;
-    } else if (gId == 9) {
-      h = nz(vObj, 85.0) * 0.5 + nz(vObj + 3.0, 150.0) * 0.5; k = 0.0022;
-      t = (h - 0.5) * 0.3 + (nz(vObj, 7.0) - 0.5) * 0.12;
-    } else if (gId == 10) {
-      vec2 c = floor(q); bool over = mod(c.x + c.y, 2.0) < 0.5; vec2 f = fract(q) - 0.5;
-      float a = over ? f.x : f.y; float b = over ? f.y : f.x;
-      h = mix(0.6, sqrt(max(0.0, 1.0 - 3.2 * a * a)) * (1.0 - 1.1 * b * b), fine); k = 0.012;
-      t = (h - 0.65) * 0.8 + (mHash(c) - 0.5) * 0.3 * fine;
-    } else if (gId == 11) {
-      float a = nz(vObj * vec3(1.0, 0.1, 1.0), 26.0); float b = nz(vObj * vec3(1.0, 0.08, 1.0) + 9.0, 70.0);
-      h = a * 0.6 + b * 0.4; k = 0.004; t = (h - 0.5) * 1.0;
-    } else if (gId == 12) {
-      float a = nz(vObj, 22.0); float b = nz(vObj + 6.0, 52.0);
-      h = smoothstep(0.22, 0.6, a * 0.55 + b * 0.45); k = 0.014;
-      t = (h - 0.7) * 0.7 + (nz(vObj, 5.0) - 0.5) * 0.4;
-    } else if (gId == 13) {
-      h = nz(vObj, 13.0); k = 0.034; t = (nz(vObj, 30.0) - 0.5) * 0.25;
-      roughnessFactor += (nz(vObj + 2.0, 24.0) - 0.4) * 0.25;
-    } else if (gId == 14) {
-      vec2 c = vec2(q.x + 0.5 * mod(floor(q.y), 2.0), q.y); vec2 f = fract(c) - 0.5;
-      float ring = 1.0 - smoothstep(0.03, 0.19, abs(length(f) - 0.34));
-      h = mix(0.5, ring, fine); k = 0.02; t = mix(-0.25, (ring - 0.8) * 1.1, fine);
-    } else if (gId == 15) {
-      vec2 c = vec2(q.x + 0.5 * mod(floor(q.y), 2.0), q.y); vec2 f = fract(c) - vec2(0.5, 0.0);
-      float edge = length(vec2(f.x, f.y * 0.62)) ;
-      float d = smoothstep(0.62, 0.36, edge);
-      h = mix(0.5, d * (1.0 - f.y * 0.5), fine); k = 0.02;
-      t = mix(0.0, (d - 0.8) * 0.7 + (mHash(floor(c)) - 0.5) * 0.24, fine);
-    } else if (gId == 17) {
-      gGlow += diffuseColor.rgb * 1.9;
-      diffuseColor.rgb *= 0.0;
-    } else if (gId == 18) {
-      float a = mNoise(vec2(q.x, q.y * 2.0)); float b = mNoise(vec2(q.x * 2.7 + 5.0, q.y * 3.5));
-      h = mix(0.5, a * 0.6 + b * 0.4, fine); k = 0.02;
-      t = (h - 0.5) * 0.95 + (q.y - 0.55) * 0.22;
-    } else if (gId == 19) {
-      h = nz(vObj * vec3(1.0, 0.07, 1.0), 90.0); k = 0.0012; t = (h - 0.5) * 0.12;
-      roughnessFactor += (nz(vObj, 9.0) - 0.5) * 0.22;
-    } else if (gId == 20) {
-      float a = nz(vObj * vec3(1.0, 0.16, 1.0), 34.0); float b = sin(q.y * 5.0 + nz(vObj, 12.0) * 3.0);
-      h = a * 0.7 + 0.15 + b * 0.15; k = 0.007; t = (h - 0.5) * 0.55;
-    } else if (gId == 21) {
-      gGlow += diffuseColor.rgb * (0.35 + 0.9 * pow(max(dot(normalize(vViewPosition), normal), 0.0), 3.0));
-    } else if (gId == 22) {
-      h = nz(vObj * vec3(1.0, 0.25, 1.0), 9.0); k = 0.012; t = (h - 0.5) * 0.12;
-    } else if (gId == 23) {
-      h = nz(vObj, 40.0); k = 0.002; t = (h - 0.5) * 0.12;
+    for (int i = 0; i < uSlopes; i++) {
+      bool first = i == 0;
+      vec2 q = first ? vPat : vPat + (i == 1 ? qx : qy);
+      vec3 o = first ? vObj : vObj + (i == 1 ? ox : oy);
+      float h = 0.5;
+      if (gId == 1) {
+        fine = 1.0 - smoothstep(0.08, 0.26, max(fw.x, fw.y));
+        vec2 s = sin(q * 6.28318);
+        h = 0.5 + 0.5 * s.x * s.y * fine; k = 0.0009;
+        if (first) t = (h - 0.5) * 0.07 + (nz(o, 7.0) - 0.5) * 0.09;
+      } else if (gId == 2) {
+        float u = abs(fract(q.x) - 0.5); float v = fract(q.y * 0.86 + u * 1.5) - 0.5;
+        float leg = 1.0 - smoothstep(0.06, 0.29, abs(u - 0.25));
+        h = mix(0.7, 0.18 + 0.82 * leg * sqrt(max(0.0, 1.0 - 2.5 * v * v)), fine); k = 0.0105;
+        if (first) t = (h - 0.7) * 0.5 + (nz(o, 60.0) - 0.5) * 0.14;
+      } else if (gId == 3) {
+        h = mix(0.6, pow(max(0.0, 0.5 + 0.5 * cos(q.x * 6.28318)), 0.7), fine); k = 0.016;
+        if (first) t = (h - 0.62) * 0.75 + (nz(o, 60.0) - 0.5) * 0.15;
+      } else if (gId == 4) {
+        h = mix(0.5, abs(fract(q.x + q.y) - 0.5) * 2.0, fine); k = 0.003;
+        if (first) {
+          float thread = mHash(floor(vec2(q.x + q.y, (q.x - q.y) * 0.5)));
+          float worn = nz(o, 3.4);
+          t = (h - 0.5) * 0.3 + (thread - 0.5) * 0.34 * fine + (worn - 0.5) * 0.55 + (nz(o * vec3(1.0, 0.18, 1.0), 40.0) - 0.5) * 0.22;
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.72, 0.88), clamp(t, 0.0, 0.5) * 0.45);
+        }
+      } else if (gId == 5) {
+        t = (nz(o, 5.0) - 0.5) * 0.3 + (nz(o, 70.0) - 0.5) * 0.16;
+      } else if (gId == 6) {
+        h = nz(o, 58.0) * 0.55 + nz(o + 4.0, 110.0) * 0.45; k = 0.0024;
+        if (first) {
+          t = (h - 0.5) * 0.24 + (nz(o, 6.0) - 0.5) * 0.2;
+          roughnessFactor += (0.5 - h) * 0.25;
+        }
+      } else if (gId == 7 || gId == 16) {
+        bool big = gId == 7;
+        vec2 c = vec2(q.x + 0.5 * mod(floor(q.y * 1.12), 2.0), q.y * 1.12); vec2 id = floor(c); vec2 f = fract(c) - 0.5;
+        vec3 r = vec3(mHash(id + 1.3), mHash(id + 7.7), mHash(id + 13.1));
+        vec3 T = normalize(cross(normal, vec3(0.03, 1.0, 0.05))); vec3 B = cross(normal, T);
+        f += big ? vec2(0.0) : (r.xy - 0.5) * 0.36;
+        float disc = big ? 1.0 - smoothstep(0.42, 0.53, length(f)) : 1.0 - smoothstep(0.24, 0.36, length(f));
+        vec3 n2 = normalize(normal + (T * (r.x - 0.5) + B * (r.y - 0.5)) * (big ? 1.0 : 1.7) * fine);
+        // each one is a tiny mirror: now and then one of them catches a lamp
+        vec3 V = normalize(vViewPosition);
+        vec3 L = normalize(vec3(0.35, 0.8, 0.55));
+        float hit = pow(max(dot(reflect(-V, n2), L), 0.0), big ? 26.0 : 60.0) * (big ? 1.0 : step(0.72, r.z));
+        gGlow += (diffuseColor.rgb * 1.6 + 0.35) * hit * disc * (0.25 + 0.75 * fine) * (big ? 1.5 : 2.4) * uSpark;
+        t = big ? (disc - 0.85) * 0.75 + (r.z - 0.5) * 0.4 * fine : (r.z - 0.35) * 0.55 * fine * disc;
+        normal = big ? normalize(mix(normal, n2, 0.85)) : normalize(mix(normal, n2, 0.55 * disc));
+        roughnessFactor = mix(roughnessFactor + 0.16, roughnessFactor, fine);
+      } else if (gId == 8) {
+        t = (nz(o, 34.0) - 0.5) * 0.05;
+      } else if (gId == 9) {
+        h = nz(o, 85.0) * 0.5 + nz(o + 3.0, 150.0) * 0.5; k = 0.0022;
+        if (first) t = (h - 0.5) * 0.3 + (nz(o, 7.0) - 0.5) * 0.12;
+      } else if (gId == 10) {
+        vec2 c = floor(q); bool over = mod(c.x + c.y, 2.0) < 0.5; vec2 f = fract(q) - 0.5;
+        float a = over ? f.x : f.y; float b = over ? f.y : f.x;
+        h = mix(0.6, sqrt(max(0.0, 1.0 - 3.2 * a * a)) * (1.0 - 1.1 * b * b), fine); k = 0.012;
+        t = (h - 0.65) * 0.8 + (mHash(c) - 0.5) * 0.3 * fine;
+      } else if (gId == 11) {
+        float a = nz(o * vec3(1.0, 0.1, 1.0), 26.0); float b = nz(o * vec3(1.0, 0.08, 1.0) + 9.0, 70.0);
+        h = a * 0.6 + b * 0.4; k = 0.004; t = (h - 0.5) * 1.0;
+      } else if (gId == 12) {
+        float a = nz(o, 22.0); float b = nz(o + 6.0, 52.0);
+        h = smoothstep(0.22, 0.6, a * 0.55 + b * 0.45); k = 0.014;
+        if (first) t = (h - 0.7) * 0.7 + (nz(o, 5.0) - 0.5) * 0.4;
+      } else if (gId == 13) {
+        h = nz(o, 13.0); k = 0.034;
+        if (first) {
+          t = (nz(o, 30.0) - 0.5) * 0.25;
+          roughnessFactor += (nz(o + 2.0, 24.0) - 0.4) * 0.25;
+        }
+      } else if (gId == 14) {
+        vec2 c = vec2(q.x + 0.5 * mod(floor(q.y), 2.0), q.y); vec2 f = fract(c) - 0.5;
+        float ring = 1.0 - smoothstep(0.03, 0.19, abs(length(f) - 0.34));
+        h = mix(0.5, ring, fine); k = 0.02; t = mix(-0.25, (ring - 0.8) * 1.1, fine);
+      } else if (gId == 15) {
+        vec2 c = vec2(q.x + 0.5 * mod(floor(q.y), 2.0), q.y); vec2 f = fract(c) - vec2(0.5, 0.0);
+        float edge = length(vec2(f.x, f.y * 0.62)) ;
+        float d = smoothstep(0.62, 0.36, edge);
+        h = mix(0.5, d * (1.0 - f.y * 0.5), fine); k = 0.02;
+        t = mix(0.0, (d - 0.8) * 0.7 + (mHash(floor(c)) - 0.5) * 0.24, fine);
+      } else if (gId == 17) {
+        gGlow += diffuseColor.rgb * 1.9;
+        diffuseColor.rgb *= 0.0;
+      } else if (gId == 18) {
+        float a = mNoise(vec2(q.x, q.y * 2.0)); float b = mNoise(vec2(q.x * 2.7 + 5.0, q.y * 3.5));
+        h = mix(0.5, a * 0.6 + b * 0.4, fine); k = 0.02;
+        t = (h - 0.5) * 0.95 + (q.y - 0.55) * 0.22;
+      } else if (gId == 19) {
+        h = nz(o * vec3(1.0, 0.07, 1.0), 90.0); k = 0.0012;
+        if (first) {
+          t = (h - 0.5) * 0.12;
+          roughnessFactor += (nz(o, 9.0) - 0.5) * 0.22;
+        }
+      } else if (gId == 20) {
+        float a = nz(o * vec3(1.0, 0.16, 1.0), 34.0); float b = sin(q.y * 5.0 + nz(o, 12.0) * 3.0);
+        h = a * 0.7 + 0.15 + b * 0.15; k = 0.007; t = (h - 0.5) * 0.55;
+      } else if (gId == 21) {
+        gGlow += diffuseColor.rgb * (0.35 + 0.9 * pow(max(dot(normalize(vViewPosition), normal), 0.0), 3.0));
+      } else if (gId == 22) {
+        h = nz(o * vec3(1.0, 0.25, 1.0), 9.0); k = 0.012; t = (h - 0.5) * 0.12;
+      } else if (gId == 23) {
+        h = nz(o, 40.0); k = 0.002; t = (h - 0.5) * 0.12;
+      }
+      if (first) {
+        diffuseColor.rgb *= 1.0 + t;
+        h0 = h;
+        // (skin, velvet, sequins and lamps have no height)
+        if (k <= 0.0) break;
+      } else if (i == 1) dh.x = h - h0;
+      else dh.y = h - h0;
     }
-    diffuseColor.rgb *= 1.0 + t;
-    if (k > 0.0) normal = sBump(-vViewPosition, normal, h, k * faceDirection);
+    if (uSlopes < 3) dh = vec2(dFdx(h0), dFdy(h0));
+    if (k > 0.0) normal = sBump(-vViewPosition, normal, dh * k * faceDirection);
   }
 `;
 
@@ -682,6 +736,7 @@ export function stuffMaterial(): THREE.MeshPhysicalMaterial {
   m.onBeforeCompile = (s) => {
     s.uniforms.uRim = { value: rim };
     s.uniforms.uSpark = { value: 1 };
+    s.uniforms.uSlopes = SLOPES;
     s.vertexShader = s.vertexShader.replace('#include <common>', VERT_HEAD).replace('#include <begin_vertex>', VERT_BODY);
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', FRAG_HEAD)

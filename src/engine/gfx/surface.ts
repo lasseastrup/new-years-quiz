@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { NOISE3 } from './fur.ts';
+import { quality } from './quality.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  What things are made of. A plain material gets the small details that make
@@ -39,6 +40,16 @@ export function windTime(t: number, strength = 1): void {
   WIND.uWind.value.w = strength;
 }
 export const wind = WIND;
+
+/**
+ * How many times a pattern is worked out for each pixel. With 3 it's also done one pixel to the right and one
+ * pixel up, which gives every pixel its own slope. With 1 the slope is what dFdx says, and that's the same for
+ * two by two pixels: faster, but wood, knitting and brushed steel look as if they were made of small squares.
+ */
+export const SLOPES = { value: 3 };
+const slopes = () => void (SLOPES.value = quality.tier.ao ? 3 : 1);
+slopes();
+quality.onChange(slopes);
 
 /** Bend a surface by a height that is only known point by point (the names can't clash with three's). */
 export const BUMP = /* glsl */ `
@@ -159,6 +170,7 @@ export function surface<T extends THREE.MeshStandardMaterial>(m: T, o: SurfaceOp
     before?.call(m, s, r);
     s.uniforms.uSRim = { value: rim };
     s.uniforms.uWind = WIND.uWind;
+    s.uniforms.uSlopes = SLOPES;
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nuniform vec4 uWind;\nvarying vec3 vSP; varying vec3 vSN; varying vec3 vSW;')
       .replace(
@@ -189,7 +201,7 @@ export function surface<T extends THREE.MeshStandardMaterial>(m: T, o: SurfaceOp
         }`,
       );
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nuniform vec3 uSRim;\nvarying vec3 vSP; varying vec3 vSN; varying vec3 vSW;\n${NOISE3}\n${BUMP}\nfloat sH = 0.5; float sT = 0.0; float sSnow = 0.0; float sW = 0.0;
+      .replace('#include <common>', `#include <common>\nuniform vec3 uSRim; uniform int uSlopes;\nvarying vec3 vSP; varying vec3 vSN; varying vec3 vSW;\n${NOISE3}\n${BUMP}\nfloat sH = 0.5; float sT = 0.0; float sSnow = 0.0; float sW = 0.0; vec2 sD = vec2(0.0);
       float fine(float f) { return 1.0 - smoothstep(0.3, 0.95, sW * f); }
       float nz(vec3 q, float f) { float k = fine(f); return k <= 0.0 ? 0.5 : mix(0.5, mNoise3(q), k); }`)
       .replace(
@@ -198,11 +210,18 @@ export function surface<T extends THREE.MeshStandardMaterial>(m: T, o: SurfaceOp
         {
           ${
             g
-              ? `vec3 p = vSP * ${n(scale)}; vec3 n = normalize(vSN); float h = 0.5; float t = 0.0;
-          sW = max(fwidth(p.x), max(fwidth(p.y), fwidth(p.z)));
-          ${g.code}
-          sH = h; sT = t;
-          diffuseColor.rgb *= 1.0 + t * ${n((o.tint ?? 0.3) * 0.5)};`
+              ? `vec3 at = vSP * ${n(scale)}; vec3 n = normalize(vSN);
+          vec3 ax = dFdx(at); vec3 ay = dFdy(at);
+          sW = max(fwidth(at.x), max(fwidth(at.y), fwidth(at.z)));
+          for (int i = 0; i < uSlopes; i++) {
+            vec3 p = i == 0 ? at : (i == 1 ? at + ax : at + ay);
+            float h = 0.5; float t = 0.0;
+            ${g.code}
+            if (i == 0) { sH = h; sT = t; } else if (i == 1) sD.x = h - sH; else sD.y = h - sH;
+          }
+          vec2 rough = vec2(dFdx(sH), dFdy(sH));
+          if (uSlopes < 3) sD = rough;
+          diffuseColor.rgb *= 1.0 + sT * ${n((o.tint ?? 0.3) * 0.5)};`
               : ''
           }
           ${
@@ -218,7 +237,7 @@ export function surface<T extends THREE.MeshStandardMaterial>(m: T, o: SurfaceOp
       .replace(
         '#include <normal_fragment_maps>',
         `#include <normal_fragment_maps>
-        ${g ? `normal = sBump(-vViewPosition, normal, sH * (1.0 - sSnow), ${n(((o.bump ?? 1) * 0.055 * (o.size ?? 1) * 9) / g.scale)});` : ''}`,
+        ${g ? `normal = sBump(-vViewPosition, normal, (sD * (1.0 - sSnow) - sH * vec2(dFdx(sSnow), dFdy(sSnow))) * ${n(((o.bump ?? 1) * 0.055 * (o.size ?? 1) * 9) / g.scale)});` : ''}`,
       )
       .replace(
         '#include <opaque_fragment>',
