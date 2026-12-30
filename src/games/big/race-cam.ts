@@ -116,7 +116,9 @@ export class Chase {
       // (one sits high in an armchair and low in a clog, but the faces are equally high in the pictures)
       const seat = cart.model.seat[1];
       this.pos.set(k.pos.x - Math.sin(a) * r, this.y + lerp(this.high, seat + 1, e), k.pos.z - Math.cos(a) * r);
-      this.look.set(k.pos.x + Math.sin(this.yaw) * 7.5 * (1 - e), this.y + lerp(1.45, seat + 0.4, e), k.pos.z + Math.cos(this.yaw) * 7.5 * (1 - e));
+      // (it looks down the road only when it's well round behind: before that, one would slip out of one's own picture, if it's a tall one)
+      const ahead = 7.5 * Math.max(0, Math.cos(a - this.yaw)) ** 4;
+      this.look.set(k.pos.x + Math.sin(this.yaw) * ahead, this.y + lerp(1.45, seat + 0.4, e), k.pos.z + Math.cos(this.yaw) * ahead);
       return;
     }
     const [sn, cs] = [Math.sin(this.yaw), Math.cos(this.yaw)];
