@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { bow, swing } from './hair.ts';
+import { bow, swing, type Cover } from './hair.ts';
 import type { ExtraId, HatId } from './looks.ts';
 import { Clay } from '../engine/gfx/clay.ts';
 import { ball, block, chance, dome, line, lock, onHead, pill, plate, post, ring, scalp, sheet, smoothed, soft, spike, star, tube, turned } from './sculpt.ts';
@@ -23,10 +23,10 @@ export interface HatCtx {
   grown: boolean;
 }
 
-/** From this height the hair is pressed flat, to make room for the hat (null = it isn't). */
-export const COVER: Record<HatId, number | null> = {
-  none: null, fest: 0.4, raket: 0.36, kransekage: 0.33, krone: 0.25, viking: 0.17, trold: 0.2, pirat: 0.15, propel: 0.16, astro: null, kok: 0.2,
-  enhjorning: null, kat: null, kanin: null, hojhat: 0.2, cowboy: 0.19, horebof: null, bae: 0.27, kage: 0.32, blomster: null, ufo: null, and: 0.3,
+/** What each hat does to the hair under it (null = nothing). */
+export const COVER: Record<HatId, Cover | null> = {
+  none: null, fest: { r: 0.235, y: 0.415 }, raket: { r: 0.262, y: 0.42 }, kransekage: { r: 0.32, y: 0.42 }, krone: 0.25, viking: 0.17, trold: 0.2, pirat: 0.15, propel: 0.16, astro: null, kok: 0.2,
+  enhjorning: null, kat: null, kanin: null, hojhat: 0.2, cowboy: 0.19, horebof: null, bae: { r: 0.34, y: 0.34 }, kage: { r: 0.35, y: 0.395 }, blomster: null, ufo: null, and: { r: 0.32, y: 0.38 },
 };
 
 type Hatter = (m: Model, parts: Part[], c: HatCtx) => void;

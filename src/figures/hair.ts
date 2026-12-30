@@ -484,12 +484,32 @@ function fringe(m: Model, dye: () => THREE.Color, much: number): void {
   }
 }
 
-/** The hair of the head, and what hangs from it. `under` = how high up a hat begins to cover it (nothing sticks out through a hat). */
-export function hair(id: HairId, c: HairCtx, under: number | null): { model: Model; parts: Part[] } {
+/**
+ * What a hat does to the hair (nothing may stick out through it). A hat one
+ * pulls down over the head: how high up it begins to cover it. A little thing
+ * that sits on top: how wide its foot is and how high up, and all the hair
+ * round it stays as thick as it was.
+ */
+export type Cover = number | { r: number; y: number };
+
+/** The hair of the head, and what hangs from it. */
+export function hair(id: HairId, c: HairCtx, under: Cover | null): { model: Model; parts: Part[] } {
   const model = new Model();
   const parts: Part[] = [];
   CUTS[id](model, parts, c);
-  if (under !== null) {
+  if (under !== null && typeof under === 'object') {
+    model.bend((v) => {
+      const out = soft(under.r * 0.95, under.r + 0.2, Math.hypot(v.x, v.z + 0.01));
+      const top = under.y + 0.12 * out;
+      if (v.y <= top) return;
+      // (a big head of hair gives way, but it isn't cut off)
+      const roof = lerp(top, v.y, 0.42 * out);
+      const r = Math.hypot(...scalp(Math.atan2(v.x, v.z), Math.atan2(v.y, Math.hypot(v.x, v.z)), 0));
+      const now = v.length();
+      const most = Math.max(r + 0.012 * soft(r, r + 0.12, now), (now * roof) / v.y);
+      if (now > most) v.multiplyScalar(most / now);
+    });
+  } else if (under !== null) {
     model.bend((v) => {
       const over = v.y - under;
       if (over < -0.14) return;

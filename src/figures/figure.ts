@@ -322,7 +322,7 @@ export class Figure {
     this.skull.position.y = 0.42;
     this.head.add(this.skull);
     const under = COVER[look.hat];
-    const top = made(['head', skin, grown, look.hair, look.hairColor, look.extra, look.face === 'vipper' ? 1 : 0, under, teamColor].join('|'), () => {
+    const top = made(['head', skin, grown, look.hair, look.hairColor, look.extra, look.face === 'vipper' ? 1 : 0, JSON.stringify(under), teamColor].join('|'), () => {
       const h = hair(look.hair, { color: hairTone, team: teamColor, grown }, under);
       const m = new Model();
       m.add(headSkin(grown), skinPaint(skin, grown), 'skin');
