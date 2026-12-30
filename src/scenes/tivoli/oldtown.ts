@@ -62,7 +62,7 @@ export class OldTown {
 
   /** As long as it's there, the woods and the cabins aren't. `folk`: with people on the pavement. */
   constructor(private readonly world: World3D, folk = true) {
-    world.forest.visible = world.cabins.visible = false;
+    this.shown = true;
     this.crowd = folk ? new Crowd(people()) : null;
     this.root.name = 'old town';
     const near = new THREE.Group();
@@ -91,6 +91,12 @@ export class OldTown {
     // (none of it is inside the picture the moon's shadows are made from)
     this.root.traverse((o) => (o.userData.noShadow = true));
     this.shine();
+  }
+
+  /** The town, or the woods and the cabins. */
+  set shown(on: boolean) {
+    this.root.visible = on;
+    this.world.forest.visible = this.world.cabins.visible = !on;
   }
 
   /** The end: everybody comes out and jumps. */
@@ -137,7 +143,7 @@ export class OldTown {
   }
 
   dispose(): void {
-    this.world.forest.visible = this.world.cabins.visible = true;
+    this.shown = false;
     this.root.removeFromParent();
     this.town.dispose();
     this.beyond.dispose();

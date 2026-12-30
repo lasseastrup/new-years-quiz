@@ -12,6 +12,7 @@ import { TEAM_IDS } from '../../engine/state.ts';
 import { disposeObject } from '../../engine/textures.ts';
 import { clamp, ease, el, lerp, rand, type Ease } from '../../engine/util.ts';
 import { Particles } from '../../games/race/fx.ts';
+import { OldTown } from '../tivoli/oldtown.ts';
 import { ALL_ON, Facade, LIGHT } from './facade.ts';
 import { Furrow } from './furrow.ts';
 import { SLIDES } from './slides.ts';
@@ -20,8 +21,8 @@ import { SLIDES } from './slides.ts';
 //  Kurt takes over the dull slides. The picture on one of them turns out to be
 //  a window: he comes flying from the town behind it, flattens his nose against
 //  the glass – and then he breaks right through the slide, and everything is in
-//  full 3D from there. He lands in the snow, shows himself from all sides, and
-//  lets a whole arcade rise out of the ground.
+//  full 3D from there. He lands in the snow on the square, shows himself from
+//  all sides, and lets a whole arcade rise out of the ground. The town looks on.
 // ─────────────────────────────────────────────────────────────────────────────
 
 type V3 = [number, number, number];
@@ -99,6 +100,7 @@ export class Takeover extends Scene {
   private letterGone = false;
   // ── out there ──
   private rig!: CamRig;
+  private town!: OldTown;
   private facade!: Facade;
   private furrow!: Furrow;
   private flying = false;
@@ -136,6 +138,8 @@ export class Takeover extends Scene {
     this.rig = new CamRig(w.camera, this.tl).set(PIC_CAM, PIC_LOOK);
     k.reset();
     k.root.visible = true;
+    this.town = new OldTown(w);
+    this.add3D(this.town.root);
     this.facade = new Facade();
     this.facade.root.position.set(0, -DEEP, HALL_Z);
     this.add3D(this.facade.root);
@@ -733,6 +737,7 @@ export class Takeover extends Scene {
     await this.wait(ALL_ON - 0.5);
     a.play('fanfare', { vol: 0.8 });
     this.world.fireworks.salvo(9, 0.9);
+    this.town.celebrate();
     this.facade.openDoors();
     k.root.rotation.y = 0.55;
     await this.say(DYBDE.hal2);
@@ -825,6 +830,9 @@ export class Takeover extends Scene {
     if (dt > 0) this.trail(dt);
     if (this.rising > 0) this.shed(dt);
     this.facade.update(dt);
+    const b = this.show.audio.beats();
+    // (everybody's eyes are on him)
+    this.town.update(dt, b === null ? 0 : (1 - (((b % 1) + 1) % 1)) ** 3, true, this.show.kurt3d.root.position);
     if (this.furrow.root.visible) this.furrow.update(dt);
     const h = this.show.stage.renderer.domElement.height;
     for (const p of [this.puffs, this.bits]) {
@@ -893,6 +901,7 @@ export class Takeover extends Scene {
     const { audio, kurt3d } = this.show;
     audio.setBehindGlass(false);
     kurt3d.poseSpeed = 12;
+    this.town?.dispose();
     const cam = this.world.camera;
     cam.fov = 50;
     cam.updateProjectionMatrix();

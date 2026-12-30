@@ -8,8 +8,8 @@ import { Rng, canvasTex } from '../../games/kit.ts';
 import { Build, Mats, box } from '../../games/worlds/kit.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  Kurts spillehal from the outside: an old picture house on the edge of the
-//  forest, with neon on the roof, a canopy full of lamps and snow on top. It's
+//  Kurts spillehal from the outside: an old picture house at the end of the
+//  square, with neon on the roof, a canopy full of lamps and snow on top. It's
 //  dark until Kurt snaps his fingers; then everything comes on, one thing after
 //  the other, and the doors slide open.
 //

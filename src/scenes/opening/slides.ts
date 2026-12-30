@@ -4,6 +4,7 @@ import { CONFIG } from '../../config.ts';
 import { measure } from '../../engine/gfx/bench.ts';
 import { Scene } from '../../engine/scene.ts';
 import { el, rand, randInt } from '../../engine/util.ts';
+import { OldTown } from '../tivoli/oldtown.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  The deck that looks exactly like the one from 2023: grey, in Arial, without
@@ -60,6 +61,8 @@ export class Slides2023 extends Scene {
   showScores = false;
   private i = 0;
   private slideEl!: HTMLElement;
+  /** What's in the "picture". */
+  private town!: OldTown;
   private twitch = 0;
   private falling: { el: HTMLElement; y: number; vy: number; rot: number }[] = [];
   private fallTimer = 0;
@@ -69,6 +72,9 @@ export class Slides2023 extends Scene {
     this.root.appendChild(this.slideEl);
     // Prepare the 3D world behind the "picture" (it is the real 3D world all along).
     const w = this.world;
+    this.town = new OldTown(w);
+    this.town.update(0);
+    this.add3D(this.town.root);
     w.camera.position.set(0, 14, 60);
     w.camera.lookAt(0, 60, -400);
     w.autoFireworks = 0.6;
@@ -87,6 +93,8 @@ export class Slides2023 extends Scene {
 
   private render(): void {
     const s = SLIDES[this.i];
+    // (only when one can see it: how fast the computer is, is measured on the woods, like always)
+    this.town.shown = !!s.picture;
     this.slideEl.className = `s23 g${s.glitch}`;
     this.slideEl.innerHTML = s.html;
     this.falling = [];
@@ -125,9 +133,11 @@ export class Slides2023 extends Scene {
 
   exit(): void {
     this.show.stage.worldPaused = false;
+    this.town.dispose();
   }
 
   update(dt: number): void {
+    if (!this.show.stage.worldPaused) this.town.update(dt);
     const g = SLIDES[this.i].glitch;
     if (g >= 1) {
       this.twitch -= dt;
