@@ -95,7 +95,7 @@ export const GAESTER: Gaest[] = [
     fart: 0.94,
     siger: [
       TRAILER.world, TRAILER.seven, TRAILER.flock, TRAILER.dig, TRAILER.drive, TRAILER.toss, TRAILER.paint,
-      TRAILER.duel, TRAILER.pins, TRAILER.from, TRAILER.title, TRAILER.tonight, TRAILER.after,
+      TRAILER.duel, TRAILER.from, TRAILER.title, TRAILER.tonight, TRAILER.after,
     ],
   },
   {

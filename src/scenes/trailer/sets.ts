@@ -3,22 +3,21 @@ import { MAT_NOISE, snowMaterial } from '../../engine/gfx/materials.ts';
 import { Mirror } from '../../engine/gfx/mirror.ts';
 import { quality } from '../../engine/gfx/quality.ts';
 import { enableShadows } from '../../engine/gfx/light.ts';
-import { lettering, rims } from '../../engine/gfx/letters.ts';
+import { lettering } from '../../engine/gfx/letters.ts';
 import { FONT_FILM } from '../../engine/fonts.ts';
 import { ball, cyl, turned } from '../../figures/shapes.ts';
 import { feather, Flutter } from '../../games/big/flutter.ts';
 import { Drops } from '../../games/big/drops.ts';
-import { rubberDuck, street, town, yarn } from '../../games/big/duel-set.ts';
+import { brush } from '../../games/big/canvases.ts';
+import { plunger, rubberDuck, street, town, yarn } from '../../games/big/duel-set.ts';
 import { coinGeometry, Coins } from '../../games/big/hunt-dirt.ts';
 import { CHEST_H, Loot } from '../../games/big/hunt-chests.ts';
-import { pinGeometry } from '../../games/big/lanes.ts';
-import { PIN_MID } from '../../games/big/pins.ts';
-import { bulbs, shaft } from '../../games/final/bulbs.ts';
+import { shaft } from '../../games/final/bulbs.ts';
 import { canvasTex, Rng } from '../../games/kit.ts';
-import { box, Build, type Mats, stripes } from '../../games/worlds/kit.ts';
+import { box, Build, type Mats } from '../../games/worlds/kit.ts';
 import { lumpGeo } from '../../games/worlds/skov-snow.ts';
 import { TRAILER_TEKST as T } from '../../content/trailer.ts';
-import { cushionOf, puddle, Ride } from './props.ts';
+import { cushionOf, helm, puddle, Ride, spade } from './props.ts';
 import type { FilmSet } from './studio.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -109,7 +108,6 @@ export class Asphalt implements FilmSet {
       this.beams.push(s);
       this.root.add(s);
     }
-    const pin = pinGeometry('slik', mats, true, false);
     const one = (o: THREE.Object3D, size: number) => {
       o.scale.setScalar(size);
       o.visible = false;
@@ -118,8 +116,12 @@ export class Asphalt implements FilmSet {
     };
     one(rubberDuck(mats), 1.25);
     for (const c of ['#ff9f1c', '#3d8bff']) one(cushionOf(mats, c), 1.4);
-    for (let i = 0; i < 4; i++) one(new THREE.Mesh(pin.geo, pin.mat), 1.1);
+    // (something from each of the big games)
     one(yarn(mats), 1);
+    one(plunger(mats, '#3d8bff').root, 1.1);
+    one(spade(mats, '#ff9f1c'), 1.3);
+    one(brush(mats, '#3d8bff'), 1);
+    one(helm(mats, '#ff9f1c'), 1.7);
     enableShadows(this.root);
   }
 
@@ -191,6 +193,8 @@ export class Hole implements FilmSet {
   /** The lid of the chest, for whoever lies in it: 0 = shut, 1 = open. */
   readonly lid = new THREE.Group();
   readonly box = new THREE.Group();
+  /** It walks on tiptoe with its hands in the air: how many steps it has taken (null = it does what treasures do). */
+  creep: number | null = null;
   /** Light that comes up out of the hole. */
   readonly beam: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
 
@@ -276,6 +280,13 @@ export class Hole implements FilmSet {
     this.clods.update(dt);
     this.loot.t += dt;
     if (dt > 0) this.loot.place(dt, t);
+    if (this.creep === null) return;
+    const [l0, l1, a0, a1] = this.loot.model.limbs;
+    const step = Math.cos(this.creep * PI) * 0.55;
+    l0.rotation.x = step;
+    l1.rotation.x = -step;
+    a0.rotation.set(-2.75 + 0.12 * Math.sin(t * 5), 0, 0.25);
+    a1.rotation.set(-2.75 + 0.12 * Math.sin(t * 5 + 1), 0, -0.25);
   }
 }
 export { CHEST_H };
@@ -570,94 +581,6 @@ export class West implements FilmSet {
     this.yarn = yarn(mats);
     this.root.add(this.yarn);
     enableShadows(this.root);
-  }
-}
-
-// ───────────────────────────── the bowling alley ─────────────────────────────
-
-const PLANKS = /* glsl */ `
-  float u = vMw.x * 2.6;
-  float id = floor(u);
-  float e = fwidth(u) * 1.2 + 0.02;
-  float edge = smoothstep(0.5 - e, 0.5, abs(fract(u) - 0.5));
-  float grain = mNoise(vec2(vMw.x * 26.0 + id * 7.0, vMw.z * 1.3 + id * 3.0));
-  float tone = 0.75 + 0.4 * mHash(vec2(id, floor(vMw.z / 5.0 + mHash(vec2(id, 3.0)) * 5.0)));
-  diffuseColor.rgb = vec3(0.34, 0.17, 0.075) * tone * (0.8 + 0.35 * grain) * (1.0 - edge * 0.75);
-  mShine = 1.0 - edge * 0.6;
-`;
-
-export class Alley implements FilmSet {
-  readonly root = new THREE.Group();
-  readonly floor: Mirror;
-  /** The pins, and how far they have got up (0 = they lie there, 1 = they stand). */
-  readonly pins: { o: THREE.Group; x: number; z: number; up: number; to: number; way: number; hop: number }[] = [];
-  private readonly sign: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
-  private readonly red = new THREE.Color('#ff2338').multiplyScalar(2.6);
-  private t = 0;
-  /** The sign has a loose connection. */
-  flicker = 1;
-
-  constructor(mats: Mats) {
-    this.floor = new Mirror(new THREE.PlaneGeometry(70, 60), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.26 }), { straight: 0.1, along: 0.8, blur: 7, paint: PLANKS, head: MAT_NOISE, key: 'planks' });
-    this.floor.mesh.rotation.x = -PI / 2;
-    this.floor.mesh.position.z = -8;
-    this.root.add(this.floor.mesh);
-    const b = new Build();
-    b.add(mats.get('plaster', 2, { bump: 0.25 }), box(70, 16, 0.5, 0.05, 1), '#2b2436', [0, 8, -17]);
-    b.add(mats.get('gloss'), box(24, 5.4, 0.8, 0.2), stripes(['#6d1c3f', '#48133a'], 1.3), [0, 9.4, -15.6]);
-    for (const s of [-1, 1]) {
-      b.add(mats.get('varnish', 1), box(0.8, 9, 6, 0.12), '#4a2416', [s * 11.6, 4.5, -13.4]);
-      for (let i = 0; i < 5; i++) b.add(mats.get('gloss'), box(1.3, 0.5, 40, 0.18), i % 2 ? '#1a1524' : '#30203a', [s * (7.5 + i * 3.2), 0.12, 0]);
-    }
-    b.into(this.root);
-    enableShadows(this.root);
-    this.floor.mesh.castShadow = false;
-    // KEGLER, in red glass tubes
-    this.sign = new THREE.Mesh(lettering('KEGLER', { height: 2.3, depth: 0.12, bevel: 0.05, gap: 0.16, weight: 600 }), new THREE.MeshBasicMaterial({ color: this.red, fog: true }));
-    this.sign.position.set(0, 8.4, -14.9);
-    this.sign.userData.noShadow = true;
-    const lamps = bulbs(rims('KEGLER', 0.8, { height: 2.3, gap: 0.16, weight: 600 }).map(([x, y], n) => ({ x, y: y + 8.4, z: -14.6, n, color: '#ffb0a0' })), 0.05);
-    this.root.add(this.sign, lamps);
-    const pin = pinGeometry('slik', mats, false, false);
-    const row = [[0, 0], [-0.75, -1.3], [0.75, -1.3], [-1.5, -2.6], [0, -2.6], [1.5, -2.6], [-2.25, -3.9], [-0.75, -3.9], [0.75, -3.9], [2.25, -3.9]];
-    const rng = new Rng(12);
-    for (const [x, z] of row) {
-      const o = new THREE.Group();
-      const m = new THREE.Mesh(pin.geo, pin.mat);
-      m.position.y = PIN_MID;
-      m.castShadow = m.receiveShadow = true;
-      o.add(m);
-      this.root.add(o);
-      this.pins.push({ o, x: x * 1.25, z: z * 1.05 - 4, up: 0, to: 0, way: rng.range(0, 6.3), hop: 0 });
-    }
-    this.pins[0].way = 1.2;
-  }
-
-  /** Nobody has moved yet. */
-  lie(): void {
-    for (const p of this.pins) p.up = p.to = p.hop = 0;
-  }
-
-  update(dt: number): void {
-    this.t += dt;
-    const { t } = this;
-    // (an old neon sign that is getting tired: it sinks and comes back, it doesn't blink)
-    const on = (0.78 + 0.22 * Math.sin(t * 2.1)) * this.flicker;
-    this.sign.material.color.copy(this.red).multiplyScalar(on);
-    for (const p of this.pins) {
-      p.up += Math.sign(p.to - p.up) * Math.min(Math.abs(p.to - p.up), dt * 1.5);
-      const k = p.up;
-      // it pulls itself up jerkily, a bit too far, and stands there trembling
-      const e = k <= 0 ? 0 : k >= 1 ? 1 : k + 0.09 * Math.sin(k * 21) * (1 - k);
-      const lie = (1 - e) * (PI / 2 - 0.08);
-      p.hop = Math.max(0, p.hop - dt * 3.2);
-      p.o.position.set(p.x, 0.48 * (1 - e) + Math.sin(p.hop * PI) * 0.5, p.z);
-      p.o.rotation.set(0, 0, 0);
-      p.o.rotateY(p.way * (1 - e));
-      p.o.rotateX(-lie);
-      p.o.rotateY(p.way * 0.6 * (1 - e));
-      p.o.rotation.z += k > 0.02 && k < 1 ? Math.sin(t * 34 + p.way) * 0.03 : 0;
-    }
   }
 }
 

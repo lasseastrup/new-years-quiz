@@ -31,7 +31,6 @@ export const TRAILER = {
   toss: 'De kastede … med alt.',
   paint: 'Og de tørrede … ikke op efter sig.',
   duel: 'De blinkede … for tidligt.',
-  pins: 'Og keglerne … rejste sig igen.',
   from: 'Fra robotten, der gav jer … Det Kedelige Diasshow.',
   title: 'De store spil!',
   tonight: 'Allerede i aften.',
@@ -69,7 +68,6 @@ export const TRAILER_TEKST = {
     toss: ['DE KASTEDE', 'MED ALT'],
     paint: ['OG DE TØRREDE', 'IKKE OP EFTER SIG'],
     duel: ['DE BLINKEDE', 'FOR TIDLIGT'],
-    pins: ['OG KEGLERNE', 'REJSTE SIG IGEN'],
   },
 
   /** "KARLA som DRONNINGEN": rollen kommer af den hat, man har valgt. */
