@@ -5,7 +5,7 @@ import { FarFireworks, flame } from './fire.ts';
 import { fade, pillow, type Hero } from './kit.ts';
 import { flagArt } from './stue-land-bits.ts';
 import { corkMan, goggles, hands, inside, mirrors, standing, year } from './fest.ts';
-import { block, fit, lot, sheet, type Room, type Spot } from './stue-land-kit.ts';
+import { block, fit, lot, plump, sheet, type Room, type Spot } from './stue-land-kit.ts';
 import { WALL, WINDOWS, moonDir } from './stue-land-plan.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -19,6 +19,7 @@ const PANEL = 31; // so high goes the panelling
 const CREAM = '#cfc4ae';
 const HALF = Math.PI / 2;
 const sm = THREE.MathUtils.smoothstep;
+const { clamp } = THREE.MathUtils;
 
 /** The wall's own light: warm by the lamp and the fire, and it gets darker up under the ceiling. */
 function mood(color: string, k = 1): (x: number, y: number, z: number, out: THREE.Color) => void {
@@ -965,31 +966,75 @@ export function floorLamp(room: Room, h: Hero): void {
   room.glows.add(s.out(0, 41, 0), 34, '#ffd9a0', 0.4 * power);
 }
 
+/**
+ * Father's old wing chair: buttons in deep folds, rolled arms, brass nails.
+ * (Kurt sleeps in it during the breaks, and then it fills the whole TV.)
+ */
 export function armchair(room: Room, h: Hero): void {
   const { m } = room;
   const s = room.zone('chair', true).at([h.x, 0, h.z], [0, h.rot ?? 0, 0]);
-  const [A, B] = ['#7a4326', '#90552f'];
-  s.add(m.cloth, block(34, 9, 31, 3), A, [0, 9.8, 0]);
-  s.add(m.cloth, pillow(33, 34, 12, 0.5), A, [0, 27, -13.5], [-0.14, 0, 0]);
-  s.add(m.cloth, block(33, 30, 8, 3.6), A, [0, 23, -14.5], [-0.12, 0, 0]);
+  const [A, B, BRASS] = ['#7a4326', '#90552f', '#c9973f'];
+  s.add(m.cloth, plump(35, 10, 32, 7), A, [0, 9.8, 0]);
+  // the back leans. Its front is stuffed between the buttons
+  const back = s.at([0, 27, -14.2], [-0.14, 0, 0]);
+  back.add(m.cloth, plump(33, 35, 9.6, 4.5, 14), A);
+  const front = (x: number, y: number) => 4.8 * Math.max(0, 1 - Math.abs(x / 16.5) ** 4.5 - Math.abs(y / 17.5) ** 4.5) ** (1 / 4.5);
+  const [dx, dy] = [6.4, 7];
+  /** 0 in the folds, 1 in the middle of a cushion between four buttons. */
+  const puff = (x: number, y: number) => (Math.abs(Math.sin(Math.PI * (x / dx + y / dy))) * Math.abs(Math.sin(Math.PI * (x / dx - y / dy)))) ** 0.42;
+  const dark = new THREE.Color('#4a2412');
+  const light = new THREE.Color('#8a4e2c');
+  back.add(m.cloth, sheet(52, 56, (u, v) => {
+    const [x, y] = [(u - 0.5) * 27.4, -11.5 + v * 27];
+    const edge = Math.min(1, 7 * Math.min(u, 1 - u)) * Math.min(1, 7 * Math.min(v, 1 - v));
+    return [x, y, front(x, y) - 0.35 + edge * (0.5 + 1.7 * puff(x, y))];
+  }), (x, y, _z, out) => out.copy(dark).lerp(light, 0.15 + 0.85 * puff(x, y)));
+  for (let i = -3; i <= 3; i++)
+    for (let j = -2; j <= 4; j++) {
+      const [x, y] = [(i * dx) / 2, (j * dy) / 2];
+      if ((i + j) % 2 || Math.abs(x) > 11.5 || y > 13 || y < -9) continue;
+      back.add(m.gold, ball(0.62, 10, 7), BRASS, [x, y, front(x, y) + 0.3], [0, 0, 0], [1, 1, 0.6]);
+    }
   for (const k of [-1, 1]) {
-    s.add(m.cloth, block(8, 15, 33, 3.6), B, [k * 18, 13.5, 0.5]);
-    s.add(m.cloth, cyl(4.6, 4.6, 33, 18), B, [k * 18, 21.4, 0.5], [HALF, 0, 0]);
-    s.add(m.gold, ball(0.7, 8, 6), '#c9973f', [k * 18, 21.4, 17.4]);
-    s.add(m.cloth, pillow(8, 17, 9, 0.7), A, [k * 14, 36, -11], [-0.12, -k * 0.5, 0]);
+    // the wings keep the draught away
+    s.add(m.cloth, plump(5.6, 22, 13.5, 2.9, 12), B, [k * 15.8, 34.5, -9.6], [-0.12, -k * 0.34, 0]);
+    s.add(m.cloth, plump(8.2, 17, 33.4, 7), B, [k * 18, 12.8, 0.5]);
+    // an arm, rolled up, with a rosette and nails at the end
+    const arm = s.at([k * 18, 21.3, 0.5]);
+    arm.add(m.cloth, turned([[0.01, -17], [3.9, -17], [4.55, -16.75], [4.9, -16.1], [4.95, -15], [4.95, 15], [4.9, 16.1], [4.55, 16.75], [3.9, 17], [0.01, 17]], 40), B, [0, 0, 0], [HALF, 0, 0]);
+    arm.add(m.cloth, sheet(72, 5, (u, v) => {
+      const [a, r] = [-u * Math.PI * 2, 0.4 + v * 3.3];
+      return [Math.cos(a) * r, Math.sin(a) * r, 17.05 + Math.abs(Math.sin(a * 9)) ** 0.6 * (0.2 + 0.28 * Math.sin(v * Math.PI * 0.8))];
+    }), A);
+    arm.add(m.gold, ball(0.85, 14, 9), BRASS, [0, 0, 17.2], [0, 0, 0], [1, 1, 0.55]);
+    for (let i = 0; i < 22; i++) arm.add(m.gold, ball(0.27, 7, 5), BRASS, [Math.cos((i / 22) * Math.PI * 2) * 4.22, Math.sin((i / 22) * Math.PI * 2) * 4.22, 16.95]);
   }
-  s.add(m.cloth, pillow(26, 8, 27, 0.5), B, [0, 17.4, 2]);
-  s.add(m.knit, pillow(14, 14, 5, 0.9), '#c9b78e', [-5, 27, -5], [-0.3, 0.2, 0.16]);
-  // a blanket, and Granny's knitting that has been going on since October
+  // the seat, with a cord along its edges
+  s.add(m.cloth, plump(26.6, 8.6, 27.6, 5.5, 12), B, [0, 17.5, 2]);
+  const round = (c: number) => Math.sign(c) * Math.abs(c) ** (2 / 5.5);
+  for (const y of [-2.9, 2.9]) {
+    const cord = Array.from({ length: 48 }, (_, i) => new THREE.Vector3(round(Math.cos((i / 48) * Math.PI * 2)) * 13.1, y, round(Math.sin((i / 48) * Math.PI * 2)) * 13.6));
+    s.add(m.cloth, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cord, true), 110, 0.34, 6, true), A, [0, 17.5, 2]);
+  }
+  s.add(m.knit, pillow(14, 5.4, 14, 1, 18).rotateX(HALF), '#c9b78e', [-5, 27, -5], [-0.3, 0.2, 0.16]);
+  // a blanket over the arm: up on the inside, round it, and down on the outside
   const plaid = (x: number, y: number, z: number, out: THREE.Color) => out.set(Math.sin(z * 1.5) > 0.72 ? '#e8d9b0' : Math.sin(z * 1.5 + 1.4) > 0.55 ? '#24594a' : '#a3262e').multiplyScalar(0.9 + 0.1 * Math.sin(x * 2 + y));
-  s.add(m.drape, sheet(18, 26, (u, v) => {
-    const a = v * 30;
-    const x = 18 + (u - 0.5) * 11;
-    // over the arm and down on both sides
-    const y = a < 12 ? 26.3 - (12 - a) * 0.98 : a < 18 ? 26.3 + Math.sin(((a - 12) / 6) * Math.PI) * 0.6 : 26.3 - (a - 18) * 0.98;
-    const side = a < 12 ? -5 : a > 18 ? 5 : ((a - 15) / 3) * 5;
-    return [x * 0 + 18 + side * 1.02, y + Math.sin(u * 9) * 0.12, 3 + (u - 0.5) * 17 + Math.sin(v * 7) * 0.4];
-  }), plaid);
-  for (const x of [-13, 13]) for (const z of [-11, 12]) s.add(m.varnish, turned([[0.9, 0], [1.3, 1], [1.8, 5.6]], 12), '#3d2212', [x, 0, z]);
+  const R = 5.2;
+  const [IN, OUT] = [3.6, 10.5];
+  const over = (u: number, d: number): V3 => {
+    const z = 3 + (u - 0.5) * 17;
+    const a = clamp((d - IN) / R, 0, Math.PI);
+    // (what hangs down hangs in folds)
+    const hang = d < IN ? IN - d : Math.max(0, d - IN - Math.PI * R);
+    const fold = Math.sin(u * 16 + (d < IN ? 1 : 0)) * Math.min(0.55, hang * 0.09);
+    return [18 - Math.cos(a) * (R + fold), 21.3 + Math.sin(a) * R - hang, z + Math.sin(d * 0.3) * 0.25];
+  };
+  const LONG = IN + Math.PI * R + OUT;
+  s.add(m.drape, sheet(34, 44, (u, v) => over(u, v * LONG)), plaid);
+  for (let i = 0; i < 17; i++) {
+    const [x, y, z] = over((i + 0.5) / 17, LONG);
+    s.add(m.knit, cyl(0.24, 0.13, 1.7, 6), '#e8d9b0', [x, y - 0.8, z], [0, 0, (lot(i) - 0.5) * 0.3]);
+  }
+  for (const x of [-13, 13]) for (const z of [-11, 12]) s.add(m.varnish, turned([[1.05, 0.9], [1.2, 1.3], [1.8, 5.6]], 18), '#3d2212', [x, 0, z]).add(m.gold, cyl(1.05, 1.2, 1.1, 18), BRASS, [x, 0.55, z]);
   room.bulk.push({ x: h.x, z: h.z, hx: 21, hz: 17, rot: h.rot ?? 0, y0: 0, y1: 26 });
 }

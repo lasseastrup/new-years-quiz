@@ -435,6 +435,27 @@ export function block(w: number, h: number, d: number, r = 0.15): THREE.BufferGe
   return g;
 }
 
+/**
+ * Something stuffed: a ball that has been told to be a box. `p` is how well it
+ * has listened (2 = it's still a ball, 8 = nearly a box).
+ */
+export function plump(w: number, h: number, d: number, p = 3.6, seg = 10): THREE.BufferGeometry {
+  const g = new THREE.BoxGeometry(2, 2, 2, seg, seg, seg);
+  const pos = g.attributes.position as THREE.BufferAttribute;
+  const nor = g.attributes.normal as THREE.BufferAttribute;
+  const n = new THREE.Vector3();
+  const slope = (c: number, half: number) => (Math.sign(c) * Math.abs(c) ** (p - 1)) / half;
+  for (let i = 0; i < pos.count; i++) {
+    // (tan: otherwise the points crowd in the middle of every side)
+    const [x, y, z] = [pos.getX(i), pos.getY(i), pos.getZ(i)].map((c) => Math.tan((c * Math.PI) / 4));
+    const k = (Math.abs(x) ** p + Math.abs(y) ** p + Math.abs(z) ** p) ** (-1 / p);
+    pos.setXYZ(i, (x * k * w) / 2, (y * k * h) / 2, (z * k * d) / 2);
+    n.set(slope(x * k, w), slope(y * k, h), slope(z * k, d)).normalize();
+    nor.setXYZ(i, n.x, n.y, n.z);
+  }
+  return g;
+}
+
 /** A piece of cloth, paper, carpet …: a grid whose points go where `fn` says (u, v = 0–1). */
 export function sheet(nu: number, nv: number, fn: (u: number, v: number) => V3): THREE.BufferGeometry {
   const g = new THREE.PlaneGeometry(1, 1, nu, nv);
