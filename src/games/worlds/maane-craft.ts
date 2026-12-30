@@ -150,7 +150,7 @@ export function rocket(ctx: Ctx, h: Hero): void {
   b.add(gold, cyl(0.12, 0.08, 1.8, 8), GOLD, [0, 36.3, 0]);
   fairy.add(world(v(0, 37.4, 0)), '#ff4040', 0.7 * g.scale.x, 3, 2);
   // the nozzle
-  b.add(gloss, turned([[2.3, 5.3], [1.5, 4.6], [1.9, 3.4], [2.5, 2.5], [2.3, 2.5], [1.6, 3.6], [0.4, 4.4]], 32), '#7d818c');
+  b.add(gloss, turned([[0.4, 4.4], [1.6, 3.6], [2.3, 2.5], [2.5, 2.5], [1.9, 3.4], [1.5, 4.6], [2.3, 5.3]], 32), '#7d818c');
   // red stars round the middle
   for (let i = 0; i < 9; i++) {
     const a = ((i + 0.5) / 9) * Math.PI * 2;
@@ -181,7 +181,7 @@ export function rocket(ctx: Ctx, h: Hero): void {
   const wy = 18.2;
   const wz = sideAt(wy);
   const warm: Paint = (x, y, _z, c) => c.set('#ffd894').lerp(new THREE.Color('#ff9a3c'), Math.min(1, Math.hypot(x, y - wy - 0.4) / 2.2)).multiplyScalar(1.25);
-  b.add(gold, turned([[2.0, -0.9], [2.0, 0.5], [2.15, 0.72], [2.45, 0.72], [2.62, 0.45], [2.66, -0.9]], 40), GOLD, [0, wy, wz], [Math.PI / 2, 0, 0]);
+  b.add(gold, turned([[2.66, -0.9], [2.62, 0.45], [2.45, 0.72], [2.15, 0.72], [2.0, 0.5], [2.0, -0.9]], 40), GOLD, [0, wy, wz], [Math.PI / 2, 0, 0]);
   b.add(glowM, new THREE.CircleGeometry(2.05, 32), warm, [0, wy, wz + 0.03]);
   // the mouse who's going to fly it: goggles on, hat on, ready
   const fur = '#b9aec9';
@@ -315,7 +315,7 @@ export function lander(ctx: Ctx, h: Hero): void {
     b.add(foil, turned([[0, 0.42], [0.5, 0.4], [1.05, 0.12], [1.15, 0.2], [0.7, 0.62], [0, 0.72]], 24), '#ffc34f', [0, y, 6.55]);
     b.at();
   }
-  b.add(gloss, turned([[0.6, 3.2], [0.9, 2.6], [1.55, 1.5], [1.42, 1.5], [0.7, 2.6]], 28), '#6d7079');
+  b.add(gloss, turned([[0.7, 2.6], [1.42, 1.5], [1.55, 1.5], [0.9, 2.6], [0.6, 3.2]], 28), '#6d7079');
   // the ladder on the front leg, and a landing at the top of it
   for (const x of [-0.5, 0.5]) b.add(gold, rod([x, 5.7, 4.6], [x, 1.1, 6.7], 0.08, 6), '#ffe9c0');
   for (let i = 0; i < 7; i++) b.add(gold, rod([-0.5, 1.5 + i * 0.62, 6.5 - i * 0.285], [0.5, 1.5 + i * 0.62, 6.5 - i * 0.285], 0.07, 6), '#ffe9c0');

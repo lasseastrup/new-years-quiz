@@ -108,8 +108,8 @@ export function kransekage(): Effect {
       whole.add(...all.build(of));
       // a silver-white cake board with a gold edge
       const b = new Bag();
-      b.add(turned([[0, 0.3], [6.3, 0.3], [6.55, 0.22], [6.55, 0.06], [6.2, 0], [0, 0]], 64), CREAM, [0, 0.16, 0], [0, 0, 0], 1, 'skin');
-      b.add(turned([[6.45, 0.38], [6.72, 0.3], [6.75, 0.14], [6.6, 0.06]], 64), GOLD, [0, 0.12, 0], [0, 0, 0], 1, 'metal');
+      b.add(turned([[0, 0], [6.2, 0], [6.55, 0.06], [6.55, 0.22], [6.3, 0.3], [0, 0.3]], 64), CREAM, [0, 0.16, 0], [0, 0, 0], 1, 'skin');
+      b.add(turned([[6.6, 0.06], [6.75, 0.14], [6.72, 0.3], [6.45, 0.38]], 64), GOLD, [0, 0.12, 0], [0, 0, 0], 1, 'metal');
       plate.add(...b.build(lacquer));
       // crumbs lead away from the bite
       const cr = new Bag();

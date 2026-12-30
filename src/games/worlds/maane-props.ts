@@ -307,7 +307,7 @@ export function partyTable(ctx: Ctx, at: Spot): void {
   }
   c0.computeVertexNormals();
   b.add(matte, c0, fade('#e9dfd2', '#fffaf0', 0, 1), [0, 0.78, 0]);
-  b.add(matte, turned([[0, 1.55], [1.2, 1.55], [1.25, 1.52]], 64), '#fffaf0');
+  b.add(matte, turned([[1.25, 1.52], [1.2, 1.55], [0, 1.55]], 64), '#fffaf0');
   b.add(matte, new THREE.CylinderGeometry(1.445, 1.455, 0.1, 66, 1, true), RED, [0, 0.16, 0]);
   // the cake
   b.add(gold, turned([[0.62, 1.58], [0.66, 1.62], [0, 1.6]], 32), GOLD, [-0.3, 0, 0]);

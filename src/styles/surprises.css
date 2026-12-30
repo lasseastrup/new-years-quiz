@@ -235,81 +235,25 @@
   line-height: 74px;
   white-space: nowrap;
 }
-.ad-skip {
-  position: absolute;
-  right: 60px;
-  bottom: 160px;
-  z-index: 45;
-  padding: 20px 40px;
-  font-size: 46px;
-  font-weight: 600;
-  background: rgba(20, 20, 28, 0.86);
-  border: 3px solid rgba(255, 255, 255, 0.5);
-}
-.ad-skip b {
-  display: inline-block;
-  min-width: 1.2em;
-  text-align: center;
-  color: #ffe14d;
-}
-.ad-rule {
+.ad-sold {
   position: absolute;
   left: 50%;
-  bottom: 54px;
+  top: 46%;
   z-index: 40;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 44px;
-  padding: 16px 44px;
-  font-size: 46px;
-  background: rgba(16, 8, 44, 0.82);
-  border-radius: 60px;
-  white-space: nowrap;
+  transform: translate(-50%, -50%) rotate(-11deg);
 }
-.ad-btn {
-  position: absolute;
-  z-index: 50;
-  display: flex;
-  align-items: center;
-  gap: 22px;
-  padding: 24px 46px;
-  font-size: 66px;
-  font-weight: 700;
-  white-space: nowrap;
-  color: #fff;
-  background: rgba(20, 20, 28, 0.93);
-  border: 5px solid #fff;
-  transform: translate(-50%, -50%);
-  box-shadow: 0 16px 50px rgba(0, 0, 0, 0.4);
-  animation: ad-btn 0.2s cubic-bezier(0.2, 1.6, 0.4, 1) both;
-}
-.ad-btn i {
-  font-style: normal;
-  color: #ffe14d;
-}
-.ad-btn.dont {
-  background: #d3123c;
-}
-.ad-btn.hit {
-  background: var(--team);
-  transform: translate(-50%, -50%) scale(1.35);
-  opacity: 0;
-  transition: transform 0.3s ease-out, opacity 0.3s ease-in;
-}
-.ad-btn.gone {
-  transform: translate(-50%, -50%) scale(0);
-  transition: transform 0.25s ease-in;
-}
-.ad-btn.no {
-  animation: ad-no 0.35s linear;
-}
-@keyframes ad-btn {
-  from { transform: translate(-50%, -50%) scale(0); }
-}
-@keyframes ad-no {
-  25% { margin-left: -34px; }
-  75% { margin-left: 34px; }
+.ad-sold b {
+  display: block;
+  padding: 14px 64px 24px;
+  font-size: 250px;
+  line-height: 1;
+  letter-spacing: 0.03em;
+  color: #ff2348;
+  background: rgba(255, 250, 240, 0.94);
+  border: 20px solid #ff2348;
+  border-radius: 34px;
+  box-shadow: 0 0 0 12px rgba(255, 250, 240, 0.94), 0 26px 60px rgba(30, 5, 60, 0.45);
+  animation: ad-slam 0.3s cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }
 
 /* ── the power cut ── */

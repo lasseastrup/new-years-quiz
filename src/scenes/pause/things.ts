@@ -359,7 +359,7 @@ export function tower(tank: Tank, sign: string): Tower {
   const bell = new THREE.Group();
   bell.position.set(0, loft + 0.76, 0);
   const bb = new Build();
-  bb.add(gold, turned([[0.02, 0], [0.13, -0.03], [0.17, -0.16], [0.22, -0.34], [0.34, -0.48], [0.3, -0.5], [0, -0.46]], 26), '#ffc94a');
+  bb.add(gold, turned([[0, -0.46], [0.3, -0.5], [0.34, -0.48], [0.22, -0.34], [0.17, -0.16], [0.13, -0.03], [0.02, 0]], 26), '#ffc94a');
   bb.add(gold, ball(0.075, 12, 10), '#c8862a', [0, -0.52, 0]);
   shadows(bb.into(bell));
   g.add(bell);
@@ -733,7 +733,7 @@ export function sweets(tank: Tank): THREE.Group[] {
     }),
     // a macaron
     make((b) => {
-      for (const s of [-1, 1]) b.add(matte, turned([[0, 0.17], [0.16, 0.16], [0.27, 0.08], [0.28, 0.02], [0, 0.02]], 26), '#8fe0b8', [0, s * 0.03, 0], [s < 0 ? PI : 0, 0, 0]);
+      for (const s of [-1, 1]) b.add(matte, turned([[0, 0.02], [0.28, 0.02], [0.27, 0.08], [0.16, 0.16], [0, 0.17]], 26), '#8fe0b8', [0, s * 0.03, 0], [s < 0 ? PI : 0, 0, 0]);
       b.add(icing, cyl(0.25, 0.25, 0.09, 26), '#fff4e0');
     }),
   ];

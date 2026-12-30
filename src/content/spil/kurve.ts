@@ -18,7 +18,6 @@ export const KURVE = {
   ad3: 'Ét enkelt pust, og der er helt ro i ti minutter.',
   ad4: 'Før to tusind og treogtyve kroner. Nu kun tre slikkepinde!',
   ad5: 'Virker ikke på bedsteforældre. Må ikke bruges på hamstere, buschauffører og statsministre. Kan give ternede fødder.',
-  adSkip: 'Nu må I springe reklamen over. Hvis I altså kan ramme knappen!',
   adDone: 'Tak, fordi I så med. Voksen-Stille er desværre udsolgt.',
 
   // ── strømsvigtet (find musen med lommelygterne) ──
@@ -132,11 +131,8 @@ export const KURVE_TEKST = {
   adNew: 'NYHED!',
   adBefore: 'FØR 2.023 KR.',
   adNow: 'NU: 3 SLIKKEPINDE',
-  adWait: 'Spring over om',
-  adButton: 'SPRING OVER',
-  adDont: 'SPRING IKKE OVER',
   adQuiet: '…',
-  adRule: 'Tryk først!',
+  adSold: 'UDSOLGT',
 
   // strømsvigtet
   noSignal: 'INTET SIGNAL',

@@ -43,7 +43,7 @@ const MAKE: Record<Ware, (b: Build, m: Mats) => void> = {
       fin.rotateZ(a);
       b.add(g, fin, '#3d7bff', [0, 0, -0.24]);
     }
-    b.add(m.get('gold'), turned([[0.13, 0], [0.2, -0.15], [0.17, -0.15], [0.1, 0]], 20), GOLD, [0, 0, -0.45], [PI / 2, 0, 0]);
+    b.add(m.get('gold'), turned([[0.1, 0], [0.17, -0.15], [0.2, -0.15], [0.13, 0]], 20), GOLD, [0, 0, -0.45], [PI / 2, 0, 0]);
     b.add(m.get('glow'), ball(0.11, 12, 8), (_x, _y, _z, c) => c.set('#ff9a3c').multiplyScalar(1.6), [0, 0, -0.5]);
     b.add(g, ball(0.09, 14, 10), '#9fe8ff', [0, 0.23, 0.2], [0, 0, 0], [1, 0.6, 1]);
   },

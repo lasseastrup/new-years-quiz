@@ -68,7 +68,7 @@ export function body(shape: Shape, rings: number, sides: number): THREE.BufferGe
   for (let i = 0; i < rings; i++) {
     for (let j = 0; j < sides; j++) {
       const [a, b] = [i * sides + j, i * sides + ((j + 1) % sides)];
-      idx.push(a, a + sides, b, b, a + sides, b + sides);
+      idx.push(a, b, a + sides, b, b + sides, a + sides);
     }
   }
   for (const [ring, dir] of [[0, 1], [rings, -1]] as const) {
@@ -77,8 +77,8 @@ export function body(shape: Shape, rings: number, sides: number): THREE.BufferGe
     pos.push(x, (top + low) / 2, 0);
     for (let j = 0; j < sides; j++) {
       const [a, b] = [ring * sides + j, ring * sides + ((j + 1) % sides)];
-      if (dir > 0) idx.push(c, a, b);
-      else idx.push(c, b, a);
+      if (dir > 0) idx.push(c, b, a);
+      else idx.push(c, a, b);
     }
   }
   const g = new THREE.BufferGeometry();

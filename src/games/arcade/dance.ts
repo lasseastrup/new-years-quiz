@@ -216,7 +216,7 @@ export class DanceGame extends ArcadeGame {
     root.add(fog);
 
     const r = this.lane * 0.41;
-    const candy = new THREE.LatheGeometry([[0, 0.34], [0.72, 0.34], [0.92, 0.28], [1, 0.14], [0.98, 0], [0.7, -0.05], [0, -0.05]].map(([a, b]) => new THREE.Vector2(a * r, b * r * 1.5)), 36);
+    const candy = new THREE.LatheGeometry([[0, -0.05], [0.7, -0.05], [0.98, 0], [1, 0.14], [0.92, 0.28], [0.72, 0.34], [0, 0.34]].map(([a, b]) => new THREE.Vector2(a * r, b * r * 1.5)), 36);
     const inst = (g: THREE.BufferGeometry, m: THREE.Material, n: number) => {
       const im = new THREE.InstancedMesh(g, m, n);
       im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);

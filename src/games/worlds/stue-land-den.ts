@@ -405,7 +405,7 @@ function vacuum(s: Spot, team: 0 | 1, k: 0 | 1): void {
   s.add(m.glow, ring(3.85, 0.13, 44, 6), (_x, _y, _z, out) => out.set(L).multiplyScalar(2.6), [0, 3.02, 0], [HALF, 0, 0]);
   // its lookout, at the back
   s.add(m.gloss, turned([[0, 0], [1.85, 0], [1.9, 0.4], [1.75, 1.3], [0, 1.35]], 26), '#23262f', [0, 2.95, -1.7]);
-  s.add(m.gloss, turned([[0, 0.3], [1.8, 0.2], [1.8, 0], [1.75, -0.02]], 26), C, [0, 4.25, -1.7]);
+  s.add(m.gloss, turned([[1.75, -0.02], [1.8, 0], [1.8, 0.2], [0, 0.3]], 26), C, [0, 4.25, -1.7]);
   for (const x of [-1.15, 1.15]) s.add(m.gloss, cyl(0.4, 0.4, 0.12, 14), x < 0 ? '#5fd06a' : '#ff5a4a', [x * 2.3, 3.05, 0.2]);
   if (team === 0 && k === 0) {
     // a cap with a propeller

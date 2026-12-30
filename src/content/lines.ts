@@ -51,7 +51,7 @@ export const LINES = {
   b1short: 'Og det var runde et! Resten af felterne gemmer vi til næste år. Men bliv lige siddende … der er noget, I skal se.',
   b2intro1: 'Runde to! Nu går vi udenfor – og pointene er skruet helt op!',
   b2intro2: 'De små spil er slut. Nu kommer de STORE spil! Og hvert felt foregår i sin helt egen verden.',
-  b2intro3: 'Der er seks slags: Skattejagt, Racerløbet, Kastekampen, Farvekampen, Lynduellen og Keglekampen.',
+  b2intro3: 'Skattejagt, Racerløbet, Kastekampen, Farvekampen … og Lynduellen!',
   b2kaos1: 'Øh … vent lige lidt. Der er kommet en pakke til computeren. Den har jeg da ikke bestilt. Den hedder … KAOS-PAKKEN.',
   b2kaos2: 'Den er alt for stor til at installere på én gang. Så der kommer én ting, hver gang I har spillet et felt. Jeg aner ikke, hvad den gør. Det bliver spændende!',
   b2rest: 'Der er stadig noget af KAOS-PAKKEN tilbage. Jeg tager bare resten på én gang. Hold fast!',

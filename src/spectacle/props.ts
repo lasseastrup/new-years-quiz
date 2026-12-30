@@ -168,7 +168,7 @@ export function glassTower(): Effect {
       b.add(cloth, (_x, y, _z, out) => out.set(y < 0.16 ? GOLD : '#3a4cc4'), [0, TABLE / 2, 0]);
       b.add(cyl(3.1, 3.1, 0.02, 60), '#3a4cc4', [0, TABLE - 0.02, 0]);
       b.add(cyl(2.75, 2.75, 0.04, 60), '#141c5c', [0, TABLE + 0.01, 0], [0, 0, 0], 1, 'skin');
-      b.add(turned([[2.72, 0.03], [2.86, 0.16], [2.94, 0.13], [2.78, 0]], 60), GOLD, [0, TABLE, 0], [0, 0, 0], 1, 'metal');
+      b.add(turned([[2.78, 0], [2.94, 0.13], [2.86, 0.16], [2.72, 0.03]], 60), GOLD, [0, TABLE, 0], [0, 0, 0], 1, 'metal');
       table.add(...b.build(of));
       const glass = turned([[0.32, 0], [0.34, 0.03], [0.08, 0.08], [0.05, 0.2], [0.05, 0.46], [0.1, 0.54], [0.36, 0.66], [0.54, 0.84], [0.57, GLASS_H], [0.545, GLASS_H], [0.51, 0.85], [0.34, 0.69], [0.06, 0.58]], 16);
       const see = clearGlass('#cfe6ff', 0.6);

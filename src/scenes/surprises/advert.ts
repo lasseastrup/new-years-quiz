@@ -1,9 +1,7 @@
 import * as THREE from 'three';
 import { CONFIG, type TeamId } from '../../config.ts';
 import { KURVE, KURVE_TEKST as T, VOKSENSNAK } from '../../content/spil/kurve.ts';
-import { fair } from '../../engine/fair.ts';
-import { BTN_COLORS, type PadEvent } from '../../engine/input.ts';
-import { TEAM_IDS, type Member } from '../../engine/state.ts';
+import type { Member } from '../../engine/state.ts';
 import { clamp, ease, el, esc, rand, shuffle } from '../../engine/util.ts';
 import type { Figure } from '../../figures/figure.ts';
 import { figureOf } from '../../figures/portrait.ts';
@@ -14,12 +12,9 @@ import { Surprise } from './surprise.ts';
 // ─────────────────────────────────────────────────────────────────────────────
 //  "Reklamepause": Kurt needs money for batteries. The advert is for a spray
 //  that makes grown-ups quiet, and the actors are the family's own figures.
-//  Then the audience may skip it – if they can hit the button.
+//  Nobody has to do anything: it ends by itself, when there are no more sprays.
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** Points for each time a team hits "skip". */
-const HIT = 50;
-const HITS = 5;
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
 export class Advert extends Surprise {
@@ -39,13 +34,6 @@ export class Advert extends Surprise {
   private bubbles: HTMLElement[] = [];
   private spraying = false;
   private covered = false;
-  // the button nobody can hit
-  private btn: HTMLElement | null = null;
-  private live: 'none' | 'go' | 'dont' = 'none';
-  private first: TeamId | null = null;
-  private out: Record<TeamId, number> = { kids: 0, adults: 0 };
-  private late: { team: TeamId; t: number } | null = null;
-  private playing = false;
 
   protected async script(): Promise<void> {
     const show = this.show;
@@ -60,13 +48,10 @@ export class Advert extends Surprise {
     await this.spray();
     await this.price();
     await this.smallPrint();
-    await this.skipIt();
+    await this.soldOut();
     show.stage.fx.enabled = true;
-    this.live = 'none';
-    this.cap.textContent = '';
     this.sound('glitch', { vol: 0.8 });
     this.close();
-    await this.say(KURVE.adDone);
     show.kurt.hide();
   }
 
@@ -133,7 +118,7 @@ export class Advert extends Surprise {
     const st = this.show.stage;
     if (st.view === this.studio?.view) st.view = null;
     this.show.hud.setVisible(true);
-    this.layer.querySelectorAll('.ad-tag, .ad-name, .ad-new, .ad-price, .ad-small, .ad-bub, .ad-skip, .ad-rule').forEach((e) => e.remove());
+    this.layer.querySelectorAll('.ad-tag, .ad-name, .ad-new, .ad-price, .ad-small, .ad-sold, .ad-bub').forEach((e) => e.remove());
     this.home.hide(false);
   }
 
@@ -328,6 +313,28 @@ export class Advert extends Surprise {
     small.remove();
   }
 
+  /** The turntable goes round as before, but there's nothing on it. */
+  private async soldOut(): Promise<void> {
+    const s = this.studio!;
+    const a = this.show.audio;
+    this.flash(0.5);
+    s.paint('#7a55e6', '#9474f2');
+    this.set({ table: true, berries: true });
+    this.can.visible = false;
+    s.spin = 0.7;
+    this.look(V(0.7, 1.5, 11.4), V(-0.3, 1.8, 9.6), V(0, 2.1, 0), V(0, 2, 0), 7);
+    a.setMusic('lounge', 0.3);
+    a.setIntensity(0.3, 0);
+    // (the stamp falls together with the word)
+    void this.wait(2.95).then(() => {
+      this.html('ad-sold', `<b>${esc(T.adSold)}</b>`);
+      this.sound('stamp', { vol: 1.1 });
+      s.bits.emit(V(0, 0.8, 0), { count: 26, jitter: 0.8, spread: 2.6, vel: V(0, 2.4, 0), colors: ['#d9d4e8', '#b9b2cc'], size: [0.06, 0.14], life: [0.8, 1.6], gravity: 6, drag: 1 });
+    });
+    await this.line(KURVE.adDone);
+    await this.wait(1.5);
+  }
+
   /** Kurt's voice, with the words on the screen like a television advert has them. */
   private async line(text: string, rate?: number): Promise<void> {
     this.cap.textContent = rate ? '' : text;
@@ -366,104 +373,9 @@ export class Advert extends Surprise {
     this.sound('quack', { vol: 0.5, pitch: rand(0.7, 1.35) });
   }
 
-  // ───────────────────────────── "skip in 5 …" ─────────────────────────────
-
-  private async skipIt(): Promise<void> {
-    const wait = this.html('ad-skip', '');
-    for (const n of ['5', '4', '3', '2', '2', '2½', '3', '1']) {
-      wait.innerHTML = `${esc(T.adWait)} <b>${n}</b>`;
-      this.sound('tick', { vol: 1.4, pitch: n === '2½' || n === '3' ? 0.7 : 1 });
-      await this.wait(n === '2½' ? 0.7 : 0.42);
-    }
-    wait.remove();
-    this.playing = true;
-    this.show.hud.setVisible(true);
-    this.layer.querySelector('.ad-tag')?.remove();
-    const label = (t: TeamId) => `<span>${CONFIG.teams[t].emoji} <em class="btn-dot" style="--c:${BTN_COLORS.A}">${esc(this.show.input.label(t, 'A'))}</em></span>`;
-    const rule = this.html('ad-rule', `${label('kids')}<b>${esc(T.adRule)}</b>${label('adults')}`);
-    void this.say(KURVE.adSkip, { bubble: false }).catch(() => {});
-    await this.wait(1.2);
-    let hits = 0;
-    let last = { x: 960, y: 540 };
-    const bots = new URLSearchParams(location.search).has('bots');
-    for (let n = 0; hits < HITS && n < HITS + 4; n++) {
-      // twice it says the opposite
-      const trap = n === 2 || n === 5;
-      let x = 0;
-      let y = 0;
-      do {
-        x = rand(480, 1440);
-        y = rand(190, 850);
-      } while (Math.hypot(x - last.x, y - last.y) < 520);
-      last = { x, y };
-      await this.wait(rand(0.35, 1.1));
-      const b = (this.btn = this.html(`ad-btn ${trap ? 'dont' : ''}`, `${esc(trap ? T.adDont : T.adButton)} <i>${trap ? '✋' : '▶▶'}</i>`));
-      b.style.left = `${x}px`;
-      b.style.top = `${y}px`;
-      this.first = null;
-      this.late = null;
-      this.live = trap ? 'dont' : 'go';
-      this.sound('pop', { pitch: trap ? 0.7 : 1.2 });
-      if (bots) void this.wait(rand(0.35, 0.8)).then(() => this.hit(Math.random() < 0.5 ? 'kids' : 'adults', trap && Math.random() < 0.7));
-      await this.until(() => this.first !== null, trap ? 1.25 : 3.2);
-      this.live = 'none';
-      this.btn = null;
-      // (whoever pressed just before it went is still in time, also if the press was being held back)
-      const by = (this.first as TeamId | null) ?? (this.late as { team: TeamId } | null)?.team ?? null;
-      this.late = null;
-      if (by) {
-        hits++;
-        b.classList.add('hit');
-        b.style.setProperty('--team', CONFIG.teams[by].color);
-        this.show.state.addScore(by, HIT);
-        this.pop(`${CONFIG.teams[by].emoji} +${HIT}`, x, y - 30, CONFIG.teams[by].color, 110);
-        this.sound('coin', { pitch: 1 + hits * 0.08 });
-        this.show.input.rumble(by, 0.6, 0.8, 200);
-      } else b.classList.add('gone');
-      void this.wait(0.35).then(() => b.remove());
-    }
-    this.playing = false;
-    await this.wait(0.9);
-    rule.remove();
-  }
-
-  /** `skip` = a bot that has seen it was a trap. */
-  private hit(team: TeamId, skip = false): void {
-    if (skip || !this.playing || this.out[team] > 0) return;
-    if (this.live === 'go') {
-      if (this.first || this.late?.team === team) return;
-      // whoever is used to controllers gives the others a blink of an eye
-      const slow = fair.slow(team);
-      if (slow > 0 && !this.late) this.late = { team, t: slow };
-      else this.first = team;
-      return;
-    }
-    if (this.live === 'none' && !this.btn) {
-      // too early (but not if it was just hit)
-      return;
-    }
-    this.out[team] = 1.6;
-    this.sound('wrong', { vol: 0.7 });
-    this.show.input.rumble(team, 1, 0.3, 350);
-    this.btn?.classList.add('no');
-    this.pop(`${CONFIG.teams[team].emoji} 🙈`, team === 'kids' ? 330 : 1590, 880, CONFIG.teams[team].color, 90);
-  }
-
-  press(e: PadEvent): void {
-    if (e.team && e.btn === 'A') this.hit(e.team);
-  }
-
   // ───────────────────────────── every frame ─────────────────────────────
 
   protected update(dt: number): void {
-    for (const t of TEAM_IDS) this.out[t] = Math.max(0, this.out[t] - dt);
-    if (this.late && !this.first) {
-      this.late.t -= dt;
-      if (this.late.t <= 0) {
-        this.first = this.late.team;
-        this.late = null;
-      }
-    }
     const s = this.studio;
     if (!s) return;
     this.cam.t += dt;

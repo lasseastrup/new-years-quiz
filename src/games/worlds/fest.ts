@@ -527,7 +527,7 @@ export function sentry(p: Place, glass: string, bow: string, arm: 'sparkler' | '
     // a party horn, over the shoulder like a rifle
     const horn = inside(p, [3.2, 5.3, 1.45], [-0.16, 0, -0.08]);
     for (let i = 0; i < 6; i++) horn.add('gloss', cyl(0.14 + i * 0.05, 0.19 + i * 0.05, 1, 14), i % 2 ? FEST.gold : FEST.pink, [0, i, 0]);
-    horn.add('gloss', turned([[0.44, 0], [0.62, 1.2], [1.35, 2.6], [1.42, 2.6], [0.7, 1.2], [0.5, 0]], 22), FEST.gold, [0, 5.5, 0]);
+    horn.add('gloss', turned([[0.5, 0], [0.7, 1.2], [1.42, 2.6], [1.35, 2.6], [0.62, 1.2], [0.44, 0]], 22), FEST.gold, [0, 5.5, 0]);
     for (let i = 0; i < 7; i++) curl(inside(horn, [Math.cos(i * 0.9) * 0.8, 8, Math.sin(i * 0.9) * 0.8], [Math.sin(i * 0.9) * 0.5, 0, -Math.cos(i * 0.9) * 0.5]), 2.2 + lot(i) * 1.4, 0.2, 3, PAIRS[i % 4][0]);
   }
 }

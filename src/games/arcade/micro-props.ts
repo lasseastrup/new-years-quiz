@@ -88,7 +88,7 @@ export function partyCake(c: Ctx): THREE.Group {
     mesh(new THREE.CylinderGeometry(R + 0.03, R + 0.03, 0.11, 64), cream, 0, 0.49, 0),
     mesh(new THREE.CylinderGeometry(R, R, 0.36, 64), sponge, 0, 0.72, 0),
     mesh(drips(R + 0.02, 0.62, 12), glaze, 0, 0.62, 0),
-    mesh(lathe([[0, 0.05], [R - 0.12, 0.05], [R - 0.03, 0.03], [R + 0.02, -0.03]], 64), glaze, 0, 0.93, 0),
+    mesh(lathe([[R + 0.02, -0.03], [R - 0.03, 0.03], [R - 0.12, 0.05], [0, 0.05]], 64), glaze, 0, 0.93, 0),
   );
   // blobs of cream round the edge
   const blobs = new THREE.InstancedMesh(lathe([[0.13, 0], [0.14, 0.05], [0.09, 0.12], [0.1, 0.15], [0.04, 0.22], [0, 0.25]], 16), cream, 14);

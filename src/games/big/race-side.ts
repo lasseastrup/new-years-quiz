@@ -184,7 +184,7 @@ function havBarrier(site: Site, lay: Lay): void {
   const lamp = make(() => {
     h.add(matte, turned([[0, 0], [0.2, 0], [0.2, 0.05], [0.15, 0.06]], 8), '#3b2c30', [0, 1.62, 0]);
     h.add(glow, turned([[0, 0], [0.15, 0], [0.17, 0.2], [0.13, 0.36], [0, 0.36]], 8), '#ffcf7a', [0, 1.68, 0]);
-    h.add(matte, turned([[0.02, 0.2], [0.2, 0], [0, 0]], 8), '#3b2c30', [0, 2.04, 0]);
+    h.add(matte, turned([[0, 0], [0.2, 0], [0.02, 0.2]], 8), '#3b2c30', [0, 2.04, 0]);
   });
   const buoy = make(() => {
     const [r, w] = [new THREE.Color('#e8323c'), new THREE.Color('#fff6e8')];

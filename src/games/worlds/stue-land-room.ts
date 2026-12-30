@@ -519,7 +519,7 @@ function door(s: Spot, ajar: number): void {
   h.add(g, block(66, 2, 1.4, 0.4), '#4a2a12', [0, 44, 1.2]);
   for (const [i, c] of ['#3a2a3c', '#5e2222', '#263a4a', '#4a3a1c', '#2d3b28'].entries()) {
     const x = -20 + i * 10;
-    h.add(g, turned([[0.6, 30], [2.6, 28], [4.6, 20], [5.2, 4], [4.8, 0], [0, 0]], 12), fade(c, '#8a5a34', -6, 40), [x, 13, 3], [0, i, 0], [1, 1, 0.5]);
+    h.add(g, turned([[0, 0], [4.8, 0], [5.2, 4], [4.6, 20], [2.6, 28], [0.6, 30]], 12), fade(c, '#8a5a34', -6, 40), [x, 13, 3], [0, i, 0], [1, 1, 0.5]);
   }
   for (let i = 0; i < 9; i++) h.add(g, ball(1, 10, 8), ['#2a1a12', '#5a2018', '#1d2c3a', '#3a2a14'][i % 4], [-18 + i * 4.6, 1.6, 12 + lot(i) * 6], [0, lot(i + 3) * 2, 0], [1.5, 1.7, 3.6]);
   // the door leaf, hinged on the right (seen from inside)

@@ -106,7 +106,7 @@ export function campfire(ctx: Ctx, h: Hero): void {
   const matte = stuff.matte(mats);
   const cloth = stuff.cloth(mats);
   // the fire has melted its way down to the ground
-  p.add(matte, turned([[0.01, 0.1], [1.6, 0.09], [2.2, 0.05], [2.75, -0.2]], 34), fade('#6b5547', '#33261f', -0.05, 0.09));
+  p.add(matte, turned([[2.75, -0.2], [2.2, 0.05], [1.6, 0.09], [0.01, 0.1]], 34), fade('#6b5547', '#33261f', -0.05, 0.09));
   for (let i = 0; i < 13; i++) {
     const a = (i / 13) * Math.PI * 2 + rng.range(-0.08, 0.08);
     p.add(matte, pebble(rng, 0.78), fade('#4a434c', rng.pick(['#8b8792', '#77737f', '#9a95a0']), 0, 0.4), [Math.sin(a) * 1.95, 0.2, Math.cos(a) * 1.95], [0, a, 0], rng.range(0.36, 0.52));

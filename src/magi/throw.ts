@@ -592,7 +592,7 @@ function dropMaterial(): THREE.ShaderMaterial {
 }
 
 function balloonShape(): THREE.BufferGeometry {
-  return (balloon ??= turned([[0, 0.8], [0.3, 0.74], [0.56, 0.5], [0.66, 0.16], [0.6, -0.2], [0.4, -0.55], [0.17, -0.8], [0.07, -0.88], [0.13, -0.97], [0.0, -0.98]], 30));
+  return (balloon ??= turned([[0.0, -0.98], [0.13, -0.97], [0.07, -0.88], [0.17, -0.8], [0.4, -0.55], [0.6, -0.2], [0.66, 0.16], [0.56, 0.5], [0.3, 0.74], [0, 0.8]], 30));
 }
 let balloon: THREE.BufferGeometry | null = null;
 

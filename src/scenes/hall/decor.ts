@@ -383,7 +383,7 @@ export class Decor {
     roof.rotation.x = PI / 2;
     roof.position.set(0, ROOM.h, mid);
     // lamps like in an old factory
-    const shade = lathe([[0.22, 0.75], [0.3, 0.7], [0.34, 0.45], [1.35, -0.25], [1.38, -0.36], [1.3, -0.34], [0.3, 0.38], [0.02, 0.4]], 36);
+    const shade = lathe([[0.02, 0.4], [0.3, 0.38], [1.3, -0.34], [1.38, -0.36], [1.35, -0.25], [0.34, 0.45], [0.3, 0.7], [0.22, 0.75]], 36);
     const discs: THREE.BufferGeometry[] = [];
     for (const x of [-15, 0, 15]) {
       for (const z of [3.5, 14, 25]) {

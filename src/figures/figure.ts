@@ -338,7 +338,7 @@ export class Figure {
         sleeve = main;
         trousers = '#f4e9ee';
         shoes = main;
-        torso.add(turned([[0.35, 0.98], [0.42, 0.86], [0.55, 0.64], [0.62, 0.52], [0.6, 0.5], [0.34, 0.86]], 64), dots);
+        torso.add(turned([[0.34, 0.86], [0.6, 0.5], [0.62, 0.52], [0.55, 0.64], [0.42, 0.86], [0.35, 0.98]], 64), dots);
         break;
       }
       case 'helt':
