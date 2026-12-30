@@ -342,6 +342,7 @@ const rgb = (hex: string): string => {
 
 /** Boards that lie across the road, with nails, gaps and a painted edge. */
 const PLANKS = /* glsl */ `
+  float plankTop(float s) { float k = s / 0.47; float f = fract(k); return smoothstep(0.0, 0.05, min(f, 1.0 - f) * 0.47) * 0.02 + mHash(vec2(floor(k), 3.0)) * 0.012; }
   void planks(float s, float l, float px, float snow, inout vec3 col, inout float h, inout float rough) {
     float W = 0.47; float k = s / W; float id = floor(k); float f = fract(k); float e = min(f, 1.0 - f) * W;
     float a = mHash(vec2(id, 3.0)); float b = mHash(vec2(id, 9.0));
@@ -357,13 +358,15 @@ const PLANKS = /* glsl */ `
     float al = abs(l); float band = (1.0 - smoothstep(-px, px, abs(al - 9.2) - 0.36));
     vec3 paint = mod(floor(s / 2.82), 2.0) < 0.5 ? ${rgb('#d92f36')} : ${rgb('#fff1df')};
     wood = mix(wood, paint * (0.75 + 0.35 * grain), band * smoothstep(0.24, 0.42, mNoise(vec2(s * 2.3, l * 5.0)) * 0.6 + grain * 0.4));
-    float gap = (1.0 - smoothstep(0.012, 0.022 + px, e));
+    // the gaps are 34 mm wide: how much of a pixel they cover, so that far away they fade into the wood instead of growing into black bars
+    float ps = max(fwidth(s), 0.004); float gap = min(clamp((0.017 + ps * 0.5 - e) / ps, 0.0, 1.0), 0.034 / ps);
     vec2 q = vec2((f - 0.5) * W, abs(al - 4.2) - 1.85); float nail = (1.0 - smoothstep(0.03, 0.045 + px, length(q))) * near;
-    wood *= 1.0 - 0.86 * gap * mix(0.45, 1.0, near);
+    wood *= 1.0 - 0.86 * gap;
     wood = mix(wood, vec3(0.05, 0.045, 0.05), nail * 0.8);
-    col = wood; h = (smoothstep(0.0, 0.05, e) * 0.02 + a * 0.012 + grain * 0.005) * near; rough = 0.72 - 0.2 * grain;
+    col = wood; h = grain * 0.005 * near; rough = 0.72 - 0.2 * grain;
+    gSteep = (plankTop(s + ps * 0.5) - plankTop(s - ps * 0.5)) / ps * vec2(dFdx(s), dFdy(s));
     float lies = smoothstep(0.5 - px, 0.62 + px, mNoise(vec2(s * 0.42, l * 0.5)) * 0.62 + smoothstep(4.4, 7.0, al) * 0.5 + mNoise(vec2(s * 2.6, l * 2.1)) * 0.2 - 0.12) * snow;
-    col = mix(col, vec3(0.5, 0.57, 0.7), lies * 0.92); h += lies * 0.05; rough = mix(rough, 0.9, lies);
+    col = mix(col, vec3(0.5, 0.57, 0.7), lies * 0.92); h += lies * 0.05; gSteep *= 1.0 - lies; rough = mix(rough, 0.9, lies);
   }`;
 
 const LOOK: Record<RaceWorld, { code: string; body: string }> = {
@@ -383,27 +386,39 @@ const LOOK: Record<RaceWorld, { code: string; body: string }> = {
         float d = length(f - u * t) - 0.1;
         vec3 k = h < 0.24 ? ${rgb('#f6ece6')} : h < 0.42 ? ${rgb('#ffd23e')} : h < 0.6 ? ${rgb('#4fb0ea')} : h < 0.8 ? ${rgb('#d3123f')} : ${rgb('#6fcf9f')};
         return vec4(k, (1.0 - smoothstep(-w, w, d)) * step(0.3, mHash(id + 5.0)) * (1.0 - smoothstep(0.3, 0.9, w)));
-      }`,
+      }
+      // How high the chocolate stands: plates with round edges, a line pressed into each, and a star or a heart on top.
+      // (id = which plate; d = how far in from its edge; em = the star or the heart; line = where the race begins and ends)
+      float plate(float s, float l, out vec2 id, out float d, out float em, out float line) {
+        vec2 g = vec2(s / uRoad.w, l / 2.8 + 0.5); id = floor(g); vec2 f = fract(g) - 0.5;
+        vec2 q = abs(f) - 0.5 + 0.09; d = 0.09 - length(max(q, 0.0)) - min(max(q.x, q.y), 0.0);
+        line = step(abs(id.x + 0.5) , 1.1) + step(abs(id.x + 0.5 - uRoad.x / uRoad.w), 1.1);
+        vec2 p = f.yx * 2.8; float sd = line > 0.5 ? 1.0 : mod(id.x + id.y, 2.0) < 0.5 ? star5(p, 0.72, 0.46) : (heart(p * 1.05 + vec2(0.0, 0.32)) / 1.05);
+        em = 1.0 - smoothstep(-0.07, 0.05, sd);
+        return sqrt(smoothstep(0.0, 0.12, d)) * 0.13 + em * 0.075 - (1.0 - smoothstep(0.0, 0.03, abs(d - 0.2))) * 0.03;
+      }
+      float plate(float s, float l) { vec2 id; float d, em, line; return plate(s, l, id, d, em, line); }`,
     body: /* glsl */ `
       float al = abs(l);
-      vec2 g = vec2(s / uRoad.w, l / 2.8 + 0.5); vec2 id = floor(g); vec2 f = fract(g) - 0.5;
-      vec2 q = abs(f) - 0.5 + 0.09; float d = 0.09 - length(max(q, 0.0)) - min(max(q.x, q.y), 0.0);
+      vec2 id; float d, em, line; plate(s, l, id, d, em, line);
       float near = 1.0 - smoothstep(0.1, 0.5, px);
-      float w = px / 2.8;
+      // What one pixel covers, along the road and across it. Far ahead that's several joints, so how steep it is has to be measured from
+      // one side of the pixel to the other: read at a single point, the edges turn into black and white dashes that flicker.
+      vec2 wide = max(vec2(fwidth(s), fwidth(l)), 0.02);
+      vec2 steep = vec2(plate(s + wide.x * 0.5, l) - plate(s - wide.x * 0.5, l), plate(s, l + wide.y * 0.5) - plate(s, l - wide.y * 0.5)) / wide;
+      vec2 side = abs(fract(vec2(s / uRoad.w, l / 2.8 + 0.5)) - 0.5);
+      float w = mix(wide.y, wide.x, smoothstep(-0.04, 0.04, side.x - side.y)) / 2.8;
       float a = mHash(id + 0.5);
       // dark, milk … and white where the race begins and ends
-      float line = step(abs(id.x + 0.5) , 1.1) + step(abs(id.x + 0.5 - uRoad.x / uRoad.w), 1.1);
       bool white = line > 0.5 && mod(id.x + id.y, 2.0) < 0.5;
       vec3 c = white ? ${rgb('#f3dfc0')} : line > 0.5 ? ${rgb('#3a1a0d')} : mix(${rgb('#4f2611')}, ${rgb('#8c5229')}, smoothstep(0.3, 0.75, a));
       float melt = mNoise(vec2(s, l) * 0.55) * 0.6 + mNoise(vec2(s, l) * 2.3) * 0.4;
       c *= 0.84 + 0.3 * melt;
-      float up = smoothstep(0.0, 0.12, d);
-      vec2 p = f * 2.8; float sd = mod(id.x + id.y, 2.0) < 0.5 ? star5(p.yx * vec2(1.0, 1.0), 0.72, 0.46) : (heart(p.yx * 1.05 + vec2(0.0, 0.32)) / 1.05);
-      if (line > 0.5) sd = 1.0;
-      float em = (1.0 - smoothstep(-0.07 - px, 0.05 + px, sd));
-      float frame = (1.0 - smoothstep(0.0, 0.03 + w, abs(d - 0.2)));
-      h = (sqrt(clamp(up, 0.0, 1.0)) * 0.13 + em * 0.075 - frame * 0.03 + melt * 0.012) * near;
-      c *= mix(0.3, 1.0, smoothstep(-w, 0.05 + w, d)) * (1.0 - 0.22 * frame * near) * (1.0 + 0.1 * em);
+      h = melt * 0.012 * near;
+      // (a line thinner than the pixel gets wider and fainter, never darker)
+      c *= 1.0 - 0.7 * (1.0 - smoothstep(-w, 0.05 + w, d)) * 0.05 / (0.05 + w);
+      c *= 1.0 - 0.22 * (1.0 - smoothstep(0.0, 0.03 + w, abs(d - 0.2))) * 0.03 / (0.03 + w);
+      c *= 1.0 + 0.1 * em * near;
       rough = 0.36 + 0.16 * melt;
       // crumbs and stray sprinkles
       vec4 st = krymmel(vec2(s, l), 0.62); c = mix(c, st.rgb, st.a * smoothstep(3.4, 6.6, al) * step(0.55, mHash(floor(vec2(s, l) / 0.62) + 31.0)));
@@ -415,6 +430,7 @@ const LOOK: Record<RaceWorld, { code: string; body: string }> = {
       vec3 pink = ${rgb('#f0648f')} * (0.9 + 0.2 * mNoise(vec2(s, l) * 0.8));
       vec4 k = krymmel(vec2(s, l * 1.0 + 3.0), 0.34); pink = mix(pink, k.rgb, k.a);
       c = mix(c, pink, ice); h = mix(h, 0.05 * smoothstep(0.0, 0.16, in_) + k.a * 0.03, ice); rough = mix(rough, 0.24, ice);
+      gSteep = (steep.x * vec2(dFdx(s), dFdy(s)) + steep.y * vec2(dFdx(l), dFdy(l))) * (1.0 - ice);
       col = c;`,
   },
   hav: {
@@ -452,7 +468,7 @@ const LOOK: Record<RaceWorld, { code: string; body: string }> = {
       planks(s, l, px, 0.0, pc, ph, pr);
       // sand blows in over the first boards
       float board = smoothstep(0.55 - px, 0.55 + px, (1.0 - vRoad.z) + (mNoise(vec2(s * 0.7, l * 0.6)) - 0.5) * 0.8);
-      col = mix(c, pc, board); h = mix(h, ph, board); rough = mix(rough, pr, board);`,
+      col = mix(c, pc, board); h = mix(h, ph, board); gSteep *= board; rough = mix(rough, pr, board);`,
   },
   skov: {
     code: /* glsl */ `
@@ -495,7 +511,7 @@ const LOOK: Record<RaceWorld, { code: string; body: string }> = {
       vec3 pc = c; float ph = h; float pr = rough;
       planks(s, l, px, 1.0, pc, ph, pr); pc *= 0.62;
       float board = smoothstep(0.5 - px, 0.5 + px, (1.0 - vRoad.z) + (mid - 0.5) * 0.5);
-      col = mix(c, pc, board); h = mix(h, ph, board); rough = mix(rough, pr, board); gIce = (1.0 - cover) * (1.0 - board);`,
+      col = mix(c, pc, board); h = mix(h, ph, board); gSteep *= board; rough = mix(rough, pr, board); gIce = (1.0 - cover) * (1.0 - board);`,
   },
 };
 
@@ -523,7 +539,7 @@ function roadMaterial(site: Site, marks: Marks): THREE.MeshStandardMaterial {
         `#include <common>
         varying vec3 vRoad; varying vec3 vWP; uniform vec4 uRoad; uniform sampler2D uMarks;
         ${forest ? 'uniform sampler2D uPlan; uniform vec4 uBox; uniform float uFlick;' : ''}
-        float gH = 0.0; float gRough = 0.8; float gIce = 0.0;
+        float gH = 0.0; vec2 gSteep = vec2(0.0); float gRough = 0.8; float gIce = 0.0;
         ${MAT_NOISE}
         ${BUMP}
         ${look.code}`,
@@ -542,7 +558,7 @@ function roadMaterial(site: Site, marks: Marks): THREE.MeshStandardMaterial {
         }`,
       )
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(gRough, 0.05, 1.0);')
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = sBump(-vViewPosition, normal, gH, 1.0);');
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = sBump(-vViewPosition, normal, vec2(dFdx(gH), dFdy(gH)) + gSteep);');
     if (!forest) return;
     s.fragmentShader = s.fragmentShader
       .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= 1.0 - 0.75 * gFar;'))
