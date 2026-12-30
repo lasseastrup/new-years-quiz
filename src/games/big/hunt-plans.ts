@@ -186,7 +186,8 @@ const moon: FieldPlan = {
     wood: '#c98d50',
     step: ['#2b2a30', 0.55],
     map: ['#9aa3bd', '#5b6080'],
-    camp: 26,
+    // (the sun stands right into one of the tents: any more, and the faces in front of it burn out)
+    camp: 6,
   },
 };
 
