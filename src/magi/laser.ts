@@ -12,8 +12,9 @@ import { EDGE, Glass, WIDE } from './glass.ts';
 // ─────────────────────────────────────────────────────────────────────────────
 
 const SIZE = 0.4;
-/** How far below the dot she likes to stand. */
+/** How far below the dot she likes to stand, and how far beside it: right behind the paw that's going to hit it. */
 const REACH = 3.1;
+const BESIDE = 1.55;
 const low = () => -EDGE.y - 7;
 
 export class Laser implements Tenant {
@@ -132,9 +133,11 @@ export class Laser implements Tenant {
 
   private hunt(dt: number, cat: Cat): void {
     const bored = !this.on && this.t > 3.4;
+    // (she stays on the side of the dot where she is, unless it's too near the edge of the TV)
+    const side = Math.abs(this.place.x) > WIDE / 2 - 3 ? -Math.sign(this.place.x) : this.at.x < this.place.x ? -1 : 1;
     const to = bored
       ? new THREE.Vector2(this.at.x, low() - 1)
-      : new THREE.Vector2(THREE.MathUtils.clamp(this.place.x, -WIDE / 2 + 1.5, WIDE / 2 - 1.5), Math.max(this.place.y - REACH, -EDGE.y - 2.2));
+      : new THREE.Vector2(this.place.x + side * BESIDE, Math.max(this.place.y - REACH, -EDGE.y - 2.2));
     const d = to.sub(this.at);
     const far = d.length();
     // (while a paw is in the air she stands still)
@@ -151,7 +154,7 @@ export class Laser implements Tenant {
     }
     cat.update(dt);
     this.cool -= dt;
-    if (this.on && this.cool < 0 && far < 1.6) {
+    if (this.on && this.cool < 0 && far < 1.1) {
       this.cool = rand(1.9, 3.2);
       const spot = new THREE.Vector3(this.place.x, this.place.y, 0);
       void cat.strike(spot, () => this.slap(spot), 0.35);

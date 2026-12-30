@@ -10,6 +10,7 @@ import { pick } from '../../engine/util.ts';
 import { canvasTex } from '../kit.ts';
 import { ArcadeGame, type ArcadeSpec, type Player } from './arcade.ts';
 import { DRESS, type StyleName } from './gens.ts';
+import { PongBall } from './pong-ball.ts';
 import { Trail } from './trail.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -23,7 +24,8 @@ const W = 12.6;
 const H = 6.5;
 /** The figures are a bit bigger than life, so everybody can see themselves. */
 const SIZE = 1.62;
-const BALL_Y = 0.62;
+const BALL_Y = 0.78;
+const BALL_R = 0.6;
 
 interface Bat {
   p: Player;
@@ -59,7 +61,7 @@ interface Bat {
 }
 
 interface Ball {
-  mesh: THREE.Mesh;
+  look: PongBall;
   trail: Trail;
   x: number;
   z: number;
@@ -141,7 +143,8 @@ export class PongGame extends ArcadeGame {
       halves: 0.13,
       left: '#ff6a00',
       right: '#1f6bff',
-      roughness: 0.2,
+      // (not a mirror: the lamps' reflections looked like more balls)
+      roughness: 0.55,
       marks: (g, w, h) => {
         g.lineWidth = 11;
         g.globalAlpha = 0.85;
@@ -208,7 +211,7 @@ export class PongGame extends ArcadeGame {
       const mat = new THREE.MeshStandardMaterial({ color: p.color, emissive: p.color, emissiveIntensity: 0.5, roughness: 0.3 });
       const bar = new THREE.Mesh(new RoundedBoxGeometry(0.5, 1.15, 2, 4, 0.22), mat);
       bar.position.y = 0.66;
-      const cap = new THREE.Mesh(new RoundedBoxGeometry(0.62, 0.2, 2.06, 3, 0.1), new THREE.MeshStandardMaterial({ color: '#c9cfe6', roughness: 0.3, emissive: p.color, emissiveIntensity: 0 }));
+      const cap = new THREE.Mesh(new RoundedBoxGeometry(0.62, 0.2, 2.06, 3, 0.1), new THREE.MeshStandardMaterial({ color: p.color, roughness: 0.4, emissive: p.color, emissiveIntensity: 0 }));
       cap.position.y = 1.22;
       bar.add(cap);
       cap.position.y = 0.56;
@@ -239,7 +242,7 @@ export class PongGame extends ArcadeGame {
     hall.shadows(field);
     if (portal) this.inStock(this.crate('big'));
     this.addBall(0);
-    this.balls[0].mesh.visible = false;
+    this.balls[0].look.visible = false;
     this.frame({ hx: W + 1.7, hz: H + 0.9, pitch: 50, fov: 28, y: 0.5 });
   }
 
@@ -283,16 +286,10 @@ export class PongGame extends ArcadeGame {
   }
 
   private addBall(wait: number, gold = false): Ball {
-    const r = 0.46;
-    const mesh = new THREE.Mesh(
-      new THREE.SphereGeometry(1, 32, 20),
-      new THREE.MeshStandardMaterial({ color: gold ? '#ffcf3a' : '#ffffff', emissive: gold ? '#ffab00' : '#dfe8ff', emissiveIntensity: gold ? 1.3 : 1.15, roughness: 0.25, metalness: gold ? 0.6 : 0 }),
-    );
-    mesh.castShadow = true;
-    mesh.scale.setScalar(gold ? r * 1.25 : r);
+    const look = new PongBall(gold);
     const trail = new Trail(26, gold ? '#ffc21f' : '#bcd0ff');
-    this.view.scene.add(mesh, trail.mesh);
-    const b: Ball = { mesh, trail, x: 0, z: 0, vx: 0, vz: 0, r: gold ? r * 1.25 : r, fire: 0, by: null, rally: 0, gold, curl: 0, wait, dead: false, spin: 0 };
+    this.view.scene.add(look.root, trail.mesh);
+    const b: Ball = { look, trail, x: 0, z: 0, vx: 0, vz: 0, r: gold ? BALL_R * 1.25 : BALL_R, fire: 0, by: null, rally: 0, gold, curl: 0, wait, dead: false, spin: 0 };
     this.balls.push(b);
     this.onDress(this.style);
     return b;
@@ -311,7 +308,7 @@ export class PongGame extends ArcadeGame {
     b.rally = 0;
     b.fire = b.curl = 0;
     b.trail.cut();
-    b.mesh.visible = true;
+    b.look.visible = true;
     this.sound('beep', { pitch: 0.7, vol: 0.5 });
     this.floor?.ring(b.x, b.z, '#ffffff', 0.9);
   }
@@ -321,17 +318,15 @@ export class PongGame extends ArcadeGame {
     const plain = DRESS[style].plain;
     const dark = !!plain && new THREE.Color(plain).getHSL({ h: 0, s: 0, l: 0 }).l > 0.4;
     for (const b of this.balls) {
-      const m = b.mesh.material as THREE.MeshStandardMaterial;
-      m.color.set(dark ? '#0a0a10' : b.gold ? '#ffcf3a' : '#ffffff');
-      m.emissiveIntensity = dark ? 0 : (b.gold ? 1.3 : 1.15) * Math.max(0.5, this.glowK);
+      b.look.dress(dark, this.glowK);
       b.trail.mesh.visible = !dark;
     }
     const tubes = this.isDark(style);
     for (const b of this.bats) {
       b.mat.color.set(dark ? '#15131f' : b.p.color);
       // (the cap is what one sees from above)
-      b.cap.color.set(tubes ? '#000000' : '#c9cfe6');
-      b.cap.emissiveIntensity = tubes ? 1.6 : 0;
+      b.cap.color.set(tubes ? '#000000' : dark ? '#3a3450' : b.p.color);
+      b.cap.emissiveIntensity = tubes ? 1.6 : dark ? 0 : 0.25;
     }
   }
 
@@ -574,7 +569,7 @@ export class PongGame extends ArcadeGame {
     if (b.gold || (this.row !== 1 && others >= 1)) b.dead = true;
     else {
       b.wait = 1.1;
-      b.mesh.visible = false;
+      b.look.visible = false;
       b.x = b.z = 0;
       b.trail.cut();
     }
@@ -584,9 +579,7 @@ export class PongGame extends ArcadeGame {
   private dropBall(b: Ball): void {
     b.trail.dispose();
     b.trail.mesh.removeFromParent();
-    b.mesh.removeFromParent();
-    b.mesh.geometry.dispose();
-    (b.mesh.material as THREE.Material).dispose();
+    b.look.dispose();
   }
 
   // ── 200 points: Kurt goes for a walk ──
@@ -774,22 +767,17 @@ export class PongGame extends ArcadeGame {
     }
     if (this.phase !== 'won' && this.phase !== 'outro') for (const b of this.bats) this.placeBat(b, dt);
     this.balls.forEach((b, i) => {
-      b.mesh.position.set(b.x, BALL_Y, b.z);
-      if (!b.mesh.visible) {
+      if (!b.look.visible) {
         floor.lamp(4 + i, 0, 0, '#fff', 1, 0);
         return;
       }
-      const v = Math.hypot(b.vx, b.vz);
-      const s = b.gold ? b.r * (1 + Math.sin(this.time * 8) * 0.08) : b.r;
-      // stretched along its path when it's fast
-      const k = Math.min(0.4, v * 0.012);
-      b.mesh.rotation.y = -Math.atan2(b.vz, b.vx);
-      b.mesh.scale.set(s * (1 + k), s * (1 - k * 0.3), s * (1 - k * 0.3));
       const hot = b.fire > 0;
+      const at = new THREE.Vector3(b.x, BALL_Y, b.z);
+      b.look.place(b.x, BALL_Y, b.z, b.r, b.vx, b.vz, hot, this.time);
       b.trail.color(hot ? '#ff7a1f' : b.curl > 0 ? '#b66bff' : b.gold ? '#ffc21f' : (b.by?.color ?? '#bcd0ff'));
-      if (this.phase === 'play') b.trail.add(b.mesh.position, b.r * (hot ? 1.5 : 0.85));
-      if (i < 6) floor.lamp(4 + i, b.x, b.z, hot ? '#ff8a2d' : b.gold ? '#ffb81f' : '#aebcff', 1.5, 0.42);
-      if (hot && dt > 0) this.glow.emit(b.mesh.position, { count: 2, jitter: 0.25, spread: 1.4, vel: new THREE.Vector3(0, 1.5, 0), colors: ['#ff8a1f', '#ffd23f', '#ff4d2d'], size: [0.35, 0.7], life: [0.2, 0.45], grow: 0.2 });
+      if (this.phase === 'play') b.trail.add(at, b.r * (hot ? 1.5 : 0.95));
+      if (i < 6) floor.lamp(4 + i, b.x, b.z, hot ? '#ff8a2d' : b.gold ? '#ffb81f' : '#c9e83a', 1.6, 0.36);
+      if (hot && dt > 0) this.glow.emit(at, { count: 2, jitter: 0.25, spread: 1.4, vel: new THREE.Vector3(0, 1.5, 0), colors: ['#ff8a1f', '#ffd23f', '#ff4d2d'], size: [0.35, 0.7], life: [0.2, 0.45], grow: 0.2 });
     });
   }
 
@@ -800,7 +788,7 @@ export class PongGame extends ArcadeGame {
     b.bar.scale.set(1 + b.hit * 0.45, 1 - b.hit * 0.12, b.len * (1 - b.hit * 0.07));
     b.mat.emissiveIntensity = (0.45 + b.hit * 2 + sw * 1) * Math.max(0.12, this.glowK);
     b.ice.visible = b.frozen > 0;
-    this.floor?.lamp(b.p.index, b.x, b.z, b.p.color, 2, 0.28 + b.hit * 0.6);
+    this.floor?.lamp(b.p.index, b.x, b.z, b.p.color, 1.6, 0.13 + b.hit * 0.45);
     const f = b.p.fig;
     if (f.playing) return;
     // side steps behind the bat, both hands on it
@@ -818,7 +806,7 @@ export class PongGame extends ArcadeGame {
   protected extraSpots(free: THREE.Vector3[]): void {
     this.balls.slice(0, 2).forEach((b, i) => {
       const at = this.view.inPicture(new THREE.Vector3(b.x, BALL_Y, b.z));
-      free[i].set(at.x, at.y, b.mesh.visible ? 0.1 : 0);
+      free[i].set(at.x, at.y, b.look.visible ? 0.1 : 0);
     });
   }
 
@@ -860,7 +848,7 @@ export class PongGame extends ArcadeGame {
   }
 
   protected onWon(): void {
-    for (const b of this.balls) b.mesh.visible = b.trail.mesh.visible = false;
+    for (const b of this.balls) b.look.visible = b.trail.mesh.visible = false;
     for (const b of this.bats) b.group.visible = false;
     for (const q of this.boxes) q.group.visible = false;
     for (const t of TEAM_IDS) this.guard[t].mesh.visible = false;
@@ -869,7 +857,10 @@ export class PongGame extends ArcadeGame {
 
   exit(): void {
     for (const t of this.boxTex.values()) t.dispose();
-    for (const b of this.balls) b.trail.dispose();
+    for (const b of this.balls) {
+      b.trail.dispose();
+      b.look.dispose();
+    }
     super.exit();
   }
 }
