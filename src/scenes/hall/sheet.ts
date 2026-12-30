@@ -10,6 +10,10 @@ import { Rng } from '../../games/kit.ts';
 //  what's under it. Whoever pulls it takes hold of the top, and up it goes, into
 //  the dark under the ceiling.
 //
+//  That net is coarse, so that it's quick to work out. What one sees is a much
+//  finer one that the graphics card draws through its points, and that's where
+//  the folds are (`Linen`, at the bottom).
+//
 //  Its own space is the machine's: the floor is y = 0 and the front is +z.
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -28,6 +32,8 @@ const TOP = 6;
 const DOWN = 27;
 const ROWS = TOP + DOWN;
 const COUNT = ROWS * COLS + 1;
+/** So many sheets can be cut from the same linen. */
+const SHEETS = 6;
 /** The cloth is worked out this many times a second, however many pictures there are. */
 const STEP = 1 / 90;
 /** Above this there's nothing but darkness. */
@@ -50,45 +56,39 @@ export class Sheet {
   private readonly was = new Float32Array(COUNT * 3);
   /** As it hangs when nobody has touched it. */
   private readonly rest = new Float32Array(COUNT * 3);
-  /** How much light gets to each point: less in the folds. */
-  private readonly light = new Float32Array(COUNT).fill(1);
   private readonly links: Links;
+  /** So long is the way round it. */
+  private round = 1;
   /** The points in the hand of whoever pulls. */
   private readonly grip: { i: number; x: number; y: number; z: number }[] = [];
   private clock = -1;
   private left = 0;
   private done: (() => void) | null = null;
+  /** Something is moving about under there: from where to where, and for how long. */
+  private lump: { x: number; y: number; dx: number; dy: number; t: number; secs: number } | null = null;
+  private nextLump: number;
 
   constructor(
     private readonly blocks: readonly Block[],
-    material: THREE.Material,
+    private readonly linen: Linen,
+    /** Which of the linen's sheets this is. */
+    private readonly who: number,
     seed: number,
   ) {
-    this.lay(new Rng(seed));
+    const rng = new Rng(seed);
+    this.lay(rng);
+    this.nextLump = rng.range(5, 34);
     this.links = this.net();
     // the rest it does by itself
     this.was.set(this.p);
     for (let i = 0; i < 46; i++) this.step(0.86);
     this.hem();
     this.rest.set(this.p);
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(this.p, 3).setUsage(THREE.DynamicDrawUsage));
-    g.setAttribute('light', new THREE.BufferAttribute(this.light, 1).setUsage(THREE.DynamicDrawUsage));
-    // (the creases belong to the cloth: they follow it wherever it goes)
-    g.setAttribute('cloth', new THREE.BufferAttribute(this.rest, 3));
-    const idx: number[] = [];
-    for (let c = 0; c < COLS; c++) {
-      const d = (c + 1) % COLS;
-      idx.push(COUNT - 1, c, d);
-      for (let r = 0; r < ROWS - 1; r++) {
-        const [a, b] = [r * COLS + c, r * COLS + d];
-        idx.push(a, a + COLS, b, b, a + COLS, b + COLS);
-      }
-    }
-    g.setIndex(idx);
-    this.shade(g);
+    this.redraw();
+    const g = this.fine();
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 6, -1), 12);
-    this.mesh = new THREE.Mesh(g, material);
+    this.mesh = new THREE.Mesh(g, linen.material);
+    this.mesh.customDepthMaterial = linen.depth;
     this.mesh.name = 'sheet';
     const mid = this.p.slice((COUNT - 1) * 3);
     for (let i = 0; i < COUNT; i++) {
@@ -128,6 +128,7 @@ export class Sheet {
       round.push([round[k - 1][0] + Math.hypot((x1 - x0) * lx, (z1 - z0) * lz), 0, 0]);
     }
     const all = round[N][0];
+    this.round = all;
     const waves = [19, 27, 11, 37].map((n, i) => ({ n, at: rng.range(0, 7), turn: rng.range(-1.1, 1.1), k: [0.5, 0.3, 0.32, 0.12][i] }));
     let k = 0;
     for (let c = 0; c < COLS; c++) {
@@ -289,6 +290,8 @@ export class Sheet {
   /** It hangs there as if nobody had ever touched it (or isn't there at all). */
   set on(on: boolean) {
     this.finish();
+    this.lump = null;
+    this.linen.data[this.first + 11] = 0;
     this.mesh.visible = on;
     this.p.set(this.rest);
     this.was.set(this.rest);
@@ -303,6 +306,8 @@ export class Sheet {
     if (!this.on) return Promise.resolve();
     this.clock = 0;
     this.left = 0;
+    this.lump = null;
+    this.linen.data[this.first + 11] = 0;
     return new Promise((r) => (this.done = r));
   }
 
@@ -312,30 +317,109 @@ export class Sheet {
     this.done = null;
   }
 
-  private redraw(): void {
-    const g = this.mesh.geometry;
-    g.attributes.position.needsUpdate = true;
-    g.attributes.light.needsUpdate = true;
-    this.shade(g);
+  /** Where its points begin among all the linen's. */
+  private get first(): number {
+    return this.who * (ROWS + 1) * COLS * 4;
   }
-  /** Which way every point faces, and how deep in a fold it is. */
-  private shade(g: THREE.BufferGeometry): void {
-    g.computeVertexNormals();
-    const n = g.attributes.normal.array;
-    const { p, light } = this;
-    for (let r = 1; r < ROWS; r++) {
-      const at = r * COLS;
-      for (let c = 0; c < COLS; c++) {
-        const i = (at + c) * 3;
-        const a = (at + ((c + COLS - 2) % COLS)) * 3;
-        const b = (at + ((c + 2) % COLS)) * 3;
-        const deep = ((p[a] + p[b]) / 2 - p[i]) * n[i] + ((p[a + 1] + p[b + 1]) / 2 - p[i + 1]) * n[i + 1] + ((p[a + 2] + p[b + 2]) / 2 - p[i + 2]) * n[i + 2];
-        light[at + c] = Math.min(1.12, Math.max(0.34, 1 - deep * 4.2));
+
+  /**
+   * Whatever it is under there, it can't lie still: now and then it pokes the
+   * cloth and wanders a bit (and everybody thinks that they're the only one who
+   * saw it).
+   */
+  private stir(dt: number): void {
+    const { data, net } = this.linen;
+    const l = this.lump;
+    if (!l) {
+      if ((this.nextLump -= dt) > 0) return;
+      const [a, up] = [Math.random() * Math.PI * 2, 2.6 + Math.random() * 6.4];
+      const x = (Math.random() - 0.5) * 1.9;
+      this.lump = { x, y: up, dx: Math.cos(a) * 0.9 - x * 0.5, dy: Math.sin(a) * 1.3, t: 0, secs: 1.5 + Math.random() * 1.3 };
+      this.nextLump = 16 + Math.random() * 40;
+      return;
+    }
+    l.t += dt;
+    const k = Math.min(1, l.t / l.secs);
+    // (out with a jerk, along in small steps, and in again)
+    const out = Math.min(1, l.t / 0.16) * (1 - ease.inOutSine(Math.max(0, (k - 0.72) / 0.28)));
+    const on = k + Math.sin(k * 26) * 0.03;
+    // (there's room for it in the first row, where nobody uses the fourth number)
+    data[this.first + 3] = l.x + l.dx * on;
+    data[this.first + 7] = l.y + l.dy * on;
+    data[this.first + 11] = out * (0.44 + 0.07 * Math.sin(l.t * 19));
+    net.needsUpdate = true;
+    if (k >= 1) this.lump = null;
+  }
+
+  /** The graphics card gets to know where the points are now. */
+  private redraw(): void {
+    const { p } = this;
+    const { data, net } = this.linen;
+    let to = this.first;
+    // (the middle of the top is a whole row of its own, with everybody in the same place)
+    for (let c = 0; c < COLS; c++, to += 4) for (let i = 0; i < 3; i++) data[to + i] = p[(COUNT - 1) * 3 + i];
+    for (let j = 0; j < (COUNT - 1) * 3; j += 3, to += 4) {
+      data[to] = p[j];
+      data[to + 1] = p[j + 1];
+      data[to + 2] = p[j + 2];
+    }
+    net.needsUpdate = true;
+  }
+
+  /** The net one sees: fine where somebody looks, and no finer than the other one at the back. */
+  private fine(): THREE.BufferGeometry {
+    const { rest } = this;
+    const mid = rest[(COUNT - 1) * 3 + 2];
+    const cols: number[] = [];
+    // (from the middle of the back and all the way round to it: that's where it's sewn together)
+    for (let c = -COLS / 2; c < COLS / 2; c++) {
+      const n = rest[(15 * COLS + ((c + COLS) % COLS)) * 3 + 2] < mid - 1 ? 1 : 5;
+      for (let k = 0; k < n; k++) cols.push(c + k / n);
+    }
+    cols.push(COLS / 2);
+    const rows: number[] = [];
+    for (let r = 0; r < ROWS; r++) {
+      const n = r < TOP - 1 ? 1 : r < TOP + 3 ? 4 : 2;
+      for (let k = 0; k < n; k++) rows.push(r + k / n);
+    }
+    rows.push(ROWS);
+    const knot = new Float32Array(cols.length * rows.length * 3);
+    const laid = new Float32Array(cols.length * rows.length * 2);
+    const pos = new Float32Array(cols.length * rows.length * 3);
+    const row = (r: number, c: number, i: number) => (r <= 0 ? rest[(COUNT - 1) * 3 + i] : rest[((Math.min(r, ROWS) - 1) * COLS + ((c + 2 * COLS) % COLS)) * 3 + i]);
+    const w = (t: number) => [(1 - t) ** 3 / 6, ((3 * t - 6) * t * t + 4) / 6, (((3 - 3 * t) * t + 3) * t + 1) / 6, t ** 3 / 6];
+    let q = 0;
+    for (const r of rows) {
+      const [r0, wr] = [Math.floor(r), w(r % 1)];
+      for (const c of cols) {
+        const c0 = Math.floor(c);
+        const wc = w(c - c0);
+        knot.set([c, r, this.who], q * 3);
+        laid.set([(c / COLS) * this.round, Math.max(0, r - TOP - 1) * 0.47], q * 2);
+        for (let i = 0; i < 3; i++) for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) pos[q * 3 + i] += row(r0 + a - 1, c0 + b - 1, i) * wr[a] * wc[b];
+        q++;
       }
     }
+    const idx: number[] = [];
+    const n = cols.length;
+    for (let r = 0; r + 1 < rows.length; r++)
+      for (let c = 0; c + 1 < n; c++) {
+        const [a, b] = [r * n + c, r * n + c + 1];
+        if (r > 0) idx.push(a, a + n, b);
+        idx.push(b, a + n, b + n);
+      }
+    const g = new THREE.BufferGeometry();
+    // (where it lies at rest, without the folds: the weave belongs to the cloth, and follows it wherever it goes)
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('knot', new THREE.BufferAttribute(knot, 3));
+    g.setAttribute('laid', new THREE.BufferAttribute(laid, 2));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
   }
 
   update(dt: number): void {
+    if (this.on) this.stir(dt);
     if (this.clock < 0) return;
     this.left = Math.min(this.left + dt, 0.12);
     while (this.left >= STEP) {
@@ -352,41 +436,122 @@ export class Sheet {
   }
 }
 
+/** Where a point of the fine net is, and which way the cloth faces there. */
+const HANG = /* glsl */ `
+  uniform highp sampler2D uNet;
+  attribute vec3 knot; attribute vec2 laid;
+  varying vec4 vHang;
+  vec4 near4(float t) { float u = 1.0 - t; return vec4(u * u * u, (3.0 * t - 6.0) * t * t + 4.0, ((3.0 - 3.0 * t) * t + 3.0) * t + 1.0, t * t * t) / 6.0; }
+  vec4 slope4(float t) { float u = 1.0 - t; return vec4(-u * u, (3.0 * t - 4.0) * t, (2.0 - 3.0 * t) * t + 1.0, t * t) * 0.5; }
+  vec4 bend4(float t) { return vec4(1.0 - t, 3.0 * t - 2.0, 1.0 - 3.0 * t, t); }
+  // a fold: round on top, and narrow at the bottom
+  float ridge(float x, float soft) { float c = cos(x * 0.5); return sqrt(c * c + soft); }
+  // all of them together (u = 0–1 all the way round, d = 0–1 from the edge to the floor): every one wanders a bit, and some run together on the way up
+  float folds(float u, float d, float s) {
+    float a = u * 6.2831853;
+    float w = sin(a * 3.0 + s) + 0.7 * sin(a * 5.0 - s * 1.7) + 0.4 * sin(a * 11.0 + s * 2.9 + d * 1.9);
+    float big = ridge(a * 19.0 + w * 1.5 + d * 0.9 * sin(a * 4.0 + s * 2.3), 0.03);
+    float mid = ridge(a * 33.0 - w * 2.1 - d * 1.4 * sin(a * 7.0 + s * 0.7), 0.04);
+    float thin = ridge(a * 57.0 + w * 2.6 + d * 1.2 * sin(a * 9.0 - s), 0.06);
+    float k = 0.5 + 0.5 * sin(a * 6.0 + s * 3.1 + d * 0.8);
+    float n = 0.5 + 0.5 * sin(a * 8.0 - s * 1.3 - d * 2.2);
+    return mix(mid, big, smoothstep(0.05, 0.7, k + d * 0.3)) * (0.66 + 0.34 * n) + thin * 0.16 * (1.0 - d * 0.7);
+  }
+  void hangs(out vec3 at, out vec3 way) {
+    float c0 = floor(knot.x); float r0 = floor(knot.y);
+    vec4 wc = near4(knot.x - c0); vec4 wr = near4(knot.y - r0);
+    vec4 sc = slope4(knot.x - c0); vec4 sr = slope4(knot.y - r0); vec4 bc = bend4(knot.x - c0);
+    vec3 b = vec3(0.0); vec3 pc = vec3(0.0); vec3 pr = vec3(0.0); vec3 cc = vec3(0.0);
+    for (int j = 0; j < 4; j++) {
+      int y = int(knot.z) * ${ROWS + 1} + int(clamp(r0 + float(j) - 1.0, 0.0, ${ROWS}.0));
+      vec3 p = vec3(0.0); vec3 q = vec3(0.0); vec3 e = vec3(0.0);
+      for (int i = 0; i < 4; i++) {
+        vec3 k = texelFetch(uNet, ivec2(int(mod(c0 + float(i) + ${COLS * 2 - 1}.0, ${COLS}.0)), y), 0).xyz;
+        p += k * wc[i]; q += k * sc[i]; e += k * bc[i];
+      }
+      b += p * wr[j]; pc += q * wr[j]; pr += p * sr[j]; cc += e * wr[j];
+    }
+    vec3 n = cross(pr, pc);
+    float l = dot(n, n);
+    n = l > 1e-9 ? n * inversesqrt(l) : vec3(0.0, 1.0, 0.0);
+    float u = knot.x / ${COLS}.0; float d = clamp((knot.y - ${TOP + 1}.0) / ${DOWN - 1}.0, 0.0, 1.0);
+    float s = knot.z * 2.7 + 0.6;
+    // tight over the edge, wider and wider on the way down, and not much of it where it lies on the floor
+    float deep = smoothstep(0.0, 0.16, d) * (0.11 + 0.23 * d) * (1.0 - 0.6 * smoothstep(0.86, 0.97, d)) * (0.55 + 0.45 * abs(n.z));
+    float f = folds(u, d, s);
+    float fu = (folds(u + 0.0008, d, s) - f) / (0.0008 * ${COLS}.0);
+    float fd = (folds(u, d + 0.01, s) - f) / (0.01 * ${DOWN - 1}.0);
+    // somebody is poking it from inside (only in front)
+    int own = int(knot.z) * ${ROWS + 1};
+    vec2 z = vec2(texelFetch(uNet, ivec2(0, own), 0).w, texelFetch(uNet, ivec2(1, own), 0).w) - b.xy;
+    float poke = texelFetch(uNet, ivec2(2, own), 0).w * step(0.0, n.z) * exp(-dot(z, z) * 4.0);
+    // (straight ahead, whatever way the fold turns, and where it's stretched there's not much left of the folds)
+    deep *= 1.0 - 0.75 * min(1.0, poke * 2.4);
+    way = cross(pr + n * fd * deep + vec3(0.0, 0.0, poke * 8.0 * dot(z, pr.xy)), pc + n * fu * deep + vec3(0.0, 0.0, poke * 8.0 * dot(z, pc.xy)));
+    l = dot(way, way);
+    way = l > 1e-9 ? way * inversesqrt(l) : n;
+    at = b + n * f * deep + vec3(0.0, 0.0, poke);
+    // (how far out of its fold it is, how far round and down along the cloth, and how much the coarse net bends)
+    vHang = vec4(mix(1.0, f, smoothstep(0.0, 0.2, d)), laid, dot(cc, n));
+  }
+`;
+
 /**
- * What it's sewn from: fine linen with long soft folds from the edge above and
- * down, some deep and some hardly there. The lamps hang over it, so there's more
- * light at the top.
+ * What the sheets are cut from: fine linen that has been folded in a cupboard
+ * since last year. It also knows where all their points are: that's a picture
+ * with places in it instead of colours, and the graphics card draws a smooth
+ * cloth through them, with deep folds from the edge above to the floor.
  */
-export function linen(): THREE.MeshStandardMaterial {
-  const m = new THREE.MeshStandardMaterial({ color: '#d6ccbf', roughness: 0.96, metalness: 0, side: THREE.DoubleSide });
-  surface(m, { grain: 'cloth', size: 0.34, bump: 0.5, tint: 0.12, rim: '#ffe2bd', rimK: 0.1, wrap: 0.02 });
-  const { onBeforeCompile } = m;
-  m.onBeforeCompile = (s, r) => {
-    onBeforeCompile.call(m, s, r);
-    s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float light;\nattribute vec3 cloth;\nvarying float vLight; varying vec3 vCloth; varying float vWho;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLight = light; vCloth = cloth; vWho = modelMatrix[3].x * 0.83 + 20.0;');
-    s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vLight; varying vec3 vCloth; varying float vWho; float hang = 0.5;')
-      .replace(
-        '#include <color_fragment>',
-        `#include <color_fragment>
-        {
-          vec3 q = vCloth;
-          float s = vWho;
-          // round the machine: the folds hang down along it, and not quite straight
-          float a = atan(q.x, q.z + 1.2);
-          float astray = (mNoise3(vec3(s, q.y * 0.23, 1.0)) - 0.5) * 0.22;
-          float deep = mNoise3(vec3(a * 3.3 + s, q.y * 0.07, 4.0));
-          float low = 1.0 - smoothstep(5.0, 11.6, q.y) * 0.8;
-          hang = 0.5 + low * (sin((a + astray) * 16.0 + s) * 0.3 * deep + sin((a + astray * 1.7) * 29.0 + s * 2.3) * 0.17 * (1.0 - deep * 0.7) + sin((a - astray) * 47.0 + s * 4.1) * 0.05);
-          // (it has been lying in a heap as well)
-          hang += (mNoise3(q * vec3(1.3, 0.8, 1.3) + s) - 0.5) * 0.22;
-          diffuseColor.rgb *= vLight * (0.62 + hang * 0.72) * (0.6 + 0.48 * smoothstep(0.0, 11.0, q.y));
-        }`,
-      )
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = sBump(-vViewPosition, normal, hang, 0.4);');
-  };
-  m.customProgramCacheKey = () => 'linen';
-  return m;
+export class Linen {
+  readonly data = new Float32Array(COLS * (ROWS + 1) * SHEETS * 4);
+  readonly net = new THREE.DataTexture(this.data, COLS, (ROWS + 1) * SHEETS, THREE.RGBAFormat, THREE.FloatType);
+  readonly material = new THREE.MeshStandardMaterial({ color: '#ddd4c6', roughness: 0.96, metalness: 0, side: THREE.DoubleSide });
+  /** … for its shadow. */
+  readonly depth = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide });
+
+  constructor() {
+    const { material: m, depth } = this;
+    const uNet = { value: this.net };
+    surface(m, { grain: 'cloth', size: 0.34, bump: 0.5, tint: 0.1, rim: '#ffe2bd', rimK: 0.1, wrap: 0.02 });
+    const { onBeforeCompile } = m;
+    m.onBeforeCompile = (s, r) => {
+      onBeforeCompile.call(m, s, r);
+      s.uniforms.uNet = uNet;
+      s.vertexShader = s.vertexShader
+        .replace('#include <common>', `#include <common>\n${HANG}`)
+        .replace('#include <beginnormal_vertex>', 'vec3 hangsAt; vec3 objectNormal; hangs(hangsAt, objectNormal);')
+        .replace('#include <begin_vertex>', 'vec3 transformed = hangsAt;');
+      s.fragmentShader = s.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying vec4 vHang; float lies = 0.0;')
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+          {
+            // deep in a fold there's less light
+            float light = mix(0.46, 1.08, smoothstep(0.08, 0.9, vHang.x)) * clamp(1.0 - vHang.w * 1.6, 0.55, 1.1);
+            // it has been folded in squares: a crease this way, and the next one the other way
+            vec2 q = vHang.yz / 1.62 + vec2(0.31, 0.12);
+            vec2 g = (fract(q) - 0.5) * 1.62;
+            vec2 turn = mod(floor(q), 2.0) * 2.0 - 1.0;
+            vec2 c = exp(-g * g * 1500.0);
+            vec3 w = vec3(vHang.yz, 0.0);
+            lies = dot(c, turn) * 0.011 + (mNoise3(w * vec3(2.1, 1.3, 1.0)) - 0.5) * 0.07 + (mNoise3(w * 5.3 + 7.0) - 0.5) * 0.016;
+            diffuseColor.rgb *= light * (1.0 - 0.1 * max(c.x, c.y)) * (0.6 + 0.46 * smoothstep(0.0, 11.0, vSP.y));
+          }`,
+        )
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = sBump(-vViewPosition, normal, lies, 1.0);');
+    };
+    m.customProgramCacheKey = () => 'linen';
+    depth.onBeforeCompile = (s) => {
+      s.uniforms.uNet = uNet;
+      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${HANG}`).replace('#include <begin_vertex>', 'vec3 transformed; vec3 hangsWay; hangs(transformed, hangsWay);');
+    };
+    depth.customProgramCacheKey = () => 'linen-shadow';
+  }
+
+  dispose(): void {
+    this.net.dispose();
+    this.material.dispose();
+    this.depth.dispose();
+  }
 }

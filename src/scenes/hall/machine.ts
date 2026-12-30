@@ -6,7 +6,7 @@ import { clamp, ease as E } from '../../engine/util.ts';
 import { Rng, canvasTex } from '../../games/kit.ts';
 import { box, Build, Mats } from '../../games/worlds/kit.ts';
 import { FILM, FILMS, SIGN, sign, thanks, word, type Cast } from './films.ts';
-import { linen, Sheet, type Block } from './sheet.ts';
+import { Linen, Sheet, type Block } from './sheet.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  ONE OF THE GIANT MACHINES: from the floor and up there's a coin door, three
@@ -158,7 +158,7 @@ export class Parts {
   readonly rim = hoop(CAB.plate.w + 0.02, CAB.plate.h + 0.02, 0.26, 0.05);
   readonly glass: THREE.BufferGeometry;
   readonly sign = card(CAB.sign.w, CAB.sign.h, 0.16);
-  readonly linen = linen();
+  readonly linen = new Linen();
 
   constructor() {
     const profile = outline(SIDE);
@@ -526,7 +526,7 @@ export class Machine {
   }
   set covered(on: boolean) {
     if (on && !this.sheet) {
-      this.sheet = new Sheet(BLOCKS, this.parts.linen, 40 + this.index * 17);
+      this.sheet = new Sheet(BLOCKS, this.parts.linen, this.index, 40 + this.index * 17);
       this.sheet.mesh.castShadow = this.sheet.mesh.receiveShadow = true;
       this.root.add(this.sheet.mesh);
     }
