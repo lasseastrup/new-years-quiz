@@ -23,7 +23,7 @@ const lerp = THREE.MathUtils.lerp;
 const clamp = THREE.MathUtils.clamp;
 const v = new THREE.Vector3();
 
-/** Over the forest and in over the stadium, with the city and the northern lights behind it. */
+/** Over the roofs and in over the stadium, with the city and the northern lights behind it. */
 export const ARRIVAL: Shot[] = [
   shot(-86, 40, 104, -6, 16, -60, 38),
   shot(-52, 30, 78, -3, 11, -30, 38),

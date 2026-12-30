@@ -13,6 +13,7 @@ import { clamp, ease, el, esc, formatPoints, pick, rand } from '../../engine/uti
 import { type Emote, Figure } from '../../figures/figure.ts';
 import { initialOf } from '../../figures/portrait.ts';
 import { STOPS, type SceneHostInfo } from '../../remote/protocol.ts';
+import { OldTown } from '../../scenes/tivoli/oldtown.ts';
 import { LittleKede } from '../boss/friend.ts';
 import { Particles } from '../race/fx.ts';
 import { Mats } from '../worlds/kit.ts';
@@ -95,6 +96,7 @@ export class ShopScene extends Scene {
   showScores = false;
   private phase: Phase = 'intro';
   private market!: Market;
+  private town!: OldTown;
   private tv!: Director;
   private bought!: Purchases;
   private free: TeamId | null = null;
@@ -149,6 +151,8 @@ export class ShopScene extends Scene {
     const mats = new Mats(0, '#cfe0ff');
     this.market = new Market(mats, w.content, ORDER.filter((id) => goods.includes(id)));
     this.add3D(this.market.root);
+    this.town = new OldTown(w);
+    this.add3D(this.town.root);
     this.market.bolts.onIn = (at) => {
       this.sound('tick', { vol: 0.5, pitch: 0.7 + Math.random() * 0.7 });
       this.glow.emit(at, { count: 5, jitter: 0.08, spread: 2.6, colors: ['#ffe9a8', '#ffb43c'], size: [0.1, 0.24], life: [0.14, 0.3], gravity: 8 });
@@ -195,6 +199,7 @@ export class ShopScene extends Scene {
       f.fig.dispose();
     }
     this.market?.dispose();
+    this.town?.dispose();
     forgetBulbs();
   }
 
@@ -880,6 +885,7 @@ export class ShopScene extends Scene {
     if (this.phase === 'shop') this.shopping(dt);
     this.drive(dt);
     market.update(dt, beat, this.joy);
+    this.town.update(dt, beat);
     for (const f of this.fans) this.live(f, dt);
     for (const p of [this.glow, this.bits, this.smoke]) {
       p.update(dt);

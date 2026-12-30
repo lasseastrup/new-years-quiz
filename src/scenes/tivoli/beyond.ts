@@ -198,7 +198,13 @@ export class Beyond {
   private readonly glow: THREE.MeshBasicMaterial;
   private t = 0;
 
-  constructor(town: Town) {
+  /**
+   * `first`: where the first street lies (the houses round the square have to have room inside it).
+   * `posts`: lamps on the square itself, and `paths`: where people walk there.
+   */
+  constructor(town: Town, { first = FIRST, posts = [], paths }: { first?: number; posts?: readonly THREE.Vector3[]; paths?: (g: CanvasRenderingContext2D) => void } = {}) {
+    /** (Nothing of this inside the ring of houses round the square.) */
+    const clear = first - 9;
     this.root.name = 'beyond';
     this.roofs.vertexColors = true;
     const rng = new Rng(1649);
@@ -226,7 +232,7 @@ export class Beyond {
         const m = a + half;
         a += half * 2 + (rng.next() < 0.16 ? 0.16 : 0.006);
         const [x, z] = [s.x + S(m) * R, s.z + C(m) * R];
-        if (Math.hypot(x, z - MID) < 62) continue;
+        if (Math.hypot(x, z - MID) < clear) continue;
         // (its own square is only just in front of it)
         if (SQUARES.some((o) => o !== s && Math.hypot(x - o.x, z - o.z) < o.r + 5) || [CHURCH, TOWER, MILL, ...PARKS].some((o) => Math.hypot(x - o.x, z - o.z) < o.r + 4)) continue;
         if (SQUARES.some((o) => { const [fx, fz] = o.from; const [dx, dz] = [o.x - fx, o.z - fz]; const t = ((x - fx) * dx + (z - fz) * dz) / (dx * dx + dz * dz); return t > -0.12 && t < 0.92 && Math.hypot(x - fx - dx * t, z - fz - dz * t) < 11 + (o.r * 0.86 - 7) * Math.max(0, t); })) continue;
@@ -237,8 +243,8 @@ export class Beyond {
 
     // the streets: one ring after the other
     const streets: { r: number; far: number; cross: number[] }[] = [];
-    for (let r = FIRST; r < LAST; r += GAP) {
-      const far = Math.min(1.78, 1.86 - (r - FIRST) * 0.0022);
+    for (let r = first; r < LAST; r += GAP) {
+      const far = Math.min(1.78, 1.86 - (r - first) * 0.0022);
       const n = Math.round((far * 2 * r) / 50);
       const cross = Array.from({ length: n + 1 }, (_, i) => -far + ((i + (i && i < n ? rng.range(-0.14, 0.14) : 0)) / n) * far * 2);
       streets.push({ r, far, cross });
@@ -270,8 +276,9 @@ export class Beyond {
     for (const s of SQUARES) for (let i = 0; i < 14; i++) {
       const a = (i / 14) * TAU;
       const [x, z] = [s.x + S(a) * (s.r - 0.6), s.z + C(a) * (s.r - 0.6)];
-      if (Math.hypot(x, z - MID) > 58) lamps.push(new THREE.Vector3(x, hillHeight(x, z) + 3.9, z));
+      if (Math.hypot(x, z - MID) > clear - 4) lamps.push(new THREE.Vector3(x, hillHeight(x, z) + 3.9, z));
     }
+    lamps.push(...posts);
     const walls = new THREE.Mesh(h.walls(), town.mat);
     walls.name = 'far walls';
     const roofs = new THREE.Mesh(h.roofs(), this.roofs);
@@ -312,6 +319,7 @@ export class Beyond {
       for (const o of [...SQUARES, ...PARKS, CHURCH, TOWER, MILL]) spot(o, 'rgba(0,0,0,1)');
       g.globalCompositeOperation = 'source-over';
       for (const o of SQUARES) spot(o, 'rgba(104,92,128,.34)');
+      paths?.(g);
       for (const p of PARKS) {
         g.strokeStyle = 'rgba(80,66,84,.6)';
         g.lineWidth = 2.6;
@@ -344,12 +352,12 @@ export class Beyond {
     ground.name = 'streets';
     ground.renderOrder = -1;
 
-    this.root.add(walls, roofs, ground, this.trees(rng), this.lamps(lamps), this.smoke(h.chimneys.filter(() => rng.next() < 0.13), rng), this.marks());
+    this.root.add(walls, roofs, ground, this.trees(rng, clear - 2), this.lamps(lamps), this.smoke(h.chimneys.filter(() => rng.next() < 0.13), rng), this.marks());
     // (they only run where the street isn't interrupted by a square or a park)
     for (const [n, from, to, a, speed] of [[1, 0.33, 1.4, 0.42, 5], [3, -1.4, 0.05, -0.75, -5.5], [4, -0.2, 1.3, 0.3, 5.5]]) {
       const car = new THREE.Mesh(tram(), this.paint.mat);
       car.name = 'tram';
-      this.trams.push({ car, r: FIRST + GAP * n, from, to, a, speed });
+      this.trams.push({ car, r: first + GAP * n, from, to, a, speed });
       this.root.add(car);
     }
     this.root.traverse((o) => (o.userData.noShadow = true));
@@ -357,7 +365,7 @@ export class Beyond {
   }
 
   /** Snowed-up spruces in the parks, round the church and in the yards. */
-  private trees(rng: Rng): THREE.InstancedMesh {
+  private trees(rng: Rng, clear: number): THREE.InstancedMesh {
     const spots: [number, number, number][] = [];
     const n = quality.tier.name === 'lav' ? 9 : 17;
     for (const p of [...PARKS, CHURCH, MILL]) for (let i = 0; i < n; i++) {
@@ -369,7 +377,7 @@ export class Beyond {
     for (const s of SQUARES) for (let i = 0; i < 7; i++) {
       const a = (i / 7) * TAU + rng.range(0, 0.6);
       const [x, z] = [s.x + S(a) * (s.r - 1.4), s.z + C(a) * (s.r - 1.4)];
-      if (Math.hypot(x, z - MID) > 60) spots.push([x, z, rng.range(0.6, 0.85)]);
+      if (Math.hypot(x, z - MID) > clear) spots.push([x, z, rng.range(0.6, 0.85)]);
     }
     const m = new THREE.InstancedMesh(spruce({ h: 7.4, r: 2.5, tiers: 7, paws: 7, droop: 0.55, snow: 1.05, seed: 32, lod: 0 }), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }), spots.length);
     const [at, q, up, c] = [new THREE.Matrix4(), new THREE.Quaternion(), new THREE.Vector3(0, 1, 0), new THREE.Color()];

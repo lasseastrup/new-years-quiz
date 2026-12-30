@@ -9,6 +9,7 @@ import { allMembers, type Member, memberKey, TEAM_IDS } from '../../engine/state
 import { ease, el, esc, formatPoints } from '../../engine/util.ts';
 import { plate, star } from '../../figures/shapes.ts';
 import { Stall } from '../../scenes/stall.ts';
+import { OldTown } from '../../scenes/tivoli/oldtown.ts';
 import { cardPhoto, Handover, nextTurns, type Turn } from '../../ui/handover.ts';
 import type { CardOpts } from '../../ui/versus-card.ts';
 import { ArcadeGame, type ArcadeSpec, type Player } from '../arcade/arcade.ts';
@@ -106,6 +107,7 @@ export class BossGame extends ArcadeGame {
   protected readonly goWord = T.go;
 
   private kede!: Kedezilla;
+  private town!: OldTown;
   private crew!: Crew;
   private board!: BossHud;
   private stall!: Stall;
@@ -249,6 +251,9 @@ export class BossGame extends ArcadeGame {
     this.bits.vivid(true);
     this.smoke.floor = 0;
 
+    this.town = new OldTown(w);
+    this.view.scene.add(this.town.root);
+
     this.stall = new Stall();
     this.kede = new Kedezilla(this.den);
     this.kede.root.position.set(0, 0, DEN);
@@ -265,6 +270,8 @@ export class BossGame extends ArcadeGame {
       this.shake(0.35);
       this.sound('thud', { vol: 1.2, pitch: 0.55 });
       this.puff(at, 26, 7, 3.2);
+      // (and there's snow on all the roofs)
+      for (const p of this.town.gutters(6, at, 78)) this.smoke.emit(p, { count: 7, jitter: 2.2, spread: 2.4, vel: V(0, -2, 0), colors: ['#ffffff', '#dfe7f7'], size: [0.8, 2], life: [0.9, 1.5], gravity: 13, drag: 0.8, grow: 1.2 });
     };
 
     const noise: Noise = {
@@ -2006,6 +2013,8 @@ export class BossGame extends ArcadeGame {
     if (this.falling?.gone) this.falling = null;
     // (its lamp is needed for something else at the end)
     if (this.now !== 'giant' && this.now !== 'end') this.stall.update(dt);
+    const d = this.view.pipe.drain;
+    this.town.update(dt, this.beat, d.radius < 40 || d.back > 25, this.risen ? this.kede.root.position : v.set(0, 0, 0));
     if (!this.risen) return;
     this.giant.update(dt);
     this.family.update(dt, this.dancing ? CAMERA : v.set(this.kede.root.position.x, 20, this.kede.root.position.z));
@@ -2140,6 +2149,7 @@ export class BossGame extends ArcadeGame {
     a.play('swoosh-up', { pitch: 0.7, vol: 1 });
     void this.tl.tween(4.6, (x) => (pipe.drain.back = 3 * Math.pow(2600, x)), ease.linear).then(() => pipe.drain.reset());
     this.isleOn = false;
+    this.town.celebrate();
     this.world.autoFireworks = 1.5;
     for (let i = 0; i < 5; i++) this.show.stage.fx.confetti(240 + i * 360, 1000, 130, 1.5);
     await this.wait(0.7);
@@ -2307,6 +2317,7 @@ export class BossGame extends ArcadeGame {
     this.family?.dispose(new Set(this.players.map((p) => p.fig)));
     this.giant?.dispose();
     this.kede?.dispose();
+    this.town?.dispose();
     this.show.stage.hudLayer.classList.remove('drained');
     super.exit();
   }

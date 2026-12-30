@@ -13,6 +13,7 @@ import type { World3D } from '../../engine/world.ts';
 import type { Figure } from '../../figures/figure.ts';
 import { ArcadeGame, type Player } from '../arcade/arcade.ts';
 import type { Shoot, Subject } from '../arcade/paparazzi.ts';
+import { OldTown } from '../../scenes/tivoli/oldtown.ts';
 import { Mats } from '../worlds/kit.ts';
 import { Bot } from './bots.ts';
 import { forgetBulbs, onlyLight } from './bulbs.ts';
@@ -148,7 +149,8 @@ export abstract class Match extends ArcadeGame {
   private dull: THREE.Object3D[] = [];
   protected readonly told = { moon: 0, moonColor: new THREE.Color(), fireworks: 0, aurora: 0 };
   /** The cabins in the woods: behind the stands nobody sees them, so they aren't drawn. */
-  private cabins: THREE.Object3D[] = [];
+  /** Behind the stands. */
+  private town!: OldTown;
 
   // ── the match ──
   protected goals: [number, number] = [0, 0];
@@ -211,8 +213,6 @@ export abstract class Match extends ArcadeGame {
     this.told.moonColor.copy(sun.color);
     this.told.fireworks = w.autoFireworks;
     this.told.aurora = aurora(w).value;
-    this.cabins = w.ambience.children.filter((o) => o.type === 'Group' && o.visible);
-    for (const o of this.cabins) o.visible = false;
     w.autoFireworks = 0;
     w.pipe.setBloom(BLOOM);
     w.shadow.setRange(27);
@@ -228,7 +228,9 @@ export abstract class Match extends ArcadeGame {
     const mats = new Mats(0, '#cfe0ff');
     const { scene } = this.view;
     this.stadium = new Stadium(mats);
-    scene.add(this.stadium.root);
+    // (everybody who lives there is in here)
+    this.town = new OldTown(w, false);
+    scene.add(this.stadium.root, this.town.root);
     this.pitch = new Pitch(scene, mats, { glow: this.glow, bits: this.bits, smoke: this.smoke, boom: (at, o) => this.boom(at, { ...o, quiet: true }), flames: (at, o) => this.flames(at, o) }, this.sim.guards);
     this.sim.cars.forEach((c, i) => this.pitch.dress(i, this.pitch.trimOf(kits[c.team], c.slot, ids[c.team].includes('hat'))));
     this.guests = new Guests(scene, mats, this.pitch.rink, this.show.state.get('boss.done', false) && !kits.some((k) => k.kede));
@@ -249,8 +251,8 @@ export abstract class Match extends ArcadeGame {
 
     // what the ice never shows: it's too dear, or too far away (the lamps are long streaks in it instead)
     this.dull = [this.guests.misser.root, this.guests.borge.root, this.stadium.crowd.root, this.stadium.lamps, this.stadium.screen.face, this.stadium.screen.sign];
-    // (… nor the woods and the town behind the stands, nor noses and buttons)
-    this.dull.push(...this.world.ambience.children.filter((o) => (o as THREE.Mesh).isMesh && o !== this.world.sky));
+    // (… nor the town behind the stands, nor noses and buttons)
+    this.dull.push(this.town.root, ...this.world.ambience.children.filter((o) => (o as THREE.Mesh).isMesh && o !== this.world.sky));
     const people = [...this.pitch.cars, ...this.pitch.guards, ...this.squad.all.map((m) => m.fig)].map((o) => o.root);
     // (on a slower computer only the big pieces throw a shadow)
     const less = quality.tier.density < 1 ? 2 : 1;
@@ -884,6 +886,7 @@ export abstract class Match extends ArcadeGame {
     guests.update(dt, beat, eye);
     this.squad.update(dt, eye, this.driving4);
     stadium.update(dt, beat, eye.x, eye.z, this.show.stage.renderer.domElement.height);
+    this.town.update(dt);
     this.fancam.update(real);
     this.show.kurt3d.eyeLook.set(clamp(eye.x / 22, -1, 1), clamp((eye.y - 8) / 30, -0.6, 0.8));
 
@@ -972,7 +975,7 @@ export abstract class Match extends ArcadeGame {
       w.autoFireworks = this.told.fireworks;
       w.pipe.setBloom([0.8, 0.55, 1.0]);
       aurora(w).value = this.told.aurora;
-      for (const o of this.cabins) o.visible = true;
+      this.town.dispose();
       this.noise?.stop();
       this.screenText?.dispose();
       this.squad?.dispose(new Set(this.players.map((p) => p.fig)));

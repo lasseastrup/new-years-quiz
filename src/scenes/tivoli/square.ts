@@ -272,6 +272,19 @@ function front(g: CanvasRenderingContext2D, e: CanvasRenderingContext2D, x0: num
   return cols;
 }
 
+/** How the houses stand. (Without one: as they do round the fair.) */
+export interface TownPlan {
+  /** They stand on both sides, from this angle to this one (0 = behind the board, π = behind the camera). */
+  from?: number;
+  to?: number;
+  /** How much further out than the others the ones at an angle stand. */
+  out?: (a: number) => number;
+  /** Streets: nobody has built anything between these two angles. */
+  streets?: readonly (readonly [number, number])[];
+  /** They're seen from the sides and from behind as well (from the fair one only sees the fronts). */
+  whole?: boolean;
+}
+
 export class Town {
   readonly root = new THREE.Group();
   readonly bulbs: Bulb[] = [];
@@ -281,7 +294,8 @@ export class Town {
   readonly mat: THREE.MeshStandardMaterial;
   private readonly tex: THREE.Texture[] = [];
 
-  constructor() {
+  constructor(plan: TownPlan = {}) {
+    const { from = 0.31, to = 1.75, out = (a: number) => Math.max(0, a - 1.2) * 6, streets = [], whole = false } = plan;
     const rng = new Rng(1884);
     // all the fronts, in one picture
     const { cols, rows } = SHEET;
@@ -307,11 +321,16 @@ export class Town {
     const up = new THREE.Vector3(0, 1, 0);
     let last = -1;
     for (const side of [-1, 1]) {
-      let a = 0.31;
-      while (a < 1.75) {
+      let a = from;
+      while (a < to) {
         const wide = rng.range(6.2, 8.2);
-        const r = 47 + rng.range(-0.8, 1.6) + Math.max(0, a - 1.2) * 6;
+        const r = 47 + rng.range(-0.8, 1.6) + out(a);
         const half = Math.atan(wide / 2 / r);
+        const street = streets.find(([p, q]) => a + half * 2 > p && a < q);
+        if (street) {
+          a = street[1];
+          continue;
+        }
         a += half;
         const [x, z] = [side * S(a) * r, 5 - C(a) * r];
         a += half + 0.004;
@@ -337,6 +356,27 @@ export class Town {
           pos.push(v.x, v.y, v.z);
           uv.push(...onFront(kind, px * 0.02, 3.28));
         }
+        const D = 8;
+        if (whole) {
+          /** A piece of wall: [along the picture, up, x, z] for each corner. */
+          const tri = (...p: [number, number, number, number][]) => {
+            for (const [u, py, px, pz] of p) {
+              v.set(px, py, pz).applyMatrix4(m);
+              pos.push(v.x, v.y, v.z);
+              uv.push(...onFront(kind, u, py > high || u === 0 ? 3.28 : py));
+            }
+          };
+          const wall = ([ax, az]: [number, number], [bx, bz]: [number, number]) => {
+            const l = Math.min(Math.hypot(ax - bx, az - bz), TILE.w - 0.1) / 2;
+            tri([-l, 0, ax, az], [l, 0, bx, bz], [l, high, bx, bz], [-l, 0, ax, az], [l, high, bx, bz], [-l, high, ax, az]);
+          };
+          wall([W, 0], [W, -D]);
+          wall([W, -D], [-W, -D]);
+          wall([-W, -D], [-W, 0]);
+          // … and under the roof
+          if (gable) tri([0, high, W, -D], [0, high, -W, -D], [0, high + peak, 0, -D]);
+          else for (const s of [-1, 1]) tri([0, high, s * W, s > 0 ? 0 : -D], [0, high, s * W, s > 0 ? -D : 0], [0, high + peak, s * W, -D / 2]);
+        }
         for (let i = 0; i < abreast[kind]; i++) for (let y = SILL + PANE / 2; y + PANE / 2 < high; y += 2.5) {
           const pane = TILE.w / abreast[kind];
           const px = (i + 0.5) * pane - TILE.w / 2;
@@ -346,9 +386,8 @@ export class Town {
         }
         // everything that isn't the front
         const wall = new THREE.Color(WALLS[kind]).multiplyScalar(0.5);
-        const D = 8;
         roof.at([x, 0, z], [0, yaw, 0]);
-        for (const s of [-1, 1]) roof.add('matte', new THREE.PlaneGeometry(D, high).rotateY((s * PI) / 2), wall, [s * W, high / 2, -D / 2]);
+        if (!whole) for (const s of [-1, 1]) roof.add('matte', new THREE.PlaneGeometry(D, high).rotateY((s * PI) / 2), wall, [s * W, high / 2, -D / 2]);
         const snow = (px: number, py: number, pz: number, c: THREE.Color) => c.set('#c9d6f6').multiplyScalar(0.82 + 0.16 * S(px * 2.1 + pz) + 0.04 * S(py * 9));
         if (gable) {
           const l = Math.hypot(W, peak);
@@ -471,9 +510,24 @@ export function steps(): THREE.Mesh {
 
 // ───────────────────────────── masts, strings, and the gate ─────────────────────────────
 
-const GAY = ['#ff4d6d', '#ffd23f', '#3ddcff', '#4ce0a0', '#ff9f1c', '#c38bff'];
+export const GAY = ['#ff4d6d', '#ffd23f', '#3ddcff', '#4ce0a0', '#ff9f1c', '#c38bff'];
 /** Where the masts stand (one side; the other is a mirror image), and how high they are. */
 const MASTS: readonly V3[] = [[18.8, 11.6, 6.2], [23.5, 12.4, 17], [21, 12.4, 30]];
+
+/** A mast with two lanterns on arms. `turn`: 0 = the arms point to the sides. */
+export function mast(t: Toy, [x, y, z]: V3, turn = 0): void {
+  const [cx, cz] = [C(turn), -S(turn)];
+  t.rod('gloss', 0.16, 0.09, '#2c3f7a', [x, 0, z], [x, y + 0.4, z], 12);
+  t.add('gold', ball(0.24, 16, 12), '#ffcf4a', [x, y + 0.55, z]);
+  for (const [h, r] of [[0.25, 0.42], [0.62, 0.3]]) t.add('gold', cyl(r, r * 0.8, 0.14, 18), '#e8b13c', [x, h, z]);
+  for (const q of [-1, 1]) {
+    const at = (k: number, h: number): V3 => [x + q * k * cx, h, z + q * k * cz];
+    t.rod('gold', 0.045, 0.035, '#e8b13c', [x, y - 1.6, z], at(0.85, y - 1.25), 8);
+    t.add('gold', cyl(0.05, 0.3, 0.2, 14), '#e8b13c', at(0.95, y - 1.22), [PI, 0, 0]);
+    t.add('lamp', ball(0.25, 18, 12), (_x, _y, _z, c) => c.set('#ffd48a').multiplyScalar(0.62), at(0.95, y - 1.5));
+    t.add('gold', ball(0.07, 8, 6), '#e8b13c', at(0.95, y - 1.8));
+  }
+}
 
 /** Masts with lamps, and strings from the attractions to the masts. `end` = where the board ends (right side). */
 export function strings(t: Toy, end: V3): Bulb[] {
@@ -482,16 +536,7 @@ export function strings(t: Toy, end: V3): Bulb[] {
     let from: V3 = [s * end[0], end[1], end[2]];
     for (const [x, y, z] of MASTS) {
       const p: V3 = [s * x, y, z];
-      t.rod('gloss', 0.16, 0.09, '#2c3f7a', [p[0], 0, z], [p[0], y + 0.4, z], 12);
-      t.add('gold', ball(0.24, 16, 12), '#ffcf4a', [p[0], y + 0.55, z]);
-      for (const [h, r] of [[0.25, 0.42], [0.62, 0.3]]) t.add('gold', cyl(r, r * 0.8, 0.14, 18), '#e8b13c', [p[0], h, z]);
-      // two lanterns on arms
-      for (const q of [-1, 1]) {
-        t.rod('gold', 0.045, 0.035, '#e8b13c', [p[0], y - 1.6, z], [p[0] + q * 0.85, y - 1.25, z], 8);
-        t.add('gold', cyl(0.05, 0.3, 0.2, 14), '#e8b13c', [p[0] + q * 0.95, y - 1.22, z], [PI, 0, 0]);
-        t.add('lamp', ball(0.25, 18, 12), (_x, _y, _z, c) => c.set('#ffd48a').multiplyScalar(0.62), [p[0] + q * 0.95, y - 1.5, z]);
-        t.add('gold', ball(0.07, 8, 6), '#e8b13c', [p[0] + q * 0.95, y - 1.8, z]);
-      }
+      mast(t, p);
       const l = Math.hypot(p[0] - from[0], p[2] - from[2]);
       out.push(...along([from, p], 0.62, { sag: l * 0.13, colors: GAY, size: 0.12, from: out.length }));
       from = p;
