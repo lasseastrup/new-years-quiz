@@ -162,7 +162,7 @@ export class Fuse {
     const idx: number[] = [];
     for (let i = 0; i < N - 1; i++) for (let j = 0; j < SIDES; j++) {
       const [a, b] = [i * SIDES + j, i * SIDES + ((j + 1) % SIDES)];
-      idx.push(a, b, a + SIDES, b, b + SIDES, a + SIDES);
+      idx.push(a, a + SIDES, b, b, a + SIDES, b + SIDES);
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));

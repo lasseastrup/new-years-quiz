@@ -409,22 +409,22 @@ export class Stadium {
     for (let i = 0; i < ROWS; i++) treads.push([FIRST + i * DEEP, FOOT + i * RISE], [FIRST + (i + 1) * DEEP, FOOT + i * RISE]);
     const b = new Build();
     // steps: light on top (somebody has swept the snow to the edge), dark in front
-    b.add(wood, sweep(way, treads, { flip: true }), (x, y, _z, c) => {
+    b.add(wood, sweep(way, treads), (x, y, _z, c) => {
       const row = (y - FOOT) / RISE;
       const aisle = Math.abs(Math.abs(x) - 9.2) < 0.75 || Math.abs(x) < 0.75;
       c.set(aisle ? '#c6b18c' : '#5d6a9e').multiplyScalar(0.86 + 0.02 * row);
     });
     // the wall in front, in the colours of those who sit there
-    b.add(gloss, sweep(way, [[FIRST - 0.35, FOOT + 0.18], [FIRST - 0.35, FOOT + 0.75], [FIRST - 0.05, FOOT + 0.75], [FIRST - 0.05, FOOT]], { flip: true }), '#f2e9d8');
+    b.add(gloss, sweep(way, [[FIRST - 0.35, FOOT + 0.18], [FIRST - 0.35, FOOT + 0.75], [FIRST - 0.05, FOOT + 0.75], [FIRST - 0.05, FOOT]]), '#f2e9d8');
     // (every panel is a piece of its own, so the colours meet in a sharp line)
     for (let i = 1; i < way.length; i++) {
       const two = [way[i - 1], way[i]];
       const x = (two[0].x + two[1].x) / 2;
       const tone = Math.floor((i - 1) / 2) % 2;
-      b.add(gloss, sweep(two, [[FIRST - 0.35, 0], [FIRST - 0.35, FOOT + 0.18]], { flip: true }), x < 0 ? (tone ? '#e07f14' : '#a84e0c') : tone ? '#2f6bd0' : '#1e4596');
+      b.add(gloss, sweep(two, [[FIRST - 0.35, 0], [FIRST - 0.35, FOOT + 0.18]]), x < 0 ? (tone ? '#e07f14' : '#a84e0c') : tone ? '#2f6bd0' : '#1e4596');
     }
     // the back
-    b.add(wood, sweep(way, [[back, top - 0.3], [back, top + 1.5], [back + 0.3, top + 1.5], [back + 0.3, 0]], { flip: true }), NIGHT);
+    b.add(wood, sweep(way, [[back, top - 0.3], [back, top + 1.5], [back + 0.3, top + 1.5], [back + 0.3, 0]]), NIGHT);
     // both ends are closed
     for (const s of [way[0], way[way.length - 1]]) {
       const shape = new THREE.Shape();
@@ -441,7 +441,7 @@ export class Stadium {
     // the railing
     const g = mats.get('gold');
     const r = new Build();
-    r.add(g, sweep(way, [[FIRST - 0.26, FOOT + 1.02], [FIRST - 0.2, FOOT + 1.08], [FIRST - 0.14, FOOT + 1.02], [FIRST - 0.2, FOOT + 0.96], [FIRST - 0.26, FOOT + 1.02]], { flip: true }), '#ffd98a');
+    r.add(g, sweep(way, [[FIRST - 0.26, FOOT + 1.02], [FIRST - 0.2, FOOT + 1.08], [FIRST - 0.14, FOOT + 1.02], [FIRST - 0.2, FOOT + 0.96], [FIRST - 0.26, FOOT + 1.02]]), '#ffd98a');
     r.into(this.root);
     // lamps: garlands on the wall, a row along the back
     const lamps: Lamp[] = [];

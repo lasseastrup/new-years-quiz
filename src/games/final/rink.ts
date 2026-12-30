@@ -66,7 +66,11 @@ export function path(side: Side, step = 0.45): Step[] {
   return out;
 }
 
-/** Drag a profile (out from the ice, up) along a path. */
+/**
+ * Drag a profile (out from the ice, up) along a path. What's on the left of the
+ * profile as one walks along it is its outside; on the near side of the rink
+ * everything is mirrored, so `flip` it there.
+ */
 export function sweep(p: Step[], profile: [number, number][], o: { u?: [number, number]; flip?: boolean; v?: number[] } = {}): THREE.BufferGeometry {
   const total = p[p.length - 1].s;
   const [u0, u1] = o.u ?? [0, 1];
@@ -479,7 +483,7 @@ export class Rink {
     stripes.repeat.set(26, 1);
     const pipe = (y: number, r: number) => round(0.24, y, r, -Math.PI * 0.5, Math.PI * 1.5, 11).reverse();
     const railM = new THREE.MeshPhysicalMaterial({ map: stripes, roughness: 0.34, clearcoat: 0.8, clearcoatRoughness: 0.2 });
-    const rail = new THREE.Mesh(merge(sweep(far, pipe(FAR + 0.08, 0.25), { flip: true }), sweep(near, pipe(NEAR + 0.06, 0.24), { flip: false })), railM);
+    const rail = new THREE.Mesh(merge(sweep(far, pipe(FAR + 0.08, 0.25)), sweep(near, pipe(NEAR + 0.06, 0.24), { flip: true })), railM);
     rail.name = 'rail';
     this.deck.add(rail);
     this.textures.push(ads, stripes);

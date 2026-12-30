@@ -104,7 +104,7 @@ function loop(at: (u: number, out: THREE.Vector3) => void, r: number, nu = 48, n
     n.crossVectors(up, d).normalize();
     m.crossVectors(d, n);
     o.copy(p).addScaledVector(n, K(v * TAU) * r).addScaledVector(m, S(v * TAU) * r);
-  }, { wrap: true });
+  }, { wrap: true, flip: true });
 }
 
 /** A steering wheel lying in its own plane (x, y). */

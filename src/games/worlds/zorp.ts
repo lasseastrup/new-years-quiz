@@ -119,7 +119,7 @@ class Bends {
         for (let j = 0; j <= sides; j++) {
           const q = k * each + i * (sides + 1) + j;
           col.set([tmpC.r, tmpC.g, tmpC.b], q * 3);
-          if (i < rings && j < sides) idx.push(q, q + sides + 1, q + 1, q + 1, q + sides + 1, q + sides + 2);
+          if (i < rings && j < sides) idx.push(q, q + 1, q + sides + 1, q + 1, q + sides + 2, q + sides + 1);
         }
       }
     });

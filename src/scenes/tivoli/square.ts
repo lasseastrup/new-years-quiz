@@ -94,7 +94,7 @@ export function bank(): THREE.Mesh {
   }
   for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) {
     const k = i * (M + 1) + j;
-    idx.push(k, k + M + 1, k + 1, k + 1, k + M + 1, k + M + 2);
+    idx.push(k, k + 1, k + M + 1, k + 1, k + M + 2, k + M + 1);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

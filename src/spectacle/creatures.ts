@@ -35,7 +35,7 @@ function codBody(): Bag {
       pos.push(Math.sin(an) * w.y, Math.cos(an) * h.y + y.y, L * (0.5 - w.x));
       if (i < N && j < SIDES) {
         const p = i * (SIDES + 1) + j;
-        idx.push(p, p + SIDES + 1, p + 1, p + 1, p + SIDES + 1, p + SIDES + 2);
+        idx.push(p, p + 1, p + SIDES + 1, p + 1, p + SIDES + 2, p + SIDES + 1);
       }
     }
   }

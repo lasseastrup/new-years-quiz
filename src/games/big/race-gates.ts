@@ -281,7 +281,7 @@ function plank(w: number, h: number, d: number, n: number): THREE.BufferGeometry
     const k = [0, 0.88][e] ?? 1;
     const a = u * TAU;
     o.set(j < 2 || j > n + 2 ? Math.sign(j - 2) * x : lerp(-x, x, (j - 2) / n), (soft(Math.sin(a)) * h * k) / 2, (soft(Math.cos(a)) * d * k) / 2);
-  }, { wrap: true });
+  }, { wrap: true, flip: true });
 }
 
 /** Wood in the light of lamps that one doesn't see: the forest is dark, and signs are there to be read. */
@@ -538,7 +538,7 @@ function doughnut(site: Site, root: THREE.Group): void {
   const [a0, a1] = [-0.12, Math.PI + 0.12];
   h.add(
     bake,
-    sheet(72, 22, (u, v, o) => void at(lerp(a1, a0, u), v * TAU, r, o), {}),
+    sheet(72, 22, (u, v, o) => void at(lerp(a1, a0, u), v * TAU, r, o), { flip: true }),
     (x, y, z, o) => {
       const q = Math.hypot(x, y + 0.6) - R;
       o.copy(brown).lerp(pale, Math.exp(-(((Math.atan2(q, -z) - 1.75) / 0.2) ** 2)) + Math.exp(-(((Math.atan2(q, -z) + 1.75) / 0.2) ** 2)));
