@@ -114,13 +114,13 @@ function trace(ink: (x: number, y: number) => number, w: number, h: number): P[]
   return loops;
 }
 
-function outline(letter: string, font: string, weight: number): Outline {
-  const key = `${letter}|${font}|${weight}`;
+function outline(letter: string, font: string): Outline {
+  const key = `${letter}|${font}`;
   const old = known.get(key);
   if (old) return old;
   const c = document.createElement('canvas');
   let g = c.getContext('2d', { willReadFrequently: true })!;
-  const f = `${weight} ${EM}px ${font}`;
+  const f = `700 ${EM}px ${font}`;
   g.font = f;
   const step = g.measureText(letter).width;
   const w = (c.width = Math.ceil(step + PAD * 4));
@@ -158,7 +158,6 @@ export interface LetterOpts {
   /** Extra room between the letters, as a part of the height. */
   gap?: number;
   font?: string;
-  weight?: number;
 }
 export interface Letter {
   geo: THREE.BufferGeometry;
@@ -170,13 +169,13 @@ export interface Letter {
 
 /** Every letter by itself, with its own middle at x = 0: for those who want to throw them about. */
 export function letters(text: string, o: LetterOpts = {}): Letter[] {
-  const { height = 1, depth = 0.3, bevel = 0.045, gap = 0, font = FONT_FUN, weight = 700 } = o;
+  const { height = 1, depth = 0.3, bevel = 0.045, gap = 0, font = FONT_FUN } = o;
   // (a capital is 0.7 of the em in most typefaces)
   const s = height / 0.7;
   const out: Letter[] = [];
   let x = 0;
   for (const char of text) {
-    const { shapes, step } = outline(char, font, weight);
+    const { shapes, step } = outline(char, font);
     // (a typeface with hairlines can't get any thinner)
     const less = font === FONT_FUN ? -bevel * 0.12 : 0;
     if (shapes.length) {
@@ -214,9 +213,9 @@ function flatten(g: THREE.BufferGeometry): void {
 
 /** Points along the edges of a word (the same size and place as `letters`), `every` so far from each other: for lamps, for instance. */
 export function rims(text: string, every: number, o: LetterOpts = {}): [number, number][] {
-  const { height = 1, gap = 0, font = FONT_FUN, weight = 700 } = o;
+  const { height = 1, gap = 0, font = FONT_FUN } = o;
   const s = height / 0.7;
-  const all = [...text].map((char) => outline(char, font, weight));
+  const all = [...text].map((char) => outline(char, font));
   const wide = all.reduce((w, l) => w + l.step + gap * 0.7, -gap * 0.7);
   const out: [number, number][] = [];
   let x = -wide / 2;

@@ -181,21 +181,17 @@ export function meteor(mats: Mats, seed: number): THREE.Group {
   return g;
 }
 
-export type BallLook = 'beach' | 'mint' | 'disco' | 'snow';
+export type BallLook = 'beach' | 'mint' | 'disco';
 
 /** A ball's skin: a pattern in white and the team's colour (`uTeam`). */
-export function ballMaterial(look: BallLook, u: { uTeam: { value: THREE.Color }; uGlow: { value: number } }): THREE.MeshPhysicalMaterial {
-  const m = new THREE.MeshPhysicalMaterial({ roughness: look === 'disco' ? 0.12 : look === 'snow' ? 0.85 : 0.24, metalness: look === 'disco' ? 0.75 : 0, clearcoat: look === 'disco' ? 0.2 : look === 'snow' ? 0 : 1, clearcoatRoughness: 0.08 });
+function ballMaterial(look: BallLook, u: { uTeam: { value: THREE.Color }; uGlow: { value: number } }): THREE.MeshPhysicalMaterial {
+  const m = new THREE.MeshPhysicalMaterial({ roughness: look === 'disco' ? 0.12 : 0.24, metalness: look === 'disco' ? 0.75 : 0, clearcoat: look === 'disco' ? 0.2 : 1, clearcoatRoughness: 0.08 });
   const pattern =
     look === 'beach'
       ? `float an = atan(vB.z, vB.x) / 6.2832 * 8.0;
          float seg = smoothstep(-0.03, 0.03, sin(an * 3.14159) / (0.4 + 3.0 * length(vB.xz)));
          col = mix(vec3(0.96, 0.95, 0.92), uTeam, seg);
          float cap = smoothstep(0.955, 0.965, abs(vB.y)); col = mix(col, mix(uTeam, vec3(1.0), 0.25), cap);`
-      : look === 'snow'
-        ? `float band = (1.0 - smoothstep(0.44, 0.46, abs(vB.y)));
-           float zig = (1.0 - smoothstep(-0.03, 0.03, abs(vB.y) - 0.16 - 0.16 * abs(fract(atan(vB.z, vB.x) / 6.2832 * 14.0) * 2.0 - 1.0)));
-           col = mix(vec3(0.9, 0.94, 1.0) * (0.9 + 0.14 * mNoise(vB.xy * 9.0 + vB.z * 7.0)), mix(uTeam, vec3(0.97), zig), band);`
       : look === 'mint'
         ? `float an = atan(vB.z, vB.x) / 6.2832 * 7.0 + vB.y * 1.1;
            float seg = smoothstep(-0.12, 0.12, sin(an * 6.2832));

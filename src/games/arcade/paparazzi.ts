@@ -33,8 +33,6 @@ export interface Shoot {
   size: number;
   /** Something special: worth this many times as much as usual. */
   worth: number;
-  /** What's left out of the picture, because he has to stand in the middle of it. */
-  hide: THREE.Object3D[];
 }
 
 /** Somebody who can be photographed. */
@@ -54,7 +52,6 @@ export interface PressCard {
 
 /** What makes a good picture. (What isn't here isn't photographed.) */
 const WORTH: Partial<Record<Stat, number>> = {
-  strikes: 1.7,
   flat: 1.6,
   goals: 1.5,
   catches: 1.5,
@@ -73,7 +70,7 @@ const WORTH: Partial<Record<Stat, number>> = {
   boosts: 0.5,
 };
 /** Whoever something happened TO is the one to look at. */
-const LEAD: Stat[] = ['flat', 'taken', 'falls', 'crashes', 'strikes', 'goals', 'catches', 'saves', 'treasure', 'boss', 'bombs', 'bumps', 'hits', 'micro', 'perfects', 'sweets', 'boosts'];
+const LEAD: Stat[] = ['flat', 'taken', 'falls', 'crashes', 'goals', 'catches', 'saves', 'treasure', 'boss', 'bombs', 'bumps', 'hits', 'micro', 'perfects', 'sweets', 'boosts'];
 
 const v = new THREE.Vector3();
 const w = new THREE.Vector3();
@@ -85,14 +82,14 @@ const SIDES = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2];
 export class Paparazzi {
   private readonly visit: number;
   private readonly cam = new THREE.PerspectiveCamera(34, 4 / 3, 0.1, 3000);
-  private readonly shoot: Shoot = { look: new THREE.Vector3(), az: 0, up: 0.2, dist: 8, fov: 34, blur: 0.85, turn: 0, size: 1, worth: 1, hide: [] };
+  private readonly shoot: Shoot = { look: new THREE.Vector3(), az: 0, up: 0.2, dist: 8, fov: 34, blur: 0.85, turn: 0, size: 1, worth: 1 };
   private readonly mine: Snap[] = [];
   private story: { events: { p: Subject; why: Stat }[]; worth: number; t: number } | null = null;
   private rest = 1;
   /** How good a place he found for the last picture (1 = straight on, below 0 = behind somebody). */
   private seenWell = 1;
   /** How long after it has happened (seconds of the game's own time): the bang has to unfold first. */
-  readonly later: Partial<Record<Stat, number>> = { falls: 0.3, flat: 0.55, strikes: 0.35, goals: 0.2, treasure: 0.3 };
+  readonly later: Partial<Record<Stat, number>> = { falls: 0.3, flat: 0.55, goals: 0.2, treasure: 0.3 };
   /** The height of the ground, if there is one that matters. */
   floor: ((x: number, z: number) => number) | null = null;
   /** The game knows better where to stand (false = no picture now). */
@@ -152,7 +149,7 @@ export class Paparazzi {
   take(who: Subject[], why: Why, worth = 1.5): void {
     const main = who[0];
     const s = this.shoot;
-    Object.assign(s, { fov: 34, blur: 0.85, turn: 0, worth: 1, hide: [] });
+    Object.assign(s, { fov: 34, blur: 0.85, turn: 0, worth: 1 });
     if (!main || !this.aim(main, s)) return;
     // (somebody flat as a pancake is best seen from above)
     if (why === 'flat') s.up += 0.4;
@@ -184,7 +181,7 @@ export class Paparazzi {
       focus: s.dist,
       blur: s.blur,
       shown: who.filter((p) => !away.includes(p)).map((p) => p.fig.body),
-      gone: [...away.map((p) => p.fig.root), ...s.hide],
+      gone: away.map((p) => p.fig.root),
       pose: s.turn > 0 ? () => this.turnTo(main.fig.root, s.az, s.turn) : undefined,
       face: { head: main.fig.head, r: 0.55 * main.fig.root.getWorldScale(w).y },
       done: (picture, clear) => {

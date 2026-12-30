@@ -169,7 +169,7 @@ export const MOODS = {
     range: 4,
   } as Mood,
 
-  /** The bowling alley, after closing time. */
+  /** By the hole, when everybody has gone home. */
   haunted: {
     sky: ['#04090c', '#08161a', '#0e2a2c'],
     fog: ['#0a2226', 0.034],

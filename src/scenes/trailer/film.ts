@@ -19,9 +19,9 @@ import { sparkler } from '../../games/worlds/birthe-body.ts';
 import { breathe } from '../../magi/print.ts';
 import type { SayOpts } from '../../ui/kurt.ts';
 import { MOODS } from './moods.ts';
-import { bowling, crisps, cushionOf, spade } from './props.ts';
+import { crisps, cushionOf, helm, spade } from './props.ts';
 import type { Screen } from './screen.ts';
-import { Alley, Asphalt, Ballroom, castAll, DEEP, Darkness, Hole, HOLE, PAINT, Ridge, Road, starRing, West, WhiteRoom } from './sets.ts';
+import { Asphalt, Ballroom, castAll, DEEP, Darkness, Hole, HOLE, PAINT, Ridge, Road, starRing, West, WhiteRoom } from './sets.ts';
 import { type Actor, type FilmSet, type Mood, Studio } from './studio.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -44,13 +44,16 @@ const v2 = new THREE.Color();
 const q0 = new THREE.Quaternion();
 const at = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
+/** Both arms on a steering wheel. */
+const WHEEL: [number, number] = [-1.02, -0.25];
+
 /** How they stand when they're presented, and what they've brought. The hand with the thing in it is number 0. */
 const HEROES: { prop: string; pose: Pose; mood: 'stern' | 'smug' | 'happy' | 'effort'; hue: string }[] = [
   { prop: 'spade', pose: { a0: [-2.25, 0.62], a1: [0.35, 0.62], l0: [0, 0.22], l1: [0, 0.22], hx: -0.06 }, mood: 'stern', hue: '#ffb02e' },
   { prop: 'pillow', pose: { a0: [-2.35, 0.75], a1: [-0.5, 0.75], l0: [-0.2, 0.2], l1: [0.25, 0.2], rx: 0.08 }, mood: 'smug', hue: '#5aa8ff' },
   { prop: 'brush', pose: { a0: [-2.1, 0.42], a1: [0.3, 0.7], l0: [-0.25, 0.16], l1: [0.25, 0.2] }, mood: 'effort', hue: '#ff4fa3' },
   { prop: 'plunger', pose: { a0: [-1.85, 0.42], a1: [-0.25, 0.85], l0: [-0.3, 0.2], l1: [0.3, 0.24], rx: 0.05 }, mood: 'stern', hue: '#ff6a2a' },
-  { prop: 'ball', pose: { a0: [-1.12, 0.16], a1: [0.35, 0.62], l0: [0, 0.2], l1: [0, 0.2], hx: -0.05 }, mood: 'smug', hue: '#37e0a0' },
+  { prop: 'helm', pose: { a0: WHEEL, a1: WHEEL, l0: [0, 0.24], l1: [0, 0.24], rz: 0.14, hz: 0.12, hx: -0.05 }, mood: 'smug', hue: '#37e0a0' },
   { prop: 'duck', pose: { a0: [-1.3, 0.95], a1: [0.35, 0.62], l0: [0, 0.2], l1: [0, 0.2], hx: -0.04 }, mood: 'stern', hue: '#ffd23f' },
   { prop: 'star', pose: { a0: [-2.3, 0.62], a1: [0.35, 0.62], l0: [0, 0.2], l1: [0, 0.2], hx: -0.12 }, mood: 'happy', hue: '#b06cff' },
 ];
@@ -81,7 +84,6 @@ export class Film {
   private hall!: Ballroom;
   private white!: WhiteRoom;
   private west!: West;
-  private alley!: Alley;
   private dark!: Darkness;
   private bowl!: THREE.Group;
   private stars!: THREE.Group;
@@ -147,7 +149,6 @@ export class Film {
       () => (this.white = s.add(new WhiteRoom(s.view.cam))),
       () => s.scene.add(s.view.cam),
       () => (this.west = s.add(new West(mats))),
-      () => (this.alley = s.add(new Alley(mats))),
       () => this.props(),
       () => {
         this.works = new Fireworks();
@@ -176,7 +177,7 @@ export class Film {
     await this.show.stage.prepare(s.scene, s.view.cam);
     if (!alive()) return false;
     const { renderer } = this.show.stage;
-    for (const set of [this.dark, this.ridge, this.asphalt, this.hole, this.road, this.hall, this.white, this.west, this.alley]) {
+    for (const set of [this.dark, this.ridge, this.asphalt, this.hole, this.road, this.hall, this.white, this.west]) {
       s.cut(set, MOODS.ridge);
       for (const a of s.actors) a.at(0, 0, 0);
       s.update(0.001);
@@ -211,9 +212,12 @@ export class Film {
         g.add(p);
         return g;
       },
-      ball: (c) => {
-        const g = bowling(mats, c);
-        g.position.set(0, -0.36, 0.05);
+      helm: (c) => {
+        const g = helm(mats, c);
+        // (between the two hands, and turned towards us although the arm isn't)
+        g.position.set(0.32, -0.08, 0);
+        g.rotation.set(WHEEL[0], 0, -WHEEL[1]);
+        g.quaternion.invert();
         return g;
       },
       duck: () => {
@@ -422,7 +426,7 @@ export class Film {
       () => this.toss(),
       () => this.paint(),
       () => this.duel(),
-      () => this.pins(),
+      () => this.behind(),
       () => this.reviews(),
       () => this.walk(),
       () => this.title(),
@@ -438,6 +442,7 @@ export class Film {
     this.works.clear();
     for (const f of this.fires) f.scale.setScalar(0.001);
     this.hole.loot.set('off');
+    this.hole.creep = null;
     for (const a of this.s.actors) for (const p of a.props.values()) p.rotation.set(0, 0, 0);
     this.s.slow = 1;
     this.s.act = null;
@@ -1151,60 +1156,84 @@ export class Film {
     await this.music('trailer', 0.35, 120);
   }
 
-  // ── Og keglerne … rejste sig igen. ──
+  // ── … and the treasure would like its gold back ──
 
-  private async pins(): Promise<void> {
-    const { alley, script, screen } = this;
-    await this.card('pins', V.pins, MOODS.card('#37ffb0'), ['#8affd8', '#37ffb0']);
+  /** Nobody says anything here. That's the worst of it. */
+  private async behind(): Promise<void> {
+    const { hole, script, screen } = this;
+    const { loot } = hole;
     this.wild(0.1);
-    let s = this.cut(alley, MOODS.haunted, shot([-2.3, 0.5, 2.7], [0.1, 0.55, -4], 33), shot([-1.7, 0.45, 1.6], [0.1, 0.6, -4], 32), 4);
-    alley.lie();
-    const fog = (dt: number) => {
-      if (Math.random() < dt * 16) s.haze([0, 0.35, -5], [18, 0.4, 9], ['#1f6a5c', '#2a7f78', '#174a58'], 1, [2, 4.4], [2.5, 5], [0.5, 0.05, 0.1]);
+    /** By the hole, long after everybody ought to have gone home. */
+    const night = (mood: Mood, from: Shot, to: Shot, secs: number): Studio => {
+      const s = this.cut(hole, mood, from, to, secs);
+      hole.box.visible = false;
+      hole.glow(0.06);
+      s.lamp.position.set(0, 2.6, -2.2);
+      s.lamp.color.set('#ff3048');
+      s.lamp.intensity = 34;
+      return s;
     };
-    for (let i = 0; i < 16; i++) s.haze([0, 0.35, -5], [18, 0.5, 9], ['#1f6a5c', '#2a7f78', '#174a58'], 1, [2, 4.4], [2.5, 5], [0.5, 0.05, 0.1]);
-    s.act = (_t, dt) => fog(dt);
-    s.lamp.position.set(0, 7, -9);
-    s.lamp.color.set('#ff3048');
-    s.lamp.intensity = 50;
-    await script.pause(0.8);
-    alley.pins[0].to = 0.16;
-    this.sfx('pin', 0.5, 0.7);
-    await script.pause(0.35);
-    alley.pins[0].to = 0.06;
+    const fog = (n: number) => this.s.haze([0, 0.35, 0], [18, 0.4, 9], ['#1f6a5c', '#2a7f78', '#174a58'], n, [2, 4.4], [2.5, 5], [0.5, 0.05, 0.1]);
+    const drift = (dt: number) => {
+      if (Math.random() < dt * 16) fog(1);
+    };
+
+    // there's still somebody at home
+    let s = night(MOODS.haunted, shot([-3.1, 1.25, 8.2], [0, 0.75, 0], 33), shot([-2.3, 1.15, 6.9], [0, 0.85, 0], 32), 4.6);
+    fog(16);
+    s.act = (_t, dt) => drift(dt);
+    screen.black(1);
+    void this.glide(0.9, (k) => screen.black(1 - k), E.linear);
+    const [DEEP_DOWN, EYES] = [-2.6, -0.75];
+    loot.set('rest');
+    loot.shiver = loot.openTo = 0;
+    loot.turn.identity();
+    loot.pos.set(0, DEEP_DOWN, 0);
+    const rise = (from: number, to: number, ease: (k: number) => number) => void this.glide(0.45, (k) => (loot.pos.y = lerp(from, to, k)), ease);
+    const look = (from: number, to: number) => {
+      void this.glide(0.22, (k) => loot.turn.setFromAxisAngle(UP, lerp(from, to, k)));
+      this.sfx('clack', 0.4, 0.75);
+    };
+    await script.pause(0.9);
+    this.sfx('squeak', 0.4, 0.4);
+    rise(DEEP_DOWN, EYES, E.outCubic);
     await script.pause(0.75);
-    alley.pins[0].to = 1;
-    this.sfx('squeak', 0.6, 0.4);
+    look(0, -0.6);
+    await script.pause(0.5);
+    look(-0.6, 0.5);
+    await script.pause(0.55);
+    rise(EYES, DEEP_DOWN, E.inQuad);
     this.sfx('riser', 0.5);
-    await script.pause(1.2);
+    await script.pause(0.6);
     await this.on(1);
 
     // they have no idea
     const pair = [this.kid(2), this.adult(2)];
-    s = this.cut(alley, MOODS.haunted, shot([0, 1.55, 7.6], [0, 1.6, -1], 31), shot([0, 1.6, 6.5], [0, 1.65, -1], 38), 4);
-    s.lamp.position.set(0, 7, -9);
-    s.lamp.color.set('#ff3048');
-    s.lamp.intensity = 50;
-    s.act = (_t, dt) => fog(dt);
+    const [X, Z] = [1.55, 7.4];
+    s = night(MOODS.haunted, shot([0, 1.55, Z + 6.2], [0, 1.65, Z - 2.4], 31), shot([0, 1.6, Z + 5.1], [0, 1.75, Z - 2.4], 38), 4.5);
+    fog(12);
     pair.forEach((a, i) => {
-      a.at(i ? 1.35 : -1.35, 0, 1.4, i ? -0.18 : 0.18);
+      a.at(i ? X : -X, 0, Z, i ? -0.18 : 0.18);
       a.fig.mood('happy');
       a.fig.play(i ? 'floss' : 'cheer');
     });
     this.sfx('cheer', 0.4);
-    for (const [i, p] of alley.pins.entries()) {
-      p.up = i ? 0 : 1;
-      p.to = i ? 0 : 1;
-    }
-    const rise = async (): Promise<void> => {
-      for (const i of [2, 1, 4, 3, 5, 7, 6, 9, 8]) {
-        alley.pins[i].to = 1;
-        this.sfx('pin', 0.35, 0.6 + i * 0.03);
-        await script.pause(0.17);
-      }
+    this.sfx('coin', 0.6);
+    hole.coins.burst(at(0, 1, Z), 16, 7, 2.2, undefined, 4);
+    // it looks up, climbs out, and comes on tiptoe
+    loot.turn.identity();
+    const STEPS = 3;
+    let heard = 0;
+    s.act = (t, dt) => {
+      drift(dt);
+      const hop = clamp((t - 1.05) / 0.35, 0, 1);
+      const walk = STEPS * E.inOutSine(clamp((t - 1.45) / 1.35, 0, 1));
+      hole.creep = walk;
+      loot.pos.set(0, lerp(DEEP_DOWN, EYES, smoothstep(t, 0.15, 0.6)) + 1.6 * hop + 2.6 * hop * (1 - hop) + 0.1 * Math.abs(S(walk * PI)), 2.7 * hop + 0.87 * walk);
+      loot.openTo = 0.2 * smoothstep(t, 2.4, 3.2);
+      if (hop === 1 && heard <= walk) this.sfx('step', 0.5, 0.7 + 0.05 * heard++);
     };
-    void calm(rise());
-    await script.pause(2.0);
+    await script.pause(2.35);
     const [a, b] = pair;
     a.fig.play(null);
     a.hold({ a0: [-2.6, 0.4], a1: [-2.6, 0.4] }, false, 5);
@@ -1218,26 +1247,34 @@ export class Film {
     // one looks at the other, and then nobody wants to look back
     a.hold({ hy: 0.75, a0: [-0.2, 0.15], a1: [-0.2, 0.15] }, false, 6);
     b.hold({ hy: -0.75, a0: [-0.2, 0.15], a1: [-0.2, 0.15] }, false, 6);
-    await script.pause(0.55);
-    for (const p of alley.pins) p.hop = 1;
-    this.sfx('pin', 0.9, 0.8);
-    await script.pause(0.35);
-    for (const [q, x] of [[a, -1], [b, 1]] as const) {
-      s = this.cut(alley, MOODS.scream, shot([x * 1.35, 1.75 * q.size, 4.1], [x * 1.35, 1.82 * q.size, 1.4], 27), shot([x * 1.35, 1.75 * q.size, 3.5], [x * 1.35, 1.82 * q.size, 1.4], 30), 0.8);
-      q.at(x * 1.35, 0, 1.4);
+    await script.pause(0.6);
+    loot.squashV = 7;
+    this.sfx('clack', 0.9, 0.7);
+    await script.pause(0.4);
+    for (const [q, x] of [[a, -X], [b, X]] as const) {
+      const y = 1.75 * q.size;
+      s = night(MOODS.scream, shot([x, y, Z + 2.7], [x, y + 0.07, Z], 27), shot([x, y, Z + 2.1], [x, y + 0.07, Z], 30), 0.8);
+      q.at(x, 0, Z);
       q.fig.mood('scream');
       q.hold({ a0: [-2.35, -0.25], a1: [-2.35, -0.25], hx: -0.12 }, true);
-      alley.pins.forEach((p) => (p.hop = 1));
+      loot.pos.set(x, 0.85, Z - 2);
       s.act = (t) => {
         q.fig.body.position.x = 0.014 * S(t * 34);
+        loot.openTo = 0.5 + 0.3 * t;
       };
       this.hit(0.9);
       this.sfx('ooh', 0.9, x < 0 ? 1.7 : 1.2);
       this.sfx('squeak', 0.7, x < 0 ? 1.6 : 1.1);
       await script.pause(0.8);
     }
+    // … and shut
     screen.black(1);
-    this.sfx('poweroff', 0.6);
+    hole.creep = null;
+    loot.set('off');
+    this.sfx('clack', 1, 0.6);
+    this.sfx('crunch', 0.9, 0.8);
+    this.sfx('raspberry', 0.5, 0.5, 0.6);
+    await script.pause(1.1);
     await this.on(2);
   }
 
@@ -1277,10 +1314,10 @@ export class Film {
     // everything at once (but nobody gets dizzy: each picture may be looked at)
     const all: [() => void, number][] = [
       [() => this.clipDuck(), 2],
-      [() => this.clipYarn(), 1.5],
-      [() => this.clipPins(), 1.5],
-      [() => this.clipPaint(), 2],
+      [() => this.clipLeap(), 1.5],
       [() => this.clipChest(), 1.5],
+      [() => this.clipPaint(), 2],
+      [() => this.clipYarn(), 1.5],
       [() => this.clipHall(), 1.5],
       [() => this.clipJump(), 2],
     ];
@@ -1393,17 +1430,22 @@ export class Film {
     };
   }
 
-  private clipPins(): void {
-    const { alley } = this;
-    const s = this.cut(alley, MOODS.haunted, shot([0, 0.35, 4.4], [0, 1.6, -4], 40), shot([0, 0.35, 3.4], [0, 1.6, -4], 44), 1.2);
-    s.lamp.position.set(0, 7, -9);
-    s.lamp.color.set('#ff3048');
-    s.lamp.intensity = 60;
-    for (const p of alley.pins) p.up = p.to = 1;
-    s.act = (t) => {
-      alley.pins.forEach((p, i) => {
-        if (p.hop <= 0 && S(t * 14 + i * 1.3) > 0.4) p.hop = 1;
-      });
+  /** Sideways through the air, with a plunger: without that it isn't a film. */
+  private clipLeap(): void {
+    const { west } = this;
+    const a = this.kid(1);
+    const s = this.cut(west, MOODS.sunset, shot([0.5, 0.75, 5.4], [0, 1.75, 0], 38), shot([-0.3, 0.7, 5], [0.1, 1.75, 0], 38), 1);
+    s.slow = 0.4;
+    west.yarn.position.y = -9;
+    a.at(0, 0, 0);
+    a.use('plunger');
+    a.fig.mood('effort');
+    a.hold({ a0: [-1.5, 0.05], a1: [-0.5, 1.5], l0: [0.75, 0.3], l1: [-0.35, 0.35], hx: -0.15 }, true);
+    s.act = (t, dt) => {
+      const u = t / 0.3;
+      a.root.position.set(-1.9 + 1.9 * u, 1.35 + 0.9 * u * (1 - u), 0);
+      a.root.rotation.set(0, 0.15, -1.15 - 0.25 * u);
+      if (Math.random() < dt * 60) s.haze([-2 + 2 * u, 0.3, -0.6], [2, 0.3, 1], ['#a8683a', '#c07a42'], 1, [0.8, 1.8], [0.6, 1.4], [1.5, 0.7, 0]);
     };
   }
 

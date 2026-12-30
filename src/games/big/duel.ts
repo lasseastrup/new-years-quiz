@@ -63,7 +63,7 @@ interface Fighter {
   steps: number;
   /** How far the cod in the hand has got with its wriggling. */
   wriggle: number;
-  /** Flies towards its partner like a bowling ball. */
+  /** Flies towards its partner, and is going to bowl them over. */
   bowls: Fighter | null;
   /** A bead of sweat on its way down the forehead (−1 = none). */
   sweat: number;
@@ -1404,7 +1404,7 @@ export class DuelGame extends BigGame {
     if (mate.busy || mate.stunt.on) return;
     const s = f.side;
     mate.p.fig.head.getWorldPosition(v3);
-    this.sound('pin', { vol: 1.1 });
+    this.sound('tok', { vol: 1.1 });
     this.sound('bump', { vol: 1.2 });
     this.shake(0.7);
     this.hitStop(0.06);

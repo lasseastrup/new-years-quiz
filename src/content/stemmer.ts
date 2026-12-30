@@ -31,7 +31,6 @@ import { HURLUM } from './spil/hurlumhej.ts';
 import { KANON } from './spil/kanonslag.ts';
 import { KAST } from './spil/kast.ts';
 import { KEDE } from './spil/kede.ts';
-import { KEGLE } from './spil/kegle.ts';
 import { KURVE } from './spil/kurve.ts';
 import { LOEB } from './spil/loeb.ts';
 import { ORME } from './spil/orme.ts';
@@ -95,7 +94,7 @@ export const GAESTER: Gaest[] = [
     fart: 0.94,
     siger: [
       TRAILER.world, TRAILER.seven, TRAILER.flock, TRAILER.dig, TRAILER.drive, TRAILER.toss, TRAILER.paint,
-      TRAILER.duel, TRAILER.pins, TRAILER.from, TRAILER.title, TRAILER.tonight, TRAILER.after,
+      TRAILER.duel, TRAILER.from, TRAILER.title, TRAILER.tonight, TRAILER.after,
     ],
   },
   {
@@ -139,8 +138,7 @@ export const REGI: [regi: string, replikker: string[]][] = [
   ['[shouting with overwhelming joy]', [KAARING.winKids, KAARING.winAdults, KAARING.winBoth, KURVE.mid2, KEDE.points]],
   ['[astonished, thrilled]', [DYBDE.vindue]],
   ['[game show host, thrilled]', [
-    DYBDE.hal2, KURVE.wheel1, KURVE.wheelJackpot, HJOERNE, KEGLE.strike1, KEGLE.strike2, KEGLE.strike3,
-    KEGLE.double1, KEGLE.double2, KEGLE.spare1, KEGLE.spare2, 'Må jeg bede om et kæmpe bifald!',
+    DYBDE.hal2, KURVE.wheel1, KURVE.wheelJackpot, HJOERNE, 'Må jeg bede om et kæmpe bifald!',
   ]],
   ['[excited, building up to something enormous]', [GRAFIK.ultra.say, DYBDE.ud, KAST.giants, SKAT.gold1, SKAT.gold2, FINALE.legLast, FINALE.golden]],
   ['[shouting a warning]', [
@@ -182,7 +180,7 @@ export const REGI: [regi: string, replikker: string[]][] = [
   ['[embarrassed]', [KURVE.mom2, KURVE.mom3, KURVE.mom4, KURVE.mid4, KAARING.caught, KAARING.kurt2, DYBDE.ups, KURVE.wheelPants]],
   ['[mortified, shouting]', [KURVE.mom5]],
   ['[humiliated, flat]', [KURVE.mom6]],
-  ['[panicking]', [KURVE.oldNo, KEDE.inside1, KANON.hiccup]],
+  ['[panicking]', [KURVE.oldNo, KEDE.inside1]],
   ['[sudden panic, then thrilled]', [KURVE.mid1]],
   ['[gloomy, drained of all joy]', [KEDE.grey]],
   ['[horrified]', [KEDE.never]],

@@ -131,7 +131,7 @@ export class PillowGame extends ThrowGame {
         (i - have) * 0.22,
       ).then(() => {
         if (!this.alive || this.phase !== 'play') return;
-        this.sound('pin', { vol: 0.5, pitch: 0.7 });
+        this.sound('tok', { vol: 0.5, pitch: 0.7 });
         this.puff(v0.set(t.x, to - t.size * 0.5, t.z), 4);
         this.shake(0.12);
       });
@@ -222,7 +222,7 @@ export class PillowGame extends ThrowGame {
         solid.h -= t.size;
         if (!t.blocks.length) solid.off = true;
       }
-      this.sound('pin', { vol: 0.7, pitch: 0.8 });
+      this.sound('tok', { vol: 0.7, pitch: 0.8 });
     }
     this.flutter.burst(s.pos, 8, 4, 0.6);
     this.shake(0.15);
@@ -246,7 +246,7 @@ export class PillowGame extends ThrowGame {
     for (const b of t.blocks.splice(0)) this.toss(t, b, (t.x - x) * power + Math.random() * 6 - 3, 8 + Math.random() * 4, (t.z - z) * power + Math.random() * 6 - 3);
     t.solid.off = true;
     this.sound('shatter', { vol: 0.3, pitch: 0.6 });
-    this.sound('pin', { vol: 0.7, pitch: 0.7 });
+    this.sound('tok', { vol: 0.7, pitch: 0.7 });
   }
 
   private moveLoose(dt: number): void {
@@ -264,7 +264,7 @@ export class PillowGame extends ThrowGame {
       const g = this.floorY(l.o.position) + l.r;
       if (l.o.position.y < g) {
         l.o.position.y = g;
-        if (l.vel.y < -3) this.sound('pin', { vol: 0.3, pitch: 0.7 + Math.random() * 0.4 });
+        if (l.vel.y < -3) this.sound('tok', { vol: 0.3, pitch: 0.7 + Math.random() * 0.4 });
         l.vel.y = Math.abs(l.vel.y) > 3 ? -l.vel.y * 0.4 : 0;
         l.vel.x *= 0.7;
         l.vel.z *= 0.7;

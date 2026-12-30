@@ -78,39 +78,6 @@ export function snowMaterial(o: { color?: THREE.ColorRepresentation; sparkle?: n
   return m;
 }
 
-/** Clear ice: dark in the depths, white skate marks and cracks on top, shiny. */
-export function iceMaterial(o: { color?: THREE.ColorRepresentation; deep?: THREE.ColorRepresentation; scratches?: number } = {}): THREE.MeshPhysicalMaterial {
-  const m = new THREE.MeshPhysicalMaterial({ color: o.color ?? '#bfe6ff', roughness: 0.12, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.06 });
-  const deep = new THREE.Color(o.deep ?? '#1b5d8f');
-  const scr = (o.scratches ?? 1).toFixed(2);
-  m.onBeforeCompile = (s) => {
-    worldPos(s);
-    s.uniforms.uDeep = { value: deep };
-    s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uDeep;')
-      .replace(
-        '#include <color_fragment>',
-        `#include <color_fragment>
-        {
-          vec3 v = normalize(cameraPosition - vWPos);
-          vec2 p = vWPos.xz;
-          // cracks and bubbles lie below the surface: they shift with the view
-          vec2 q = p - v.xz / max(v.y, 0.25) * 0.55;
-          float c1 = abs(mNoise(q * 0.35 + 11.0) - 0.5);
-          float c2 = abs(mNoise(q * 0.8 + 3.0) - 0.5);
-          float crack = (1.0 - smoothstep(0.0, 0.018, c1)) * 0.55 + (1.0 - smoothstep(0.0, 0.012, c2)) * 0.3;
-          float cloud = mNoise(q * 0.22) * 0.6 + mNoise(q * 0.9) * 0.4;
-          vec3 body = mix(uDeep, diffuseColor.rgb, 0.45 + 0.45 * cloud);
-          float a = mNoise(p * vec2(14.0, 0.7) + 5.0) * mNoise(p.yx * vec2(11.0, 0.6));
-          float scratch = smoothstep(0.52, 0.8, a) * 0.35 * ${scr};
-          diffuseColor.rgb = body + vec3(crack + scratch);
-        }`,
-      );
-  };
-  m.customProgramCacheKey = () => `ice|${scr}`;
-  return m;
-}
-
 export interface RimOpts {
   color?: THREE.ColorRepresentation;
   strength?: number;

@@ -23,7 +23,6 @@ import { HURLUM, LYNSPIL } from './spil/hurlumhej.ts';
 import { KANON } from './spil/kanonslag.ts';
 import { KAST } from './spil/kast.ts';
 import { KEDE } from './spil/kede.ts';
-import { KEGLE } from './spil/kegle.ts';
 import { KURVE } from './spil/kurve.ts';
 import { LOEB } from './spil/loeb.ts';
 import { ORME } from './spil/orme.ts';
@@ -48,7 +47,7 @@ export function spokenLines(): string[] {
     ...all(ARKADE), ...all(PONG), ...all(KANON), ...all(ORME), ...all(DANS), ...all(HURLUM),
     ...Object.values(LYNSPIL).map((l) => l.sig),
     // spillene i runde 2, monsteret og finalen
-    ...all(SKAT), ...all(LOEB), ...all(KAST), ...all(FARVE), ...all(DUEL), ...all(KEGLE), ...all(KEDE), ...all(FINALE),
+    ...all(SKAT), ...all(LOEB), ...all(KAST), ...all(FARVE), ...all(DUEL), ...all(KEDE), ...all(FINALE),
     // prisuddelingen, fyrværkeriet og godnat
     ...all(KAARING), ...PRISER.map((p) => p.say), ...all(FARVEL),
     // det, værten kan finde på med telefonen

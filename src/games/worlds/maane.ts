@@ -48,11 +48,6 @@ const STAGE_CRATERS: Crater[] = [
   { x: 38, z: -33, r: 9, fresh: 0.9 },
   { x: -21.5, z: 3.5, r: 3.2, fresh: 0.8 },
   { x: 21, z: 5, r: 2.6, fresh: 0.6 },
-  // (these are only seen from the long lanes in front)
-  { x: -26, z: 21, r: 5.5, fresh: 0.8 },
-  { x: 28, z: 31, r: 7, fresh: 0.5 },
-  { x: -31, z: 43, r: 8, fresh: 0.4 },
-  { x: 23, z: 52, r: 4, fresh: 0.9 },
   { x: -12.4, z: -31, r: 3.4, fresh: 0.9 },
   { x: -12.6, z: -11.6, r: 1.3, fresh: 0.5 },
   // the hole the cheese lies in
@@ -60,13 +55,13 @@ const STAGE_CRATERS: Crater[] = [
 ];
 
 /**
- * Flat under the court (and in front of it, where some games have their lanes),
- * and then it falls away on all sides, as it does on a very small moon: that's
- * how the camera gets to see the sky and the Earth from so high up.
+ * Flat under the court, and then it falls away on all sides, as it does on a
+ * very small moon: that's how the camera gets to see the sky and the Earth from
+ * so high up.
  */
 function stageHeight(x: number, z: number): number {
   const dx = Math.max(0, Math.abs(x) - 13.5);
-  const dz = z < 0 ? Math.max(0, -z - 8) : Math.max(0, z - 62);
+  const dz = z < 0 ? Math.max(0, -z - 8) : Math.max(0, z - 26);
   const d = Math.hypot(dx, dz);
   if (d <= 0) return 0;
   let y = -0.0056 * d * d;
@@ -98,11 +93,9 @@ function dressStage(ctx: Ctx): void {
   const near = (x: number, z: number) => Math.abs(x) < 34 && z < 12 && z > -44;
   stones(ctx, ctx.place(80, 0.3, { scale: [0.3, 1.1], zone: near, gap: 0.2, solid: false, tilt: 0.5, lift: -0.05 }), { kinds: 2, detail: 2 });
   stones(ctx, ctx.place(26, 0.8, { scale: [0.7, 2.1], zone: (x, z) => near(x, z) && z < -13, gap: 0.6, tilt: 0.4, lift: -0.15 }));
-  // (along the lanes some games have in front)
-  stones(ctx, ctx.place(26, 0.7, { scale: [0.5, 2.4], zone: (x, z) => Math.abs(x) < 34 && z > 14 && z < 60, gap: 1, tilt: 0.4, lift: -0.15 }), { detail: 3 });
   const at = (x: number, z: number, scale: number, rot = x) => ({ x, y: ctx.heightAt(x, z), z, rot, scale, tilt: 0 });
-  crystals(ctx, [at(-22.6, -14.8, 1.1), at(9.4, -30.5, 1.7), at(29.5, -13.5, 1.3), at(-31, -16, 1.4), at(20.6, 1.6, 0.8), at(-21, 17, 1.2), at(24, 40, 1.7)], 'teal');
-  crystals(ctx, [at(8.9, -11.4, 0.85), at(-19.4, -18.8, 0.9), at(24.6, -8.4, 1.0), at(-9.2, -31.5, 1.5), at(20, 21, 1.1), at(-22, 34, 1.5)], 'pink');
+  crystals(ctx, [at(-22.6, -14.8, 1.1), at(9.4, -30.5, 1.7), at(29.5, -13.5, 1.3), at(-31, -16, 1.4), at(20.6, 1.6, 0.8)], 'teal');
+  crystals(ctx, [at(8.9, -11.4, 0.85), at(-19.4, -18.8, 0.9), at(24.6, -8.4, 1.0), at(-9.2, -31.5, 1.5)], 'pink');
 
   bootPrints(ctx, [
     { path: [[-12.8, -11.4], [-13.9, -8.6], [-14.6, -6.2], [-14.2, -2.4], [-15.4, 1.5]] },

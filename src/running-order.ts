@@ -40,8 +40,8 @@ export const RUNNING_ORDER: SceneDef[] = [
   { id: 'pause', title: 'Pause: dessert', secs: CONFIG.schedule.breakMinutes * 60, create: (s) => new BreakScene(s) },
 
   // ── RUNDE 2 – kube-pladen i 3D med spil (600–1000 point) ──
-  // Spillene (Skattejagt, Racerløbet, Kastekampen, Farvekampen, Lynduellen og
-  // Keglekampen) startes fra felterne på pladen og vender tilbage hertil bagefter.
+  // Spillene (Skattejagt, Racerløbet, Kastekampen, Farvekampen og Lynduellen)
+  // startes fra felterne på pladen og vender tilbage hertil bagefter.
   { id: 'board2', title: 'Runde 2: Kube-pladen med spil', secs: 90, fieldSecs: 175, create: (s) => new Board3D(s) },
 
   // ── KURVEBOLD: det ligner butikken … men det er det ikke ──

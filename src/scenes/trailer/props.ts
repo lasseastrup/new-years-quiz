@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { CONFIG, type TeamId } from '../../config.ts';
 import { enableShadows } from '../../engine/gfx/light.ts';
-import { ball, cyl, pill, plate, turned } from '../../figures/shapes.ts';
+import { ball, cyl, pill, plate, ring, taper, turned, type V3 } from '../../figures/shapes.ts';
 import { onlyLight } from '../../games/final/bulbs.ts';
 import { buildModel, type Make, type Model, wheelGeometry } from '../../games/big/race-karts.ts';
 import { toyMaterial } from '../../games/big/race-toy.ts';
-import { Build, type Mats, pillow } from '../../games/worlds/kit.ts';
+import { box, Build, type Mats, pillow } from '../../games/worlds/kit.ts';
 import { flame } from '../../games/worlds/fire.ts';
 import type { Actor } from './studio.ts';
 
@@ -47,16 +47,20 @@ export function cushionOf(mats: Mats, color: string, size = 1): THREE.Group {
   return g;
 }
 
-/** A bowling ball with holes for fingers that are a bit too thick. */
-export function bowling(mats: Mats, color: string): THREE.Group {
+/** A steering wheel that has come off. One holds it with both hands, as if nothing had happened. */
+export function helm(mats: Mats, color: string): THREE.Group {
   const g = new THREE.Group();
   const b = new Build();
-  const [main, dark] = [new THREE.Color(color), new THREE.Color(color).multiplyScalar(0.28)];
-  b.add(mats.get('gloss'), ball(0.46, 40, 30), (x, y, z, c) => c.copy(main).lerp(dark, THREE.MathUtils.smoothstep(Math.sin(x * 9 + Math.sin(y * 7 + z * 5) * 2.2), -0.2, 0.7)));
-  for (const [x, y] of [[-0.09, 0.05], [0.09, 0.05], [0, -0.12]]) {
-    const z = Math.sqrt(0.46 * 0.46 - x * x - y * y);
-    b.add(mats.get('matte'), ball(0.05, 12, 10), '#0a0812', [x, y, z - 0.005], [0, 0, 0], [1, 1, 0.35]);
+  b.add(mats.get('gloss'), ring(0.37, 0.058, 52, 16), (x, y, _z, c) => c.set(Math.abs(y) < 0.1 && Math.abs(x) > 0.2 ? color : '#241d2b'));
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * PI * 2 + PI / 2;
+    b.add(mats.get('metal'), box(0.32, 0.075, 0.035, 0.012, 1), '#dfe4ee', [Math.cos(a) * 0.2, Math.sin(a) * 0.2, 0], [0, 0, a]);
   }
+  b.add(mats.get('gloss'), ball(0.125, 26, 18), color, [0, 0, 0], [0, 0, 0], [1, 1, 0.55]);
+  // what it was fastened to, and a spring that is still wondering
+  b.add(mats.get('metal'), cyl(0.045, 0.045, 0.3, 14), '#aeb6c4', [0, 0, 0.16], [PI / 2, 0, 0]);
+  const coil = Array.from({ length: 40 }, (_, i): V3 => [Math.cos(i * 0.95) * 0.055, Math.sin(i * 0.95) * 0.055 + (i / 39) ** 2 * 0.1, 0.3 + i * 0.0062]);
+  b.add(mats.get('metal'), taper(coil, [0.011, 0.011], 6, 150), '#dfe4ee');
   b.into(g);
   return g;
 }
