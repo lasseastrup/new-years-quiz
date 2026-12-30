@@ -10,7 +10,9 @@ import { dragon, flyingCod, giantKurt } from './creatures.ts';
 import { tableBomb } from './bomb.ts';
 import { kransekage, train } from './cake.ts';
 import { champagne, chairs, glassTower, iceCubes } from './props.ts';
-import { clockTower, ferrisWheel, giantRocket, numberBalloons, ufo } from './landmarks.ts';
+import { clockTower, numberBalloons, ufo } from './landmarks.ts';
+import { giantRocket } from './rocket.ts';
+import { ferrisWheel } from './wheel.ts';
 
 /** Every KAOS upgrade, in the order of BOARD2_UPGRADES. */
 function registry(): Effect[] {
@@ -57,6 +59,8 @@ const FALL = 0.6;
  */
 export class Spectacle {
   readonly root = new THREE.Group();
+  /** Those of them that stand behind the houses. */
+  readonly far = new THREE.Group();
   /** The beat of the music, 1 on the beat → 0 (the show connects it). */
   beatSource: () => number = () => 0;
   /** The 3D Kurt (the show connects it; the giant hologram copies it). */
@@ -77,6 +81,7 @@ export class Spectacle {
 
   constructor(private world: World3D) {
     this.root.name = 'kaos';
+    this.root.add(this.far);
     world.scene.add(this.root);
     for (const e of registry()) this.slots.set(e.id, { e, obj: null, built: false, amount: 0, target: 0, live: false });
     if (import.meta.env.DEV) {
@@ -181,7 +186,7 @@ export class Spectacle {
       const obj = s.e.build(this.ctx);
       if (obj) {
         obj.visible = false;
-        this.root.add(obj);
+        (s.e.far ? this.far : this.root).add(obj);
         s.obj = obj;
       }
     } catch (err) {

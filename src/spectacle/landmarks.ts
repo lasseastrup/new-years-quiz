@@ -1,21 +1,23 @@
 import * as THREE from 'three';
 import { camp } from './camp.ts';
-import { BOARD_CAM, Blower, CREAM, FONT, GOLD, NIGHT, PARTY, PINK, Puffs, blob, boardSky, canvasTexture, faceBoard, glowSprite, lookAt, merge, paints, part, pop, ribbon, smooth, stage, std } from './common.ts';
+import { BOARD_CAM, Blower, CREAM, FONT, GOLD, PARTY, PINK, blob, boardSky, canvasTexture, faceBoard, lookAt, merge, paints, part, pop, ribbon, smooth, stage, std } from './common.ts';
 import type { Effect } from './types.ts';
 import { ease, rand } from '../engine/util.ts';
-import { ball, Bag, cone, cyl, ring, taper, type V3 } from '../figures/shapes.ts';
+import { ball, Bag, cone, cyl, plate, ring, star, taper, type V3 } from '../figures/shapes.ts';
+import { Toy } from '../games/big/race-toy.ts';
+import { Rng } from '../games/kit.ts';
 import { STROKES } from '../games/worlds/fest.ts';
+import { box as roundBox } from '../games/worlds/kit.ts';
+import { FairPaint } from '../scenes/tivoli/stuff.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  Round 2's big props further out: the year in gold balloons at the top of the
-//  picture, a Ferris wheel and a clock tower in the distance, a UFO, and a giant
-//  rocket behind the board that takes off at the very end of the round.
+//  picture, a clock tower in a square of its own, and a UFO. (The big wheel and
+//  the giant rocket are in wheel.ts and rocket.ts.)
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const WHEEL_AT = new THREE.Vector3(74, 0, -112);
 export const CLOCK_AT = new THREE.Vector3(-55, 0, -85);
 export const UFO_AT = boardSky(27, 13, 46);
-export const ROCKET_AT = new THREE.Vector3(0, 0, -64);
 
 const TAU = Math.PI * 2;
 
@@ -97,175 +99,272 @@ export function numberBalloons(): Effect {
   };
 }
 
-// ───────────────────────────── Pariserhjul ─────────────────────────────
-
-const WHEEL_R = 16;
-const HUB_Y = 19;
-
-export function ferrisWheel(): Effect {
-  const g = new THREE.Group();
-  g.position.copy(WHEEL_AT);
-  faceBoard(g, WHEEL_AT);
-  const frame = new THREE.Group();
-  const wheel = new THREE.Group();
-  wheel.position.y = HUB_Y;
-  const cabins: THREE.Group[] = [];
-  const N = 16;
-  let bulbs: THREE.InstancedMesh<THREE.SphereGeometry, THREE.MeshBasicMaterial> | null = null;
-  /** Lamps on every spoke, from the hub outwards, and round the edge. */
-  const PER = 6;
-  const EDGE = 32;
-  const lamps: { r: number; spoke: number }[] = [];
-  for (let i = 0; i < N; i++) for (let k = 0; k < PER; k++) lamps.push({ r: (k + 1.4) / (PER + 1), spoke: i });
-  for (let i = 0; i < EDGE; i++) lamps.push({ r: 1, spoke: i / 2 });
-  const NB = lamps.length;
-  const col = new THREE.Color();
-  const warm = new THREE.Color(1.25, 1.0, 0.65);
-  const palette = PARTY.map((p) => new THREE.Color(p).multiplyScalar(2.2));
-  /** Seconds between two bursts of light. */
-  const EVERY = 4.6;
-  let spin = 0;
-  let tents: THREE.Group | null = null;
-  return {
-    id: 'wheel',
-    look: lookAt(new THREE.Vector3(WHEEL_AT.x - 4, HUB_Y, WHEEL_AT.z), [WHEEL_AT.x - 27, 17, WHEEL_AT.z + 44]),
-    build(c) {
-      const white = std('#ffe2a0', { metalness: 0.55, roughness: 0.32, envMap: c.env(), emissive: '#4a3410', emissiveIntensity: 0.7 });
-      const blue = std('#3a55dd', { metalness: 0.3, roughness: 0.4, emissive: '#0d1850', emissiveIntensity: 0.8 });
-      const bits: THREE.BufferGeometry[] = [];
-      for (const z of [-1.2, 1.2]) {
-        bits.push(part(new THREE.TorusGeometry(WHEEL_R, 0.28, 8, 96), [0, 0, z]));
-        bits.push(part(new THREE.TorusGeometry(WHEEL_R * 0.55, 0.16, 6, 64), [0, 0, z]));
-        for (let i = 0; i < N; i++) {
-          const an = (i / N) * TAU;
-          bits.push(part(new THREE.BoxGeometry(0.16, WHEEL_R, 0.16), [Math.cos(an) * WHEEL_R * 0.5, Math.sin(an) * WHEEL_R * 0.5, z], 1, [0, 0, an - Math.PI / 2]));
-        }
-      }
-      for (let i = 0; i < N; i++) {
-        const an = (i / N) * TAU;
-        bits.push(part(new THREE.CylinderGeometry(0.1, 0.1, 2.6, 6), [Math.cos(an) * WHEEL_R, Math.sin(an) * WHEEL_R, 0], 1, [Math.PI / 2, 0, 0]));
-      }
-      wheel.add(new THREE.Mesh(merge(bits), white), new THREE.Mesh(part(new THREE.CylinderGeometry(1.1, 1.1, 3.4, 20), [0, 0, 0], 1, [Math.PI / 2, 0, 0]), blue));
-      bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.36, 6, 4), new THREE.MeshBasicMaterial({ color: '#ffffff' }), NB);
-      const m4 = new THREE.Matrix4();
-      lamps.forEach((l, i) => {
-        const an = (l.spoke / N) * TAU;
-        bulbs!.setMatrixAt(i, m4.makeTranslation(Math.cos(an) * WHEEL_R * l.r, Math.sin(an) * WHEEL_R * l.r, 1.5));
-        bulbs!.setColorAt(i, col.setRGB(0, 0, 0));
-      });
-      wheel.add(bulbs);
-      // the A-frame legs and a platform
-      const legs: THREE.BufferGeometry[] = [];
-      const len = Math.hypot(9, HUB_Y);
-      const lean = Math.atan2(9, HUB_Y);
-      for (const z of [-2.4, 2.4]) {
-        for (const s of [-1, 1]) legs.push(part(new THREE.BoxGeometry(0.5, len, 0.5), [s * 4.5, HUB_Y / 2, z], 1, [0, 0, s * lean]));
-        legs.push(part(new THREE.BoxGeometry(9, 0.35, 0.35), [0, HUB_Y * 0.35, z]));
-      }
-      legs.push(part(new THREE.BoxGeometry(14, 1.0, 7), [0, 0.5, 0]));
-      frame.add(new THREE.Mesh(merge(legs), blue), wheel);
-      // the cabins hang from the wheel and stay upright
-      const body = merge([
-        part(new THREE.CylinderGeometry(1.0, 0.85, 1.5, 12), [0, -1.9, 0]),
-        part(new THREE.CylinderGeometry(0.06, 0.06, 1.2, 6), [0, -0.6, 0]),
-      ]);
-      const roof = part(new THREE.ConeGeometry(1.2, 0.6, 12), [0, -0.95, 0]);
-      for (let i = 0; i < N; i++) {
-        const cab = new THREE.Group();
-        const color = PARTY[i % PARTY.length];
-        cab.add(new THREE.Mesh(body, std(color, { roughness: 0.45, emissive: color, emissiveIntensity: 0.2 })), new THREE.Mesh(roof, white));
-        cabins.push(cab);
-        frame.add(cab);
-      }
-      tents = camp(c.env(), 10, 13, 25, 3, 0.25);
-      g.add(frame, tents, blob(12, 0.45));
-      return g;
-    },
-    update(dt, a, c) {
-      const e = pop(stage(a, 0, 0.7));
-      frame.scale.set(Math.max(0.001, e), Math.max(0.001, e), Math.max(0.001, e));
-      tents?.scale.set(1, Math.max(0.001, pop(stage(a, 0.35, 0.4))), 1);
-      spin += dt * 0.07 * smooth(stage(a, 0.4, 0.6));
-      wheel.rotation.z = spin;
-      cabins.forEach((cab, i) => {
-        const an = spin + (i / N) * TAU;
-        cab.position.set(Math.cos(an) * WHEEL_R, HUB_Y + Math.sin(an) * WHEEL_R, 0);
-        cab.rotation.z = Math.sin(c.time * 1.1 + i) * 0.05;
-      });
-      if (bulbs) {
-        const on = stage(a, 0.4, 0.3);
-        // like a rocket: it starts in the middle, opens up slowly in one colour, and goes out softly from the inside
-        const u = c.time / EVERY;
-        const shot = Math.floor(u);
-        const front = (u - shot) * 2.1;
-        const [one, two] = [palette[shot % palette.length], palette[(shot + 2) % palette.length]];
-        lamps.forEach((l, i) => {
-          const d = front - l.r;
-          const k = d < 0 ? 0 : THREE.MathUtils.smoothstep(d, 0, 0.16) * (1 - THREE.MathUtils.smoothstep(d, 0.3, 0.95));
-          col.copy(warm).multiplyScalar(l.r === 1 ? 0.65 : 0.3).lerp(Math.floor(l.spoke) % 2 ? one : two, k);
-          bulbs!.setColorAt(i, col.multiplyScalar(0.16 + 0.84 * on));
-        });
-        bulbs.instanceColor!.needsUpdate = true;
-      }
-    },
-  };
-}
-
 // ───────────────────────────── Nytårsuret ─────────────────────────────
 
-function brickTexture(lit: boolean): THREE.CanvasTexture {
-  return canvasTexture(256, 1024, (ctx) => {
-    if (!lit) {
-      ctx.fillStyle = '#8a4b3c';
-      ctx.fillRect(0, 0, 256, 1024);
-      for (let y = 0; y < 1024; y += 16) {
-        for (let x = (y / 16) % 2 ? -16 : 0; x < 256; x += 32) {
-          ctx.fillStyle = `hsl(${10 + Math.random() * 8}, ${35 + Math.random() * 15}%, ${30 + Math.random() * 10}%)`;
-          ctx.fillRect(x + 1, y + 1, 30, 14);
-        }
-      }
-    } else {
-      ctx.fillStyle = '#000000';
-      ctx.fillRect(0, 0, 256, 1024);
+/** How wide and how high the four walls of the tower are; where the clock is. */
+const WALL = { w: 4.8, h: 21, y: 1.1 } as const;
+const CLOCK_Y = 25.3;
+
+/**
+ * One wall of the tower (all four are the same): what it looks like by day, and
+ * what shines at night – the windows, and the light the lamps in the square
+ * throw up along the bricks.
+ */
+function towerWalls(): [THREE.CanvasTexture, THREE.CanvasTexture] {
+  const [W, H] = [512, 2048];
+  const [ux, uy] = [W / WALL.w, H / WALL.h];
+  /** Metres from the middle, and metres up from the foot of the wall. */
+  const X = (x: number) => W / 2 + x * ux;
+  const Y = (y: number) => H - y * uy;
+  const rng = new Rng(77);
+  const bricks: [number, number, number, number, number][] = [];
+  const high = 0.25;
+  for (let r = 0; r * high < WALL.h; r++) for (let x = -WALL.w / 2 - (r % 2 ? 0.27 : 0); x < WALL.w / 2; x += 0.54) bricks.push([x, r * high, rng.range(6, 19), rng.range(48, 64), rng.range(33, 46)]);
+  /** A window with a round top, `w` wide; `y` = its sill. */
+  const arch = (g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, grow = 0) => {
+    const [r, l] = [w / 2 + grow, w / 2];
+    g.beginPath();
+    g.moveTo(X(x - r), Y(y - grow));
+    g.lineTo(X(x - r), Y(y + h - l));
+    g.ellipse(X(x), Y(y + h - l), r * ux, r * uy, 0, Math.PI, TAU);
+    g.lineTo(X(x + r), Y(y - grow));
+    g.closePath();
+  };
+  type Hole = [x: number, y: number, w: number, h: number, on: boolean];
+  const holes: Hole[] = [[-1.05, 6.3, 1.0, 3.0, true], [1.05, 6.3, 1.0, 3.0, true], [-1.05, 10.6, 1.0, 3.0, false], [1.05, 10.6, 1.0, 3.0, true]];
+  const loft: Hole[] = [-1.45, 0, 1.45].map((x) => [x, 15.9, 1.12, 4.0, true]);
+  const draw = (lit: boolean) => canvasTexture(W, H, (g) => {
+    g.fillStyle = '#54342e';
+    g.fillRect(0, 0, W, H);
+    for (const [x, y, hue, sat, light] of bricks) {
+      g.fillStyle = `hsl(${hue}, ${sat}%, ${light}%)`;
+      g.fillRect(X(x) + 1.5, Y(y + high) + 1.5, 0.54 * ux - 3, high * uy - 3);
     }
-    // tall arched windows, warm light in some
-    for (const [y, on] of [[180, true], [470, false], [760, true]] as const) {
-      ctx.fillStyle = lit ? (on ? '#ffcf7a' : '#000000') : '#1a1f3a';
-      ctx.beginPath();
-      ctx.moveTo(98, y + 120);
-      ctx.lineTo(98, y + 30);
-      ctx.arc(128, y + 30, 30, Math.PI, 0);
-      ctx.lineTo(158, y + 120);
-      ctx.closePath();
-      ctx.fill();
+    if (lit) {
+      // the light from below, and a little from the dial above
+      g.globalCompositeOperation = 'multiply';
+      const up = g.createLinearGradient(0, H, 0, 0);
+      up.addColorStop(0, '#ffb978');
+      up.addColorStop(0.22, '#b8764c');
+      up.addColorStop(0.6, '#5a3a34');
+      up.addColorStop(0.85, '#4a322e');
+      up.addColorStop(1, '#8a6a48');
+      g.fillStyle = up;
+      g.fillRect(0, 0, W, H);
+      g.globalCompositeOperation = 'source-over';
+    }
+    for (const [x, y, w, h, on] of [...holes, ...loft]) {
+      const bell = h > 3.5;
+      arch(g, x, y, w, h, 0.17);
+      g.fillStyle = lit ? 'rgb(72,62,52)' : '#efe3ca';
+      g.fill();
+      g.save();
+      arch(g, x, y, w, h);
+      g.clip();
+      g.fillStyle = '#12152c';
+      g.fillRect(X(x - w), Y(y + h + 0.2), w * 2 * ux, (h + 0.4) * uy);
+      if (lit && on) {
+        const warm = g.createRadialGradient(X(x), Y(y + h * 0.55), 4, X(x), Y(y + h * 0.5), h * uy * 0.75);
+        warm.addColorStop(0, '#fff0c0');
+        warm.addColorStop(0.45, '#ffc263');
+        warm.addColorStop(1, '#a5521c');
+        g.fillStyle = warm;
+        g.fillRect(X(x - w), Y(y + h + 0.2), w * 2 * ux, (h + 0.4) * uy);
+      }
+      const dark = lit ? 'rgba(46,20,16,.94)' : '#0a0c1c';
+      g.fillStyle = dark;
+      g.strokeStyle = dark;
+      if (bell) {
+        // a bell in each opening (seen against the light)
+        const [cx, cy] = [X(x), Y(y + 2.35)];
+        g.beginPath();
+        g.moveTo(cx - 34, cy + 62);
+        g.quadraticCurveTo(cx - 20, cy + 44, cx - 19, cy + 4);
+        g.quadraticCurveTo(cx - 14, cy - 24, cx, cy - 24);
+        g.quadraticCurveTo(cx + 14, cy - 24, cx + 19, cy + 4);
+        g.quadraticCurveTo(cx + 20, cy + 44, cx + 34, cy + 62);
+        g.closePath();
+        g.fill();
+        g.beginPath();
+        g.arc(cx, cy + 68, 9, 0, TAU);
+        g.fill();
+        g.lineWidth = 5;
+        g.beginPath();
+        g.moveTo(cx, cy - 24);
+        g.lineTo(cx, cy - 200);
+        g.stroke();
+      } else {
+        g.lineWidth = 7;
+        g.beginPath();
+        g.moveTo(X(x), Y(y));
+        g.lineTo(X(x), Y(y + h));
+        for (const k of [0.9, 1.75]) {
+          g.moveTo(X(x - w), Y(y + k));
+          g.lineTo(X(x + w), Y(y + k));
+        }
+        g.stroke();
+      }
+      g.restore();
+      // snow on the sill
+      g.fillStyle = lit ? 'rgb(70,72,104)' : '#eef4ff';
+      g.fillRect(X(x - w / 2 - 0.24), Y(y - 0.06), (w + 0.48) * ux, 0.17 * uy);
     }
   });
+  return [draw(false), draw(true)];
 }
 
 function clockFace(): THREE.CanvasTexture {
-  return canvasTexture(512, 512, (ctx) => {
-    ctx.fillStyle = '#fff8e8';
-    ctx.beginPath();
-    ctx.arc(256, 256, 250, 0, TAU);
-    ctx.fill();
-    ctx.strokeStyle = '#1a1a2a';
-    ctx.lineCap = 'round';
+  return canvasTexture(1024, 1024, (ctx) => {
+    ctx.translate(512, 512);
+    const disc = (r: number, css: string | CanvasGradient) => {
+      ctx.fillStyle = css;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, TAU);
+      ctx.fill();
+    };
+    // a blue ring with the minutes in gold, and enamel inside it
+    disc(512, '#ffcf4a');
+    disc(496, '#17215c');
+    disc(410, '#ffcf4a');
+    const enamel = ctx.createRadialGradient(0, 0, 40, 0, 0, 400);
+    enamel.addColorStop(0, '#fffdf4');
+    enamel.addColorStop(0.75, '#fff6de');
+    enamel.addColorStop(1, '#f3dfb4');
+    disc(400, enamel);
     for (let i = 0; i < 60; i++) {
       const an = (i / 60) * TAU;
-      const big = i % 5 === 0;
-      ctx.lineWidth = big ? 12 : 4;
-      const r0 = big ? 200 : 222;
+      const [x, y] = [Math.sin(an) * 454, -Math.cos(an) * 454];
+      ctx.fillStyle = '#ffd766';
       ctx.beginPath();
-      ctx.moveTo(256 + Math.sin(an) * r0, 256 - Math.cos(an) * r0);
-      ctx.lineTo(256 + Math.sin(an) * 236, 256 - Math.cos(an) * 236);
-      ctx.stroke();
+      if (i % 5) ctx.arc(x, y, 7, 0, TAU);
+      else for (let k = 0; k < 10; k++) {
+        // a star at every hour
+        const q = an + (k / 10) * TAU;
+        const r = k % 2 ? 11 : 27;
+        ctx.lineTo(x + Math.sin(q) * r, y - Math.cos(q) * r);
+      }
+      ctx.fill();
     }
-    ctx.fillStyle = '#1a1a2a';
-    ctx.font = `700 64px ${FONT}`;
+    ctx.fillStyle = '#17215c';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    for (const [n, x, y] of [['12', 256, 130], ['3', 384, 258], ['6', 256, 386], ['9', 128, 258]] as const) ctx.fillText(n, x, y);
+    for (let i = 1; i <= 12; i++) {
+      const an = (i / 12) * TAU;
+      ctx.font = `700 ${i % 3 ? 92 : 124}px ${FONT}`;
+      ctx.fillText(String(i), Math.sin(an) * 318, -Math.cos(an) * 318 + 6);
+    }
+    // a sun in the middle: it's a cheerful clock
+    ctx.fillStyle = '#ffc93c';
+    ctx.beginPath();
+    for (let k = 0; k < 32; k++) {
+      const q = (k / 32) * TAU;
+      const r = k % 2 ? 112 : 168;
+      ctx.lineTo(Math.sin(q) * r, -Math.cos(q) * r);
+    }
+    ctx.fill();
+    disc(104, '#ffe08a');
   });
+}
+
+/** A hand of the clock, pointing up: a slim blade with a ring near the end. */
+function hand(long: number, wide: number): THREE.BufferGeometry {
+  const s = new THREE.Shape();
+  s.moveTo(-wide * 0.32, -long * 0.26);
+  s.quadraticCurveTo(0, -long * 0.32, wide * 0.32, -long * 0.26);
+  s.lineTo(wide * 0.36, 0);
+  s.lineTo(wide * 0.3, long * 0.52);
+  s.quadraticCurveTo(wide * 1.25, long * 0.66, wide * 0.3, long * 0.78);
+  s.lineTo(0, long);
+  s.lineTo(-wide * 0.3, long * 0.78);
+  s.quadraticCurveTo(-wide * 1.25, long * 0.66, -wide * 0.3, long * 0.52);
+  s.lineTo(-wide * 0.36, 0);
+  s.closePath();
+  const eye = new THREE.Path();
+  eye.absellipse(0, long * 0.655, wide * 0.38, long * 0.062, 0, TAU, true);
+  s.holes.push(eye);
+  return new THREE.ExtrudeGeometry(s, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 1, curveSegments: 10 }).translate(0, 0, -0.025);
+}
+
+/** Everything on the tower that's stone, brass, lamps, wood or snow. */
+function towerTrim(): THREE.BufferGeometry {
+  const t = new Toy();
+  const STONE = (_x: number, y: number, _z: number, c: THREE.Color) => void c.set('#efe2c8').multiplyScalar(0.9 + 0.1 * Math.sin(y * 5.3));
+  const SNOW = '#dbe6ff';
+  const GILT = '#ffcf5a';
+  const slab = (w: number, y: number, h: number) => t.add('matte', new THREE.BoxGeometry(w, h, w), STONE, [0, y, 0]);
+  const snowed = (w: number, y: number) => t.add('matte', roundBox(w, 0.16, w, 0.07, 1), SNOW, [0, y, 0]);
+  // steps and foot
+  slab(8.2, 0.2, 0.4);
+  slab(7.2, 0.6, 0.4);
+  slab(5.7, 1.25, 0.95);
+  snowed(5.75, 1.77);
+  // courses all the way round, and blocks up the corners
+  for (const y of [6.3, 10.75, 15.75]) {
+    slab(5.12, y, 0.3);
+    snowed(5.1, y + 0.2);
+  }
+  for (const x of [-1, 1]) for (const z of [-1, 1]) for (let i = 0; i < 27; i++) {
+    const [a, b] = i % 2 ? [0.72, 0.48] : [0.48, 0.72];
+    t.add('matte', new THREE.BoxGeometry(a, 0.68, b), STONE, [x * (2.47 - a / 2), 2.2 + i * 0.735, z * (2.47 - b / 2)]);
+  }
+  // a balcony right under the clock, on brackets
+  for (let k = 0; k < 4; k++) {
+    t.at([0, 0, 0], [0, (k * Math.PI) / 2, 0]);
+    for (let i = 0; i < 7; i++) t.add('matte', new THREE.BoxGeometry(0.3, 0.75, 0.75), STONE, [-2.4 + i * 0.8, 21.75, 2.75]);
+    for (let i = 0; i <= 14; i++) t.rod('gold', 0.045, 0.045, GILT, [-3.3 + i * 0.471, 22.5, 3.3], [-3.3 + i * 0.471, 23.25, 3.3], 5);
+    t.rod('gold', 0.075, 0.075, GILT, [-3.35, 23.28, 3.3], [3.35, 23.28, 3.3], 6);
+    t.add('gold', ball(0.2, 12, 9), GILT, [3.3, 23.45, 3.3]);
+    // round the dial: a frame, a moulding, and a gilded star in each corner
+    t.add('gold', ring(2.4, 0.17, 64, 10), GILT, [0, CLOCK_Y, 2.86]);
+    t.add('matte', ring(2.62, 0.1, 56, 8), STONE, [0, CLOCK_Y, 2.83]);
+    for (const x of [-1, 1]) for (const y of [-1, 1]) t.add('gold', plate((s) => star(s, 0.3, 0.43), 0.08, 0.02), GILT, [x * 2.3, CLOCK_Y + y * 2.3, 2.82]);
+    // dentils under the brim, and a lantern on every corner
+    for (let i = 0; i < 11; i++) t.add('matte', new THREE.BoxGeometry(0.28, 0.3, 0.3), STONE, [-2.75 + i * 0.55, 27.93, 2.95]);
+    t.rod('metal', 0.04, 0.04, '#2a3150', [2.9, 27.7, 2.9], [3.75, 27.95, 3.75], 5);
+    t.add('metal', cone(0.3, 0.26, 8), '#2a3150', [3.75, 27.85, 3.75]);
+    t.add('lamp', ball(0.23, 12, 9), '#ffd890', [3.75, 27.55, 3.75]);
+    // icicles
+    for (let i = 0; i < 9; i++) t.add('gloss', cone(0.075, 0.45 + 0.35 * Math.abs(Math.sin(i * 2.7 + k)), 6), '#cfe6ff', [-3.0 + i * 0.75, 21.95 - 0.2, 3.22], [Math.PI, 0, 0]);
+  }
+  t.at();
+  slab(6.9, 22.3, 0.4);
+  slab(5.6, CLOCK_Y, 5.6);
+  slab(6.4, 28.3, 0.45);
+  snowed(6.3, 28.55);
+  // the door: three steps up, a lamp on each side, and a wreath of gold
+  for (let i = 0; i < 3; i++) t.add('matte', new THREE.BoxGeometry(3.4 - i * 0.3, 0.32, 1.4 - i * 0.36), STONE, [0, 0.95 + i * 0.3, 2.95]);
+  const gate = (w: number, h: number) => (s: THREE.Shape) => {
+    s.moveTo(-w / 2, 0);
+    s.lineTo(w / 2, 0);
+    s.lineTo(w / 2, h - w / 2);
+    s.absarc(0, h - w / 2, w / 2, 0, Math.PI);
+  };
+  t.add('matte', plate(gate(2.7, 4.2), 0.34, 0.05), STONE, [0, 1.7, 2.45]);
+  t.add('wood', plate(gate(2.05, 3.75), 0.16, 0.03), '#23604f', [0, 1.72, 2.62]);
+  for (const x of [-0.5, 0.5]) for (const y of [2.5, 3.75]) t.add('gold', new THREE.BoxGeometry(0.62, 0.86, 0.04), '#d9a93c', [x, y, 2.75]).add('wood', new THREE.BoxGeometry(0.5, 0.74, 0.06), '#2f7763', [x, y, 2.75]);
+  t.rod('metal', 0.03, 0.03, '#123', [0, 1.75, 2.78], [0, 5.3, 2.78], 4);
+  for (const x of [-1, 1]) {
+    t.rod('metal', 0.05, 0.05, '#2a3150', [x * 1.75, 4.2, 2.5], [x * 1.75, 4.45, 3.0], 5);
+    t.add('metal', cone(0.24, 0.2, 8), '#2a3150', [x * 1.75, 4.5, 3.0]);
+    t.add('lamp', ball(0.2, 12, 9), '#ffd890', [x * 1.75, 4.26, 3.0]);
+  }
+  // flags on strings, from the balcony and out over the tents
+  for (const [x, z] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) {
+    const at = (k: number): V3 => [x * (3.3 + 8.4 * k), 23.2 - 15.5 * k - 2.6 * 4 * k * (1 - k) * 0.5, z * (3.3 + 5.4 * k)];
+    const N = 15;
+    for (let i = 0; i < N; i++) {
+      t.rod('matte', 0.025, 0.025, '#f4ead8', at(i / N), at((i + 1) / N), 4);
+      const [px, py, pz] = at((i + 0.5) / N);
+      const flag = plate((s) => {
+        s.moveTo(-0.34, 0);
+        s.lineTo(0, -0.78);
+        s.lineTo(0.34, 0);
+      }, 0.03, 0);
+      t.add('foam', flag, PARTY[(i + (x > 0 ? 2 : 0)) % PARTY.length], [px, py, pz], [0, Math.atan2(-z * 5.4, x * 8.4), 0]);
+      if (i % 2) t.add('lamp', ball(0.11, 8, 6), '#ffd890', at(i / N));
+    }
+  }
+  return t.done();
 }
 
 /** A bicycle, about 4.6 long: its front is +x, and it stands on y = 0. */
@@ -309,26 +408,23 @@ export function clockTower(): Effect {
   const tower = new THREE.Group();
   const hands: { hour: THREE.Object3D; minute: THREE.Object3D }[] = [];
   const bike = new THREE.Group();
-  const CLOCK_Y = 25.3;
+  const stone = new FairPaint();
   let stalls: THREE.Group | null = null;
   return {
     id: 'clock',
+    far: true,
     look: lookAt(new THREE.Vector3(CLOCK_AT.x + 1, 23.5, CLOCK_AT.z), [CLOCK_AT.x + 31, 24, CLOCK_AT.z + 61]),
     build(c) {
-      const stone = std('#e6dac2', { roughness: 0.85, emissive: '#2c2618', emissiveIntensity: 0.5 });
-      const brick = std('#ffffff', { map: brickTexture(false), emissive: '#ffffff', emissiveMap: brickTexture(true), emissiveIntensity: 0.9, roughness: 0.9 });
+      const [day, night] = towerWalls();
+      const brick = std('#ffffff', { map: day, emissive: '#ffffff', emissiveMap: night, emissiveIntensity: 0.95, roughness: 0.9 });
       const gold = std('#ffcf4a', { metalness: 0.85, roughness: 0.3, envMap: c.env(), emissive: '#5a3a00', emissiveIntensity: 0.5 });
-      const dark = std('#1a1a26', { roughness: 0.4, metalness: 0.3 });
-      const box = new THREE.BoxGeometry(1, 1, 1);
-      tower.add(
-        new THREE.Mesh(merge([
-          part(box, [0, 0.6, 0], [6.4, 1.2, 6.4]),
-          part(box, [0, 22.25, 0], [5.8, 0.5, 5.8]),
-          part(box, [0, CLOCK_Y, 0], [5.6, 5.6, 5.6]),
-          part(box, [0, 28.3, 0], [6.2, 0.45, 6.2]),
-        ]), stone),
-        new THREE.Mesh(part(box, [0, 11.6, 0], [4.8, 21, 4.8]), brick),
-      );
+      const dark = std('#1d2766', { roughness: 0.35, metalness: 0.45, envMap: c.env() });
+      const trim = new THREE.Mesh(towerTrim(), stone.mat);
+      stone.on.value = 1;
+      // floodlights in the square, and two on the roofs across it that shine on the clock
+      const lamp = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).applyAxisAngle(new THREE.Vector3(0, 1, 0), g.rotation.y).add(CLOCK_AT);
+      stone.spot(0, lamp(-7, 1.5, 9), '#ffb878', 7).spot(1, lamp(7, 1.5, 9), '#ffa968', 6).spot(2, lamp(-11, 21, 13), '#ffe2b8', 19).spot(3, lamp(12, 27, 12), '#cfdcff', 15);
+      tower.add(trim, new THREE.Mesh(part(new THREE.BoxGeometry(WALL.w, WALL.h, WALL.w), [0, WALL.y + WALL.h / 2, 0]), brick));
       // instead of a roof it has a party hat on – and some joker has been up there with a bicycle
       const b = new Bag();
       const [one, two] = [new THREE.Color(PINK), new THREE.Color(CREAM)];
@@ -345,22 +441,20 @@ export function clockTower(): Effect {
       // a lit clock face on every side, showing the real time
       const face = clockFace();
       const faceMat = std('#ffffff', { map: face, emissive: '#fff4d6', emissiveMap: face, emissiveIntensity: 0.7, roughness: 0.5 });
-      const hourGeo = new THREE.BoxGeometry(0.22, 1.35, 0.07).translate(0, 0.5, 0);
-      const minuteGeo = new THREE.BoxGeometry(0.14, 1.95, 0.07).translate(0, 0.8, 0);
+      const hourGeo = hand(1.22, 0.34);
+      const minuteGeo = hand(1.86, 0.24);
       for (let k = 0; k < 4; k++) {
         const side = new THREE.Group();
         side.rotation.y = (k * Math.PI) / 2;
-        const disc = new THREE.Mesh(new THREE.CircleGeometry(2.25, 48), faceMat);
+        const disc = new THREE.Mesh(new THREE.CircleGeometry(2.3, 64), faceMat);
         disc.position.set(0, CLOCK_Y, 2.82);
-        const rim = new THREE.Mesh(new THREE.TorusGeometry(2.3, 0.13, 8, 48), gold);
-        rim.position.copy(disc.position);
         const hour = new THREE.Mesh(hourGeo, dark);
-        hour.position.set(0, CLOCK_Y, 2.88);
+        hour.position.set(0, CLOCK_Y, 2.9);
         const minute = new THREE.Mesh(minuteGeo, dark);
-        minute.position.set(0, CLOCK_Y, 2.92);
-        const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.14, 12).rotateX(Math.PI / 2), gold);
-        pin.position.set(0, CLOCK_Y, 2.95);
-        side.add(disc, rim, hour, minute, pin);
+        minute.position.set(0, CLOCK_Y, 2.99);
+        const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.18, 0.22, 16).rotateX(Math.PI / 2), gold);
+        pin.position.set(0, CLOCK_Y, 2.97);
+        side.add(disc, hour, minute, pin);
         hands.push({ hour, minute });
         tower.add(side);
       }
@@ -517,201 +611,6 @@ export function ufo(): Effect {
           lights.setColorAt(i, col.copy(palette[i % palette.length]).multiplyScalar(0.55 + 0.9 * head));
         }
         lights.instanceColor!.needsUpdate = true;
-      }
-    },
-  };
-}
-
-// ───────────────────────────── Kæmperaketten ─────────────────────────────
-
-/** Seconds from ignition until it bursts high up in the sky. */
-export const ROCKET_FLIGHT = 4.4;
-const LIFT = 1.3;
-const ROCKET_H = 30;
-
-function rocketTexture(): THREE.CanvasTexture {
-  // u goes round the rocket (the middle faces the board), v goes from the bottom to the tip
-  return canvasTexture(512, 1024, (ctx) => {
-    const paper = ctx.createLinearGradient(0, 300, 0, 1024);
-    paper.addColorStop(0, '#3348c8');
-    paper.addColorStop(1, NIGHT);
-    ctx.fillStyle = paper;
-    ctx.fillRect(0, 0, 512, 1024);
-    // the nose in stripes, like a party hat
-    for (let i = -8; i < 12; i++) {
-      ctx.fillStyle = i % 2 ? PINK : CREAM;
-      ctx.beginPath();
-      ctx.moveTo(0, i * 64);
-      ctx.lineTo(512, i * 64 - 128);
-      ctx.lineTo(512, i * 64 - 64);
-      ctx.lineTo(0, i * 64 + 64);
-      ctx.fill();
-    }
-    ctx.fillStyle = paper;
-    ctx.fillRect(0, 300, 512, 724);
-    // stars, but not where the year is
-    ctx.fillStyle = GOLD;
-    for (let i = 0; i < 60; i++) {
-      const [x, y, r] = [(i * 197) % 512, 350 + ((i * 131) % 500), 5 + (i % 4) * 3];
-      if (Math.abs(x - 256) < 78) continue;
-      ctx.beginPath();
-      for (let k = 0; k < 10; k++) ctx.lineTo(x + Math.sin(k * 0.628) * r * (k % 2 ? 0.45 : 1), y - Math.cos(k * 0.628) * r * (k % 2 ? 0.45 : 1));
-      ctx.fill();
-    }
-    ctx.fillStyle = PINK;
-    ctx.fillRect(0, 880, 512, 144);
-    ctx.fillStyle = GOLD;
-    ctx.fillRect(0, 294, 512, 22);
-    ctx.fillRect(0, 866, 512, 18);
-    ctx.fillStyle = '#ffe9a8';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = `700 92px ${FONT}`;
-    ['2', '0', '2', '7'].forEach((ch, i) => ctx.fillText(ch, 256, 560 + i * 82));
-  });
-}
-
-export function giantRocket(): Effect {
-  const g = new THREE.Group();
-  g.position.copy(ROCKET_AT);
-  faceBoard(g, ROCKET_AT);
-  const pad = new THREE.Group();
-  const gantry = new THREE.Group();
-  const rocket = new THREE.Group();
-  const flame = new THREE.Group();
-  const smoke = new Puffs(48, '#d6dcf2', 0.7);
-  let stands: THREE.Group | null = null;
-  const beacon = glowSprite('#ff3b3b', 2.2, 0.8);
-  const tmp = new THREE.Vector3();
-  const vel = new THREE.Vector3();
-  /** -1: waiting on the pad; then seconds since ignition. */
-  let flight = -1;
-  let gone = false;
-  let vent = 0;
-  return {
-    id: 'rocket',
-    look: lookAt(new THREE.Vector3(ROCKET_AT.x, 17, ROCKET_AT.z), [12, 21, 24]),
-    build(c) {
-      const concrete = std('#8d93a8', { roughness: 0.9, emissive: '#1c2030', emissiveIntensity: 0.6 });
-      const pink = std(PINK, { roughness: 0.4, metalness: 0.2, emissive: '#4a0f2c', emissiveIntensity: 0.7 });
-      const steel = std('#3a3f52', { metalness: 0.7, roughness: 0.35, envMap: c.env() });
-      const orange = std('#e8b04a', { roughness: 0.5, metalness: 0.3, emissive: '#3c2a08', emissiveIntensity: 0.6 });
-      pad.add(new THREE.Mesh(part(new THREE.CylinderGeometry(6, 6.6, 1.2, 40), [0, 0.6, 0]), concrete));
-      // the rocket: midnight blue paper with gold stars, a striped nose, fins and portholes
-      const v2 = (r: number, y: number) => new THREE.Vector2(r, y);
-      const shape = [v2(0.01, 0.8), v2(2.0, 0.8), v2(2.6, 1.6), v2(3.0, 3.0), v2(3.1, 6), v2(3.1, 18), v2(2.9, 21), v2(2.4, 24), v2(1.6, 27), v2(0.8, 29), v2(0.01, ROCKET_H)];
-      const tex = rocketTexture();
-      rocket.add(new THREE.Mesh(new THREE.LatheGeometry(shape, 40, Math.PI, TAU), std('#ffffff', { map: tex, roughness: 0.35, metalness: 0.15, envMap: c.env(), envMapIntensity: 0.6, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.14 })));
-      rocket.add(new THREE.Mesh(part(new THREE.CylinderGeometry(1.5, 2.3, 1.6, 28, 1, true), [0, 0.2, 0]), steel));
-      const fin = new THREE.Shape();
-      fin.moveTo(0, 8);
-      fin.lineTo(0, 0.8);
-      fin.lineTo(3.2, -1.2);
-      fin.quadraticCurveTo(3.6, 1.5, 2.9, 3.6);
-      fin.closePath();
-      const finGeo = new THREE.ExtrudeGeometry(fin, { depth: 0.4, bevelEnabled: true, bevelThickness: 0.1, bevelSize: 0.1, bevelSegments: 2 }).translate(2.7, 0, -0.2);
-      rocket.add(new THREE.Mesh(merge([0, 1, 2, 3].map((k) => part(finGeo, [0, 0, 0], 1, [0, Math.PI / 4 + (k * Math.PI) / 2, 0]))), pink));
-      // … and the stick every proper New Year's rocket has
-      const stick = new Bag();
-      stick.add(cyl(0.3, 0.3, 25, 12), '#dfb77c', [3.55, 9.2, -0.4]);
-      for (const y of [7.4, 18]) stick.add(ring(3.42, 0.17, 44, 8), GOLD, [0.14, y, -0.05], [Math.PI / 2, 0, 0], [1.04, 1, 1.6], 'metal');
-      rocket.add(...stick.build(paints(c.env())));
-      const glass = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 0.95, 1.25) });
-      const gold = std('#ffcf4a', { metalness: 0.85, roughness: 0.3, envMap: c.env(), emissive: '#5a3a00', emissiveIntensity: 0.5 });
-      for (const y of [17, 13]) {
-        const glassDisc = new THREE.Mesh(new THREE.CircleGeometry(0.72, 28), glass);
-        glassDisc.position.set(0, y, 3.13);
-        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.17, 10, 28), gold);
-        rim.position.set(0, y, 3.12);
-        rocket.add(glassDisc, rim);
-      }
-      // the flame, hidden until it goes
-      const fire = (r: number, h: number, color: THREE.Color) => {
-        // wide at the nozzle, the tip pointing down
-        const geo = new THREE.ConeGeometry(r, h, 16, 1, true).rotateX(Math.PI).translate(0, -h / 2, 0);
-        return new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-      };
-      flame.add(fire(2.0, 9, new THREE.Color(1.6, 0.55, 0.12)), fire(1.1, 6, new THREE.Color(2.2, 1.8, 0.9)), glowSprite('#ffb347', 22, 0.9));
-      flame.position.y = -0.6;
-      flame.visible = false;
-      rocket.add(flame);
-      rocket.position.y = 1.2;
-      // the launch tower next to it, with a blinking light on top
-      const bars: THREE.BufferGeometry[] = [];
-      const box = new THREE.BoxGeometry(1, 1, 1);
-      for (const x of [-1.2, 1.2]) for (const z of [-1.2, 1.2]) bars.push(part(box, [x, 13.5, z], [0.3, 27, 0.3]));
-      for (let y = 2; y < 27; y += 3) {
-        bars.push(part(box, [0, y, -1.2], [2.6, 0.22, 0.22]), part(box, [0, y, 1.2], [2.6, 0.22, 0.22]));
-        bars.push(part(box, [-1.2, y, 0], [0.22, 0.22, 2.6]), part(box, [1.2, y, 0], [0.22, 0.22, 2.6]));
-        bars.push(part(box, [0, y + 1.5, 1.2], [0.16, 3.4, 0.16], [0, 0, 0.72]));
-      }
-      bars.push(part(box, [3.3, 22, 0], [4.2, 0.5, 0.8]));
-      gantry.add(new THREE.Mesh(merge(bars), orange));
-      beacon.position.y = 27.6;
-      gantry.add(beacon);
-      gantry.position.set(-7.6, 1.2, 0);
-      pad.add(gantry);
-      // (everybody wants to see it go, from a sensible distance)
-      stands = camp(c.env(), 9, 13, 23, 12, 0.1);
-      g.add(pad, rocket, smoke.group, blob(9, 0.45), stands);
-      return g;
-    },
-    act(what) {
-      if (what === 'launch' && flight < 0 && !gone) flight = 0;
-    },
-    update(dt, a, c) {
-      const t = c.time;
-      const e = smooth(stage(a, 0, 0.8));
-      pad.scale.setScalar(Math.max(0.001, pop(stage(a, 0, 0.35))));
-      gantry.scale.y = Math.max(0.001, pop(stage(a, 0.15, 0.5)));
-      stands?.scale.setScalar(Math.max(0.001, pop(stage(a, 0.3, 0.5))));
-      beacon.material.opacity = 0.8 * (Math.sin(t * 4) > 0.6 ? 1 : 0.15) * stage(a, 0.6, 0.4);
-      smoke.update(dt);
-      if (a <= 0) {
-        // switched off: if it ever comes back, it's back on its pad
-        smoke.clear();
-        flight = -1;
-        gone = false;
-        return;
-      }
-      if (flight < 0) {
-        // it rises up out of the launch pad, and lets off a little steam now and then
-        rocket.visible = !gone;
-        rocket.position.set(0, 1.2 - (1 - e) * (ROCKET_H + 2), 0);
-        vent -= dt;
-        if (vent <= 0 && e >= 1) {
-          vent = rand(0.9, 1.6);
-          const s = Math.random() < 0.5 ? -1 : 1;
-          smoke.emit(tmp.set(s * 3.4, 1.6, 1.5), vel.set(s * 1.6, 0.9, 0.4), 1.4, 2.2, 0.7);
-        }
-        return;
-      }
-      // LIFT-OFF: it rumbles on the pad in a cloud of smoke, then climbs faster and faster
-      flight += dt;
-      flame.visible = !gone;
-      const fl = Math.min(1, flight / 0.6);
-      flame.scale.set(fl * (1 + Math.sin(t * 50) * 0.08), fl * (1 + Math.sin(t * 37) * 0.15), fl * (1 + Math.sin(t * 50) * 0.08));
-      const up = flight < LIFT ? 0 : 7 * (flight - LIFT) ** 2;
-      rocket.position.set(flight < LIFT + 0.8 ? Math.sin(t * 60) * 0.08 : 0, 1.2 + up, 0);
-      vent -= dt;
-      if (vent <= 0 && flight < 3.2 && !gone) {
-        vent = 0.05;
-        const an = rand(0, TAU);
-        smoke.emit(tmp.set(Math.cos(an) * 2.5, rocket.position.y + 0.5, Math.sin(an) * 2.5), vel.set(Math.cos(an) * rand(6, 11), rand(0, 1.5), Math.sin(an) * rand(6, 11)), rand(3, 5), rand(2.5, 3.5), 0.5);
-      }
-      if (!gone && flight >= ROCKET_FLIGHT) {
-        // BOOM: one giant burst and a crown of smaller ones
-        gone = true;
-        rocket.visible = false;
-        flame.visible = false;
-        const top = rocket.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, ROCKET_H * 0.5, 0));
-        const fw = c.world.fireworks;
-        // (big, but not so big that it fills the launch camera's view: it's about 150 away)
-        fw.burst(top, { size: 3, shape: 'peony', colors: ['#ffd23f', '#ff4d8d', '#3ddcff'], flash: 0.3 });
-        for (let i = 0; i < 6; i++) {
-          const an = (i / 6) * TAU;
-          fw.burst(top.clone().add(new THREE.Vector3(Math.cos(an) * 34, Math.sin(an) * 22, 0)), { size: 1.3, colors: [PARTY[i % PARTY.length], PARTY[(i + 2) % PARTY.length]], flash: 0 });
-        }
       }
     },
   };

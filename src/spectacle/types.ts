@@ -28,6 +28,8 @@ export interface SpecCtx {
 
 export interface Effect {
   readonly id: string;
+  /** It stands behind the houses, so nobody can see it in the ice. */
+  readonly far?: boolean;
   /** Where the camera goes to show the upgrade off: [position], [look-at target]. */
   readonly look: { pos: THREE.Vector3Tuple; target: THREE.Vector3Tuple };
   /** Build the objects (once, the first time the effect is switched on). */

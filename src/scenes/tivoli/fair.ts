@@ -11,6 +11,7 @@ import { Crowd } from '../../games/final/crowd.ts';
 import { rehearse } from '../../games/final/rehearse.ts';
 import { flameClock } from '../../games/worlds/fire.ts';
 import { Crew, type Floor } from '../hall/crew.ts';
+import { Beyond } from './beyond.ts';
 import { Cursor, FieldBox } from './boxes.ts';
 import { Ride } from './rides.ts';
 import { bank, Gate, ice, places, steps, strings, Town } from './square.ts';
@@ -55,6 +56,8 @@ export class Fair {
   readonly tier = quality.tier.name;
   ice!: Mirror;
   town!: Town;
+  /** All the streets behind the houses. */
+  private beyond!: Beyond;
   crowd!: Crowd;
   gate!: Gate;
   /** The family, on skates. */
@@ -107,6 +110,11 @@ export class Fair {
     yield;
     this.town = new Town();
     root.add(this.town.root);
+    yield;
+    // (from down here one sees none of it, except the tops)
+    this.beyond = new Beyond(this.town);
+    root.add(this.beyond.root);
+    this.ice.unmirrored.push(this.beyond.root, this.world.spectacle.far);
     yield;
     this.crowd = new Crowd(places());
     this.crowd.lit = 0.16;
@@ -191,6 +199,8 @@ export class Fair {
     this.bulbs.power[TOWN] = 0.85 * this.lights;
     this.masts.on.value = this.strings;
     this.town.light = this.lights;
+    this.beyond.light = this.lights;
+    this.beyond.update(dt);
     this.bulbs.update(dt);
     if (this.gate.root.visible) this.gate.lamps.update(dt);
     this.crowd.update(dt, beat, this.look.x, this.look.y);
@@ -208,6 +218,7 @@ export class Fair {
     this.bulbs?.dispose();
     this.masts.dispose();
     this.town?.dispose();
+    this.beyond?.dispose();
     this.crowd?.dispose();
     this.gate?.dispose();
     this.ice?.dispose();

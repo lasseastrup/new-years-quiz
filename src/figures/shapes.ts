@@ -16,6 +16,25 @@ const tmpM = new THREE.Matrix4();
 const tmpQ = new THREE.Quaternion();
 const tmpE = new THREE.Euler();
 
+/**
+ * A mirrored piece (a negative scale) has all its triangles the wrong way round:
+ * one would look straight through the front and see the back from the inside.
+ * This puts them right. (For geometry without an index.)
+ */
+export function turnTriangles(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  for (const a of Object.values(g.attributes) as THREE.BufferAttribute[]) {
+    const n = a.itemSize;
+    const v = a.array;
+    for (let i = 0; i + 2 < a.count; i += 3) for (let k = 0; k < n; k++) {
+      const [p, q] = [(i + 1) * n + k, (i + 2) * n + k];
+      const keep = v[p];
+      v[p] = v[q];
+      v[q] = keep;
+    }
+  }
+  return g;
+}
+
 export class Bag {
   private parts = new Map<Kind, THREE.BufferGeometry[]>();
 
@@ -27,6 +46,7 @@ export class Bag {
     tmpM.compose(new THREE.Vector3(...pos), tmpQ.setFromEuler(tmpE.set(...rot)), new THREE.Vector3(...s));
     g.applyMatrix4(tmpM);
     for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal') g.deleteAttribute(name);
+    if (tmpM.determinant() < 0) turnTriangles(g);
     const p = g.attributes.position as THREE.BufferAttribute;
     const col = new Float32Array(p.count * 3);
     if (typeof paint === 'function') {

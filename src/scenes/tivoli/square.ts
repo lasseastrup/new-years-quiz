@@ -112,8 +112,17 @@ const WALLS = ['#e2a02c', '#c0392f', '#2f78b8', '#e8dcc4', '#d9692a', '#3f8f78',
 /** A front is this wide and high in the picture they're cut out of. */
 const TILE = { w: 7.4, h: 15.5, px: 296, py: 620 } as const;
 /** The lowest windows start here (there are 2.5 between the floors), and they're this high. */
-const SILL = 3.55;
+export const SILL = 3.55;
 const PANE = 1.55;
+
+/** How the fronts lie in their picture; and how many there are, and how wide each of them is. */
+const SHEET = { cols: 4, rows: 2 } as const;
+export const FRONTS = { n: WALLS.length, w: TILE.w } as const;
+/** Where in the picture a point on front number `kind` is (`x` = metres from its middle, `y` = metres above the street). */
+export const onFront = (kind: number, x: number, y: number): [number, number] => [
+  (kind % SHEET.cols) / SHEET.cols + (x / TILE.w + 0.5) * (1 / SHEET.cols) * 0.99 + 0.0012,
+  1 - (Math.floor(kind / SHEET.cols) + 1) / SHEET.rows + Math.min(0.998, y / TILE.h) / SHEET.rows,
+];
 
 /** A window: its middle, which way it looks, and how wide it is. */
 export interface Pane {
@@ -268,14 +277,14 @@ export class Town {
   readonly bulbs: Bulb[] = [];
   /** Every window in town. (Somebody may want to look out.) */
   readonly panes: Pane[] = [];
-  private readonly mat: THREE.MeshStandardMaterial;
+  /** All the fronts. (The houses further away use it too.) */
+  readonly mat: THREE.MeshStandardMaterial;
   private readonly tex: THREE.Texture[] = [];
 
   constructor() {
     const rng = new Rng(1884);
     // all the fronts, in one picture
-    const cols = 4;
-    const rows = 2;
+    const { cols, rows } = SHEET;
     const [w, h] = [TILE.px * cols, TILE.py * rows];
     const shine = document.createElement('canvas');
     shine.width = w;
@@ -314,11 +323,10 @@ export class Town {
         const peak = gable ? wide * 0.62 : 3.1;
         const yaw = -side * (a - half);
         m.compose(v.set(x, 0, z), q.setFromAxisAngle(up, yaw), new THREE.Vector3(1, 1, 1));
-        const [tx, ty] = [(kind % cols) / cols, 1 - (Math.floor(kind / cols) + 1) / rows];
         const put = (px: number, py: number) => {
           v.set(px, py, 0).applyMatrix4(m);
           pos.push(v.x, v.y, v.z);
-          uv.push(tx + (px / TILE.w + 0.5) * (1 / cols) * 0.99 + 0.0012, ty + Math.min(0.998, py / TILE.h) / rows);
+          uv.push(...onFront(kind, px, py));
         };
         const W = Math.min(wide, TILE.w - 0.1) / 2;
         const quad: [number, number][] = [[-W, 0], [W, 0], [W, high], [-W, 0], [W, high], [-W, high]];
@@ -327,7 +335,7 @@ export class Town {
           // (up there it's the wall between two rows of windows that's used, or there'd be half a window)
           v.set(px, py, 0).applyMatrix4(m);
           pos.push(v.x, v.y, v.z);
-          uv.push(tx + (0.5 + (px / TILE.w) * 0.02) / cols, ty + (3.28 / TILE.h) / rows);
+          uv.push(...onFront(kind, px * 0.02, 3.28));
         }
         for (let i = 0; i < abreast[kind]; i++) for (let y = SILL + PANE / 2; y + PANE / 2 < high; y += 2.5) {
           const pane = TILE.w / abreast[kind];

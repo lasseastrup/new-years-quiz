@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { WorldId } from '../../content/boards.ts';
 import type { Grade } from '../../engine/gfx/pipeline.ts';
 import { surface, type Grain, type SurfaceOpts } from '../../engine/gfx/surface.ts';
-import type { Paint, V3 } from '../../figures/shapes.ts';
+import { turnTriangles, type Paint, type V3 } from '../../figures/shapes.ts';
 import { glowTexture } from '../../spectacle/common.ts';
 import type { Placement, Rng, Scatter } from '../kit.ts';
 import type { SkyLook } from './sky.ts';
@@ -208,6 +208,7 @@ export class Build {
     const s: V3 = typeof scale === 'number' ? [scale, scale, scale] : scale;
     tmpM.compose(new THREE.Vector3(...pos), tmpQ.setFromEuler(tmpE.set(...rot)), new THREE.Vector3(...s));
     g.applyMatrix4(tmpM.premultiply(this.base));
+    if (tmpM.determinant() < 0) turnTriangles(g);
     const keepUv = !!(mat as THREE.MeshStandardMaterial).map;
     for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal' && !(keepUv && name === 'uv')) g.deleteAttribute(name);
     const p = g.attributes.position as THREE.BufferAttribute;

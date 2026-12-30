@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { withRim } from '../engine/gfx/materials.ts';
 import { rand } from '../engine/util.ts';
-import type { Kind } from '../figures/shapes.ts';
+import { turnTriangles, type Kind } from '../figures/shapes.ts';
 import type { SpecCtx } from './types.ts';
 
 export function canvasTexture(w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void, srgb = true): THREE.CanvasTexture {
@@ -102,7 +102,8 @@ export function paints(env: THREE.Texture): (kind: Kind) => THREE.Material {
 export function part(geo: THREE.BufferGeometry, pos: THREE.Vector3Tuple = [0, 0, 0], scale: THREE.Vector3Tuple | number = 1, rot: THREE.Vector3Tuple = [0, 0, 0]): THREE.BufferGeometry {
   const s = typeof scale === 'number' ? new THREE.Vector3(scale, scale, scale) : new THREE.Vector3(...scale);
   const m = new THREE.Matrix4().compose(new THREE.Vector3(...pos), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), s);
-  return (geo.index ? geo.toNonIndexed() : geo.clone()).applyMatrix4(m);
+  const g = (geo.index ? geo.toNonIndexed() : geo.clone()).applyMatrix4(m);
+  return m.determinant() < 0 ? turnTriangles(g) : g;
 }
 
 /** Many pieces as one geometry (one draw call). */

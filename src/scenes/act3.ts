@@ -15,7 +15,7 @@ import { BoardScene, catchUpJoker, type Cell } from './board.ts';
 import { KURVE, KURVE_TEKST } from '../content/spil/kurve.ts';
 import { plate } from '../figures/shapes.ts';
 import type { Cube, CubeHome } from './surprises/homes.ts';
-import { ROCKET_FLIGHT } from '../spectacle/landmarks.ts';
+import { ROCKET_FLIGHT } from '../spectacle/rocket.ts';
 import { BOX, type FieldBox } from './tivoli/boxes.ts';
 import { dropFair, hideFair, takeFair, type Fair } from './tivoli/fair.ts';
 
