@@ -60,7 +60,7 @@ function now(s: RemoteState): string {
   if (s.part.id === 'bumper' && s.stop) return info('🏒 Bumperbold', `${playing} Sidder bolden fast, så tryk <b>Ny bold</b>.`);
   if (s.part.id === 'shop' && s.stop) return info('🛒 Kurts butik', 'Holdene handler med deres controllere. Butikken lukker, når begge hold er færdige.');
   if (s.dessert) return dessert(s.dessert);
-  if (s.turn) return info(`${s.teams[s.turn].emoji} ${esc(s.teams[s.turn].name)} vælger et felt`, 'De vælger selv med deres controller.');
+  if (s.turn) return info(`${s.teams[s.turn].emoji} ${esc(s.chooser || s.teams[s.turn].name)} vælger et felt`, `Med sin egen controller. Er det en anden, der skal vælge for ${esc(s.teams[s.turn].name)}, så send controlleren videre.`);
   return '';
 }
 

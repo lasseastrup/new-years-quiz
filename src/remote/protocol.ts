@@ -46,8 +46,9 @@ export interface CurveInfo {
 
 /** What a scene can tell the host's phone (see Scene.hostInfo). */
 export interface SceneHostInfo {
-  /** Whose turn it is to pick a field. */
+  /** Whose turn it is to pick a field, and who does it. */
   turn?: TeamId | null;
+  chooser?: string;
   /** The board round can be ended early (E twice). */
   canEndRound?: boolean;
   /** Something is being played that "next" twice would end. */
@@ -113,6 +114,8 @@ export interface RemoteState {
   parts: string[];
   teams: Record<TeamId, TeamInfo>;
   turn: TeamId | null;
+  /** The one who picks a field for them. */
+  chooser: string;
   canEndRound: boolean;
   stop: StopInfo | null;
   newBall: boolean;

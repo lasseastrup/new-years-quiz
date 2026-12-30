@@ -164,6 +164,7 @@ export class Remote {
       parts: show.scenes.map((s) => s.title),
       teams,
       turn: info?.turn ?? null,
+      chooser: info?.chooser ?? '',
       canEndRound: info?.canEndRound ?? false,
       stop: info?.stop ?? null,
       newBall: info?.newBall ?? false,

@@ -161,7 +161,7 @@ export class Wheel extends Stage3D {
     // up to the wheel
     f.play(null);
     void this.hop(f, V(SIDE[team] * 0.85, 0, 8.2));
-    const name = esc(show.state.holderName(team));
+    const name = esc(show.state.players(team)[0].name);
     const p = this.html(`fw-ask ${team}`, `<b>${name}</b><span><em class="btn-dot" style="--c:${BTN_COLORS.A}">${esc(show.input.label(team, 'A'))}</em> ${esc(KURVE_TEKST.wheelHold)}</span>`);
     p.style.setProperty('--team', col);
     await this.wait(0.5);

@@ -49,6 +49,8 @@ interface Saved {
   turns: Record<string, { n: number; last: number }>;
   /** By pair ("kids0+kids2"): how often they have played together. */
   pairs: Record<string, number>;
+  /** By member key: how often they have chosen a field on a board, and when last. */
+  chosen: Record<string, { n: number; last: number }>;
   stats: Record<string, Partial<Record<Stat, number>>>;
   looks: Record<string, Look>;
   clock: number;
@@ -84,6 +86,7 @@ export class GameState {
   data: Record<string, unknown> = {};
   private turns: Saved['turns'] = {};
   private pairs: Saved['pairs'] = {};
+  private chosen: Saved['chosen'] = {};
   private stats: Saved['stats'] = {};
   private looks: Saved['looks'] = {};
   /** Where the points come from: for each part of the show what it gave (or cost) the teams. */
@@ -162,6 +165,21 @@ export class GameState {
   /** "Karla", or "Karla & Alfred" when two of them play. */
   holderName(team: TeamId): string {
     return this.players(team).map((m) => m.name).join(' & ');
+  }
+
+  /**
+   * The one who chooses for the team on a board: of those who have the controllers
+   * already, whoever has done it the least (and then whoever has waited longest).
+   */
+  chooser(team: TeamId): Member {
+    const times = (m: Member) => this.chosen[memberKey(team, m.index)] ?? { n: 0, last: -1 };
+    return this.players(team).reduce((a, b) => (times(b).n - times(a).n || times(b).last - times(a).last) < 0 ? b : a);
+  }
+  /** They have chosen: next time it's somebody else, if there is anybody. */
+  chose(team: TeamId): void {
+    const key = memberKey(team, this.chooser(team).index);
+    this.chosen[key] = { n: (this.chosen[key]?.n ?? 0) + 1, last: ++this.clock };
+    this.save();
   }
 
   /**
@@ -278,6 +296,7 @@ export class GameState {
       data: this.data,
       turns: this.turns,
       pairs: this.pairs,
+      chosen: this.chosen,
       stats: this.stats,
       looks: this.looks,
       clock: this.clock,
@@ -304,6 +323,7 @@ export class GameState {
       this.data = s.data ?? {};
       this.turns = s.turns ?? {};
       this.pairs = s.pairs ?? {};
+      this.chosen = s.chosen ?? {};
       this.stats = s.stats ?? {};
       this.looks = {};
       for (const [key, look] of Object.entries(s.looks ?? {})) {
@@ -330,6 +350,7 @@ export class GameState {
     this.data = {};
     this.turns = {};
     this.pairs = {};
+    this.chosen = {};
     this.stats = {};
     this.ledger = {};
     this.clock = 0;
