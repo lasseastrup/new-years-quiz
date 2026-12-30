@@ -7,17 +7,18 @@ import type { Btn } from '../../engine/input.ts';
 import { Kurt3D } from '../../engine/kurt3d.ts';
 import { enableShadows } from '../../engine/gfx/light.ts';
 import { disposeObject } from '../../engine/textures.ts';
-import { ease, pick } from '../../engine/util.ts';
+import { ease, pick, shuffle } from '../../engine/util.ts';
 import type { CurveId } from '../../remote/protocol.ts';
 import { canvasTex } from '../kit.ts';
 import { ArcadeGame, type ArcadeSpec, type Player } from './arcade.ts';
 import type { StyleName } from './gens.ts';
-import { DANCE_POSES, FUN, MICROS, SIZE, TOP, kurtFace, type Ctx, type FxOpts, type Micro, type Run, type Stand } from './micro-games.ts';
+import { ARROW_COLORS, DANCE_POSES, FUN, MICROS, SIZE, TOP, arrow, kurtFace, type Ctx, type FxOpts, type Micro, type Run, type Stand } from './micro-games.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  HURLUMHEJ. A storm of tiny games: a word, five seconds, next! Everybody
 //  stands right up close, so this is where you really see your own figure.
-//  The tiny games themselves are in micro-games.ts.
+//  The tiny games themselves are in micro-games.ts. The tempo is the same from
+//  the first to the last: the fun is in what one has to do, not in the rush.
 //
 //  Everything there is to read is on the big screen behind them, and nowhere
 //  else: first the word fills all of it, then the word moves up into a strip
@@ -35,13 +36,21 @@ const COARSE: StyleName[] = ['onebit', 'gameboy', 'eightbit', 'crt', 'ascii'];
 interface Slam {
   icon: string;
   word: string;
-  /** It counts double. */
+  /** A golden round: it counts double. */
   double: boolean;
   color: string;
   t: number;
 }
 
 type Step = 'wait' | 'word' | 'play' | 'result' | 'boss' | 'over';
+
+/** How long the word stands there alone (longer in a golden round: Kurt has more to say), and how long one sees how it went. */
+const WORD = 1.5;
+const GOLDEN = 2.3;
+const RESULT = 1.25;
+const GOLD: Micro['colors'] = ['#ffcf3a', '#f2a300', 0];
+/** How often each tiny game has been played this evening: the three fields share them. */
+const played = new Map<string, number>();
 
 export class MicroGame extends ArcadeGame implements Ctx {
   protected readonly kind = 'micro';
@@ -51,7 +60,6 @@ export class MicroGame extends ArcadeGame implements Ctx {
   stands: Stand[] = [];
   t = 0;
   T = 5;
-  speed = 1;
   private field = new THREE.Group();
   private now: Micro | null = null;
   private act: Run = {};
@@ -82,7 +90,8 @@ export class MicroGame extends ArcadeGame implements Ctx {
   private kurtAway = false;
   private marks!: { ok: THREE.Texture; no: THREE.Texture };
   private mats = new Map<string, THREE.Material>();
-  private boss = { i: -1, t: 0, D: 2.3, dir: 0, real: true, n: 7, said: 0 };
+  /** D = the time there is for each of Kurt's orders. */
+  private boss = { i: -1, t: 0, D: 2.2, dir: 0, real: true, n: 7, said: 0 };
   private said = new Set<string>();
   /** Kurt is busy with a remark until then. */
   private busy = 0;
@@ -92,7 +101,7 @@ export class MicroGame extends ArcadeGame implements Ctx {
     return {
       title: 'HURLUMHEJ',
       icon: '🤪',
-      sub: ['Fem sekunder ad gangen', 'Læs nu rigtigt!', 'Kurt holder nytårstale'][r],
+      sub: ['Fem sekunder ad gangen', 'Nu med guldrunder!', 'Kurt holder nytårstale'][r],
       perTeam: 2,
       howTo: [
         { icon: '👀', text: 'Læs ordet på skærmen' },
@@ -225,9 +234,6 @@ export class MicroGame extends ArcadeGame implements Ctx {
   sfx(name: SfxName, o?: { vol?: number; pitch?: number; delay?: number }): void {
     this.sound(name, o);
   }
-  get hard(): number {
-    return this.row;
-  }
   put<T extends THREE.Object3D>(s: Stand, o: T, x = 0, y = 0, z = 0): T {
     o.position.set(x, y, z);
     s.prop.add(o);
@@ -310,7 +316,7 @@ export class MicroGame extends ArcadeGame implements Ctx {
       g.drawImage(this.page.canvas, 0, 0);
       // Kurt's orders have a time too
       const { t, D } = this.boss;
-      if (this.step === 'boss' && t >= 0) this.timeBar(g, 480, 372, 640, 24, 1 - t / D);
+      if (this.step === 'boss' && t >= 0) this.timeBar(g, 480, 412, 640, 24, 1 - t / D);
     }
     g.restore();
     if (this.stark) {
@@ -328,11 +334,13 @@ export class MicroGame extends ArcadeGame implements Ctx {
   /** The word fills the whole screen, with what to do under it. */
   private drawSlam(g: CanvasRenderingContext2D, s: Slam): void {
     const [w, h] = [TV.px, TV.py];
-    g.fillStyle = '#1b0f3d';
+    // (a golden round is gold all over)
+    const ink = s.double ? '#3a1c00' : '#ffffff';
+    g.fillStyle = s.double ? '#ffc21f' : '#1b0f3d';
     g.fillRect(0, 0, w, h);
     g.translate(w / 2, h / 2);
-    g.globalAlpha = 0.34;
-    g.fillStyle = s.color;
+    g.globalAlpha = s.double ? 0.55 : 0.34;
+    g.fillStyle = s.double ? '#ffe680' : s.color;
     for (let i = 0; i < 18; i += 2) {
       g.beginPath();
       g.moveTo(0, 0);
@@ -361,27 +369,27 @@ export class MicroGame extends ArcadeGame implements Ctx {
     const wide = width(px);
     const left = -(icon + gap + wide) / 2;
     // (all of it high up: there are tall hats in front of the bottom of the screen)
-    const mid = s.double ? -70 : !this.tip ? -40 : two ? -122 : -150;
+    const mid = (!this.tip ? -40 : two ? -122 : -150) + (s.double ? (this.tip ? 66 : 20) : 0);
     g.textAlign = 'left';
     g.font = `168px ${FUN}`;
-    g.fillStyle = '#ffffff';
+    g.fillStyle = ink;
     g.fillText(s.icon, left, mid + 8);
     g.textAlign = 'center';
     lines.forEach((l, i) => {
       const y = mid + 8 + (i - (lines.length - 1) / 2) * px * 0.98;
       g.font = `700 ${px}px ${FUN}`;
-      g.fillStyle = '#0b0420';
+      g.fillStyle = s.double ? '#ffffff' : '#0b0420';
       g.fillText(l, left + icon + gap + wide / 2, y + px * 0.05);
-      g.fillStyle = '#ffffff';
+      g.fillStyle = ink;
       g.fillText(l, left + icon + gap + wide / 2, y);
     });
-    if (this.tip) this.fit(g, this.tip, 0, mid + (two ? 168 : 148), 74, w - 110, '#ffe14d');
+    if (this.tip) this.fit(g, this.tip, 0, mid + (two ? 168 : 148), 74, w - 110, s.double ? '#8a2a00' : '#ffe14d');
     if (s.double) {
-      g.fillStyle = '#ffc21f';
+      g.fillStyle = '#3a1c00';
       g.beginPath();
-      g.roundRect(-210, -h / 2 + 14, 420, 78, 39);
+      g.roundRect(-430, -h / 2 + 12, 860, 88, 44);
       g.fill();
-      this.fit(g, 'DOBBELT OP!', 0, -h / 2 + 55, 58, 380, '#1b0f3d');
+      this.fit(g, '★ GULDRUNDE: DOBBELT OP! ★', 0, -h / 2 + 58, 60, 800, '#ffe14d');
     }
   }
 
@@ -390,7 +398,9 @@ export class MicroGame extends ArcadeGame implements Ctx {
     const w = TV.px;
     const m = this.now!;
     const { ikon, ord } = LYNSPIL[m.id];
-    g.fillStyle = '#1b0f3d';
+    const gold = this.double && this.step !== 'result';
+    const [paper, ink, second] = gold ? ['#ffc21f', '#3a1c00', '#8a2a00'] : ['#1b0f3d', '#ffffff', '#ffe14d'];
+    g.fillStyle = paper;
     g.fillRect(0, 0, w, STRIP);
     const y = 50;
     if (this.step === 'result') {
@@ -402,19 +412,25 @@ export class MicroGame extends ArcadeGame implements Ctx {
       return;
     }
     const word = `${ikon} ${ord}`;
-    if (this.coarse) this.fit(g, this.tip || word, w / 2, y, 88, w - 70, '#ffffff');
-    else if (!this.tip) this.fit(g, word, w / 2, y, 72, w - 90, '#ffffff');
+    if (this.coarse) this.fit(g, this.tip || word, w / 2, y, 88, w - 70, ink);
+    else if (!this.tip) this.fit(g, word, w / 2, y, 72, w - 90, ink);
     else {
-      const wide = this.fit(g, word, 40, y, 68, w * 0.52, '#ffffff', 'left');
-      this.fit(g, this.tip, w - 44, y, 58, w - wide - 130, '#ffe14d', 'right');
+      const wide = this.fit(g, word, 40, y, 68, w * 0.52, ink, 'left');
+      this.fit(g, this.tip, w - 44, y, 58, w - wide - 130, second, 'right');
     }
     // the time: a bar that runs out
-    this.timeBar(g, 0, STRIP - 20, w, 20, this.step === 'play' ? 1 - this.t / this.T : 1);
+    this.timeBar(g, 0, STRIP - 20, w, 20, this.step === 'play' ? 1 - this.t / this.T : 1, gold);
   }
 
-  private timeBar(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, left: number): void {
-    g.fillStyle = 'rgba(255,255,255,.16)';
+  /** (On gold it's dark: red over orange over yellow couldn't be told from it.) */
+  private timeBar(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, left: number, gold = false): void {
+    g.fillStyle = gold ? 'rgba(58,28,0,.22)' : 'rgba(255,255,255,.16)';
     g.fillRect(x, y, w, h);
+    if (gold) {
+      g.fillStyle = '#8a2a00';
+      g.fillRect(x, y, w * Math.max(0, left), h);
+      return;
+    }
     const gr = g.createLinearGradient(x, 0, x + w, 0);
     gr.addColorStop(0, '#ff3d5a');
     gr.addColorStop(0.35, '#ff8a3d');
@@ -528,42 +544,54 @@ export class MicroGame extends ArcadeGame implements Ctx {
   }
 
   private play1(): void {
-    if (!this.bag.length) {
-      const seen = this.now;
-      const list = MICROS.filter((m) => m !== seen);
-      for (let i = list.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [list[i], list[j]] = [list[j], list[i]];
-      }
-      // nobody is asked to press before they've been told not to
-      const a = list.findIndex((m) => m.id === 'tryk');
-      const b = list.findIndex((m) => m.id === 'trykikke');
-      if (a >= 0 && a < b) [list[a], list[b]] = [list[b], list[a]];
-      this.bag = list;
-    }
-    this.now = this.bag.shift()!;
+    if (!this.bag.length) this.bag = this.deal();
+    const m = (this.now = this.bag.shift()!);
+    played.set(m.id, (played.get(m.id) ?? 0) + 1);
     this.round++;
-    const was = this.speed;
-    this.speed = Math.min(1.85, 1.1 + this.row * 0.1 + Math.floor((this.round - 1) / 2) * [0.11, 0.14, 0.16][this.row]);
-    if (this.round > 1 && this.speed > was) this.quip(this.speed > 1.35 ? 'faster2' : 'faster1', this.speed > 1.35 ? HURLUM.faster2 : HURLUM.faster1);
-    this.double = this.row >= 1 && this.round % 3 === 0;
+    // in the second field every other round is a golden one
+    this.double = this.row === 1 && this.round % 2 === 0;
     this.reset();
     this.t = 0;
-    const m = this.now;
-    this.T = m.secs / Math.pow(this.speed, 0.75);
-    this.paint(m.colors);
+    this.T = m.secs;
+    this.paint(this.double ? GOLD : m.colors);
     const w = LYNSPIL[m.id];
     this.gain = { kids: 0, adults: 0 };
     this.hint(w.hjaelp);
-    this.slam = { icon: w.ikon, word: w.ord, double: this.double, color: m.colors[0], t: 0 };
+    this.slam = { icon: w.ikon, word: w.ord, double: this.double, color: this.double ? GOLD[0] : m.colors[0], t: 0 };
     this.push(0, 0, -1.6);
     this.sound('thud', { vol: 0.7, pitch: 1.2 });
     this.sound('swoosh-up', { vol: 0.35 });
-    if (this.time > this.busy) void this.show.kurt.say(w.sig, { bubble: false });
+    if (this.double) {
+      this.sound('sparkle', { vol: 0.8 });
+      this.glow.emit(V2.set(0, 9.5, -4), { count: 60, jitter: 6, spread: 3, vel: V.set(0, -1, 3), gravity: 4, colors: ['#ffe14d', '#fff3b0', '#ffb300'], size: [0.14, 0.4], life: [0.8, 1.8], drag: 0.6 });
+    }
+    if (this.time > this.busy) void this.sayIt(m, w.sig);
     this.tvUsed = false;
     this.act = m.make(this);
     if (!this.tvUsed) this.idleScreen();
     this.go('word');
+  }
+
+  /** What to do, out loud – and first of all that it counts double. */
+  private async sayIt(m: Micro, line: string): Promise<void> {
+    const kurt = this.show.kurt;
+    if (this.double) await kurt.say(HURLUM.double, { bubble: false });
+    if (this.now === m && this.step !== 'result') await kurt.say(line, { bubble: false });
+  }
+
+  /** The tiny games in a new order: those that haven't been played this evening come first. */
+  private deal(): Micro[] {
+    const list = shuffle(MICROS.filter((m) => m !== this.now)).sort((a, b) => (played.get(a.id) ?? 0) - (played.get(b.id) ?? 0));
+    const move = (id: string, to: number) => {
+      const i = list.findIndex((m) => m.id === id);
+      if (i >= 0) list.splice(to, 0, ...list.splice(i, 1));
+    };
+    // the second field promises both, and nobody is asked to press before they've been told not to
+    if (this.row === 1) {
+      move('trykikke', 1);
+      move('tryk', 4);
+    } else if (list.findIndex((m) => m.id === 'tryk') < list.findIndex((m) => m.id === 'trykikke')) move('tryk', list.length - 1);
+    return list;
   }
 
   private go(step: Step): void {
@@ -600,7 +628,7 @@ export class MicroGame extends ArcadeGame implements Ctx {
     this.stepT += dt;
     for (const s of this.stands) this.readStick(s);
     if (this.step === 'word') {
-      if (this.stepT > 1.35 / Math.sqrt(this.speed)) {
+      if (this.stepT > (this.double ? GOLDEN : WORD)) {
         this.slam = null;
         this.go('play');
       }
@@ -611,7 +639,7 @@ export class MicroGame extends ArcadeGame implements Ctx {
     } else if (this.step === 'result') {
       this.t += dt;
       this.act.tick?.(dt);
-      if (this.stepT > (this.stands.length > 2 ? 1.25 : 1.1) / Math.sqrt(this.speed)) this.next1();
+      if (this.stepT > RESULT) this.next1();
     } else if (this.step === 'boss') this.runBoss(dt);
     for (const s of this.stands) s.flick = -1;
   }
@@ -709,8 +737,8 @@ export class MicroGame extends ArcadeGame implements Ctx {
       // the next order
       b.said = b.i;
       b.dir = Math.floor(Math.random() * 4);
-      b.real = b.i === 0 || Math.random() < 0.68;
-      b.D = Math.max(1.35, 2.35 - b.i * 0.14);
+      // (never two traps in a row)
+      b.real = b.i === 0 || !b.real || Math.random() < 0.6;
       const line = (b.real ? [HURLUM.left, HURLUM.down, HURLUM.up, HURLUM.right] : [HURLUM.trapLeft, HURLUM.trapDown, HURLUM.trapUp, HURLUM.trapRight])[b.dir];
       void this.show.kurt.say(line, { bubble: false });
       for (const s of this.stands) {
@@ -770,20 +798,29 @@ export class MicroGame extends ArcadeGame implements Ctx {
       g.fillRect(0, 0, w, h);
       g.fillStyle = 'rgba(255,220,160,.12)';
       for (let i = 0; i < 9; i++) g.fillRect(i * 150 + 30, 0, 64, h);
-      kurtFace(g, 230, 250, 1.25, '#7ff6ff', 0);
+      kurtFace(g, 230, 235, 1.25, '#7ff6ff', 0);
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.fillStyle = '#ffffff';
       if (!line) {
-        g.font = '700 74px Fredoka, sans-serif';
-        g.fillText('Kære danskere …', 800, 250);
-      } else {
-        g.fillStyle = '#ffe14d';
-        g.font = '600 58px Fredoka, sans-serif';
-        if (real) g.fillText('KURT SIGER:', 800, 120);
         g.fillStyle = '#ffffff';
-        g.font = '700 150px Fredoka, sans-serif';
-        g.fillText(['VENSTRE!', 'NED!', 'OP!', 'HØJRE!'][dir], 800, 270);
+        g.font = '700 74px Fredoka, sans-serif';
+        g.fillText('Kære danskere …', 800, 235);
+      } else {
+        // the whole trick: is the golden sign there, or isn't it?
+        if (real) {
+          g.fillStyle = '#ffc21f';
+          g.beginPath();
+          g.roundRect(480, 28, 640, 96, 48);
+          g.fill();
+          g.fillStyle = '#3a1c00';
+          g.font = '700 70px Fredoka, sans-serif';
+          g.fillText('KURT SIGER:', 800, 80);
+        }
+        arrow(g, 590, 262, 108, dir, ARROW_COLORS[dir]);
+        g.fillStyle = '#ffffff';
+        g.font = '700 128px Fredoka, sans-serif';
+        g.textAlign = 'left';
+        g.fillText(['VENSTRE!', 'NED!', 'OP!', 'HØJRE!'][dir], 730, 268);
       }
       g.fillStyle = '#12061f';
       g.fillRect(0, h - 92, w, 92);

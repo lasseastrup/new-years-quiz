@@ -5,16 +5,14 @@ export const HURLUM = {
   // forklaringen, første gang spillet dukker op
   rule1: 'Hurlumhej! En hel masse bittesmå spil lige efter hinanden. Hvert spil varer kun fem sekunder!',
   rule2: 'Læs ordet på skærmen, og gør det! I bruger kun pinden og A. Resten må I selv regne ud.',
-  rule3: 'Hver gang én af jer klarer det, får holdet et point. Og det går hurtigere og hurtigere!',
+  rule3: 'Hver gang én af jer klarer det, får holdet et point.',
 
   // hvad der er særligt ved hvert felt
   row1: 'Hurlumhej to mod to! Klarer I det begge to, får I et ekstra point.',
-  row2: 'Hurlumhej i højt tempo! Nogle runder tæller dobbelt. Og læs nu rigtigt: Der er forskel på tryk og tryk ikke!',
+  row2: 'Nogle runder tæller dobbelt. Og læs nu rigtigt: Der er forskel på tryk og tryk ikke!',
   row3: 'Det vildeste hurlumhej! Og til sidst holder jeg nytårstale. Hør godt efter: I skal kun gøre det, når Kurt siger det!',
 
   // undervejs
-  faster1: 'Hurtigere!',
-  faster2: 'Endnu hurtigere!',
   double: 'Dobbelt op!',
   allGood: 'Alle klarede den! Hvem havde troet det?',
   allBad: 'Ingen klarede den! Flot. Jeg er imponeret.',
@@ -42,11 +40,9 @@ export const LYNSPIL: Record<string, { ord: string; hjaelp: string; ikon: string
   pust: { ord: 'PUST!', hjaelp: 'Tryk A igen og igen', ikon: '🎂', sig: 'Pust lysene ud!' },
   trykikke: { ord: 'TRYK IKKE!', hjaelp: '', ikon: '🔴', sig: 'Tryk ikke på knappen!' },
   tryk: { ord: 'TRYK!', hjaelp: '', ikon: '🔴', sig: 'Tryk på knappen!' },
-  tael: { ord: 'TÆL!', hjaelp: 'Vælg med pinden', ikon: '🔢', sig: 'Tæl dem!' },
   grib: { ord: 'GRIB!', hjaelp: 'Løb med pinden', ikon: '🍰', sig: 'Grib kagen!' },
   spis: { ord: 'SPIS!', hjaelp: 'Venstre, højre, venstre …', ikon: '😋', sig: 'Spis kransekagen!' },
   efterlign: { ord: 'GØR SOM KURT!', hjaelp: 'Samme vej som pilen', ikon: '🤖', sig: 'Gør som mig!' },
-  modsat: { ord: 'GØR DET MODSATTE!', hjaelp: 'Modsat pilen!', ikon: '🙃', sig: 'Gør det modsatte!' },
   find: { ord: 'FIND KURT!', hjaelp: 'Hold øje med bægeret', ikon: '🥤', sig: 'Find mig!' },
   skaenk: { ord: 'SKÆNK!', hjaelp: 'Hold A. Slip i det grønne!', ikon: '🥂', sig: 'Skænk op – og stop i det grønne!' },
   balancer: { ord: 'BALANCÉR!', hjaelp: 'Venstre og højre', ikon: '🤹', sig: 'Hold balancen!' },

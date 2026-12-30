@@ -292,7 +292,7 @@ Always two against two, and the more points, the wilder.
 | 🏓 **Pong-krigen** | Shoot the ball into the others' goal. A at the right moment = smash. 48 s | Kurt takes a stroll in the middle | A storm of balls. Gold = 3 goals | The court wraps round, and there are power-ups |
 | 🐍 **Ormefesten** | Eat sweets inside a giant layer cake and grow. A = sprint, but it costs tail. 52 s | Chilli and scissors | Kurt wants to taste, with a fork | A hungry metal worm |
 | 🧨 **Kanonslag** | A = drop a firecracker, and run! Blow up the boxes and the others. 60 s | Boots, shields and … hiccups | Giant firecrackers: hide behind a kransekage | Kurt flies past and drops extra |
-| 🤪 **Hurlumhej** | Tiny games of a few seconds, one after another. Watch the big screen, and do what it says! 50 s | A bonus if both manage it | Faster, some count double, and "don't press" | Kurt's New Year speech: only do what *Kurt says* |
+| 🤪 **Hurlumhej** | Tiny games of a few seconds, one after another. Watch the big screen, and do what it says! 50 s | A bonus if both manage it | Golden rounds count double, and "don't press" | Kurt's New Year speech: only do what *Kurt says* |
 | 🕺 **Diskodysten** | Press along with the arrows. Many in a row = more points. 50 s | A bonus for perfect sync | Sabotage: gold arrows confuse the others | Don't touch the notes with Kurt's face |
 
 Is it too quiet on the sofa? You can throw a *KURVEBOLD* into any game from [your phone](#-kaos).
