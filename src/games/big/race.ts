@@ -279,19 +279,26 @@ export class RaceGame extends BigGame {
     this.ownCamera = true;
     this.layer.classList.add('lined');
     this.sound('whoosh', { vol: 0.6 });
-    for (const p of this.players) {
-      this.rhud.word(p.index, esc(p.name), 'name', 2);
-      const c = this.carts[p.index];
-      c.glad(1.7);
-      c.gaze = c.kart.lat > 0 ? -0.6 : 0.6;
-    }
+    // (they look into their own camera)
+    for (const c of this.carts) c.gaze = c.kart.lat > 0 ? -0.6 : 0.6;
+    const found = this.findYourself({
+      over: (p, out) => this.carts[p.index].top(out),
+      glad: (p) => this.found(this.carts[p.index]),
+    });
     await this.tl.tween(0.85, (v) => (this.view.split = this.blend = v), ease.inOutCubic);
     this.view.split = this.blend = 1;
-    await this.wait(0.95);
+    await found;
     for (const p of this.players) this.rhud.word(p.index, esc(T.tryk).replace(/\bA\b/, `<em class="btn-dot" style="--c:${BTN_COLORS.A}">${esc(this.show.input.label(p.team, 'A', p.slot))}</em>`), 'small', COUNT * 3);
     for (const c of this.carts) c.gaze = null;
     this.count = 0;
     void this.tl.tween(1.5, (v) => this.chases.forEach((c) => (c.face = 1 - v)), ease.inOutSine);
+  }
+
+  /** "That's me!" */
+  private found(c: Cart): void {
+    c.glad(2.2);
+    c.top(v0);
+    this.bits.emit(v0, { count: 46, jitter: 0.5, spread: 3.4, vel: v1.set(0, 3, 0), colors: [CONFIG.teams[c.kart.team].color, '#ffd23f', '#ffffff', '#ff5ad0'], size: [0.08, 0.18], life: [0.9, 1.9], gravity: 6, drag: 1.4 });
   }
 
   protected begin(): void {

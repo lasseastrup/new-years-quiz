@@ -104,6 +104,8 @@ export interface Framing {
 }
 
 const DEG = Math.PI / 180;
+/** These aren't "I'm ready": somebody fidgets with their stick. */
+const AIM: ReadonlySet<Btn> = new Set(['UP', 'DOWN', 'LEFT', 'RIGHT']);
 /** The longest a sudden death may take (seconds). After that they're equally good. */
 const SUDDEN_MAX = 45;
 const tmp = new THREE.Vector3();
@@ -238,6 +240,10 @@ export abstract class ArcadeGame extends Scene {
   protected idle(_dt: number): void {}
   /** A player pressed a button. */
   protected press(_p: Player, _btn: Btn, _spot: Btn): void {}
+  /** … or did so between the rules card and the end of the countdown … */
+  protected early(_p: Player): void {}
+  /** … where the host doesn't want to wait for anybody any longer. */
+  protected hurry(): void {}
   /** The computer plays for `p` (tests, or nobody has that controller): fill in p.move, p.a and p.b. */
   protected abstract think(p: Player, dt: number): void;
   /** The clock has run out. The default: most points wins; a draw plays on until someone leads. */
@@ -1327,7 +1333,7 @@ export abstract class ArcadeGame extends Scene {
     }
     if (!e.team) return;
     if (this.phase === 'card') {
-      if (e.btn === 'UP' || e.btn === 'DOWN' || e.btn === 'LEFT' || e.btn === 'RIGHT') return;
+      if (AIM.has(e.btn)) return;
       if (this.card?.press(e.team, e.slot)) {
         this.sound('join', { pitch: 0.8 + this.players.findIndex((p) => p.team === e.team && p.slot === e.slot) * 0.13 });
         this.show.input.rumble(e.team, 0.6, 0.6, 200, e.slot);
@@ -1335,8 +1341,9 @@ export abstract class ArcadeGame extends Scene {
       return;
     }
     if (this.phase !== 'play') {
-      // let them hop about while they wait
       const p = this.players.find((x) => x.team === e.team && x.slot === e.slot);
+      if (p && this.phase === 'ready' && !AIM.has(e.btn)) this.early(p);
+      // let them hop about while they wait
       if (p && this.phase === 'won' && e.btn === 'A') this.sound('pop', { pitch: 0.8 + Math.random() * 0.7, vol: 0.5 });
       return;
     }
@@ -1373,6 +1380,7 @@ export abstract class ArcadeGame extends Scene {
         else this.card?.readyAll();
         return true;
       case 'ready':
+        this.hurry();
         return true;
       case 'play':
         if (this.stopArmed > 0) {

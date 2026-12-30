@@ -12,6 +12,7 @@ import { ArcadeGame, type Player } from '../arcade/arcade.ts';
 import type { GameCell } from '../common.ts';
 import type { Hero, Shot, Stage } from '../worlds/kit.ts';
 import { WORLDS, makeWorld, type World } from '../worlds/world.ts';
+import { Cells, type CellsOpts } from './cells.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  What round 2's big games add to the arcade games' base: a world to play in,
@@ -193,6 +194,7 @@ export abstract class BigGame extends ArcadeGame {
   update(real: number): void {
     super.update(real);
     for (const f of this.frames) f();
+    this.cells?.update(real, this.phase === 'play');
   }
 
   /** A ring of dust along the ground. */
@@ -237,6 +239,27 @@ export abstract class BigGame extends ArcadeGame {
     this.release(3);
     sign.classList.add('out');
     window.setTimeout(() => sign.remove(), 700);
+  }
+
+  /** Everybody's own part of the screen, in the games that split it. */
+  private cells: Cells | null = null;
+
+  /** The screen splits: everybody finds their own picture and presses A in it (see cells.ts), and then it can count down. */
+  protected async findYourself(o: Omit<CellsOpts, 'able'>): Promise<void> {
+    const { input } = this.show;
+    // (whoever the host had to go on without at the rules card can't press here either)
+    const able = (p: Player): boolean => this.card.pressed(p.team, p.slot) ?? input.kind(p.team, p.slot) !== 'keyboard';
+    const cells = (this.cells = new Cells(this.show, this.layer, this.view, this.players, { ...o, able }));
+    await cells.whenReady();
+    // the last one wants to see their figure cheer as well
+    await this.wait(0.8);
+    cells.count();
+  }
+  protected early(p: Player): void {
+    this.cells?.press(p);
+  }
+  protected hurry(): void {
+    this.cells?.readyAll();
   }
 
   /** Sharp on the court, softer far behind it: it looks like a small model. */

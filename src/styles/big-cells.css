@@ -1,0 +1,69 @@
+/* ── "Which picture is mine?": the ready check in every part of the screen, and the names (games/big/cells.ts) ── */
+.me { position: absolute; left: 0; top: 0; z-index: 2; overflow: hidden; color: #fff; font-family: var(--fun); font-weight: 700; opacity: 0; }
+.me.in { opacity: 1; }
+.me > * { position: absolute; transition: opacity .3s; }
+.me:not(.ask) > :not(.me-name) { opacity: 0; }
+
+/* it's dark round the figure until its owner has pressed */
+.me-veil { inset: 0; background: radial-gradient(ellipse 40% 56% at 50% 36%, transparent 52%, rgba(16, 7, 44, .78)), linear-gradient(transparent 52%, rgba(16, 7, 44, .62)); }
+.me.ready .me-veil { opacity: 0; }
+
+.me-frame {
+  inset: 12px; border-radius: 36px; border: 9px solid color-mix(in srgb, var(--team) 84%, #fff);
+  box-shadow: 0 0 0 5px #1b0f3d, inset 0 0 0 5px #1b0f3d, inset 0 0 80px color-mix(in srgb, var(--team) 80%, transparent); animation: me-wait .9s ease-in-out infinite alternate;
+}
+@keyframes me-wait { from { opacity: .45; } }
+.me.ready .me-frame { border-color: #2fe36b; animation: none; }
+
+/* the name lies on a ribbon in the team's colour, with the button under it */
+.me-band {
+  left: -20px; right: -20px; top: calc(var(--mid) - 70px); height: 140px; transform: skewY(-1.6deg);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--team) 88%, #1b0b3c) 14% 86%, transparent); border: solid rgba(255, 255, 255, .85); border-width: 6px 0; border-image: linear-gradient(90deg, transparent, #fff 14% 86%, transparent) 1;
+  animation: me-band .45s cubic-bezier(.2, 1.2, .3, 1) both;
+}
+@keyframes me-band { from { transform: skewY(-1.6deg) scaleX(0); } }
+.me.tall .me-band { top: calc(var(--mid) - 92px); height: 184px; }
+.me-name { left: 0; top: 0; font-size: 150px; line-height: 1; white-space: nowrap; }
+.me-name b { display: block; padding: 0 .3em .06em; border-radius: .42em; -webkit-text-stroke: 26px #1b0f3d; paint-order: stroke; transition: background .3s; }
+.me.ask .me-name b { animation: me-name .5s cubic-bezier(.2, 1.7, .4, 1) both; }
+@keyframes me-name { from { transform: scale(.2) rotate(-8deg); } }
+.me-line {
+  left: 50%; top: calc(var(--mid) + 84px); translate: -50% 0; padding: 7px 30px 9px; border-radius: 999px; background: rgba(20, 10, 48, .92); border: 5px solid #fff; white-space: nowrap; font-size: 46px; line-height: 1.25; animation: me-ask .55s ease-in-out infinite alternate;
+}
+.me-line .btn-dot { margin-left: 14px; font-style: normal; font-size: 40px; height: 1.42em; min-width: 1.42em; }
+@keyframes me-ask { to { transform: scale(1.07); } }
+.me.tall .me-line { top: calc(var(--mid) + 116px); font-size: 58px; }
+.me.tall .me-line .btn-dot { font-size: 50px; }
+.me.ready .me-line { background: #22c55e; animation: me-pop .4s cubic-bezier(.2, 1.8, .4, 1); }
+@keyframes me-pop { from { transform: scale(.4); } }
+.me-tick {
+  top: 40px; width: 118px; height: 118px; border-radius: 50%; background: #22c55e; border: 9px solid #fff; box-sizing: border-box; box-shadow: 0 8px 0 rgba(0, 0, 0, .3); font-size: 76px; line-height: 100px; text-align: center; opacity: 0; scale: .2;
+  transition: scale .4s cubic-bezier(.2, 1.9, .4, 1), opacity .15s;
+}
+.me.kids .me-tick { left: 44px; }
+.me.adults .me-tick { right: 44px; }
+.me.ask.ready .me-tick { opacity: 1; scale: 1; }
+
+/* in the countdown it hangs over the figure's head and points at it … */
+.me-name::after { content: ''; position: absolute; left: 50%; top: 100%; margin: 4px 0 0 -44px; border: solid transparent; border-width: 52px 44px 0; border-top-color: #fff; filter: drop-shadow(0 0 0 #1b0f3d) drop-shadow(0 6px 0 #1b0f3d); opacity: 0; transition: opacity .3s; }
+.me.count.up .me-name::after { opacity: 1; }
+.me.count .me-name b { -webkit-text-stroke-color: color-mix(in srgb, var(--team) 62%, #14082e); }
+/* … and in the game it's a small tag in the corner */
+.me.play .me-name b { background: color-mix(in srgb, var(--team) 86%, #1b0b3c); box-shadow: 0 0 0 .07em #fff, 0 .12em 0 .07em rgba(0, 0, 0, .3); -webkit-text-stroke-width: 0; }
+.ar:is(.won, .final) .me { opacity: 0; }
+
+/* where the pictures meet: what's going on, and later who is missing */
+.me-sign {
+  position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 4; padding: 4px 32px 8px; border-radius: 999px; background: #ffe14d; border: 6px solid #1b0f3d; box-shadow: 0 0 0 5px #fff, 0 12px 0 rgba(0, 0, 0, .3); color: #1b0f3d;
+  font-size: 44px; line-height: 1.2; font-weight: 700; white-space: nowrap; opacity: 0; transform: scale(.3); transition: opacity .2s, transform .45s cubic-bezier(.2, 1.7, .4, 1);
+}
+.me-sign.two { top: 92px; }
+.me-sign.on { opacity: 1; transform: none; }
+/* (with four names in it it's so wide that it must stay clear of the buttons above it) */
+.me-sign.late { animation: me-pop .4s cubic-bezier(.2, 1.8, .4, 1); }
+.me-sign.late:not(.two) { top: 568px; }
+.me-sign b { color: color-mix(in srgb, var(--team) 58%, #1b0f3d); }
+
+/* until the game begins there's nothing else to look at */
+.ar:is(.asking, .counting) .ar-bar { transform: translateY(-190px); }
+.ar:is(.asking, .counting) :is(.hn-map, .rc-map) { opacity: 0; transform: scale(.3); }

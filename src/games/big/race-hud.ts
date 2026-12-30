@@ -5,6 +5,7 @@ import { BTN_COLORS } from '../../engine/input.ts';
 import { el, esc } from '../../engine/util.ts';
 import type { ArcadeView } from '../arcade/view.ts';
 import { Rng } from '../kit.ts';
+import { TAG_LOW, tagRoom } from './cells.ts';
 import type { Cart } from './race-drive.ts';
 import { JOB, LINK, type Item } from './race-rules.ts';
 import type { Race } from './race-sim.ts';
@@ -294,10 +295,10 @@ export class RaceHud {
       const s = view.project(v, w, i);
       if (!s.visible || d > 85 || d < 6.2 || race.karts[i].cream >= 0.35) continue;
       const [x, y] = [s.x - r.x, clamp(s.y - r.y, 48, r.h - 30)];
-      // (a name has to be there in full, and what one holds hangs in the outer corner)
+      // (a name has to be there in full, and in the outer corner is one's own name, with what one holds under it)
       const wide = n.wide / 2 + 10;
       const out = i % 2 ? r.w - x : x;
-      if (Math.min(x, r.w - x) < wide || (q.was.item && y < 215 && out < 190 + wide)) continue;
+      if (Math.min(x, r.w - x) < wide || (y < TAG_LOW + 42 && out < tagRoom(q.p.name) + wide) || (q.was.item && y < 277 && out < 190 + wide)) continue;
       if (mid.visible && Math.hypot((s.x - mid.x) / (size + wide * 0.4), (s.y - mid.y) / size) < 1) continue;
       set.push({ n, x, y, d });
     }

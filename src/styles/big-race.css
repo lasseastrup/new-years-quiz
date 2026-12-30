@@ -28,8 +28,8 @@
 @keyframes rc-up { from { transform: scale(1.9) rotate(-9deg); } }
 @keyframes rc-down { from { transform: translateY(70px) scale(.7); opacity: .4; } }
 
-/* what one holds: in the outer top corner */
-.rc-item { position: absolute; top: 22px; width: 150px; height: 150px; }
+/* what one holds: in the outer top corner, under one's name (big-cells.css) */
+.rc-item { position: absolute; top: 84px; width: 150px; height: 150px; }
 .left .rc-item { left: 24px; }
 .right .rc-item { right: 24px; }
 .rc-item::before {
@@ -155,8 +155,6 @@
 .ar.race.lined .rc { opacity: 1; }
 .ar.race.won .rc { opacity: 0; transition: opacity .3s; }
 .ar.race.lined:not(.go) :is(.rc-place, .rc-item, .rc-mate, .rc-top) { opacity: 0; }
-.rc-word.name span { font-size: 130px; color: #fff; -webkit-text-stroke-color: color-mix(in srgb, var(--team) 62%, #14082e); }
-.rc-word.name { top: auto; bottom: 30px; }
 .rc-word.small { top: auto; bottom: 34px; }
 .rc-word.small span { font-size: 56px; color: #fff; }
 .rc-word .btn-dot { font-style: normal; font-size: 46px; width: auto; min-width: 1.5em; padding: 0 .28em; border-radius: 2em; -webkit-text-stroke: 0; vertical-align: 6px; }

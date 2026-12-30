@@ -70,7 +70,8 @@ export class Chase {
     cam.lookAt(this.look);
     this.roll += ((k.racing && !k.fly ? -k.steer * 0.016 - k.drift * 0.045 : 0) - this.roll) * damp(5, dt);
     cam.rotateZ(this.roll);
-    if (Math.abs(cam.fov - this.fov) > 0.01) cam.fov = this.fov;
+    // (a close-up while they look into the camera)
+    cam.fov = lerp(this.fov, 33, smoothstep(this.face, 0, 1));
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld();
   }
