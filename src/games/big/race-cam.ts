@@ -113,8 +113,10 @@ export class Chase {
       const a = this.yaw + this.face * 2.55 * (k.lat > 0 ? 1 : -1);
       const e = smoothstep(this.face, 0, 1);
       const r = lerp(this.far, 4.5, e);
-      this.pos.set(k.pos.x - Math.sin(a) * r, this.y + lerp(this.high, 2.15, e), k.pos.z - Math.cos(a) * r);
-      this.look.set(k.pos.x + Math.sin(this.yaw) * 7.5 * (1 - e), this.y + lerp(1.45, 1.55, e), k.pos.z + Math.cos(this.yaw) * 7.5 * (1 - e));
+      // (one sits high in an armchair and low in a clog, but the faces are equally high in the pictures)
+      const seat = cart.model.seat[1];
+      this.pos.set(k.pos.x - Math.sin(a) * r, this.y + lerp(this.high, seat + 1, e), k.pos.z - Math.cos(a) * r);
+      this.look.set(k.pos.x + Math.sin(this.yaw) * 7.5 * (1 - e), this.y + lerp(1.45, seat + 0.4, e), k.pos.z + Math.cos(this.yaw) * 7.5 * (1 - e));
       return;
     }
     const [sn, cs] = [Math.sin(this.yaw), Math.cos(this.yaw)];
