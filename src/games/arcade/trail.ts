@@ -36,7 +36,7 @@ export class Trail {
           uniform vec3 uCol; uniform float uK; varying vec2 vUv;
           void main() {
             float side = 1.0 - abs(vUv.y * 2.0 - 1.0);
-            float a = pow(vUv.x, 1.6) * smoothstep(0.0, 0.55, side) * uK;
+            float a = pow(max(0.0, vUv.x), 1.6) * smoothstep(0.0, 0.55, side) * uK;
             vec3 c = mix(uCol, vec3(1.0), smoothstep(0.55, 1.0, side) * vUv.x * 0.8);
             gl_FragColor = vec4(c * 1.7, a);
           }`,

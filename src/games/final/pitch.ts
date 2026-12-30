@@ -70,7 +70,7 @@ class Waves {
             vec2 k = abs(vR) - vec2(${(RINK.HL - RINK.R).toFixed(2)}, ${(RINK.HW - RINK.R).toFixed(2)});
             if (length(max(k, 0.0)) + min(max(k.x, k.y), 0.0) > ${(RINK.R - 0.05).toFixed(2)}) discard;
             float r = length(vP);
-            float e = 1.0 - pow(1.0 - vF.x, 3.0);
+            float e = 1.0 - pow(max(0.0, 1.0 - vF.x), 3.0);
             float w = mix(0.17, 0.025, vF.x) * vF.y;
             float a = smoothstep(e - w, e - w * 0.2, r) * (1.0 - smoothstep(e - 0.004, e + 0.012, r));
             gl_FragColor = vec4(mix(vC, vec3(1.0), 0.2 * a) * a * (1.0 - vF.x) * 0.72, 1.0);

@@ -152,7 +152,7 @@ const FRAG = /* glsl */ `
     c = floor(clamp(c, 0.0, 1.0) * 31.0 + 0.5) / 31.0;
     vec3 glow = src(w, 4.5);
     c = c * 1.12 + glow * glow * 0.34;
-    float line = 0.5 + 0.5 * cos((p.f.y - 0.5) * 6.2832);
+    float line = max(0.0, 0.5 + 0.5 * cos((p.f.y - 0.5) * 6.2832));
     c *= mix(0.62, 1.08, pow(line, 0.6 + 0.8 * (1.0 - l)));
     float m = mod(gl_FragCoord.x, 3.0);
     c *= vec3(m < 1.0 ? 1.1 : 0.94, m >= 1.0 && m < 2.0 ? 1.1 : 0.94, m >= 2.0 ? 1.1 : 0.94);

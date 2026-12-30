@@ -257,7 +257,7 @@ export class PongGame extends ArcadeGame {
       fragmentShader: `uniform vec3 uCol; uniform float uTime; varying vec2 vUv;
         void main() {
           float w = sin(vUv.x * 60.0 + uTime * 3.0 + sin(vUv.y * 9.0 - uTime * 4.0) * 2.0) * 0.5 + 0.5;
-          gl_FragColor = vec4(uCol, (0.16 + 0.34 * w) * pow(1.0 - vUv.y, 1.6));
+          gl_FragColor = vec4(uCol, (0.16 + 0.34 * w) * pow(max(0.0, 1.0 - vUv.y), 1.6));
         }`,
     });
     const v = new THREE.Mesh(new THREE.PlaneGeometry(W * 2, 1.9), m);

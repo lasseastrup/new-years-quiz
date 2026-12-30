@@ -696,7 +696,7 @@ export class Stomp implements Attack {
         vec3 ridge(vec2 q) {
           float a = q.x * 1.25;
           // steep in front, long behind
-          float h = pow(sin(q.y * 3.14159), 0.8) * smoothstep(0.0, 0.35, 1.0 - q.y * 0.4);
+          float h = pow(max(0.0, sin(q.y * 3.14159)), 0.8) * smoothstep(0.0, 0.35, 1.0 - q.y * 0.4);
           float bumps = 0.86 + 0.14 * sin(a * uR * 2.3) + 0.1 * sin(a * uR * 5.1 + 2.0);
           float r = uR - 3.4 + q.y * 3.6 + h * 0.5;
           return vec3(uAt.x + sin(a) * r, h * 1.9 * uK * bumps - 0.02, uAt.z + cos(a) * r);

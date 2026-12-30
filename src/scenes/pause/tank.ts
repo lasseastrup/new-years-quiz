@@ -333,7 +333,7 @@ export class Tank {
         void main() {
           float edge = pow(max(0.0, 1.0 - vP.x * vP.x), 1.6);
           float fine = mNoise(vec2(vP.x * 3.2 + vSeed + uT * 0.07, uT * 0.05 + vSeed)) * 0.65 + mNoise(vec2(vP.x * 7.5 - uT * 0.06, vSeed)) * 0.35;
-          float fall = smoothstep(0.0, 0.08, vP.y) * pow(1.0 - vP.y, 1.25);
+          float fall = smoothstep(0.0, 0.08, vP.y) * pow(max(0.0, 1.0 - vP.y), 1.25);
           gl_FragColor = vec4(uC * edge * (0.35 + 0.9 * fine) * fall * vK * mix(0.13, 0.045, uNight), 1.0);
         }`,
     });

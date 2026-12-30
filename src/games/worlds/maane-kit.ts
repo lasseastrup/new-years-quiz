@@ -228,7 +228,7 @@ export class Fairy {
             float r = length(gl_PointCoord - 0.5) * 2.0;
             if (r > 1.0) discard;
             float core = (1.0 - smoothstep(0.24, 0.36, r)) * (1.0 - vSoft);
-            float halo = pow(1.0 - r, 2.4) * 0.5;
+            float halo = pow(max(0.0, 1.0 - r), 2.4) * 0.5;
             gl_FragColor = vec4(vC * (core * 1.7 + halo * 0.8) + vec3(0.5) * core * core * dot(vC, vec3(0.33)), 1.0);
           }`,
       }),

@@ -383,7 +383,7 @@ const HOLO_FRAG = /* glsl */ `
   varying vec3 vW;
   varying vec2 vUv;
   void main() {
-    float fr = pow(1.0 - abs(dot(normalize(vN), vV)), 2.0);
+    float fr = pow(max(0.0, 1.0 - abs(dot(normalize(vN), vV))), 2.0);
     float scan = 0.7 + 0.3 * sin(vW.y * 1.2 - uTime * 2.0);
     float tex = 0.0;
     if (uHasMap > 0.5) { vec4 t = texture2D(uMap, vUv); tex = dot(t.rgb, vec3(0.3, 0.59, 0.11)) * t.a; }

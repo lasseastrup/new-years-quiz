@@ -657,7 +657,7 @@ export class Glows {
             gl_FragColor = vec4(c * vC * body * (0.7 + core * 2.6) * (0.9 + 0.1 * sin(uTime * 11.0 + vS.x * 60.0)), 0.0);
           } else {
             if (r > 1.0) discard;
-            float k = 1.0 - r;
+            float k = max(0.0, 1.0 - r);
             gl_FragColor = vec4(vC * (k * k * 0.55 + pow(k, 7.0) * 1.6), 0.0);
           }
         }`,

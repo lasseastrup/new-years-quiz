@@ -1471,7 +1471,7 @@ function glassMaterial(): THREE.ShaderMaterial {
     fragmentShader: `varying vec3 vN, vV;
       void main() {
         vec3 n = normalize(vN);
-        float f = pow(1.0 - abs(dot(n, normalize(vV))), 2.2);
+        float f = pow(max(0.0, 1.0 - abs(dot(n, normalize(vV)))), 2.2);
         // two tall windows, reflected
         float shine = (1.0 - smoothstep(0.0, 0.03, abs(n.x - 0.42) - 0.05)) + (1.0 - smoothstep(0.0, 0.02, abs(n.x + 0.62) - 0.03)) * 0.6;
         gl_FragColor = vec4(vec3(0.82, 0.93, 1.0) * (0.75 + shine * 0.5), 0.1 + f * 0.7 + shine * 0.42);

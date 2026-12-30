@@ -321,7 +321,7 @@ export function wetSand(mats: Mats, level: number, o: SurfaceOpts = {}): THREE.M
         /* glsl */ `uniform vec4 uWind; uniform float uGreen;
         ${MAT_NOISE}
         float wGrass = 0.0; float wWet = 0.0; float wFilm = 0.0; float wPix = 0.0;
-        float wRidge(vec2 p) { return 1.0 - abs(mNoise3(vec3(p, uWind.x * 0.22)) * 2.0 - 1.0); }
+        float wRidge(vec2 p) { return max(0.0, 1.0 - abs(mNoise3(vec3(p, uWind.x * 0.22)) * 2.0 - 1.0)); }
         // how high the sand lies: lumps, and here and there ripples from the wind
         float wLie(vec2 p) {
           float warp = mNoise(p * 0.21) * 5.0 + mNoise(p * 0.8) * 0.9;

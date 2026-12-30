@@ -82,8 +82,8 @@ export class Fur {
             float tall = mix(1.0, 0.35 + 0.9 * lock * (0.5 + tuft), ${clumps}) * (0.45 + 0.55 * hair);
             // every hair stands on its own spot, and gets thinner towards the tip
             vec3 spot = 0.5 + (vec3(mHash3(c + 17.3), mHash3(c + 41.7), hair) - 0.5) * 0.55;
-            if (length(fract(q) - spot) > 0.66 * (1.0 - pow(vH / max(tall, 0.05), 1.6))) discard;
-            diffuseColor.rgb *= mix(0.4, 1.32, pow(vH, 0.7)) * (0.9 + 0.2 * hair) * (0.9 + 0.2 * lock);
+            if (length(fract(q) - spot) > 0.66 * (1.0 - pow(max(0.0, vH) / max(tall, 0.05), 1.6))) discard;
+            diffuseColor.rgb *= mix(0.4, 1.32, pow(max(0.0, vH), 0.7)) * (0.9 + 0.2 * hair) * (0.9 + 0.2 * lock);
           }`,
         )
         .replace(

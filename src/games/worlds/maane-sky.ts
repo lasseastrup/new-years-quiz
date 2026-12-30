@@ -153,7 +153,7 @@ function earth(o: EarthOpts, clock: { value: number }): THREE.Mesh {
               float tail = exp(-side * side / (w * w * 0.25)) * smoothstep(Rs * 0.35, Rs, r) * step(r, Rs) * 0.4;
               spark += party(h3 + fs * 0.25) * (tip * 2.6 + tail) * thin;
             }
-            float fade = pow(1.0 - k, 1.5) * (0.8 + 0.2 * sin(uTime * 13.0 + a * 60.0));
+            float fade = pow(max(0.0, 1.0 - k), 1.5) * (0.8 + 0.2 * sin(uTime * 13.0 + a * 60.0));
             sum += (spark * fade + mix(party(h3), vec3(1.0, 0.9, 0.7), 0.6) * (exp(-r * r / (big * big * 0.06)) * exp(-k * 15.0) * 3.0 + exp(-r * r / (big * big * 0.9)) * exp(-k * 5.0) * 0.35)) * night;
           }
           return sum;
@@ -206,9 +206,9 @@ function earth(o: EarthOpts, clock: { value: number }): THREE.Mesh {
             float dark = 1.0 - smoothstep(-0.14, 0.02, sun);
             c += vec3(1.0, 0.66, 0.3) * lamps * land * (1.0 - ice) * dark * (1.0 - cl * 0.75) * 1.5;
             // the air: blue towards the edge, on the day side
-            float air = pow(1.0 - z, 2.6);
+            float air = pow(max(0.0, 1.0 - z), 2.6);
             c = mix(c, vec3(0.2, 0.5, 1.0) * (0.12 + 1.15 * day), air * (0.2 + 0.72 * day));
-            c += vec3(0.05, 0.13, 0.32) * pow(1.0 - z, 5.0) * (1.0 - day) * 0.7;
+            c += vec3(0.05, 0.13, 0.32) * pow(max(0.0, 1.0 - z), 5.0) * (1.0 - day) * 0.7;
             c += rockets(vQ, 0.105, 0.034, 0.75, 3.3, px) * 1.3 + rockets(vQ, 0.27, 0.105, 0.6, 9.1, px);
             col = c * on;
           }

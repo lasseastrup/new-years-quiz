@@ -363,7 +363,7 @@ function foilMaterial(map: HTMLCanvasElement, foil: HTMLCanvasElement, stats: HT
         vec2 g = mat2(0.7071, 0.7071, -0.7071, 0.7071) * (vUv * vec2(20.0, 28.0));
         vec2 p = abs(fract(g) - 0.5);
         float dia = 1.0 - smoothstep(0.34, 0.47, max(p.x, p.y));
-        float tw = pow(0.5 + 0.5 * cos(6.2832 * (hash(floor(g)) + a * 2.4 + b * 1.9)), 14.0);
+        float tw = pow(max(0.0, 0.5 + 0.5 * cos(6.2832 * (hash(floor(g)) + a * 2.4 + b * 1.9))), 14.0);
         col += (rain * 0.7 + 0.25) * dia * tw * f * 0.75;
         // and a broad band of lamp light that slides over everything
         float d = (vUv.x + vUv.y * 0.55 - 0.78 - a * 2.8 - b * 0.8) * 4.0;

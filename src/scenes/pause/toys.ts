@@ -143,7 +143,7 @@ export class Toys {
       fragmentShader: /* glsl */ `
         uniform float uNight; varying vec3 vN; varying vec3 vV; varying vec3 vC; varying float vY; varying float vLit;
         void main() {
-          float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.7);
+          float f = pow(max(0.0, 1.0 - abs(dot(normalize(vN), normalize(vV)))), 1.7);
           float thread = 1.0 - smoothstep(-0.06, 0.0, vY);
           float glow = 0.8 + 0.75 * uNight + 1.3 * vLit;
           vec3 c = mix(vC, vec3(1.0), 0.45 * f * (1.0 - thread)) * (0.55 + 0.75 * f) * glow;

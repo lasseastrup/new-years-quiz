@@ -66,7 +66,7 @@ export class Wave {
           '#include <color_fragment>',
           `#include <color_fragment>
           {
-            float d = pow(vWv.y, 1.7);
+            float d = pow(max(0.0, vWv.y), 1.7);
             vec2 q = vAt * vec2(0.9, 1.0);
             float n = mNoise(q * 1.5 + vec2(0.0, uWT * 0.7)) * 0.6 + mNoise(q * 3.7 - vec2(uWT * 0.4, 0.0)) * 0.4;
             float lace = (1.0 - smoothstep(0.0, 0.075, abs(n - 0.5))) * (1.0 - smoothstep(0.02, 0.6, d));

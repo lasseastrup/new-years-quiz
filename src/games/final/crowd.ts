@@ -200,7 +200,7 @@ export class Crowd {
             float side = aSeat.y;
             float ph = aSeat.x * 6.2832;
             vec4 seat = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
-            float wv = exp(-pow((seat.x - uWave) * 0.36, 2.0));
+            float wd = (seat.x - uWave) * 0.36; float wv = exp(-wd * wd);
             // (not everybody is equally easy to please)
             float up = clamp(mix(uCheer.x, uCheer.y, side) * (0.55 + 0.75 * aSeat.w) + wv, 0.0, 1.15);
             float sad = mix(uSad.x, uSad.y, side) * (1.0 - min(1.0, up));

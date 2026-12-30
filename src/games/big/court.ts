@@ -619,7 +619,7 @@ function presentBox(mats: Mats, C: [string, string]): THREE.Group {
       blending: THREE.AdditiveBlending,
       uniforms: { uCol: { value: new THREE.Color(C[1]) } },
       vertexShader: 'varying float vY; void main() { vY = uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'uniform vec3 uCol; varying float vY; void main() { gl_FragColor = vec4(uCol * 0.55, pow(1.0 - vY, 2.0) * 0.6); }',
+      fragmentShader: 'uniform vec3 uCol; varying float vY; void main() { gl_FragColor = vec4(uCol * 0.55, pow(max(0.0, 1.0 - vY), 2.0) * 0.6); }',
     }),
   );
   halo.position.y = 1.2;

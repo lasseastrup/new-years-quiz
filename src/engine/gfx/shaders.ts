@@ -183,7 +183,8 @@ export const BLOOM_DOWN_FRAG = /* glsl */ `
   uniform float uFirst;
   varying vec2 vUv;
   // (finished colours, alpha 8, are paint and paper: they don't glow, and they don't wash out whoever stands in front of them)
-  vec3 s(float x, float y) { vec4 t = texture2D(tSrc, vUv + vec2(x, y) * uTexel); return t.rgb * (1.0 - smoothstep(4.6, 7.0, t.a)); }
+  // (and a point that the graphics card couldn't work out – "not a number" – must not grow into a black blotch)
+  vec3 s(float x, float y) { vec4 t = texture2D(tSrc, vUv + vec2(x, y) * uTexel); return all(lessThan(abs(t), vec4(6.0e4))) ? t.rgb * (1.0 - smoothstep(4.6, 7.0, t.a)) : vec3(0.0); }
   float karis(vec3 c) { return 1.0 / (1.0 + max(c.r, max(c.g, c.b)) * 0.35); }
   void main() {
     vec3 a = s(-2.0, 2.0), b = s(0.0, 2.0), c = s(2.0, 2.0);
@@ -265,9 +266,22 @@ export const COMPOSITE_FRAG = /* glsl */ `
     vec2 half_ = 0.5 / uRes;
     return clamp(uRect.xy + q * uRect.zw, uRect.xy + half_, uRect.xy + uRect.zw - half_);
   }
+  bool real(vec3 c) { return all(lessThan(abs(c), vec3(6.0e4))); }
+  // A point that the graphics card couldn't work out ("not a number") would be black: it borrows its neighbours' colour.
+  vec3 mended(vec2 uv) {
+    vec2 t = 1.5 / vec2(textureSize(tColor, 0));
+    vec3 sum = vec3(0.0);
+    float n = 0.0;
+    for (int i = 0; i < 4; i++) {
+      vec3 b = texture2D(tColor, uv + t * vec2(i < 2 ? -1.0 : 1.0, i == 0 || i == 2 ? -1.0 : 1.0)).rgb;
+      if (real(b)) { sum += b; n += 1.0; }
+    }
+    return sum / max(n, 1.0);
+  }
   vec3 scene(vec2 q) {
     vec2 uv = toUv(q);
     vec3 c = texture2D(tColor, uv).rgb;
+    if (!real(c)) c = mended(uv);
     if (uDof > 0.0) {
       vec2 t = 0.8 / vec2(textureSize(tDof, 0));
       vec4 b = 0.25 * (texture2D(tDof, uv + t) + texture2D(tDof, uv - t) + texture2D(tDof, uv + vec2(t.x, -t.y)) + texture2D(tDof, uv + vec2(-t.x, t.y)));
@@ -351,6 +365,7 @@ export const COMPOSITE_FRAG = /* glsl */ `
     // a material that writes 8 as its alpha has finished colours: they go straight to the screen (gfx/skin.ts)
     vec3 finished = col;
     float kind = texture2D(tColor, uv).a;
+    if (!(kind < 100.0)) kind = 1.0;
     float straight = smoothstep(5.0, 7.0, kind);
     // (its edge is a mixture of it and of what's behind: that belongs to it as well, or it gets a jagged one)
     if (kind > 1.2 && kind < 7.0) {

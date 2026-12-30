@@ -1150,6 +1150,6 @@ const WALL_FRAG = /* glsl */ `
     c = mix(c, vec3(1.0, 0.25, 0.65), smoothstep(6.0, 17.0, id.y) * 0.7);
     vec3 col = vec3(0.008, 0.005, 0.02) + c * cell * (on * 0.36 + top * 0.55) * (0.4 + 0.6 * uPower);
     // a slow pattern in the lamps that are off
-    col += cell * (1.0 - on) * vec3(0.05, 0.02, 0.1) * pow(0.5 + 0.5 * sin(uPos * 0.22 + hash(id) * 6.283), 6.0);
+    col += cell * (1.0 - on) * vec3(0.05, 0.02, 0.1) * pow(max(0.0, 0.5 + 0.5 * sin(uPos * 0.22 + hash(id) * 6.283)), 6.0);
     gl_FragColor = vec4(col * (1.0 - smoothstep(0.72, 1.02, vUv.y)), 1.0);
   }`;
