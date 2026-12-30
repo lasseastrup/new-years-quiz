@@ -484,8 +484,8 @@ const PARQUET = /* glsl */ `
 `;
 
 /** Marble one can turn anything into: snow white, with grey veins. `stone.value` = how high up it goes. */
-export function marble(stone: { value: number }, face = false): THREE.MeshStandardMaterial {
-  const m = new THREE.MeshStandardMaterial(face ? { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, roughness: 0.5 } : { vertexColors: true, roughness: 0.42 });
+export function marble(stone: { value: number }): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42 });
   surface(m, { grain: 'plaster', size: 1.4, tint: 0.06, bump: 0.1, rim: '#fff4e0', rimK: 0.22, wrap: 0.05 });
   const before = m.onBeforeCompile;
   m.onBeforeCompile = (s, r) => {
@@ -504,14 +504,14 @@ export function marble(stone: { value: number }, face = false): THREE.MeshStanda
           vEdge = (1.0 - smoothstep(0.0, 0.16, abs(vMarble.y + wob - uStone)));
           float vein = abs(sin(q.x * 2.1 + q.y * 3.4 + sin(q.y * 2.7 + q.z * 3.1) * 1.7 + sin(q.x * 5.3 - q.z * 4.1) * 0.6));
           float l = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
-          vec3 white = ${face ? 'mix(vec3(0.30, 0.28, 0.27), vec3(0.84, 0.82, 0.78), smoothstep(0.0, 0.85, l))' : 'vec3(0.86, 0.84, 0.80) * mix(0.66, 1.0, smoothstep(0.0, 0.45, l)) * mix(0.8, 1.0, smoothstep(0.0, 0.16, vein))'};
+          vec3 white = vec3(0.86, 0.84, 0.80) * mix(0.66, 1.0, smoothstep(0.0, 0.45, l)) * mix(0.8, 1.0, smoothstep(0.0, 0.16, vein));
           diffuseColor.rgb = mix(diffuseColor.rgb, white, k);
         }`,
       )
       .replace('#include <opaque_fragment>', 'outgoingLight += vec3(1.0, 0.86, 0.6) * vEdge * 1.3;\n#include <opaque_fragment>');
   };
   const key = m.customProgramCacheKey();
-  m.customProgramCacheKey = () => `${key}|marble${face ? 'face' : ''}`;
+  m.customProgramCacheKey = () => `${key}|marble`;
   return m;
 }
 

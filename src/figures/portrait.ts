@@ -121,6 +121,7 @@ export class Photographer {
     if (o.pose) fig.pose(EMOTES[o.pose](o.beat ?? 0.5));
     if (o.mood) fig.mood(o.mood);
     for (let i = 0; i < 6; i++) fig.update(1 / 60);
+    fig.settle();
     fig.root.rotation.y = o.turn ?? 0;
     scene.add(fig.root);
     const cam = this.aim(crop, w / h);

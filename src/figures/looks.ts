@@ -147,7 +147,7 @@ export function withChoice(look: Look, part: PartId, index: number): Look {
  */
 const DEFAULTS: Record<TeamId, Look[]> = {
   kids: [
-    { skin: 0, hair: 'pigget', hairColor: 2, hat: 'propel', face: 'glad', extra: 'none', outfit: 'helt', color: 3 },
+    { skin: 0, hair: 'fletninger', hairColor: 2, hat: 'propel', face: 'vipper', extra: 'none', outfit: 'helt', color: 9 },
     { skin: 0, hair: 'rottehaler', hairColor: 3, hat: 'krone', face: 'vipper', extra: 'fregner', outfit: 'vinger', color: 8 },
     { skin: 0, hair: 'langt', hairColor: 1, hat: 'enhjorning', face: 'store', extra: 'none', outfit: 'kjole', color: 5 },
     { skin: 0, hair: 'kort', hairColor: 3, hat: 'viking', face: 'fraek', extra: 'none', outfit: 'dino', color: 4 },
@@ -166,19 +166,14 @@ export function defaultLook(team: TeamId, index: number): Look {
   return { ...list[index % list.length] };
 }
 
-/** A look from an older version of the show: whatever isn't here any more becomes what this person starts with. */
+/** A look that has been saved: only what one chooses oneself is taken from it, and only if it's still here. The rest is what this person looks like now. */
 export function mended(old: Partial<Look>, base: Look): Look {
   const one = <T extends string>(list: readonly { id: T }[], v: unknown, or: T): T => list.find((o) => o.id === v)?.id ?? or;
-  const nr = (list: readonly unknown[], v: unknown, or: number) => (typeof v === 'number' && v in list ? v : or);
   return {
-    skin: nr(SKINS, old.skin, base.skin),
-    hair: one<HairId>(HAIRS, old.hair, base.hair),
-    hairColor: nr(HAIR_COLORS, old.hairColor, base.hairColor),
+    ...base,
     hat: one<HatId>(HATS, old.hat, base.hat),
-    face: one<FaceId>(FACES, old.face, base.face),
-    extra: one<ExtraId>(EXTRAS, old.extra, base.extra),
     outfit: one<OutfitId>(OUTFITS, old.outfit, base.outfit),
-    color: nr(COLORS, old.color, base.color),
+    color: typeof old.color === 'number' && old.color in COLORS ? old.color : base.color,
   };
 }
 
