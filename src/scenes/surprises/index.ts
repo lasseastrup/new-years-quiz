@@ -41,12 +41,12 @@ const PLAN: Record<BoardDef['id'], Plan[]> = {
   ],
   board2: [
     { id: 'dias', after: 3, make: (s, h) => new Nibble(s, h as CubeHome) },
-    { id: 'hjul', after: 6, make: (s, h) => new Wheel(s, h as CubeHome) },
-    { id: 'mor', after: 10, make: (s, h) => new MomCall(s, h as CubeHome) },
-    // the thirteenth field installs the clock tower (content/upgrades.ts)
-    { id: 'midnat', after: 13, fixed: true, least: 13, when: midnightIsFar, make: (s, h) => new FalseMidnight(s, h as CubeHome) },
+    { id: 'hjul', after: 5, make: (s, h) => new Wheel(s, h as CubeHome) },
+    { id: 'mor', after: 8, make: (s, h) => new MomCall(s, h as CubeHome) },
+    // the eleventh field installs the clock tower (content/upgrades.ts)
+    { id: 'midnat', after: 11, fixed: true, least: 11, when: midnightIsFar, make: (s, h) => new FalseMidnight(s, h as CubeHome) },
     // the last one, right before the fight (games/boss)
-    { id: 'skygge', after: 16, fixed: true, make: (s, h) => new Shadow(s, h as CubeHome) },
+    { id: 'skygge', after: 13, fixed: true, make: (s, h) => new Shadow(s, h as CubeHome) },
   ],
 };
 
