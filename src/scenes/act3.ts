@@ -7,7 +7,7 @@ import { BOARD2_UPGRADES as KAOS, upgradeLine, type Upgrade } from '../content/u
 import { DEFAULT_INTENSITY } from '../engine/audio.ts';
 import { CamRig } from '../engine/camrig.ts';
 import { disposeObject, textMesh } from '../engine/textures.ts';
-import { clamp, el, esc, ease, pick, rand, shuffle } from '../engine/util.ts';
+import { clamp, el, esc, ease, lerp, pick, rand, shuffle } from '../engine/util.ts';
 import type { Show } from '../engine/show.ts';
 import { resultTeams, type CellResult } from '../games/common.ts';
 import { face } from '../ui/faces.ts';
@@ -879,12 +879,15 @@ export class Board3D extends BoardScene {
     await this.fly(CAM_POS, CAM_TARGET, 1.3);
   }
 
-  /** To something, or home again: over the roofs, if it's on the other side of the houses. */
+  /** To something, or home again: over the roofs, if it's on the other side of the houses or the board is in the way. */
   private fly(pos: THREE.Vector3Tuple, target: THREE.Vector3Tuple, secs: number): Promise<void> {
     const to = new THREE.Vector3(...pos);
     const { rig } = this;
     const beyond = (p: THREE.Vector3) => Math.hypot(p.x, p.z - 5) > 40;
-    if (!beyond(to) && !beyond(rig.pos)) return rig.to(pos, target, secs, ease.inOutCubic);
+    // (the board stands at z = 0)
+    const k = rig.pos.z / (rig.pos.z - to.z);
+    const through = k > 0 && k < 1 && Math.abs(lerp(rig.pos.x, to.x, k)) < 12;
+    if (!through && !beyond(to) && !beyond(rig.pos)) return rig.to(pos, target, secs, ease.inOutCubic);
     const mid = rig.pos.clone().lerp(to, 0.52);
     mid.y = Math.max(mid.y, 26);
     return rig.path([mid, to], target, secs * 1.3, ease.inOutCubic);

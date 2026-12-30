@@ -90,7 +90,7 @@ your dessert takes more or less than half an hour. How long each part usually ta
 | **Round 1: Spillepladen** | Five arcade machines × 200, 300 and 400 points. The winners get their faces on the field. |
 | Filmtraileren | Dessert! Almost. First, Kurt has made a film about what comes afterwards, and the family is in it. |
 | **Pause: dessert** | The TV is an aquarium with a slightly offended cod. Pick up a controller, and you're a fish. |
-| **Round 2: Kube-pladen** | 5 big 3D games × 600, 800 and 1000 points, each in its own world. After every game something new moves in around the board. |
+| **Round 2: Nytårstivoli** | A New Year's fair on the ice in the middle of town, with the family on skates. 5 big 3D games × 600, 800 and 1000 points, each in its own world. After every game something new moves in. |
 | **Finalerunden** | Kurt's shop, where the teams spend their points, and then *Bumperbold* in a stadium. |
 | **Kurt-Prisen** | An award show. Everyone gets a prize, and only here do you find out who won the evening. |
 | **Fyrværkeri og godnat** | Everybody holds A to light the fuse together, and the fireworks are about the family. Afterwards you can fire rockets for as long as you like. |

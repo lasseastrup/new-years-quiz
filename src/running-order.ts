@@ -39,10 +39,10 @@ export const RUNNING_ORDER: SceneDef[] = [
   // (teksterne står i src/content/pause.ts, og hvor længe I plejer at spise, i config.ts)
   { id: 'pause', title: 'Pause: dessert', secs: CONFIG.schedule.breakMinutes * 60, create: (s) => new BreakScene(s) },
 
-  // ── RUNDE 2 – kube-pladen i 3D med spil (600–1000 point) ──
+  // ── RUNDE 2 – nytårstivoliet på isen med spil (600–1000 point) ──
   // Spillene (Skattejagt, Racerløbet, Kastekampen, Farvekampen og Lynduellen)
   // startes fra felterne på pladen og vender tilbage hertil bagefter.
-  { id: 'board2', title: 'Runde 2: Kube-pladen med spil', secs: 90, fieldSecs: 175, create: (s) => new Board3D(s) },
+  { id: 'board2', title: 'Runde 2: Nytårstivoli', secs: 90, fieldSecs: 175, create: (s) => new Board3D(s) },
 
   // ── KURVEBOLD: det ligner butikken … men det er det ikke ──
   // Alle spiller sammen mod aftenens monster (tekster: content/spil/kede.ts).

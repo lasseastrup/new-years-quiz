@@ -309,7 +309,8 @@ export function giantRocket(): Effect {
   return {
     id: 'rocket',
     far: true,
-    look: lookAt(new THREE.Vector3(ROCKET_AT.x, 17, ROCKET_AT.z), [12, 21, 24]),
+    // (from inside the square: further back, the year in gold balloons hangs in front of its digits)
+    look: lookAt(new THREE.Vector3(ROCKET_AT.x - 1, 14.2, ROCKET_AT.z), [15, 15.5, -20]),
     build(c) {
       paint.on.value = 1;
       // four floodlights: two from the pad, two from the roofs
