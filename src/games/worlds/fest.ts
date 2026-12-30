@@ -296,8 +296,9 @@ export function battery(p: Place, w: number, h: number, d: number, k: number): v
   for (let i = 0; i < nx; i++)
     for (let j = 0; j < nz; j++) {
       const [x, z] = [(i - (nx - 1) / 2) * r * 2.25, (j - (nz - 1) / 2) * r * 2.25];
-      p.add('matte', cyl(r, r, u * 0.08, 10, true), (i + j) % 2 ? band : FEST.cream, [x, h + u * 0.04, z]);
-      p.add('matte', new THREE.CircleGeometry(r * 0.98, 10).rotateX(-HALF), (i + j) % 2 ? dark(band, 0.2) : '#3a2c26', [x, h + u * 0.045, z]);
+      // (cardboard has an inside as well)
+      p.add('matte', turned([[r, 0], [r, u * 0.08], [r * 0.84, u * 0.08], [r * 0.84, u * 0.04]], 12), (i + j) % 2 ? band : FEST.cream, [x, h, z]);
+      p.add('matte', new THREE.CircleGeometry(r * 0.9, 12).rotateX(-HALF), (i + j) % 2 ? dark(band, 0.2) : '#3a2c26', [x, h + u * 0.045, z]);
     }
   print(p, w * 0.9, h * 0.84, label(GOODS[k % GOODS.length]), `goods${k % GOODS.length}`, [0, h / 2, d / 2 + u * 0.004]);
   p.add('matte', taper([[w * 0.3, h, d * 0.3], [w * 0.42, h + u * 0.2, d * 0.38], [w * 0.53, h * 0.92, d * 0.5], [w * 0.545, h * 0.6, d * 0.53]], [u * 0.022, u * 0.022], 6, 14), '#5a8f4a');

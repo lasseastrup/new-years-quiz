@@ -305,30 +305,38 @@ export function buildFair(show: Show): boolean {
   return making !== null;
 }
 
+/**
+ * The world as it is in round 2, for as long as `what` takes. (Which shaders a
+ * thing needs depends on every lamp that's on, also on the two that Kurt has:
+ * without them, everything would have to be made once more when he arrives.)
+ */
+function asInRound2<T>(show: Show, what: () => T): T {
+  const kurt = show.kurt3d.root;
+  const was = kurt.visible;
+  fair!.visible = kurt.visible = true;
+  try {
+    return what();
+  } finally {
+    fair!.visible = false;
+    kurt.visible = was;
+  }
+}
+
 /** It's all there, but nobody has seen it yet: let the graphics card meet it while something else is on the screen. */
 export async function rehearseFair(show: Show): Promise<void> {
   const { world, renderer } = show.stage;
   const mine = fair;
   if (!mine || making) return;
-  // (which shaders it needs depends on the lamps that are on: it has to be there while they're chosen)
-  mine.visible = true;
-  const ready = show.stage.prepare(world.scene, world.camera);
-  mine.visible = false;
-  await ready;
+  await asInRound2(show, () => show.stage.prepare(world.scene, world.camera));
   // (somebody may have come for it in the meantime)
   if (fair !== mine || mine.root.visible) return;
-  mine.visible = true;
-  rehearse(renderer, world.scene, mine.root, world.camera);
-  mine.visible = false;
+  asInRound2(show, () => rehearse(renderer, world.scene, mine.root, world.camera));
 }
 
 /** The KAOS package's things as well, one at a time. (They mirror the fair, so it has to be there meanwhile.) False = all done. */
 export function warmKaos(show: Show): boolean {
   if (!fair || making || fair.root.visible) return false;
-  fair.visible = true;
-  const more = show.stage.world.spectacle.warm();
-  fair.visible = false;
-  return more;
+  return asInRound2(show, () => show.stage.world.spectacle.warm());
 }
 
 /** Here it is. (What hasn't been built yet is built now.) */
