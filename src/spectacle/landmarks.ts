@@ -580,6 +580,7 @@ export function giantRocket(): Effect {
   const rocket = new THREE.Group();
   const flame = new THREE.Group();
   const smoke = new Puffs(48, '#d6dcf2', 0.7);
+  let stands: THREE.Group | null = null;
   const beacon = glowSprite('#ff3b3b', 2.2, 0.8);
   const tmp = new THREE.Vector3();
   const vel = new THREE.Vector3();
@@ -650,7 +651,9 @@ export function giantRocket(): Effect {
       gantry.add(beacon);
       gantry.position.set(-7.6, 1.2, 0);
       pad.add(gantry);
-      g.add(pad, rocket, smoke.group, blob(9, 0.45));
+      // (everybody wants to see it go, from a sensible distance)
+      stands = camp(c.env(), 9, 13, 23, 12, 0.1);
+      g.add(pad, rocket, smoke.group, blob(9, 0.45), stands);
       return g;
     },
     act(what) {
@@ -661,6 +664,7 @@ export function giantRocket(): Effect {
       const e = smooth(stage(a, 0, 0.8));
       pad.scale.setScalar(Math.max(0.001, pop(stage(a, 0, 0.35))));
       gantry.scale.y = Math.max(0.001, pop(stage(a, 0.15, 0.5)));
+      stands?.scale.setScalar(Math.max(0.001, pop(stage(a, 0.3, 0.5))));
       beacon.material.opacity = 0.8 * (Math.sin(t * 4) > 0.6 ? 1 : 0.15) * stage(a, 0.6, 0.4);
       smoke.update(dt);
       if (a <= 0) {

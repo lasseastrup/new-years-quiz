@@ -51,11 +51,11 @@ const FOV = 50;
 const KURT_BOARD: V3 = [12.6, 0.3, 3.4];
 const KURT_YAW = -0.5;
 /** Far enough back to see the whole KAOS. */
-const WIDE_POS: V3 = [0, 13, 58];
-const WIDE_TARGET: V3 = [0, 30, -60];
+const WIDE_POS: V3 = [0, 10.5, 39];
+const WIDE_TARGET: V3 = [0, 23, -60];
 /** Up over the board, to see the giant rocket go. */
-const LAUNCH_POS: V3 = [0, 30, 70];
-const LAUNCH_TARGET: V3 = [0, 40, -64];
+const LAUNCH_POS: V3 = [-13, 23, -10];
+const LAUNCH_TARGET: V3 = [1, 19, -64];
 /** Outside the gate. */
 const GATE_POS: V3 = [0, 4.8, 67];
 const GATE_TARGET: V3 = [0, 8.6, 41.5];
@@ -639,6 +639,8 @@ export class Board3D extends BoardScene {
     fair.crew.party();
     this.rig.shake(0.3);
     await this.say(LINES.b2done);
+    // (nothing he says may stand in front of what comes now)
+    this.show.kurt.hide();
     await this.rig.to(CAM_POS, CAM_TARGET, 1.8, ease.inOutCubic);
     this.world.autoFireworks = 1;
     // every box becomes a rocket
@@ -675,7 +677,7 @@ export class Board3D extends BoardScene {
     const sp = this.world.spectacle;
     if (sp.amount('rocket') < 0.5) return;
     const a = this.show.audio;
-    await this.rig.to(LAUNCH_POS, LAUNCH_TARGET, 2.2, ease.inOutCubic);
+    await this.rig.path([[-5, 20, 8], LAUNCH_POS], LAUNCH_TARGET, 2.6, ease.inOutCubic);
     const count = this.html('r3-title');
     for (const n of ['3', '2', '1']) {
       count.innerHTML = `<div class="pop-in">${n}</div>`;
@@ -689,6 +691,8 @@ export class Board3D extends BoardScene {
     this.rig.shake(0.5);
     await this.wait(1.2);
     count.remove();
+    // back as it climbs, so that there's room for what comes next
+    void this.rig.to([0, 20, 34], [0, 62, -64], ROCKET_FLIGHT - 1.2, ease.inOutSine);
     await this.wait(ROCKET_FLIGHT - 1.2);
     a.play('boom', { vol: 1.2 });
     a.play('tada', { delay: 0.3 });
@@ -1020,9 +1024,9 @@ export class Board3D extends BoardScene {
       const sway = Math.sin(time * 0.9 + b.phase) * 0.018;
       // (those at the top come out less, and a little lower, or they'd cover the name above them)
       const top = b.cell.r === 0;
-      const out = b.hl * (top ? 0.75 : 1.15);
-      b.mesh.position.set(b.home.x + Math.sin(b.yaw) * out, b.home.y + Math.sin(time * 1.4 + b.phase) * 0.035 + b.hl * (top ? -0.2 : 0.06), b.home.z + Math.cos(b.yaw) * out);
-      b.mesh.scale.setScalar(1 + b.hl * (top ? 0.06 : 0.12));
+      const out = b.hl * (top ? 0.7 : 1.15);
+      b.mesh.position.set(b.home.x + Math.sin(b.yaw) * out, b.home.y + Math.sin(time * 1.4 + b.phase) * 0.035 + b.hl * (top ? -0.34 : 0.06), b.home.z + Math.cos(b.yaw) * out);
+      b.mesh.scale.setScalar(1 + b.hl * (top ? 0.02 : 0.12));
       b.mesh.rotation.set(sway * 0.6 + b.hl * Math.sin(time * 1.9) * 0.035, b.yaw + sway + b.hl * Math.sin(time * 1.4) * 0.1, sway * 0.5);
     }
     for (const r of fair.rides) r.hot += ((cursor?.cell.c === r.index ? 1 : 0) - r.hot) * (1 - Math.exp(-dt * 7));

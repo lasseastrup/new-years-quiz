@@ -1731,23 +1731,28 @@ function hamr(c: Ctx): Run {
   const gap = 0.56;
   const zone = (s: Stand) => N - (c.help(s) > 0.5 ? 4 : 3);
   const period = 1.6;
+  const LOW = 3.4;
   const S = c.stands.map((s) => {
-    c.put(s, group(mesh(box(1.15, N * gap + 0.75, 0.34, 0.12), c.mat('#2a1b5e', 0.4), 0, (N * gap) / 2 + 0.2, 0), mesh(box(1.3, 0.24, 0.5, 0.1), gold, 0, N * gap + 0.5, 0)), tx, y0 - 0.35, tz);
+    // the tower is half down in the floor until it starts: what's to be done stands behind it
+    const tower = c.put(s, new THREE.Group(), tx, -LOW, tz);
+    tower.add(mesh(box(1.15, N * gap + 0.75, 0.34, 0.12), c.mat('#2a1b5e', 0.4), 0, y0 - 0.15 + (N * gap) / 2, 0), mesh(box(1.3, 0.24, 0.5, 0.1), gold, 0, y0 + 0.15 + N * gap, 0));
     const lamps = Array.from({ length: N }, (_, i) => {
       const good = i >= zone(s);
       const m = new THREE.MeshBasicMaterial({ color: '#333333' });
-      const l = c.put(s, mesh(box(0.8, gap * 0.74, 0.14, 0.06), m), tx, y0 + i * gap + 0.12, tz + 0.2);
+      const l = mesh(box(0.8, gap * 0.74, 0.14, 0.06), m, 0, y0 + i * gap + 0.12, 0.2);
       l.castShadow = false;
+      tower.add(l);
       return { m, on: 0, base: new THREE.Color(good ? '#3dff8f' : i > N * 0.45 ? '#ffb300' : '#ff4a4a') };
     });
-    const bell = c.put(s, mesh(lathe([[0.5, 0], [0.46, 0.07], [0.33, 0.24], [0.26, 0.42], [0.1, 0.52], [0, 0.54]], 32), gold), tx, y0 + N * gap + 0.42, tz);
+    const bell = mesh(lathe([[0.5, 0], [0.46, 0.07], [0.33, 0.24], [0.26, 0.42], [0.1, 0.52], [0, 0.54]], 32), gold, 0, y0 + N * gap + 0.42, 0);
+    tower.add(bell);
     c.put(s, group(mesh(new THREE.CylinderGeometry(0.62, 0.7, 0.3, 32), c.mat('#c8d0e4', 0.25, 0.9)), mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.12, 32), head, 0, 0.2, 0)), 0.55, TOP + 0.15, 1.55);
     const hammer = group(mesh(new THREE.CylinderGeometry(0.075, 0.085, 2.3, 14), wood, 0, 0.95, 0), mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.15, 28).rotateZ(P / 2), head, 0, 2.05, 0));
     for (const x of [-1, 1]) hammer.add(mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.14, 28).rotateZ(P / 2), gold, x * 0.52, 2.05, 0));
     c.put(s, hammer, -0.6, 3, 0.6);
     s.p.fig.root.position.x = s.x - 0.75;
     s.t = -9;
-    return { lamps, bell, hammer, puck: 0, hit: -9, level: 0, ding: false, off: s.i * 0.23 };
+    return { tower, lamps, bell, hammer, puck: 0, hit: -9, level: 0, ding: false, off: s.i * 0.23 };
   });
   const level = (s: Stand) => {
     const u = (((c.t + S[s.i].off) / period) % 1) * 2;
@@ -1776,6 +1781,7 @@ function hamr(c: Ctx): Run {
         const f = s.p.fig;
         const e = c.t - s.t;
         const swinging = e < 0.75;
+        q.tower.position.y = -LOW * (1 - ease.outBack(clamp(c.t / 0.4)));
         // the lamp that runs up and down, or the shot going up
         let lv = s.ok === 0 && !swinging ? level(s) : -1;
         if (e > 0.16 && e < 1.6) {
