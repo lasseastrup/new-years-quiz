@@ -648,7 +648,8 @@ export class Coins {
   ) {
     this.drag = o.drag ?? 0;
     const n = Math.round((o.n ?? 200) * clamp(quality.tier.density, 0.4, 1));
-    const geo = o.geo ?? coinGeometry(0.23, 0.07, 10, 'flying');
+    // (some of them fly right past the lens, so they have to be round)
+    const geo = o.geo ?? coinGeometry(0.23, 0.07, 20, 'fine');
     for (const k of Object.keys(geo.attributes)) if (k !== 'position' && k !== 'normal') geo.deleteAttribute(k);
     const col = new Float32Array(geo.attributes.position.count * 3);
     const c = new THREE.Color(o.colors ? '#ffffff' : '#ffcf45');

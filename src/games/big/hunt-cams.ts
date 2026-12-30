@@ -20,6 +20,8 @@ const RISE = [0, 2.4, 5];
 const ASIDE = [0.4, 0.75, 1.1];
 /** It goes back to the normal place when that has been possible for this long (or the picture would bob up and down). */
 const CALM = 0.45;
+/** Across the lower edge of the picture: this is where the ground can come too close. */
+const EDGE = [-1, -0.5, 0, 0.5, 1];
 
 const head = new THREE.Vector3();
 const want = new THREE.Vector3();
@@ -304,12 +306,31 @@ export class Chaser {
     const t = this.time * 30;
     this.cam.position.set(this.pos.x + (Math.sin(t) + Math.sin(t * 1.7 + 1)) * 0.5 * s, this.pos.y + (Math.sin(t * 1.3 + 2) + Math.sin(t * 2.1)) * 0.5 * s, this.pos.z + (Math.sin(t * 1.1 + 4) + Math.sin(t * 1.9)) * 0.4 * s);
     this.cam.lookAt(this.look);
-    const fov = this.fov + this.kick;
-    if (Math.abs(this.cam.fov - fov) > 0.01 || this.cam.near !== o.clear) {
-      this.cam.fov = fov;
-      this.cam.near = o.clear;
-      this.cam.updateProjectionMatrix();
+    this.cam.fov = this.fov + this.kick;
+    this.sharpen(o.clear);
+  }
+
+  /**
+   * The camera has been moved or turned. What's closer to the lens than `clear` isn't drawn, but that mustn't go
+   * for the ground: on a slope one would look straight through it, and see stars below the moon.
+   */
+  sharpen(clear: number): void {
+    const { cam, field } = this;
+    cam.updateMatrixWorld(true);
+    const m = cam.matrixWorld.elements;
+    const { x, y, z } = cam.position;
+    const h = Math.tan((cam.fov * DEG) / 2);
+    let near = clear;
+    for (const k of EDGE) {
+      const w = k * h * cam.aspect;
+      const [dx, dy, dz] = [m[0] * w - m[4] * h - m[8], m[1] * w - m[5] * h - m[9], m[2] * w - m[6] * h - m[10]];
+      for (let t = 0.3; t <= near; t += 0.2) {
+        if (y + dy * t > field.ground(x + dx * t, z + dz * t) + 0.12) continue;
+        near = Math.max(0.15, t - 0.25);
+        break;
+      }
     }
-    this.cam.updateMatrixWorld(true);
+    cam.near = near;
+    cam.updateProjectionMatrix();
   }
 }

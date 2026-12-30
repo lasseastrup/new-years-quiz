@@ -46,7 +46,7 @@ function coinHeap(b: Build, gold: THREE.Material, gloss: THREE.Material, rng: Rn
     const r = Math.sqrt(rng.next()) * 0.97;
     const h = Math.sqrt(Math.max(0, 1 - r * r));
     const lean = (1 - h) * 1.1;
-    b.add(gold, coinGeometry(0.2, 0.06, 10, 'lying'), rng.chance(0.2) ? '#ffe08a' : GOLD, [at[0] + Math.cos(a) * r * rx, at[1] + h * ry + 0.02, at[2] + Math.sin(a) * r * rz], [Math.sin(a) * lean + rng.range(-0.4, 0.4), rng.range(0, 3), -Math.cos(a) * lean + rng.range(-0.4, 0.4)], rng.range(0.85, 1.15));
+    b.add(gold, coinGeometry(0.2, 0.06, 16, 'lying'), rng.chance(0.2) ? '#ffe08a' : GOLD, [at[0] + Math.cos(a) * r * rx, at[1] + h * ry + 0.02, at[2] + Math.sin(a) * r * rz], [Math.sin(a) * lean + rng.range(-0.4, 0.4), rng.range(0, 3), -Math.cos(a) * lean + rng.range(-0.4, 0.4)], rng.range(0.85, 1.15));
   }
   for (let i = 0; i < gems; i++) {
     const a = (i / gems) * 6.28 + rng.range(0, 0.7);
@@ -423,7 +423,7 @@ export class Hoard {
     for (let i = 0; i < 16; i++) {
       const a = rng.range(0, 6.28);
       const r = rng.range(1.02, 1.5);
-      b.add(mats.get('gold'), coinGeometry(0.2, 0.06, 10, 'lying'), GOLD, [Math.cos(a) * 1.75 * r, 0.05, Math.sin(a) * 1.35 * r], [rng.range(-0.15, 0.15), 0, rng.range(-0.15, 0.15)]);
+      b.add(mats.get('gold'), coinGeometry(0.2, 0.06, 16, 'lying'), GOLD, [Math.cos(a) * 1.75 * r, 0.05, Math.sin(a) * 1.35 * r], [rng.range(-0.15, 0.15), 0, rng.range(-0.15, 0.15)]);
     }
     for (const m of b.into(this.pile)) m.userData.noCast = trifle(m.material);
     this.pile.position.set(0, 0.1, -1.1);

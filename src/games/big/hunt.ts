@@ -1095,8 +1095,7 @@ export class HuntGame extends BigGame {
       c.cam.position.copy(pos);
       c.cam.lookAt(look);
       c.cam.fov = fov;
-      c.cam.updateProjectionMatrix();
-      c.cam.updateMatrixWorld(true);
+      c.sharpen(o.clear);
     }
   }
 
