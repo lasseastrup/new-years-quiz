@@ -177,13 +177,13 @@ export class RaceGame extends BigGame {
     this.brains = this.race.karts.map(() => new RaceBot(Math.random, 0.74 + Math.random() * 0.2));
     toyRim(...RIM[world]);
     const makes = shuffle([...MAKES]);
-    this.carts = this.race.karts.map((k, i) => new Cart(k, this.players.find((p) => p.index === i)!.fig, makes[i % makes.length]));
     // gold and silver mirror what's around them, and in the evening that turns a crown black
     for (const p of this.players)
       p.fig.root.traverse((o) => {
         const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
         if (m && m.metalness > 0.6) m.metalness = world === 'skov' ? 0.22 : 0.45;
       });
+    this.carts = this.race.karts.map((k, i) => new Cart(k, this.players.find((p) => p.index === i)!.fig, makes[i % makes.length]));
     this.wheels = new Wheels(this.carts);
     this.beams = new Beams(this.carts.length);
     this.lights(0);

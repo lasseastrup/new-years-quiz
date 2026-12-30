@@ -372,7 +372,7 @@ export class Thrift {
       }
       toySeen(n, c.root.position, k);
       // (the copy in one piece can fade; the one with the driver in it can't)
-      c.detail(n === own || (d < near && k > 0.99));
+      c.detail(n === own || (d < near && k > 0.99), d < 45 && k > 0.99);
     });
     let clear = 1;
     if (own >= 0) {
