@@ -887,6 +887,7 @@ export class RaceGame extends BigGame {
     this.view.join.kids = this.view.join.adults = 0;
     this.ownCamera = false;
     this.parked = true;
+    this.race.sweep();
     for (const f of this.view.own) f.reset();
     for (const t of TEAM_IDS) {
       this.monsters[t].stop();
