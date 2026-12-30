@@ -9,7 +9,7 @@ const BEAM_FRAG = /* glsl */ `
   uniform vec3 uCol; uniform float uK; varying vec2 vUv; varying vec3 vN; varying vec3 vV;
   void main() {
     float side = pow(abs(dot(normalize(vN), normalize(vV))), 2.2);
-    gl_FragColor = vec4(uCol, side * (0.05 + 0.5 * pow(vUv.y, 1.4)) * uK);
+    gl_FragColor = vec4(uCol, side * (0.05 + 0.5 * pow(max(vUv.y, 0.0), 1.4)) * uK);
   }`;
 
 export type LightBeam = THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;

@@ -509,7 +509,7 @@ function flames(pipes: readonly (readonly [number, number, number])[]): THREE.Me
       fragmentShader: /* glsl */ `
         uniform float uK; uniform vec3 uTip, uCore; varying vec2 vL;
         void main() {
-          float w = mix(1.0, 0.12, pow(vL.y, 0.8)); float x = abs(vL.x) / w;
+          float w = mix(1.0, 0.12, pow(max(vL.y, 0.0), 0.8)); float x = abs(vL.x) / w;
           float a = (1.0 - smoothstep(0.2, 1.0, x)) * (1.0 - smoothstep(0.55, 1.0, vL.y)) * smoothstep(0.0, 0.05, vL.y + 0.02);
           vec3 c = mix(uTip, uCore, (1.0 - smoothstep(0.0, 0.8, x + vL.y * 0.75)));
           gl_FragColor = vec4(c * 1.9, a * min(1.0, uK * 1.6));
@@ -647,9 +647,11 @@ export class Beams {
         fragmentShader: /* glsl */ `
           varying vec2 vC; varying float vK;
           void main() {
-            float v = vC.y; float c = 0.3 + 0.12 * v; float w = 0.2 + 0.24 * v;
-            float a = exp(-pow((vC.x - c) / w, 2.0)) + exp(-pow((vC.x + c) / w, 2.0));
-            a *= pow(1.0 - v, 1.5) * smoothstep(0.0, 0.05, v) * (1.0 - smoothstep(0.7, 1.0, abs(vC.x)));
+            // Along the strip's edge antialiasing reads the numbers a little outside it, and pow() of something negative isn't
+            // defined: many graphics cards answer with a black point, and that was a black line across the road in front of everybody.
+            float v = clamp(vC.y, 0.0, 1.0); float c = 0.3 + 0.12 * v; float w = 0.2 + 0.24 * v;
+            vec2 x = vec2(vC.x - c, vC.x + c) / w; vec2 lamp = exp(-x * x);
+            float a = (lamp.x + lamp.y) * pow(1.0 - v, 1.5) * smoothstep(0.0, 0.05, v) * (1.0 - smoothstep(0.7, 1.0, abs(vC.x)));
             gl_FragColor = vec4(vec3(1.0, 0.82, 0.52) * a * vK, 1.0);
           }`,
       }),

@@ -140,7 +140,7 @@ export class Fairy {
         fragmentShader: /* glsl */ `
           uniform float uGhost, uFlash, uTime; varying vec3 vC, vN, vV; varying float vLit, vWhat, vRun;
           void main() {
-            vec3 n = normalize(vN); float up = 0.55 + 0.45 * n.y; float f = pow(1.0 - max(0.0, dot(n, normalize(vV))), 2.5);
+            vec3 n = normalize(vN); float up = 0.55 + 0.45 * n.y; float f = pow(1.0 - clamp(dot(n, normalize(vV)), 0.0, 1.0), 2.5);
             float spec = pow(max(0.0, dot(n, normalize(vec3(0.3, 0.8, 0.5)))), 40.0);
             vec3 cold = vC * (0.3 + 0.35 * up) + spec * 0.8 + f * 0.25;
             vec3 hot = vC * (1.15 + 0.35 * up) + vec3(0.9) * spec + mix(vC, vec3(1.0), 0.55) * pow(1.0 - f, 5.0) * 0.34 + uFlash * (vC * 0.8 + 0.25);

@@ -469,7 +469,7 @@ export class Pads {
             // three fat arrows one after the other, each lighting up in turn
             float y = p.y / 1.55 + abs(p.x) * 0.42 + 10.0; float id = floor(y); float f = fract(y);
             float fw = fwidth(y) + 1e-4; float arrow = smoothstep(0.2 - fw, 0.2 + fw, f) * (1.0 - smoothstep(0.72 - fw, 0.72 + fw, f)) * (1.0 - smoothstep(size.x * 0.40 - w, size.x * 0.40 + w, abs(p.x))) * (1.0 - smoothstep(-0.42, -0.32, d));
-            float run = pow(0.5 + 0.5 * cos((id - uTime * 7.0) * 2.094), 3.0);
+            float run = pow(max(0.5 + 0.5 * cos((id - uTime * 7.0) * 2.094), 0.0), 3.0);
             vec3 c = uPlate * (0.75 + 0.5 * vP.y);
             c = mix(c, uArrow * (0.75 + 1.5 * run + vHot * 2.0), arrow);
             c = mix(c, uEdge * (1.3 + 0.5 * sin(uTime * 5.0) + vHot * 2.0), rim);
