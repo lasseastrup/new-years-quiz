@@ -47,9 +47,9 @@ interface Cell {
   /** Whether it has been seen, and what it says. */
   met: boolean;
   text: string;
-  /** How wide the name is in full size, and in which look (pixel letters are wide). */
+  /** The name that's in it now (or both, when two share a picture), and how wide that is in full size. */
+  names: string;
   wide: number;
-  look: string;
   /** In the countdown: it has gone up over the figure's head. */
   up: boolean;
   /** Where the middle of the name is in the picture, and how big it is (null = put it right in its place). */
@@ -95,7 +95,7 @@ export class Cells {
         root.append(el('div', 'me-veil'), el('div', 'me-frame'), el('div', 'me-band'), line, name, el('div', 'me-tick', '✔'));
         layer.appendChild(root);
         const alone = p.bot ? ROBOT.first + i * ROBOT.next : o.able(p) ? Infinity : UNABLE;
-        return { p, root, line, name, ready: false, alone, met: false, text: '', wide: 0, look: '', up: false, at: null, box: '', spot: '' };
+        return { p, root, line, name, ready: false, alone, met: false, text: '', names: '', wide: 0, up: false, at: null, box: '', spot: '' };
       });
     this.sign.classList.toggle('two', view.count === 2);
     layer.appendChild(this.sign);
@@ -202,10 +202,9 @@ export class Cells {
     root.classList.toggle('tall', tall);
     // two who share a picture have both their names in it
     const pair = this.view.join[p.team] > 0.5 ? this.cells.filter((x) => x.p.team === p.team) : [c];
-    const look = `${this.layer.dataset.style ?? ''}|${pair.length}`;
-    if (look !== c.look) {
-      c.look = look;
-      name.firstElementChild!.textContent = pair.map((x) => x.p.name).join(' & ');
+    const names = pair.map((x) => x.p.name).join(' & ');
+    if (names !== c.names) {
+      c.names = name.firstElementChild!.textContent = names;
       c.wide = name.offsetWidth;
       // (right in its new place: a longer one would slide in from outside the picture)
       c.at = null;
