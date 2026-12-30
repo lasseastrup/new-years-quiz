@@ -532,17 +532,19 @@ const HATS: Record<Exclude<HatId, 'none'>, Hatter> = {
     }
     top.computeVertexNormals();
     m.add(smoothed(top, 1.4), (_x, h, _z, o) => void o.set('#ffffff').multiplyScalar(0.86 + 0.14 * soft(0.32, 0.5, h)), { of: 'cotton', rough: 0.92, fine: 0.8 }, [0, 0, -0.02]);
-    // the tools
-    m.add(tube([[-0.36, 0.13, 0.33], [-0.4, 0.33, 0.37], [-0.43, 0.5, 0.41]], () => 0.0165, { sides: 9, rings: 12 }), '#d9a05c', 'wood');
-    m.add(ball(0.075, 20, 14), '#d9a05c', 'wood', [-0.445, 0.575, 0.425], [0.2, -0.75, 0.15], [0.78, 1.15, 0.3]);
-    m.add(tube([[-0.24, 0.13, 0.42], [-0.265, 0.27, 0.455], [-0.285, 0.4, 0.485]], () => 0.017, { sides: 9, rings: 10 }), times(c.main, 0.9), 'patent');
+    // the tools: over the ear, where they don't hang down in front of an eye (and just outside the puff)
+    const aside = ([x, h, z]: V3): V3 => [x * C(0.22) - z * S(0.22), h + 0.045, z * C(0.22) + x * S(0.22)];
+    const stick = (...at: V3[]) => at.map(aside);
+    m.add(tube(stick([-0.36, 0.13, 0.33], [-0.437, 0.33, 0.404], [-0.474, 0.5, 0.452]), () => 0.0165, { sides: 9, rings: 12 }), '#d9a05c', 'wood');
+    m.add(ball(0.075, 20, 14), '#d9a05c', 'wood', aside([-0.486, 0.575, 0.464]), [0.2, -0.97, 0.15], [0.78, 1.15, 0.3]);
+    m.add(tube(stick([-0.24, 0.13, 0.42], [-0.274, 0.27, 0.47], [-0.3, 0.4, 0.512]), () => 0.017, { sides: 9, rings: 10 }), times(c.main, 0.9), 'patent');
     for (let i = 0; i < 4; i++) {
       const a = (i / 4) * PI;
       const loop: V3[] = [];
       for (let k = 0; k <= 10; k++) {
         const q = (k / 10) * PI * 2;
         const w = S(q / 2) ** 1.2 * S(q) * 0.066;
-        loop.push([-0.285 - 0.018 * (1 - C(q)) * 0.6 + C(a) * w, 0.4 + 0.088 * (1 - C(q)), 0.485 + 0.012 * (1 - C(q)) + S(a) * w]);
+        loop.push(aside([-0.3 - 0.018 * (1 - C(q)) * 0.6 + C(a) * w, 0.4 + 0.088 * (1 - C(q)), 0.512 + 0.012 * (1 - C(q)) + S(a) * w]));
       }
       m.add(tube(loop, () => 0.0042, { sides: 5, rings: 30 }), '#e6ebf5', 'steel');
     }

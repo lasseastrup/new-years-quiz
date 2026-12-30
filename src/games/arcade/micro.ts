@@ -576,7 +576,7 @@ export class MicroGame extends ArcadeGame implements Ctx {
   private async sayIt(m: Micro, line: string): Promise<void> {
     const kurt = this.show.kurt;
     if (this.double) await kurt.say(HURLUM.double, { bubble: false });
-    if (this.now === m && this.step !== 'result') await kurt.say(line, { bubble: false });
+    if (this.alive && this.phase === 'play' && this.now === m && this.step !== 'result') await kurt.say(line, { bubble: false });
   }
 
   /** The tiny games in a new order: those that haven't been played this evening come first. */
