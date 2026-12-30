@@ -3,6 +3,7 @@ import type { Show } from '../../engine/show.ts';
 import { disposeObject } from '../../engine/textures.ts';
 import { ease, type Ease } from '../../engine/util.ts';
 import { Particles } from '../../games/race/fx.ts';
+import { over } from '../tivoli/route.ts';
 import type { CubeHome } from './homes.ts';
 import { Surprise } from './surprise.ts';
 
@@ -57,9 +58,13 @@ export abstract class Stage3D extends Surprise<CubeHome> {
     const p0 = r.pos.clone();
     const t0 = r.target.clone();
     const f0 = c.fov;
+    // (the last thing from the KAOS package may have left us on the other side of the houses)
+    const mid = id === 1 ? over(p0, pos) : null;
+    const path = mid && new THREE.CatmullRomCurve3([p0, mid, pos.clone()]);
     return this.tl.tween(secs, (k) => {
       if (id !== this.camId) return;
-      r.pos.lerpVectors(p0, pos, k);
+      if (path) path.getPoint(k, r.pos);
+      else r.pos.lerpVectors(p0, pos, k);
       r.target.lerpVectors(t0, look, k);
       if (f0 !== fov || c.fov !== fov) {
         c.fov = f0 + (fov - f0) * k;

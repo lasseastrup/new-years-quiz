@@ -7,7 +7,7 @@ import { BOARD2_UPGRADES as KAOS, upgradeLine, type Upgrade } from '../content/u
 import { DEFAULT_INTENSITY } from '../engine/audio.ts';
 import { CamRig } from '../engine/camrig.ts';
 import { disposeObject, textMesh } from '../engine/textures.ts';
-import { clamp, el, esc, ease, lerp, pick, rand, shuffle } from '../engine/util.ts';
+import { clamp, el, esc, ease, pick, rand, shuffle } from '../engine/util.ts';
 import type { Show } from '../engine/show.ts';
 import { resultTeams, type CellResult } from '../games/common.ts';
 import { face } from '../ui/faces.ts';
@@ -18,6 +18,7 @@ import type { Cube, CubeHome } from './surprises/homes.ts';
 import { ROCKET_FLIGHT } from '../spectacle/rocket.ts';
 import { BOX, type FieldBox } from './tivoli/boxes.ts';
 import { dropFair, hideFair, takeFair, type Fair } from './tivoli/fair.ts';
+import { over } from './tivoli/route.ts';
 
 type V3 = [number, number, number];
 
@@ -171,6 +172,7 @@ export class Board3D extends BoardScene {
         void this.rig.to(CAM_POS, CAM_TARGET, 2.2, ease.inOutCubic);
         this.fair.crew.gone();
         this.fair.crew.scatter();
+        this.settled = true;
         await this.wait(2.1);
         if (this.testing) await this.surpriseThem();
       }
@@ -365,6 +367,7 @@ export class Board3D extends BoardScene {
     fair.crew.visible = true;
     fair.crew.gone();
     fair.crew.arrive();
+    this.settled = true;
     a.play('cheer', { vol: 0.5 });
     fair.crowd.cheer('all', 1);
     fair.crowd.startWave();
@@ -621,14 +624,14 @@ export class Board3D extends BoardScene {
     if (this.ups < KAOS.length) {
       // ended early: the rest of the KAOS-PAKKE goes in all at once
       await this.say(LINES.b2rest);
-      void this.rig.to(WIDE_POS, WIDE_TARGET, 2.6, ease.inOutCubic);
+      void this.fly(WIDE_POS, WIDE_TARGET, 2.6);
       for (let i = this.ups; i < KAOS.length; i++) {
         void this.install(i, 'fast');
         await this.wait(0.36);
       }
       await this.wait(1.6);
     } else {
-      await this.rig.to(WIDE_POS, WIDE_TARGET, 2.6, ease.inOutCubic);
+      await this.fly(WIDE_POS, WIDE_TARGET, 2.6);
     }
     this.meter.classList.add('done');
     this.meter.querySelector('.k3-label')!.innerHTML = '<span>🤯 KAOS-PAKKEN</span><b>FÆRDIG ✔</b>';
@@ -810,7 +813,8 @@ export class Board3D extends BoardScene {
         k.root.position.copy(kurt);
         k.root.rotation.set(0, KURT_YAW, 0);
         k.root.scale.setScalar(1);
-        void this.rig.to(CAM_POS, CAM_TARGET, this.rig.pos.distanceTo(new THREE.Vector3(...CAM_POS)) < 0.1 ? 0 : 1.1);
+        if (this.rig.pos.distanceTo(new THREE.Vector3(...CAM_POS)) < 0.1) void this.rig.to(CAM_POS, CAM_TARGET, 0);
+        else void this.fly(CAM_POS, CAM_TARGET, 1.1);
       },
       cubes: () => [...this.blocks.values()].map((b) => ({ key: b.cell.key, col: b.cell.c, row: b.cell.r, box: b.box, mesh: b.mesh, home: b.home, yaw: b.yaw, color: b.cell.cat.color, used: !!this.used[b.cell.key] })),
       fair,
@@ -829,7 +833,7 @@ export class Board3D extends BoardScene {
     if (this.ups >= this.due) {
       if (paid) {
         this.fair.crew.scatter();
-        await this.rig.to(CAM_POS, CAM_TARGET, 1.1, ease.inOutCubic);
+        await this.fly(CAM_POS, CAM_TARGET, 1.1);
       }
       return;
     }
@@ -879,18 +883,11 @@ export class Board3D extends BoardScene {
     await this.fly(CAM_POS, CAM_TARGET, 1.3);
   }
 
-  /** To something, or home again: over the roofs, if it's on the other side of the houses or the board is in the way. */
+  /** To something, or home again – in an arc over everything, if there's something in the way. */
   private fly(pos: THREE.Vector3Tuple, target: THREE.Vector3Tuple, secs: number): Promise<void> {
-    const to = new THREE.Vector3(...pos);
     const { rig } = this;
-    const beyond = (p: THREE.Vector3) => Math.hypot(p.x, p.z - 5) > 40;
-    // (the board stands at z = 0)
-    const k = rig.pos.z / (rig.pos.z - to.z);
-    const through = k > 0 && k < 1 && Math.abs(lerp(rig.pos.x, to.x, k)) < 12;
-    if (!through && !beyond(to) && !beyond(rig.pos)) return rig.to(pos, target, secs, ease.inOutCubic);
-    const mid = rig.pos.clone().lerp(to, 0.52);
-    mid.y = Math.max(mid.y, 26);
-    return rig.path([mid, to], target, secs * 1.3, ease.inOutCubic);
+    const mid = over(rig.pos, new THREE.Vector3(...pos));
+    return mid ? rig.path([mid, pos], target, secs * 1.3, ease.inOutCubic) : rig.to(pos, target, secs, ease.inOutCubic);
   }
 
   /** Extra fun the moment some upgrades arrive (the delays match their fade-ins in the spectacle). */

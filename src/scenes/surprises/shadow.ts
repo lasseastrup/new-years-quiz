@@ -56,6 +56,8 @@ export class Shadow extends Stage3D {
     a.setIntensity(0.1, 0.8);
 
     // ── steps ──
+    // (seen from up where the mirror ball has just been hung: that's the last one before this. In a shorter round it's something else)
+    void this.cam(V(7.5, 17, 21.5), V(-1, 6.4, -2), 1.3);
     this.hops = this.home.cubes().map((c) => ({ c, y: 0, v: 0, wait: 0, shake: 0 }));
     for (const h of this.hops) this.home.hold(h.c, true);
     this.hopping = true;
