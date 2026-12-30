@@ -42,16 +42,18 @@ export const wind = WIND;
 
 /** Bend a surface by a height that is only known point by point (the names can't clash with three's). */
 export const BUMP = /* glsl */ `
-  vec3 sBump(vec3 pos, vec3 n, float h, float k) {
+  // (dh = how much higher it is one pixel to the right, and one pixel up)
+  vec3 sBump(vec3 pos, vec3 n, vec2 dh) {
     vec3 sx = dFdx(pos); vec3 sy = dFdy(pos);
     vec3 r1 = cross(sy, n); vec3 r2 = cross(n, sx);
     float det = dot(sx, r1);
-    vec3 g = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
+    vec3 g = sign(det) * (dh.x * r1 + dh.y * r2);
     // on the very edge of a triangle there may be nothing to measure (0/0 would leave a hole in the picture)
-    vec3 b = abs(det) * n - k * g;
+    vec3 b = abs(det) * n - g;
     float l = dot(b, b);
     return l > 1e-26 ? b * inversesqrt(l) : n;
   }
+  vec3 sBump(vec3 pos, vec3 n, float h, float k) { return sBump(pos, n, vec2(dFdx(h), dFdy(h)) * k); }
 `;
 
 /**

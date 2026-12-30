@@ -7,6 +7,7 @@ import { TEAM_IDS } from '../../engine/state.ts';
 import { el, esc } from '../../engine/util.ts';
 import type { Player } from '../arcade/arcade.ts';
 import type { ArcadeView } from '../arcade/view.ts';
+import { TAG_LOW, tagRoom } from './cells.ts';
 import type { HuntField } from './hunt-field.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -233,6 +234,8 @@ export class HuntHud {
     const on = (cx: number, cy: number, rx: number, ry: number) => Math.abs(x - cx) < rx + w / 2 && Math.abs(y - 25 - cy) < ry + 17;
     if (e.tipWide && on(r.w / 2, r.h - (r.h > 700 || p.index > 1 ? 112 : 50), e.tipWide / 2, 30)) return false;
     if (!e.gauge.classList.contains('off') && on(p.team === 'kids' ? 125 : r.w - 125, r.h - 123, 84, 96)) return false;
+    const own = tagRoom(p.name) / 2;
+    if (on(p.team === 'kids' ? own : r.w - own, TAG_LOW / 2, own, TAG_LOW / 2)) return false;
     return !on(960 - r.x, 540 - r.y, 98, 98) && !this.taken.some(([mx, my]) => on(mx, my, 34, 34));
   }
 
@@ -305,8 +308,11 @@ export class HuntHud {
     const words = e.tipWide && y > r.h - 196 ? e.tipWide / 2 + 52 : 0;
     if (Math.abs(ex) > 0.12) e.beside[kind] = Math.sign(ex);
     if (Math.abs(x - r.w / 2) < words) x = r.w / 2 + e.beside[kind] * words;
-    const gauge = (p.team === 'kids' ? x : r.w - x) < 270 && !e.gauge.classList.contains('off');
+    const out = p.team === 'kids' ? x : r.w - x;
+    const gauge = out < 270 && !e.gauge.classList.contains('off');
     if (gauge) y = Math.min(y, r.h - 284);
+    // (under one's own name in the corner)
+    if (out < tagRoom(p.name) + 40) y = Math.max(y, TAG_LOW + 70);
     const [gx, gy] = [r.x + x - 960, r.y + y - 540];
     const d = Math.hypot(gx, gy);
     if (d < 172 && d > 1) {

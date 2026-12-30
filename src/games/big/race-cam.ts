@@ -70,7 +70,8 @@ export class Chase {
     cam.lookAt(this.look);
     this.roll += ((k.racing && !k.fly ? -k.steer * 0.016 - k.drift * 0.045 : 0) - this.roll) * damp(5, dt);
     cam.rotateZ(this.roll);
-    if (Math.abs(cam.fov - this.fov) > 0.01) cam.fov = this.fov;
+    // (a close-up while they look into the camera)
+    cam.fov = lerp(this.fov, 33, smoothstep(this.face, 0, 1));
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld();
   }
@@ -112,8 +113,12 @@ export class Chase {
       const a = this.yaw + this.face * 2.55 * (k.lat > 0 ? 1 : -1);
       const e = smoothstep(this.face, 0, 1);
       const r = lerp(this.far, 4.5, e);
-      this.pos.set(k.pos.x - Math.sin(a) * r, this.y + lerp(this.high, 2.15, e), k.pos.z - Math.cos(a) * r);
-      this.look.set(k.pos.x + Math.sin(this.yaw) * 7.5 * (1 - e), this.y + lerp(1.45, 1.55, e), k.pos.z + Math.cos(this.yaw) * 7.5 * (1 - e));
+      // (one sits high in an armchair and low in a clog, but the faces are equally high in the pictures)
+      const seat = cart.model.seat[1];
+      this.pos.set(k.pos.x - Math.sin(a) * r, this.y + lerp(this.high, seat + 1, e), k.pos.z - Math.cos(a) * r);
+      // (it looks down the road only when it's well round behind: before that, one would slip out of one's own picture, if it's a tall one)
+      const ahead = 7.5 * Math.max(0, Math.cos(a - this.yaw)) ** 4;
+      this.look.set(k.pos.x + Math.sin(this.yaw) * ahead, this.y + lerp(1.45, seat + 0.4, e), k.pos.z + Math.cos(this.yaw) * ahead);
       return;
     }
     const [sn, cs] = [Math.sin(this.yaw), Math.cos(this.yaw)];

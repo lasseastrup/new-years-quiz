@@ -566,7 +566,7 @@ export class Beam {
           }`,
         fragmentShader: `uniform vec3 uCol; uniform float uA; uniform float uTime; varying vec2 vU; varying float vF;
           void main() {
-            float up = pow(1.0 - vU.y, 1.6);
+            float up = pow(max(1.0 - vU.y, 0.0), 1.6);
             float swirl = 0.72 + 0.28 * sin(vU.x * 18.85 + vU.y * 34.0 - uTime * 5.0);
             float a = uA * up * smoothstep(0.0, 0.9, vF) * swirl;
             gl_FragColor = vec4(uCol * 1.15, a);

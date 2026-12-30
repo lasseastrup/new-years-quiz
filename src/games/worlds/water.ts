@@ -50,7 +50,7 @@ const FRAG = /* glsl */ `
     vec3 sky = mix(uHorizon, uTop, pow(clamp(r.y * 1.25, 0.0, 1.0), 0.7));
     vec2 rf = normalize(r.xz + 1e-5); vec2 sf = normalize(uSunDir.xz + 1e-5);
     sky += uSide * pow(max(dot(rf, sf) * 0.5 + 0.5, 0.0), 3.0) * exp(-r.y * 4.0);
-    float fres = 0.03 + 0.97 * pow(1.0 - max(dot(n, v), 0.0), 5.0);
+    float fres = 0.03 + 0.97 * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 5.0);
     vec3 body = mix(uShallow, uDeep, thick);
     // light through the top of the waves
     body += uShallow * smoothstep(0.55, 0.85, h0) * 0.22 * (1.0 - thick * 0.6);

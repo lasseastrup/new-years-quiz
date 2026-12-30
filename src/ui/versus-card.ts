@@ -50,7 +50,7 @@ const HOW_ROOM = 1850;
 
 export class VersusCard {
   readonly root: HTMLElement;
-  private rows: { p: CardPlayer; box: HTMLElement; pill: HTMLElement; pic: HTMLElement; ready: boolean }[] = [];
+  private rows: { p: CardPlayer; box: HTMLElement; pill: HTMLElement; pic: HTMLElement; ready: boolean; own: boolean }[] = [];
   private readonly hows = el('div', 'vc-hows');
   private hinted = '';
   /** "Is the wrong one lighting up?", when controllers have come or gone. */
@@ -83,7 +83,7 @@ export class VersusCard {
         const pill = el('div', 'vc-pill');
         box.append(pic, el('div', 'vc-name', esc(p.member.name)), pill);
         row.appendChild(box);
-        this.rows.push({ p, box, pill, pic, ready: false });
+        this.rows.push({ p, box, pill, pic, ready: false, own: false });
       });
       this.root.appendChild(side);
     }
@@ -182,6 +182,7 @@ export class VersusCard {
       return false;
     }
     this.makeReady(r);
+    r.own = true;
     if (this.allReady) {
       // (everybody has seen their own figure cheer, so the controllers are where they should be)
       this.show.input.shaken = false;
@@ -191,7 +192,7 @@ export class VersusCard {
   }
 
   private wait(r: VersusCard['rows'][number]): void {
-    r.ready = false;
+    r.ready = r.own = false;
     r.box.classList.remove('ready');
     this.photo(r.p, r.pic, false);
   }
@@ -205,6 +206,12 @@ export class VersusCard {
 
   get allReady(): boolean {
     return this.rows.every((r) => r.ready);
+  }
+
+  /** Has this one pressed, and not just been skipped by the host? (null = nobody has: the host was in a hurry) */
+  pressed(team: TeamId, slot: Slot): boolean | null {
+    const own = this.rows.filter((r) => r.own);
+    return own.length ? own.some((r) => r.p.member.team === team && r.p.slot === slot) : null;
   }
 
   /** Resolves when everybody has pressed (or the host said go). */

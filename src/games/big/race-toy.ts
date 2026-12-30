@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { NOISE3 } from '../../engine/gfx/fur.ts';
 import { BUMP } from '../../engine/gfx/surface.ts';
 import type { Paint, V3 } from '../../figures/shapes.ts';
+import { STUFF } from '../../figures/stuff.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  What the vehicles, the wheels and the things from the boxes are made of.
@@ -258,47 +259,61 @@ export class Toy {
 type Attr = 'position' | 'normal' | 'color' | 'toy' | 'grain';
 const WIDTH: Record<Attr, number> = { position: 3, normal: 3, color: 3, toy: 4, grain: 1 };
 
-/** A figure as it sits right now, in one piece and in the space of `within`. */
+/**
+ * A figure as it sits right now, in one piece and in the space of `within`. Its
+ * body hangs on bones, so every point goes where they take it. Only what's solid
+ * comes along: a face is moved about by its own shader, glass and light are seen
+ * through, and an outline is drawn inside out.
+ */
 export function freeze(root: THREE.Object3D, within: THREE.Object3D): THREE.BufferGeometry {
   within.updateWorldMatrix(true, false);
   root.updateMatrixWorld(true);
   const back = within.matrixWorld.clone().invert();
   const out: Record<Attr, number[]> = { position: [], normal: [], color: [], toy: [], grain: [] };
+  const idx: number[] = [];
   const m = new THREE.Matrix4();
   const n = new THREE.Matrix3();
   const v = new THREE.Vector3();
+  const tip = new THREE.Vector3();
   const seen = (o: THREE.Object3D): boolean => {
     for (let q: THREE.Object3D | null = o; q && q !== root; q = q.parent) if (!q.visible) return false;
     return true;
   };
   root.traverse((o) => {
-    const mesh = o as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
-    if (!mesh.isMesh || !seen(mesh) || Array.isArray(mesh.material)) return;
+    const mesh = o as THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>;
+    if (!mesh.isMesh || !mesh.geometry.attributes.aSurf || !seen(mesh)) return;
     const mat = mesh.material;
+    if (mat.transparent || mat.side === THREE.BackSide) return;
     const g = mesh.geometry;
-    const p = g.attributes.position;
-    const q = g.attributes.normal;
-    // (outlines are drawn inside out, and a face is a picture: neither can come along)
-    if (!p || !q || mat.side === THREE.BackSide || mat.transparent || (mat as unknown as { isShaderMaterial?: boolean }).isShaderMaterial) return;
-    const c = g.attributes.color;
+    const { position: p, normal: q, color: c, aSurf: s } = g.attributes;
+    const skin = mesh instanceof THREE.SkinnedMesh ? mesh : null;
+    const from = out.grain.length;
     m.multiplyMatrices(back, mesh.matrixWorld);
     n.getNormalMatrix(m);
-    const count = g.index ? g.index.count : p.count;
-    const [r, gg, b] = [mat.color?.r ?? 1, mat.color?.g ?? 1, mat.color?.b ?? 1];
-    for (let k = 0; k < count; k++) {
-      const i = g.index ? g.index.getX(k) : k;
-      v.fromBufferAttribute(p, i).applyMatrix4(m);
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i);
+      tip.fromBufferAttribute(q, i);
+      if (skin) {
+        // (a direction turns with the bones, too: they take a point just off the surface along)
+        tip.multiplyScalar(0.01).add(v);
+        skin.applyBoneTransform(i, v);
+        skin.applyBoneTransform(i, tip);
+        tip.sub(v);
+      }
+      v.applyMatrix4(m);
+      tip.applyMatrix3(n).normalize();
       out.position.push(v.x, v.y, v.z);
-      v.fromBufferAttribute(q, i).applyMatrix3(n).normalize();
-      out.normal.push(v.x, v.y, v.z);
-      if (c && mat.vertexColors) out.color.push(Math.min(1, c.getX(i) * r), Math.min(1, c.getY(i) * gg), Math.min(1, c.getZ(i) * b));
-      else out.color.push(r, gg, b);
-      out.toy.push(mat.roughness ?? 0.8, mat.metalness ?? 0, 0, 0);
+      out.normal.push(tip.x, tip.y, tip.z);
+      out.color.push(c.getX(i), c.getY(i), c.getZ(i));
+      out.toy.push(s.getY(i), s.getZ(i) * mat.metalness, s.getW(i), s.getX(i) === STUFF.glow.grain ? 1 : 0);
       out.grain.push(0);
     }
+    const list = g.index!;
+    for (let k = 0; k < list.count; k++) idx.push(from + list.getX(k));
   });
   const g = new THREE.BufferGeometry();
   for (const k of Object.keys(WIDTH) as Attr[]) g.setAttribute(k, new THREE.Float32BufferAttribute(out[k], WIDTH[k]));
+  g.setIndex(idx);
   return g;
 }
 
@@ -308,14 +323,22 @@ export function freeze(root: THREE.Object3D, within: THREE.Object3D): THREE.Buff
  * It's what one sees of a vehicle far away, and what throws its shadow.
  */
 export function rough(list: readonly { geo: THREE.BufferGeometry; at?: THREE.Matrix4 }[], cell: number): THREE.BufferGeometry {
-  const at = new Map<string, number>();
+  const at = new Map<number, number>();
   const sum: Record<Attr, number[]> = { position: [], normal: [], color: [], toy: [], grain: [] };
   const many: number[] = [];
   const idx: number[] = [];
-  const known = new Set<string>();
+  const known = new Set<number>();
   const v = new THREE.Vector3();
   const n = new THREE.Vector3();
   const nm = new THREE.Matrix3();
+  const box = (x: number) => Math.round(x / cell) + 128;
+  const tone = (x: number) => Math.min(3, Math.round(x * 3));
+  // (a driver has a hundred thousand points: so numbers as keys, and nothing made anew for each of them)
+  const add = (to: number[], i: number, x: number, y: number, z: number) => {
+    to[i] = (to[i] ?? 0) + x;
+    to[i + 1] = (to[i + 1] ?? 0) + y;
+    to[i + 2] = (to[i + 2] ?? 0) + z;
+  };
   for (const { geo, at: m } of list) {
     const a = geo.attributes as unknown as Record<Attr, THREE.BufferAttribute>;
     if (m) nm.getNormalMatrix(m);
@@ -329,26 +352,26 @@ export function rough(list: readonly { geo: THREE.BufferGeometry; at?: THREE.Mat
       }
       const [ax, ay, az] = [Math.abs(n.x), Math.abs(n.y), Math.abs(n.z)];
       const face = ax > ay && ax > az ? (n.x > 0 ? 0 : 1) : ay > az ? (n.y > 0 ? 2 : 3) : n.z > 0 ? 4 : 5;
-      const key = `${Math.round(v.x / cell)},${Math.round(v.y / cell)},${Math.round(v.z / cell)},${face},${Math.round(a.color.getX(i) * 3)}${Math.round(a.color.getY(i) * 3)}${Math.round(a.color.getZ(i) * 3)}`;
+      const [r, g, b] = [a.color.getX(i), a.color.getY(i), a.color.getZ(i)];
+      const key = (((((box(v.x) * 256 + box(v.y)) * 256 + box(v.z)) * 6 + face) * 4 + tone(r)) * 4 + tone(g)) * 4 + tone(b);
       let k = at.get(key);
-      if (k === undefined) {
-        at.set(key, (k = many.length));
-        many.push(0);
-        for (const name of Object.keys(WIDTH) as Attr[]) for (let c = 0; c < WIDTH[name]; c++) sum[name].push(0);
-      }
+      if (k === undefined) at.set(key, (k = many.push(0) - 1));
       many[k]++;
-      const add = (name: Attr, ...w: number[]) => w.forEach((q, c) => (sum[name][k! * WIDTH[name] + c] += q));
-      add('position', v.x, v.y, v.z);
-      add('normal', n.x, n.y, n.z);
-      add('color', a.color.getX(i), a.color.getY(i), a.color.getZ(i));
-      add('toy', a.toy.getX(i), a.toy.getY(i), a.toy.getZ(i), a.toy.getW(i));
+      add(sum.position, k * 3, v.x, v.y, v.z);
+      add(sum.normal, k * 3, n.x, n.y, n.z);
+      add(sum.color, k * 3, r, g, b);
+      add(sum.toy, k * 4, a.toy.getX(i), a.toy.getY(i), a.toy.getZ(i));
+      sum.toy[k * 4 + 3] = (sum.toy[k * 4 + 3] ?? 0) + a.toy.getW(i);
+      sum.grain[k] ??= 0;
       to.push(k);
     }
-    const count = geo.index ? geo.index.count : a.position.count;
-    for (let i = 0; i < count; i += 3) {
-      const [p, q, r] = [0, 1, 2].map((c) => to[geo.index ? geo.index.getX(i + c) : i + c]);
+    const order = geo.index;
+    const corner = (i: number) => to[order ? order.getX(i) : i];
+    for (let i = 0; i < (order ? order.count : to.length); i += 3) {
+      const [p, q, r] = [corner(i), corner(i + 1), corner(i + 2)];
       if (p === q || q === r || r === p) continue;
-      const key = [p, q, r].sort((x, y) => x - y).join();
+      const [low, high] = [Math.min(p, q, r), Math.max(p, q, r)];
+      const key = (low * 2 ** 17 + (p + q + r - low - high)) * 2 ** 17 + high;
       if (known.has(key)) continue;
       known.add(key);
       idx.push(p, q, r);

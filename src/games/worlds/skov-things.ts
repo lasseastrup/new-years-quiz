@@ -619,7 +619,7 @@ export class Ice {
             vec3 n = normalize(vec3((mNoise(q * 0.9) - 0.5) * 0.035 + (mNoise(q * 4.0) - 0.5) * 0.03 * calm, 1.0, (mNoise(q * 0.9 + 7.0) - 0.5) * 0.035 + (mNoise(q * 4.0 + 3.0) - 0.5) * 0.03 * calm));
             vec3 d = reflect(v, n); d.y = max(d.y, 0.01);
             vec3 sky = mix(uHor, uMid, smoothstep(0.0, 0.24, d.y)); sky = mix(sky, uTop, smoothstep(0.16, 0.8, d.y));
-            float fr = 0.25 + 0.75 * pow(1.0 - max(dot(-v, n), 0.0), 3.0);
+            float fr = 0.25 + 0.75 * pow(1.0 - clamp(dot(-v, n), 0.0, 1.0), 3.0);
             vec3 col = vec3(0.012, 0.045, 0.085) + (sky * 0.55 + lights(d) * 1.15) * fr;
             col += vec3(0.85, 0.92, 1.0) * (pow(max(dot(d, uMoon), 0.0), 1300.0) * 1.3 + pow(max(dot(d, uMoon), 0.0), 60.0) * 0.12);
             // cracks, scratches from skates, and snow that has blown in from the bank

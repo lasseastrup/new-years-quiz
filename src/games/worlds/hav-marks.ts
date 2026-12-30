@@ -297,7 +297,7 @@ const BEAM = {
     void main() {
       // thick in the middle, nothing at the edge: a cone of lit air
       float body = pow(abs(dot(normalize(vN), normalize(cameraPosition - vW))), 1.8);
-      float far = pow(1.0 - vX, 1.7);
+      float far = pow(max(1.0 - vX, 0.0), 1.7);
       gl_FragColor = vec4(uColor * body * far * uPower, 1.0);
     }`,
 };

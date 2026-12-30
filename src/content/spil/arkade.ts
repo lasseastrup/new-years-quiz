@@ -50,3 +50,15 @@ export const SKIFT_TEKST = {
   stick: 'pinden',
   found: 'KLAR!',
 };
+
+/** På skærmen, når billedet har delt sig (Skattejagten og Racerløbet): alle finder deres eget felt og trykker, før der tælles ned. */
+export const FELT_TEKST = {
+  find: 'FIND DIG SELV!',
+  you: 'Det er dig!',
+  press: 'Tryk',
+  ready: '✔ KLAR!',
+  robot: '🤖 Robot',
+  /** … og hvis nogen lader vente på sig: "Vi mangler Karla og Simon". */
+  missing: 'Vi mangler',
+  and: 'og',
+};

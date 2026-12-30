@@ -311,6 +311,11 @@ Somebody lives in each world, and they all interfere: **Misser** the cat (Stuen)
 bear (Slikland), **Børge** the snow troll (Skoven), **Birthe** the octopus (Havet) and **Zorp** in his
 flying saucer (Månen).
 
+**Which picture is mine?** Skattejagt and Racerløbet split the screen: four pictures, or two when it's one
+against one. Before the countdown everybody meets their own figure with their name and their own button on it,
+and presses. If somebody doesn't, the TV says who after 12 seconds, and Next starts without waiting. The name
+stays in the corner of the picture for the whole game.
+
 **🔍 Skattejagt.** Two treasures are buried at a time. The detector goes from cold to BRÆNDER (the kids'
 also points the way), and after 10 seconds a pillar of light helps. Hammer A to dig (partners share the
 work), and carry the chest home to your tent: two carry almost as fast as you can run. B throws the chest

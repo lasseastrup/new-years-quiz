@@ -41,6 +41,7 @@ const flat = (a: THREE.Vector3, b: THREE.Vector3): number => Math.hypot(a.x - b.
 
 const v0 = new THREE.Vector3();
 const v1 = new THREE.Vector3();
+const v2 = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0);
 
 /** The detector's colours, from ice to fire. */
@@ -92,6 +93,8 @@ export class HuntGame extends BigGame {
   /** 0 = everybody sees the same big picture (`wide`), 1 = their own cameras. */
   private swoop = 0;
   private readonly wide = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 44 };
+  /** 1 = everybody's camera looks them in the face (they're finding out which picture is theirs), 0 = from behind, as one plays. */
+  private facing = 0;
   /** The golden one comes down: seconds since the four pictures began to melt into one (−1 = not now). */
   private cine = -1;
   private omen!: Ring;
@@ -289,20 +292,38 @@ export class HuntGame extends BigGame {
     await super.arrive();
     this.view.pipe.dof.amount = 0;
     this.ownCamera = true;
+    this.facing = 1;
     this.sound('whoosh', { pitch: 0.8 });
-    this.gui.on = true;
     this.wide.pos.copy(this.homeShot.pos);
     this.wide.look.copy(this.homeShot.look);
     this.wide.fov = this.homeShot.fov;
+    const found = this.findYourself({
+      over: (p, out) => out.copy(this.folkOf(p).pos).addScaledVector(UP, 4.4),
+      glad: (p) => this.found(this.folkOf(p)),
+    });
     await this.tl.tween(1.25, (v) => {
       this.swoop = v;
       this.view.split = smoothstep(v, 0.1, 0.75);
     }, ease.inOutCubic);
     this.swoop = 1;
     this.view.split = 1;
+    await found;
+    // ready to run: the cameras go round behind them while it counts down
+    for (const f of this.folks) f.joy = 0;
+    void this.tl.tween(1.5, (v) => (this.facing = 1 - v), ease.inOutSine);
+  }
+
+  /** "That's me!" They dance until everybody has found themselves (and keep their heads up, so that one can see who it is). */
+  private found(f: Folk): void {
+    f.joy = Infinity;
+    f.p.fig.play(pick(['cheer', 'arms', 'floss'] as const));
+    f.p.fig.mood('happy', 3);
+    this.bits.emit(v0.copy(f.pos).addScaledVector(UP, 5), { count: 46, jitter: 0.8, spread: 5, vel: v1.set(0, 4, 0), colors: [f.p.color, '#ffd23f', '#ffffff', '#ff5ad0'], size: [0.12, 0.28], life: [0.9, 2], gravity: 8, drag: 1.4 });
   }
 
   protected begin(): void {
+    this.gui.on = true;
+    this.facing = 0;
     this.sim.open();
     this.message(SKAT_TEKST.find, 'good', 1.7);
     this.calls = [18, 46].map((t) => t + Math.random() * 5);
@@ -1058,17 +1079,40 @@ export class HuntGame extends BigGame {
       const o = this.shoot(f);
       if (this.phase !== 'play') o.steer = 0;
       c.update(dt, o, x, y);
+      if (this.swoop >= 1 && this.facing <= 0) continue;
+      const pos = v0.copy(c.pos);
+      const look = v1.copy(c.look);
+      let { fov } = c.cam;
+      if (this.facing > 0) fov = this.toFace(f, this.facing, pos, look, fov);
       if (this.swoop < 1) {
         // on the way down from the picture of the whole field
         const h = this.wide;
         const k = this.swoop;
-        c.cam.position.lerpVectors(h.pos, c.pos, k);
-        c.cam.lookAt(v0.lerpVectors(h.look, c.look, k));
-        c.cam.fov = lerp(h.fov, c.cam.fov, k);
-        c.cam.updateProjectionMatrix();
-        c.cam.updateMatrixWorld(true);
+        pos.lerpVectors(h.pos, pos, k);
+        look.lerpVectors(h.look, look, k);
+        fov = lerp(h.fov, fov, k);
       }
+      c.cam.position.copy(pos);
+      c.cam.lookAt(look);
+      c.cam.fov = fov;
+      c.cam.updateProjectionMatrix();
+      c.cam.updateMatrixWorld(true);
     }
+  }
+
+  /** Move a camera round in front of the one it follows (k = 1: all the way), on the side where the partner isn't. */
+  private toFace(f: Folk, k: number, pos: THREE.Vector3, look: THREE.Vector3, fov: number): number {
+    const d = pos.sub(f.pos);
+    const from = Math.atan2(d.x, d.z);
+    const side = f.p.slot ? -1 : 1;
+    let turn = turnTo(from, f.face - side * 0.3);
+    if (Math.sign(turn) !== side) turn += side * Math.PI * 2;
+    const a = from + turn * k;
+    const r = lerp(Math.hypot(d.x, d.z), 7.6, k);
+    pos.set(f.pos.x + Math.sin(a) * r, f.pos.y + lerp(d.y, 2.9, k), f.pos.z + Math.cos(a) * r);
+    // (it looks where they look only when it's well round behind them: before that, one would slip out of one's own picture, if it's a tall one)
+    look.lerp(v2.copy(f.pos).addScaledVector(UP, 2), 1 - Math.max(0, Math.cos(Math.min(Math.PI, Math.abs(turn * k)))) ** 4);
+    return lerp(fov, 39, k);
   }
 
   protected beforeView(cam: THREE.PerspectiveCamera, i: number): void {

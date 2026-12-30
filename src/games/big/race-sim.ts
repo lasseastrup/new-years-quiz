@@ -135,6 +135,11 @@ export class Race {
     }
   }
 
+  /** Time stands still when it's over, so whatever flew or lay about has to go – or a cork hangs in the air beside the winners. */
+  sweep(): void {
+    for (const all of [this.corks, this.traps, this.bombs, this.shots, this.balls, this.puddles]) all.length = 0;
+  }
+
   /** Stands still at a place on the road (beside the winners). */
   park(k: Kart, dist: number, lat: number, rel: number): void {
     Object.assign(k, { dist, lat, rel, v: 0, side: 0, steer: 0, drift: 0, air: 0, vy: 0, boost: 0, spin: 0, flat: 0, rolled: 0, star: 0, shield: 0, tangled: 0, cream: 0, fly: null, job: null, lap: this.laps });

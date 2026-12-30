@@ -31,7 +31,7 @@ export class Bubble {
           uniform vec3 uCol; uniform float uTime; uniform float uK; varying vec3 vN; varying vec3 vV; varying vec3 vP;
           void main() {
             vec3 n = normalize(vN);
-            float f = 1.0 - abs(dot(n, normalize(vV)));
+            float f = max(1.0 - abs(dot(n, normalize(vV))), 0.0);
             vec3 film = 0.5 + 0.5 * cos(6.28 * (f * 1.4 + vP.y * 0.35 + uTime * 0.2) + vec3(0.0, 2.1, 4.2));
             float window = smoothstep(0.965, 0.985, dot(n, normalize(vec3(-0.5, 0.62, 0.6))));
             float a = pow(f, 2.4) * 0.72 + 0.04 + window * 0.4;
