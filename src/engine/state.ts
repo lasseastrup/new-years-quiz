@@ -29,14 +29,14 @@ export interface Member {
 /** What the games count about each player, for the awards at the end. */
 export type Stat =
   | 'played' | 'won' | 'hits' | 'taken' | 'goals' | 'sweets' | 'bombs' | 'perfects' | 'micro'
-  | 'strikes' | 'falls' | 'treasure' | 'paint' | 'boosts' | 'bumps' | 'draws' | 'saves' | 'boss' | 'crashes' | 'flat' | 'catches';
+  | 'falls' | 'treasure' | 'paint' | 'boosts' | 'bumps' | 'draws' | 'saves' | 'boss' | 'crashes' | 'flat' | 'catches';
 
 const KEY = 'nytaarsquiz-2027';
 /**
  * Counts up when an evening that was begun in an older version of the show can't go on in this one, because the parts
  * or the boards aren't the same any more. Then only the figures are kept.
  */
-const FORM = 2;
+const FORM = 3;
 
 interface Saved {
   form: number;

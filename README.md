@@ -5,7 +5,7 @@ An interactive New Year's Eve show for **3 parents vs 4 kids (7–11)**, in Dani
 climbs out through the picture and into 3D, and takes everybody along to his arcade hall. It ends
 with an award show, and with fireworks that the family lights themselves.
 
-**Every category is a game**: 5 arcade games in round 1 and 6 big 3D games in round 2, with three
+**Every category is a game**: 5 arcade games in round 1 and 5 big 3D games in round 2, with three
 fields each, and always two against two. Between the rounds there's a break for dessert. On top of
 that there's a monster nobody has been told about, a finale in a stadium and an award show.
 
@@ -48,7 +48,7 @@ and press Space: you're back where you were (see [If something goes wrong](#if-s
   `?reset` to the address to start clean. In the games you can press Next twice quickly to get on.
 - **Four controllers** is best, two per team. Two work fine as well: then two players share one
   (see [Controllers](#controllers)). Charge them.
-- **Start by 20.30.** The whole show takes a good 2½ hours, half an hour of dessert included. The start
+- **Start by 20.30.** The whole show takes just under 2½ hours, half an hour of dessert included. The start
   screen tells you when you'll be done if you start now. The show doesn't care when midnight is: it ends
   when you do.
 - **Dessert** comes halfway, after round 1. The break lasts until you say stop.
@@ -90,7 +90,7 @@ your dessert takes more or less than half an hour. How long each part usually ta
 | **Round 1: Spillepladen** | Five arcade machines × 200, 300 and 400 points. The winners get their faces on the field. |
 | Filmtraileren | Dessert! Almost. First, Kurt has made a film about what comes afterwards, and the family is in it. |
 | **Pause: dessert** | The TV is an aquarium with a slightly offended cod. Pick up a controller, and you're a fish. |
-| **Round 2: Kube-pladen** | 6 big 3D games × 600, 800 and 1000 points, each in its own world. After every game something new moves in around the board. |
+| **Round 2: Kube-pladen** | 5 big 3D games × 600, 800 and 1000 points, each in its own world. After every game something new moves in around the board. |
 | **Finalerunden** | Kurt's shop, where the teams spend their points, and then *Bumperbold* in a stadium. |
 | **Kurt-Prisen** | An award show. Everyone gets a prize, and only here do you find out who won the evening. |
 | **Fyrværkeri og godnat** | Everybody holds A to light the fuse together, and the fireworks are about the family. Afterwards you can fire rockets for as long as you like. |
@@ -297,7 +297,7 @@ Always two against two, and the more points, the wilder.
 
 Is it too quiet on the sofa? You can throw a *KURVEBOLD* into any game from [your phone](#-kaos).
 
-### Round 2: six big games, two against two
+### Round 2: five big games, two against two
 
 | | 600 | 800 | 1000 |
 | --- | --- | --- | --- |
@@ -306,7 +306,6 @@ Is it too quiet on the sofa? You can throw a *KURVEBOLD* into any game from [you
 | 🎯 Kastekampen | Stuen | Havet | Skoven |
 | 🎨 Farvekampen | Havet | Slikland | Månen |
 | ⚡ Lynduellen | Stuen | Havet | Månen |
-| 🎳 Keglekampen | Slikland | Skoven | Månen |
 
 Somebody lives in each world, and they all interfere: **Misser** the cat (Stuen), **Viggo** the jelly
 bear (Slikland), **Børge** the snow troll (Skoven), **Birthe** the octopus (Havet) and **Zorp** in his
@@ -340,11 +339,6 @@ end. 48 s.
 trick (NUDEL, NUMSE …), and pressing too early counts against you. In between there are other tests: arrows,
 counting hens, exactly five seconds in the dark. The partners tease with A, and can save their friend by
 diving in front when the ring turns green. First to 3.
-
-**🎳 Keglekampen.** Everybody bowls at the same time: each player has a lane, a ball and a quarter of the screen.
-Hold A, let go in the green, jump up on the ball and steer it down the lane. Yes, on top of it. What two partners
-knock over is added together, and two strikes right after one another give five extra. The pins get up to more
-and more. 60 s.
 
 If a game is level, the next point decides it, or the teams share.
 
@@ -464,7 +458,6 @@ kids get exactly this much all evening:
 | Kastekampen | Throw more often, and are harder to hit | |
 | Farvekampen | Run 6 % faster and paint a wider stripe | |
 | Lynduellen | More time to save each other | 0.15 seconds are added to their reactions |
-| Keglekampen | Bumpers along the lane, easier aiming, and new pins sooner | No bumpers |
 | Bumperbold | Faster cars, a smaller goal, and shots that bend towards the goal | A little bend |
 
 On top of that, whoever is behind gets a discreet hand in most games, an extra joker, and the first thing
@@ -516,7 +509,7 @@ the middle, it stops nicely and continues next time.
 | `--sample 6` | Only six lines, spread over the show: a taste of a new voice |
 | `--voices` | Lists the voices on your account |
 
-One character costs about 0.45 credits, so all of the roughly 1,000 lines come to about 24,500 credits, and a
+One character costs about 0.45 credits, so all of the roughly 1,000 lines come to about 26,500 credits, and a
 single line to 25 or so. To give Kurt another voice, put `ELEVENLABS_VOICE=<voice id>` in `.env` and add
 `--force`: the old files go as soon as the new voice works, so he never changes voice halfway through the show.
 

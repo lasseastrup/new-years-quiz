@@ -22,7 +22,7 @@ import { clamp } from './util.ts';
 type BoardId = BoardDef['id'];
 
 /** So many fields a round ought to have, however late it is: every game once. */
-const LEAST: Record<BoardId, number> = { board1: 5, board2: 6 };
+const LEAST: Record<BoardId, number> = { board1: 5, board2: 5 };
 /** The planned time counts as much as so many of the evening's own fields. */
 const TRUST = 3;
 /** Minutes to spare that count as plenty of time … */

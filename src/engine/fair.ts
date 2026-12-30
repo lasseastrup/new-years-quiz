@@ -130,7 +130,7 @@ class Fair {
     return s < 0.02 ? 0 : s;
   }
 
-  /** Bumpers, a compass. Nobody has theirs taken away, but the others may get one, too. */
+  /** A compass. Nobody has theirs taken away, but the others may get one, too. */
   has(key: Thing, team: TeamId): boolean {
     const { kids, adults } = CONFIG.fairness[key];
     return CONFIG.fairness[key][team] || ((kids || adults) && (team === 'kids' ? this.k : -this.k) > -0.25);

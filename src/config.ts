@@ -82,12 +82,6 @@ export const CONFIG = {
     duelHandicap: { kids: 0, adults: 0.15 },
     /** Lynduellen: hvor mange sekunder ringen er grøn, når man skal kaste sig ind foran sin makker. */
     duelRescue: { kids: 0.6, adults: 0.42 },
-    /** Keglekampen: bander langs banen, så kuglen ikke kan ryge i rendestenen. */
-    bowlBumpers: { kids: true, adults: false },
-    /** Keglekampen: hvor let det er at ramme (1 = normal). Større = et bredere grønt felt og en større kugle til de sidste kegler. */
-    bowlAim: { kids: 1.3, adults: 1.0 },
-    /** Keglekampen: hvor hurtigt keglerne bliver stillet op igen (1 = normal). Større = man når flere kugler. */
-    bowlPace: { kids: 1.3, adults: 1.0 },
   },
 
   /** Spillene på spillepladerne. */
@@ -110,8 +104,6 @@ export const CONFIG = {
     duelToWin: 3,
     /** Lynduellen: så mange gange må man redde sin makker i hver duel. */
     duelRescues: 2,
-    /** Keglekampen: spilletid i sekunder. Alle fire bowler på én gang, så hver spiller når omkring syv kugler på et minut. */
-    bowlSeconds: 60,
     /** Overraskelsen før butikken: point til BEGGE hold. (Tallet siges også højt: linjen "points" i content/spil/kede.ts.) */
     bossPoints: 1000,
   },
