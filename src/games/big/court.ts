@@ -601,7 +601,7 @@ export abstract class CourtGame extends BigGame {
 }
 
 /** A wrapped present with a bow, standing in a pillar of light. */
-export function presentBox(mats: Mats, C: [string, string]): THREE.Group {
+function presentBox(mats: Mats, C: [string, string]): THREE.Group {
   const root = new THREE.Group();
   const b = new Build();
   b.add(mats.get('gloss'), box(1.5, 1.2, 1.5, 0.12), C[0], [0, 0.75, 0]);

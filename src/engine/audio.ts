@@ -10,7 +10,7 @@ export type SfxName =
   | 'click' | 'type' | 'glitch' | 'boot' | 'install' | 'correct' | 'wrong' | 'buzz' | 'lock' | 'tick'
   | 'whoosh' | 'pop' | 'boom' | 'crackle' | 'sizzle' | 'launch' | 'fanfare' | 'drumroll' | 'coin' | 'stamp'
   | 'thud' | 'perfect' | 'beep' | 'error' | 'sparkle' | 'shatter' | 'join' | 'swoosh-up' | 'tada' | 'bell'
-  | 'whistle' | 'bump' | 'kick' | 'freeze' | 'cheer' | 'pin' | 'roll' | 'choo' | 'paper' | 'crane' | 'pump' | 'squeak' | 'shutter'
+  | 'whistle' | 'bump' | 'kick' | 'freeze' | 'cheer' | 'tok' | 'roll' | 'choo' | 'paper' | 'crane' | 'pump' | 'squeak' | 'shutter'
   | 'splash' | 'squish' | 'wave' | 'meow' | 'growl' | 'boing' | 'zap' | 'hum' | 'slap' | 'crunch' | 'gong'
   | 'heart' | 'splat' | 'svup' | 'clack' | 'cluck' | 'quack' | 'oink' | 'croak' | 'phone' | 'whip'
   | 'horn' | 'hooter' | 'ooh' | 'clunk' | 'snore' | 'crowd' | 'drum' | 'cymbal' | 'braam' | 'riser'
@@ -49,7 +49,7 @@ const AROUND = 1.42;
  */
 const EVEN: Partial<Record<SfxName, number>> = {
   // the smallest: ticks, clicks and little feet
-  tick: 8, click: 3.4, type: 1.2, flap: 3, pin: 3.7, clack: 3.2, crane: 2.7, squish: 3, gnaw: 2.6, crunch: 2.8, squeak: 2.1, pump: 2.6,
+  tick: 8, click: 3.4, type: 1.2, flap: 3, tok: 3.7, clack: 3.2, crane: 2.7, squish: 3, gnaw: 2.6, crunch: 2.8, squeak: 2.1, pump: 2.6,
   beep: 2.9, lock: 2.2, projector: 1.5, plop: 1.7, pop: 1.4, bump: 1.4, thud: 1.45, kick: 1.5, drum: 2, slap: 1.9, splat: 2, zap: 1.7,
   // things that move
   whoosh: 2, launch: 1.8, rattle: 1.3, scratch: 1.45, paper: 1.4, shutter: 1.7, boing: 1.4,
@@ -743,8 +743,8 @@ export class AudioEngine {
         this.osc('sine', 170 * p, t, 0.14, 0.7 * v, out, { slideTo: 55 });
         this.noise(t, 0.06, 0.45 * v, out, { type: 'bandpass', freq: 1700 * p, q: 1.4 });
         break;
-      case 'pin': {
-        // a wooden bowling pin knocked over: a hollow "tok" and a short clatter
+      case 'tok': {
+        // something wooden knocked over: a hollow "tok" and a short clatter
         const f = (900 + Math.random() * 700) * p;
         this.osc('triangle', f, t, 0.08, 0.2 * v, out, { slideTo: f * 0.75 });
         this.osc('sine', f * 2.6, t, 0.045, 0.07 * v, out);
@@ -783,7 +783,7 @@ export class AudioEngine {
         break;
       }
       case 'roll':
-        // a heavy ball rumbling away down a lane
+        // something round and heavy that rumbles away
         this.noise(t, 1.1, 0.55 * v, out, { type: 'lowpass', freq: 340 * p, freqTo: 150 * p, attack: 0.06 });
         this.osc('sine', 55 * p, t, 0.9, 0.28 * v, out, { attack: 0.06 });
         break;
