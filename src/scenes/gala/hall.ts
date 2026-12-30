@@ -16,6 +16,7 @@ import type { Rink } from '../../games/final/rink.ts';
 import { Stadium } from '../../games/final/stadium.ts';
 import { Particles } from '../../games/race/fx.ts';
 import { Mats } from '../../games/worlds/kit.ts';
+import { OldTown } from '../tivoli/oldtown.ts';
 import type { Given } from './awards.ts';
 import { Star } from './cast.ts';
 import { Drummer } from './drummer.ts';
@@ -42,6 +43,8 @@ export class Hall {
   readonly mats = new Mats(0, '#cfe0ff');
   readonly world: World3D;
   readonly stadium: Stadium;
+  /** Behind the stands. */
+  readonly town: OldTown;
   readonly guests: Guests;
   readonly light: GalaLight;
   readonly lens: Lens;
@@ -90,7 +93,8 @@ export class Hall {
     this.gold.roughness = 0.3;
 
     this.stadium = new Stadium(mats, { floor: true });
-    root.add(this.stadium.root);
+    this.town = new OldTown(w, false);
+    root.add(this.stadium.root, this.town.root);
     // (the rink isn't there tonight, and nobody is going to lift it)
     const noRink = { toWorld: (x: number, y: number, z: number, out: THREE.Vector3) => out.set(x, y, z) } as unknown as Rink;
     this.guests = new Guests(root, mats, noRink, false);
@@ -253,6 +257,7 @@ export class Hall {
     this.guests.update(dt, beats, eyes);
     this.drummer.update(dt, beats);
     stadium.update(dt, beat, eyes.x, eyes.z, show.stage.renderer.domElement.height);
+    this.town.update(dt);
     this.light.update(dt);
     // (gold is only as bright as the light that falls on it)
     this.gold.envMapIntensity = 0.92 * (1 - 0.82 * this.light.night) * (0.55 + 0.45 * stadium.light);
@@ -274,6 +279,7 @@ export class Hall {
     this.guests.dispose();
     this.drummer.dispose();
     this.stadium.dispose();
+    this.town.dispose();
     this.studio.dispose();
     forgetBulbs();
   }
