@@ -239,7 +239,7 @@ export class BreakScene extends Scene {
       await nap(5000);
       while (this.alive && !this.ending && buildFair(this.show)) await nap(260);
       await nap(600);
-      if (this.alive && !this.ending) await rehearseFair(this.show);
+      if (this.alive && !this.ending) await rehearseFair(this.show, () => this.alive && !this.ending);
       while (this.alive && !this.ending && warmKaos(this.show)) await nap(260);
     } catch (e) {
       console.error(e);

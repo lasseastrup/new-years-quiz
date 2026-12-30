@@ -4,13 +4,15 @@ import type { V3 } from '../../figures/shapes.ts';
 import { Toy } from '../../games/big/race-toy.ts';
 import { Crowd, type Seat } from '../../games/final/crowd.ts';
 import { Beyond } from './beyond.ts';
+import { dropFair } from './fair.ts';
 import { GAY, mast, Town } from './square.ts';
 import { along, Bulbs, FairPaint, type Bulb } from './stuff.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  THE OLD TOWN round the square, now that the fair has gone home. This is
+//  THE OLD TOWN round the square, when there's no fair on it. It's the picture
+//  on the dull slide, and the first thing one sees in 3D. Later on this is
 //  where KEDEZILLA comes (a monster needs houses to be big beside), and where
-//  Kurt puts up his shop and his stadium afterwards.
+//  Kurt puts up his shop and his stadium.
 //
 //  When the monster takes the colours, the party behind the windows stops, the
 //  lamps on the strings go out, and everybody on the pavement hangs their
@@ -62,6 +64,8 @@ export class OldTown {
 
   /** As long as it's there, the woods and the cabins aren't. `folk`: with people on the pavement. */
   constructor(private readonly world: World3D, folk = true) {
+    // (if the host has jumped out of the middle of round 2, the fair is still here, out of sight)
+    dropFair();
     this.shown = true;
     this.crowd = folk ? new Crowd(people()) : null;
     this.root.name = 'old town';
@@ -103,6 +107,14 @@ export class OldTown {
   celebrate(): void {
     this.glad = true;
     this.crowd?.startWave();
+  }
+  /** Good news … */
+  cheer(): void {
+    this.crowd?.cheer('all', 1);
+  }
+  /** … and then it wasn't quite true. */
+  groan(): void {
+    for (const t of [0, 1] as const) this.crowd?.sad(t, 1);
   }
 
   /** `n` places along the gutters: snow falls off here when something heavy treads. */

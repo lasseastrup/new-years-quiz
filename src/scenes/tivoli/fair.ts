@@ -306,30 +306,36 @@ export function buildFair(show: Show): boolean {
 }
 
 /**
- * The world as it is in round 2, for as long as `what` takes. (Which shaders a
- * thing needs depends on every lamp that's on, also on the two that Kurt has:
- * without them, everything would have to be made once more when he arrives.)
+ * The world as it is in round 2, for as long as `what` takes, and afterwards as it
+ * was. (Which shaders a thing needs depends on every lamp that's on, also on the
+ * two that Kurt has: without them, everything would have to be made once more
+ * when he arrives.)
  */
 function asInRound2<T>(show: Show, what: () => T): T {
+  const { forest, cabins } = show.stage.world;
   const kurt = show.kurt3d.root;
-  const was = kurt.visible;
+  const others = [kurt, forest, cabins];
+  const was = others.map((o) => o.visible);
   fair!.visible = kurt.visible = true;
   try {
     return what();
   } finally {
     fair!.visible = false;
-    kurt.visible = was;
+    others.forEach((o, i) => (o.visible = was[i]));
   }
 }
 
-/** It's all there, but nobody has seen it yet: let the graphics card meet it while something else is on the screen. */
-export async function rehearseFair(show: Show): Promise<void> {
+/**
+ * It's all there, but nobody has seen it yet: let the graphics card meet it while
+ * something else is on the screen. (`still`: is that still the case?)
+ */
+export async function rehearseFair(show: Show, still: () => boolean): Promise<void> {
   const { world, renderer } = show.stage;
   const mine = fair;
   if (!mine || making) return;
   await asInRound2(show, () => show.stage.prepare(world.scene, world.camera));
   // (somebody may have come for it in the meantime)
-  if (fair !== mine || mine.root.visible) return;
+  if (fair !== mine || mine.root.visible || !still()) return;
   asInRound2(show, () => rehearse(renderer, world.scene, mine.root, world.camera));
 }
 
