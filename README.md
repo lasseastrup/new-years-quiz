@@ -84,7 +84,7 @@ your dessert takes more or less than half an hour. How long each part usually ta
 | Part | What happens |
 | --- | --- |
 | The grey slides | *Det kedelige diasshow*. Play it straight! Read them out as boringly as you can. |
-| Kurt takes over | The slides crash. Kurt finds out that the grey picture is really a window, breaks through it, and shows you his arcade hall. |
+| Kurt takes over | The slides crash. Kurt finds out that the picture on one of them is really a window, breaks through it and out into a whole town, and makes an arcade hall shoot up from the snow. |
 | Mød holdene | Controllers are paired, and everyone makes their own figure: a hat, some clothes and a colour. It plays along all evening. Team photo. |
 | Fair play | Kurt's five rules, with the whole family on a seesaw. |
 | **Round 1: Spillepladen** | Five arcade machines × 200, 300 and 400 points. The winners get their faces on the field. |
@@ -395,9 +395,10 @@ it's done. `surprises: false` in `src/config.ts` turns them all off. Texts and c
 `src/content/spil/kurve.ts`.
 
 **The shop isn't a shop.** When everyone thinks they're about to spend their points, **Kedezilla**
-arrives: a giant made of old PowerPoint slides, who wants the evening back to 2023. Kids and parents play
-*together*, four at a time, and everybody gets a turn. It takes about 7 minutes, and Next twice jumps to
-the next part. Both teams get 1.000 points, and Lille Kedezilla can be bought for the finale.
+rises over the roofs of the town: a giant made of old PowerPoint slides, who wants the evening back to
+2023. Kids and parents play *together*, four at a time, and everybody gets a turn. It takes about 7
+minutes, and Next twice jumps to the next part. Both teams get 1.000 points, and Lille Kedezilla can be
+bought for the finale.
 
 **In the finale** the ball is the old year itself, and in the end it's fired out over the city.
 
@@ -576,7 +577,7 @@ builds, and `npm run preview` serves the result. The phone remote is a small Vit
 - `src/figures/` – the family's figures
 - `src/games/arcade/`, `src/games/big/`, `src/games/worlds/` – round 1, round 2, and the five worlds
 - `src/games/boss/`, `src/games/final/` – the parts nobody expects, and the finale
-- `src/scenes/` – everything between the games
+- `src/scenes/` – everything between the games (`tivoli/` is the old town, with the fair and without it)
 - `src/magi/`, `src/remote/` – what the phone conjures up on the TV, and the phone's own pages
 
 The fonts and their licences are in `src/assets/fonts/`.
