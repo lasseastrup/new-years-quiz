@@ -189,7 +189,7 @@ export class Trailer extends Scene {
         for (let i = 0; i < T.sweet.length; i++) audio.play('pop', { vol: 0.4, pitch: 1 + i * 0.09, delay: i * 0.06 });
         show.stage.fx.confetti(960, 420, 110, 1);
         this.town.cheer();
-        audio.play('cheer', { vol: 0.5, delay: 0.1 });
+        audio.play('cheer', { vol: 0.5, delay: 0.3 });
         k3.twirl();
       },
       () => {},
@@ -200,7 +200,8 @@ export class Trailer extends Scene {
     this.sweet.classList.add('soon');
     audio.play('stamp', { vol: 0.8 });
     this.town.groan();
-    audio.play('ooh', { vol: 0.55, delay: 0.25 });
+    // (right after his "nearly")
+    audio.play('ooh', { vol: 0.55, delay: 0.5 });
     k3.setMood('peek', 1.2);
     await this.talk(V.almost);
   }
@@ -211,16 +212,22 @@ export class Trailer extends Scene {
     const { script, show, screen, world } = this;
     const { audio } = show;
     const { pipe } = world;
-    audio.play('clunk', { vol: 0.5 });
-    audio.play('poweroff', { vol: 0.5, delay: 0.1 });
-    audio.setMusic(null, 1.5);
     world.autoFireworks = 0;
-    this.lit = false;
-    void script.glide(1.6, (k) => {
-      pipe.exposure = 1.05 * (1 - 0.86 * k);
-      world.cityLight = 1 - k;
-    }, E.inOutSine);
     show.kurt3d.setMood('normal');
+    // (when he has said so, and not before)
+    void script.pause(0.95).then(
+      () => {
+        audio.play('clunk', { vol: 0.6 });
+        audio.play('poweroff', { vol: 0.5, delay: 0.12 });
+        audio.setMusic(null, 1);
+        this.lit = false;
+        void script.glide(1.4, (k) => {
+          pipe.exposure = 1.05 * (1 - 0.86 * k);
+          world.cityLight = 1 - k;
+        }, E.outCubic);
+      },
+      () => {},
+    );
     await this.talk(V.hush);
     // (that goes for himself as well)
     show.kurt.hide();
