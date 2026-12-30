@@ -5,7 +5,7 @@ import { ball, cyl, pill, plate, ring, taper, turned, type V3 } from '../../figu
 import { onlyLight } from '../../games/final/bulbs.ts';
 import { buildModel, type Make, type Model, wheelGeometry } from '../../games/big/race-karts.ts';
 import { toyMaterial } from '../../games/big/race-toy.ts';
-import { box, Build, type Mats, pillow } from '../../games/worlds/kit.ts';
+import { box, Build, type Mats } from '../../games/worlds/kit.ts';
 import { flame } from '../../games/worlds/fire.ts';
 import type { Actor } from './studio.ts';
 
@@ -33,17 +33,6 @@ export function spade(mats: Mats, color: string): THREE.Group {
   b.add(mats.get('metal'), blade, '#dfe4ee', [0, -0.85, 0]);
   b.add(mats.get('gloss'), cyl(0.07, 0.05, 0.22, 12), color, [0, -0.58, 0]);
   b.into(g);
-  return g;
-}
-
-/** Stripes in the team's colour, and four tassels. Lies flat (its thin side is y). */
-export function cushionOf(mats: Mats, color: string, size = 1): THREE.Group {
-  const g = new THREE.Group();
-  const b = new Build();
-  b.add(mats.get('cloth', 0.45, { tint: 0.15 }), pillow(1.9, 0.95, 1.35, 0.8, 26), (x, _y, _z, c) => c.set(Math.abs(((x + 4) % 0.42) - 0.21) < 0.095 ? color : '#f3e9da'));
-  for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) b.add(mats.get('cloth', 0.5), ball(0.11, 12, 10), '#ffd76a', [x * 0.93, 0, z * 0.66]);
-  b.into(g);
-  g.scale.setScalar(size);
   return g;
 }
 

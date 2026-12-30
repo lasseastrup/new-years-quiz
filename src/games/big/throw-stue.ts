@@ -5,12 +5,11 @@ import type { Motor } from '../../engine/audio.ts';
 import { surface } from '../../engine/gfx/surface.ts';
 import { otherTeam } from '../../engine/state.ts';
 import { ease, pick } from '../../engine/util.ts';
-import { ball } from '../../figures/shapes.ts';
 import type { Player } from '../arcade/arcade.ts';
-import { Build, pillow } from '../worlds/kit.ts';
 import { tigerRug } from '../worlds/stue.ts';
 import type { Runner, Solid } from './court.ts';
 import { cushion, letterBlock, quilt } from './courts.ts';
+import { cushionOf } from './cushion.ts';
 import { Finn } from './finn.ts';
 import { Flutter, feather } from './flutter.ts';
 import { ThrowGame, type Shot } from './throw.ts';
@@ -141,16 +140,7 @@ export class PillowGame extends ThrowGame {
   }
 
   protected ammo(r: Runner, size: number): THREE.Object3D {
-    const { mats } = this.land;
-    const g = new THREE.Group();
-    const b = new Build();
-    const c = r.p.color;
-    // a ticking of stripes in the team's colour
-    b.add(mats.get('cloth', 0.45, { tint: 0.15 }), pillow(1.9, 0.95, 1.35, 0.8, 22), (x, _y, _z, out) => out.set(Math.abs(((x + 4) % 0.42) - 0.21) < 0.095 ? c : '#f3e9da'));
-    for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) b.add(mats.get('cloth', 0.5), ball(0.11, 10, 8), '#ffd76a', [x * 0.93, 0, z * 0.66]);
-    b.into(g);
-    g.scale.setScalar(size);
-    return g;
+    return cushionOf(this.land.mats, r.p.color, size);
   }
 
   protected holdIt(o: THREE.Object3D, s: number): void {

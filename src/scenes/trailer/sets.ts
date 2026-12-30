@@ -9,6 +9,7 @@ import { ball, cyl, turned } from '../../figures/shapes.ts';
 import { feather, Flutter } from '../../games/big/flutter.ts';
 import { Drops } from '../../games/big/drops.ts';
 import { brush } from '../../games/big/canvases.ts';
+import { cushionOf } from '../../games/big/cushion.ts';
 import { plunger, rubberDuck, street, town, yarn } from '../../games/big/duel-set.ts';
 import { coinGeometry, Coins } from '../../games/big/hunt-dirt.ts';
 import { CHEST_H, Loot } from '../../games/big/hunt-chests.ts';
@@ -17,7 +18,7 @@ import { canvasTex, Rng } from '../../games/kit.ts';
 import { box, Build, type Mats } from '../../games/worlds/kit.ts';
 import { lumpGeo } from '../../games/worlds/skov-snow.ts';
 import { TRAILER_TEKST as T } from '../../content/trailer.ts';
-import { cushionOf, helm, puddle, Ride, spade } from './props.ts';
+import { helm, puddle, Ride, spade } from './props.ts';
 import type { FilmSet } from './studio.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
