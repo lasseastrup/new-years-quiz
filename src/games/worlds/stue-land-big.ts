@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { ball, cone, cyl, plate, ring, taper, turned, type V3 } from '../../figures/shapes.ts';
 import { battery, bigCake, bomb, rockets, standing } from './fest.ts';
 import { box, fade, pillow, stripes, type Hero } from './kit.ts';
-import { block, fit, lot, sheet, type Room, type Spot } from './stue-land-kit.ts';
+import { block, curvy, fit, lot, sheet, type Room, type Spot } from './stue-land-kit.ts';
 import { SHEET } from './stue-land-stuff.ts';
 import { PAPERS, PINK, bottle, cheesePuffs, clementine, coin, cork, cracker, flag, glass, kransekage, marzipanPig, puzzle, signpost, streamer } from './stue-land-bits.ts';
 
@@ -333,7 +333,7 @@ export function diningTable(room: Room, h: Hero): void {
   const [W, D] = [58, 35];
   const wood = fade('#4a321c', '#7d5a34', 0, 20);
   for (const x of [-W / 2 + 3, W / 2 - 3]) for (const z of [-D / 2 + 3, D / 2 - 3]) {
-    s.add(m.varnish, turned([[1.3, 0], [1.7, 0.6], [1.2, 1.5], [1.5, 2.6], [1.9, 6], [1.5, 9.6], [2.1, 10.4], [1.5, 11.2], [2.2, 12.4], [2.3, 18]], 20), wood, [x, 0, z]);
+    s.add(m.varnish, turned(curvy([[1.3, 0], [1.7, 0.6], [1.2, 1.5], [1.5, 2.6], [1.9, 6], [1.5, 9.6], [2.1, 10.4], [1.5, 11.2], [2.2, 12.4], [2.3, 18]]), 36), wood, [x, 0, z]);
     s.post(1.8, 18, x, z);
   }
   for (const k of [-1, 1]) {

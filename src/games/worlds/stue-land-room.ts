@@ -5,7 +5,7 @@ import { FarFireworks, flame } from './fire.ts';
 import { fade, pillow, type Hero } from './kit.ts';
 import { flagArt } from './stue-land-bits.ts';
 import { corkMan, goggles, hands, inside, mirrors, standing, year } from './fest.ts';
-import { block, fit, lot, plump, sheet, type Room, type Spot } from './stue-land-kit.ts';
+import { block, curvy, fit, lot, plump, sheet, type Room, type Spot } from './stue-land-kit.ts';
 import { WALL, WINDOWS, moonDir } from './stue-land-plan.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -671,10 +671,10 @@ export function fireplace(room: Room, h: Hero): void {
   for (let i = -4; i <= 4; i++) s.add(m.stone, block(8.6, 0.5, 27, 0.2), ['#5f5a55', '#524d49', '#68625c'][(i + 9) % 3], [i * 9, 1.9, 15]);
   // logs on an iron grate, and what's left of the others
   for (const [x, y, z, r, a] of [[-5, 5.4, 2.6, 2.2, 0.16], [5, 5.2, 0.4, 2.4, -0.2], [0.5, 9, 1.4, 2.1, 0.5], [-1, 5, 5.6, 1.8, -0.1]] as const) {
-    s.add(m.stone, cyl(r, r * 0.92, 21, 12), (_x, py, _z, out) => out.setRGB(0.07, 0.03, 0.018).lerp(new THREE.Color(0.9, 0.2, 0.03), sm(4.4 - py, -1.2, 1.4)), [x, y, z], [0, a, HALF]);
+    s.add(m.stone, cyl(r, r * 0.92, 21, 30), (_x, py, _z, out) => out.setRGB(0.07, 0.03, 0.018).lerp(new THREE.Color(0.9, 0.2, 0.03), sm(4.4 - py, -1.2, 1.4)), [x, y, z], [0, a, HALF]);
   }
   for (let i = -3; i <= 3; i++) s.add(m.metal, block(0.7, 0.7, 11, 0.2), '#2a2a2e', [i * 3.6, 3, 2.6]);
-  for (const k of [-1, 1]) s.add(m.metal, turned([[1.2, 0], [0.6, 1], [0.5, 7], [1, 8], [1.1, 9.4], [0, 10]], 12), '#6a5a3a', [k * 15, 1.8, 9]);
+  for (const k of [-1, 1]) s.add(m.metal, turned(curvy([[1.2, 0], [0.6, 1], [0.5, 7], [1, 8], [1.1, 9.4], [0, 10]]), 28), '#6a5a3a', [k * 15, 1.8, 9]);
   s.add(m.glow, new THREE.PlaneGeometry(32, 13, 8, 4).rotateX(-HALF), (x, _y, z, out) => out.setRGB(2.4, 0.5, 0.06).multiplyScalar(0.25 + 0.75 * (0.5 + 0.5 * Math.sin(x * 2.1 + z * 3)) * Math.exp(-((x / 13) ** 2))), [0, 2.3, 2.5]);
   const flames: THREE.Mesh[] = [];
   for (const [w, hh, x, z, p] of [[27, 27, 0, 1, 1.7], [15, 19, -6.5, 3.4, 2.1], [14, 17, 7, 3.8, 2.1], [9, 11, 1, 6.4, 2.2]] as const) {

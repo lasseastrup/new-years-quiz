@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { NOISE3 } from '../../engine/gfx/fur.ts';
-import { BUMP } from '../../engine/gfx/surface.ts';
+import { BUMP, SLOPES } from '../../engine/gfx/surface.ts';
 import type { Paint } from '../../figures/shapes.ts';
 import type { Placement } from '../kit.ts';
 
@@ -92,6 +92,7 @@ export function roomStuff(sheet: boolean): THREE.MeshStandardMaterial {
     s.uniforms.uLookA = { value: LOOK_A };
     s.uniforms.uLookB = { value: LOOK_B };
     s.uniforms.uLookG = { value: LOOK_G };
+    s.uniforms.uSlopes = SLOPES;
     s.vertexShader = s.vertexShader
       .replace(
         '#include <common>',
@@ -119,7 +120,7 @@ export function roomStuff(sheet: boolean): THREE.MeshStandardMaterial {
         varying vec3 vSP; varying vec3 vSN; varying float vUp; flat varying vec4 vLA; flat varying vec4 vLB; flat varying float vLG;
         ${NOISE3}
         ${BUMP}
-        float sH = 0.5; float sT = 0.0; float sW = 0.0;
+        uniform int uSlopes; float sH = 0.5; float sT = 0.0; float sW = 0.0; vec2 sD = vec2(0.0);
         // (detail that gets finer than the pixels calms down to grey by itself)
         float fine(float f) { return 1.0 - smoothstep(0.3, 0.95, sW * f); }
         float nz(vec3 q, float f) { float k = fine(f); return k <= 0.0 ? 0.5 : mix(0.5, mNoise3(q), k); }`,
@@ -129,51 +130,56 @@ export function roomStuff(sheet: boolean): THREE.MeshStandardMaterial {
         /* glsl */ `#include <color_fragment>
         {
           vec3 e = fwidth(vSP); sW = max(e.x, max(e.y, e.z)) * vLB.x;
-          vec3 p = vSP * vLB.x; vec3 w = abs(normalize(vSN)); float h = 0.5; float t = 0.0;
+          vec3 at = vSP * vLB.x; vec3 ax = dFdx(at); vec3 ay = dFdy(at); vec3 w = abs(normalize(vSN));
           int g = int(vLG + 0.5);
-          if (g == 1) { // cloth
-            vec3 s = sin(p * 6.2832) * fine(3.4);
-            h = 0.5 + 0.5 * (w.z * s.x * s.y + w.x * s.y * s.z + w.y * s.x * s.z);
-            h = h * 0.75 + nz(p * 1.7, 1.7) * 0.25;
-            t = (nz(p * 0.12, 0.12) - 0.5) * 1.6 + (h - 0.5) * 0.8;
-          } else if (g == 2) { // knitting
-            vec2 q = w.y > w.x && w.y > w.z ? p.xz : (w.x > w.z ? p.zy : p.xy);
-            float u = fract(q.x) - 0.5; float v = fract(q.y + abs(u) * 0.9) - 0.5;
-            h = mix(0.55, (1.0 - smoothstep(0.05, 0.5, abs(u) * 1.1)) * (1.0 - smoothstep(0.12, 0.5, abs(v))), fine(1.7));
-            t = (h - 0.6) * 1.3 + (nz(p * 0.3, 0.3) - 0.5) * 0.5;
-          } else if (g == 3) { // wood
-            vec3 q = p + vec3(0.0, nz(p * vec3(0.12, 0.5, 0.5), 0.5) * 1.5, nz(p * vec3(0.1, 0.4, 0.4) + 9.0, 0.4) * 1.5);
-            float r = length(fract(q.yz * 0.031) * 32.0 * vec2(1.0, 0.75)) * 1.5;
-            float ring = mix(0.5, smoothstep(0.1, 0.9, abs(fract(r) - 0.5) * 2.0), fine(1.5));
-            float fibre = nz(p * vec3(0.5, 9.0, 9.0), 9.0) * 0.6 + nz(p * vec3(1.1, 21.0, 21.0), 21.0) * 0.4;
-            h = ring * 0.3 + fibre * 0.7;
-            t = (ring - 0.5) * 0.7 + (fibre - 0.5) * 1.3 + (nz(p * 0.35, 0.35) - 0.5) * 0.4;
-          } else if (g == 4) { // plaster, paper
-            h = nz(p * 1.3, 1.3) * 0.5 + nz(p * 4.1, 4.1) * 0.3 + nz(p * 11.0, 11.0) * 0.2;
-            t = (nz(p * 0.4, 0.4) - 0.5) * 0.9 + (h - 0.5) * 0.4;
-          } else if (g == 5) { // stone
-            h = nz(p, 1.0) * 0.5 + nz(p * 2.3 + 5.0, 2.3) * 0.3 + nz(p * 5.7 + 11.0, 5.7) * 0.2;
-            t = (h - 0.5) * 1.8;
-          } else if (g == 6) { // crumbs
-            float c = mHash3(floor(p)); vec3 f = fract(p) - 0.5;
-            h = mix(0.35, (1.0 - smoothstep(0.12, 0.55, length(f))) * step(0.35, c), fine(1.2)) * 0.7 + nz(p * 0.31, 0.31) * 0.6;
-            t = h * 0.9 - 0.45;
-          } else if (g == 7) { // brushed metal
-            float s = nz(p * vec3(0.7, 24.0, 24.0), 24.0);
-            h = s * 0.7 + nz(p * 2.0, 2.0) * 0.3;
-            t = (nz(p * 0.8, 0.8) - 0.5) * 0.8 + (s - 0.5) * 0.35;
-          } else if (g == 8) { // pores
-            float c = mHash3(floor(p)); vec3 f = fract(p) - 0.5;
-            h = 1.0 - (1.0 - smoothstep(0.1, 0.42, length(f + (c - 0.5) * 0.3))) * fine(1.2) * 0.8;
-            t = (nz(p * 0.2, 0.2) - 0.5) * 1.2 + (h - 0.8) * 0.8;
+          // (the height here, and one pixel to the right and one up: see SLOPES)
+          for (int i = 0; i < uSlopes; i++) {
+            vec3 p = i == 0 ? at : (i == 1 ? at + ax : at + ay); float h = 0.5; float t = 0.0;
+            if (g == 1) { // cloth
+              vec3 s = sin(p * 6.2832) * fine(3.4);
+              h = 0.5 + 0.5 * (w.z * s.x * s.y + w.x * s.y * s.z + w.y * s.x * s.z);
+              h = h * 0.75 + nz(p * 1.7, 1.7) * 0.25;
+              t = (nz(p * 0.12, 0.12) - 0.5) * 1.6 + (h - 0.5) * 0.8;
+            } else if (g == 2) { // knitting
+              vec2 q = w.y > w.x && w.y > w.z ? p.xz : (w.x > w.z ? p.zy : p.xy);
+              float u = fract(q.x) - 0.5; float v = fract(q.y + abs(u) * 0.9) - 0.5;
+              h = mix(0.55, (1.0 - smoothstep(0.05, 0.5, abs(u) * 1.1)) * (1.0 - smoothstep(0.12, 0.5, abs(v))), fine(1.7));
+              t = (h - 0.6) * 1.3 + (nz(p * 0.3, 0.3) - 0.5) * 0.5;
+            } else if (g == 3) { // wood
+              vec3 q = p + vec3(0.0, nz(p * vec3(0.12, 0.5, 0.5), 0.5) * 1.5, nz(p * vec3(0.1, 0.4, 0.4) + 9.0, 0.4) * 1.5);
+              float r = length(fract(q.yz * 0.031) * 32.0 * vec2(1.0, 0.75)) * 1.5;
+              float ring = mix(0.5, smoothstep(0.1, 0.9, abs(fract(r) - 0.5) * 2.0), fine(1.5));
+              float fibre = nz(p * vec3(0.5, 9.0, 9.0), 9.0) * 0.6 + nz(p * vec3(1.1, 21.0, 21.0), 21.0) * 0.4;
+              h = ring * 0.3 + fibre * 0.7;
+              t = (ring - 0.5) * 0.7 + (fibre - 0.5) * 1.3 + (nz(p * 0.35, 0.35) - 0.5) * 0.4;
+            } else if (g == 4) { // plaster, paper
+              h = nz(p * 1.3, 1.3) * 0.5 + nz(p * 4.1, 4.1) * 0.3 + nz(p * 11.0, 11.0) * 0.2;
+              t = (nz(p * 0.4, 0.4) - 0.5) * 0.9 + (h - 0.5) * 0.4;
+            } else if (g == 5) { // stone
+              h = nz(p, 1.0) * 0.5 + nz(p * 2.3 + 5.0, 2.3) * 0.3 + nz(p * 5.7 + 11.0, 5.7) * 0.2;
+              t = (h - 0.5) * 1.8;
+            } else if (g == 6) { // crumbs
+              float c = mHash3(floor(p)); vec3 f = fract(p) - 0.5;
+              h = mix(0.35, (1.0 - smoothstep(0.12, 0.55, length(f))) * step(0.35, c), fine(1.2)) * 0.7 + nz(p * 0.31, 0.31) * 0.6;
+              t = h * 0.9 - 0.45;
+            } else if (g == 7) { // brushed metal
+              float s = nz(p * vec3(0.7, 24.0, 24.0), 24.0);
+              h = s * 0.7 + nz(p * 2.0, 2.0) * 0.3;
+              t = (nz(p * 0.8, 0.8) - 0.5) * 0.8 + (s - 0.5) * 0.35;
+            } else if (g == 8) { // pores
+              float c = mHash3(floor(p)); vec3 f = fract(p) - 0.5;
+              h = 1.0 - (1.0 - smoothstep(0.1, 0.42, length(f + (c - 0.5) * 0.3))) * fine(1.2) * 0.8;
+              t = (nz(p * 0.2, 0.2) - 0.5) * 1.2 + (h - 0.8) * 0.8;
+            }
+            if (i == 0) { sH = h; sT = t; } else if (i == 1) sD.x = h - sH; else sD.y = h - sH;
           }
-          sH = h; sT = t;
-          diffuseColor.rgb *= 1.0 + t * vLB.y;
+          if (uSlopes < 3) sD = vec2(dFdx(sH), dFdy(sH));
+          diffuseColor.rgb *= 1.0 + sT * vLB.y;
         }`,
       )
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(vLA.x + sT * vLB.w, 0.05, 1.0);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vLA.y;')
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = sBump(-vViewPosition, normal, sH, vLB.z);')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = sBump(-vViewPosition, normal, sD * vLB.z);')
       .replace(
         '#include <opaque_fragment>',
         /* glsl */ `{

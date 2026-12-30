@@ -105,18 +105,18 @@ export function tinrobot(room: Room, h: Hero): Tick {
   const B = '#c9493a';
   for (const k of [-1, 1]) {
     s.add(m.foil, box(1.7, 0.9, 2.9, 0.34, 2), B, [k * 1.15, 0.46, 0.3]);
-    s.add(m.metal, cyl(0.6, 0.6, 1.9, 14), '#a9adb5', [k * 1.15, 1.6, 0]);
-    for (let i = 0; i < 3; i++) s.add(m.metal, ring(0.62, 0.1, 14, 6), '#7d828b', [k * 1.15, 1.1 + i * 0.5, 0], [HALF, 0, 0]);
-    s.add(m.metal, ball(0.8, 14, 10), '#a9adb5', [k * 2.7, 6, 0]);
-    s.add(m.metal, taper([[k * 2.9, 6, 0], [k * 3.5, 5, 0.3], [k * 3.4, 3.9, 1.3]], [0.42, 0.4, 0.36], 10, 10), '#a9adb5');
+    s.add(m.metal, cyl(0.6, 0.6, 1.9, 28), '#a9adb5', [k * 1.15, 1.6, 0]);
+    for (let i = 0; i < 3; i++) s.add(m.metal, ring(0.62, 0.1, 28, 9), '#7d828b', [k * 1.15, 1.1 + i * 0.5, 0], [HALF, 0, 0]);
+    s.add(m.metal, ball(0.8, 28, 20), '#a9adb5', [k * 2.7, 6, 0]);
+    s.add(m.metal, taper([[k * 2.9, 6, 0], [k * 3.5, 5, 0.3], [k * 3.4, 3.9, 1.3]], [0.42, 0.4, 0.36], 22, 18), '#a9adb5');
     // red pincers
-    for (const q of [-1, 1]) s.add(m.foil, taper([[k * 3.4, 3.9, 1.3], [k * 3.4 + q * 0.62, 3.6, 1.9], [k * 3.4 + q * 0.2, 3.3, 2.6]], [0.24, 0.3, 0.12], 8, 8), B);
+    for (const q of [-1, 1]) s.add(m.foil, taper([[k * 3.4, 3.9, 1.3], [k * 3.4 + q * 0.62, 3.6, 1.9], [k * 3.4 + q * 0.2, 3.3, 2.6]], [0.24, 0.3, 0.12], 20, 20), B);
   }
   s.add(m.foil, box(4.6, 4.2, 3.2, 0.42, 3), fade('#1f5a60', A, 2.4, 6), [0, 4.6, 0]);
   s.add(m.foil, box(4.8, 0.5, 3.4, 0.2, 2), B, [0, 2.7, 0]);
-  for (const x of [-1.9, 1.9]) for (const y of [3.3, 6.2]) s.add(m.metal, ball(0.17, 8, 6), '#d6d9de', [x, y, 1.62]);
+  for (const x of [-1.9, 1.9]) for (const y of [3.3, 6.2]) s.add(m.metal, ball(0.17, 16, 12), '#d6d9de', [x, y, 1.62]);
   // the gauge on his chest: how much fun he's having
-  s.add(m.metal, ring(1.16, 0.16, 26, 8), '#d6d9de', [0, 4.8, 1.66]);
+  s.add(m.metal, ring(1.16, 0.16, 48, 12), '#d6d9de', [0, 4.8, 1.66]);
   s.print(2.2, 2.2, (c, w, hh) => {
     c.fillStyle = '#efe6cf';
     c.fillRect(0, 0, w, hh);
@@ -185,16 +185,16 @@ export function catCushion(s: Spot): void {
   }), (x, y, z, out) => out.set(C).multiplyScalar(0.62 + 0.55 * sm(y, 0.2, 1.9) + 0.08 * Math.sin(Math.atan2(x, z) * 22)));
   // a gold cord around the edge: two strands, twisted
   for (const [k, c] of [[0, '#d9a441'], [Math.PI, '#b9842c']] as const)
-    s.add(m.velvet, taper([...Array(221).keys()].map((i): V3 => {
-      const a = (i / 220) * TAU;
+    s.add(m.velvet, taper([...Array(529).keys()].map((i): V3 => {
+      const a = (i / 528) * TAU;
       const [q, r] = [a * 44 + k, 9.32];
       return [Math.sin(a) * (r + Math.cos(q) * 0.13), 1.05 + Math.sin(q) * 0.13, Math.cos(a) * (r + Math.cos(q) * 0.13)];
-    }), [0.2, 0.2], 5, 220), c);
+    }), [0.2, 0.2], 9, 528), c);
   for (let i = 0; i < 4; i++) {
     const a = Math.PI / 4 + i * HALF;
     const g = s.at([Math.sin(a) * 9.7, 0.9, Math.cos(a) * 9.7], [0, a, 0]);
-    g.add(m.gold, ball(0.42, 10, 8), '#d9a441');
-    for (let k = 0; k < 9; k++) g.add(m.cloth, taper([[0, 0, 0.2], [(k - 4) * 0.13, -0.45, 0.9], [(k - 4) * 0.24, -0.8, 1.7 + lot(k + i * 9) * 0.5]], [0.09, 0.07], 4, 5), k % 2 ? '#d9a441' : '#c08a2e');
+    g.add(m.gold, ball(0.42, 26, 18), '#d9a441');
+    for (let k = 0; k < 9; k++) g.add(m.cloth, taper([[0, 0, 0.2], [(k - 4) * 0.13, -0.45, 0.9], [(k - 4) * 0.24, -0.8, 1.7 + lot(k + i * 9) * 0.5]], [0.09, 0.07], 7, 9), k % 2 ? '#d9a441' : '#c08a2e');
   }
 }
 
@@ -230,9 +230,9 @@ export function guard(room: Room, h: Hero): void {
 /** A ludo piece on its way home for New Year's Eve. */
 function traveller(s: Spot, color: string, hat: boolean): void {
   const { m } = s.room;
-  s.add(m.gloss, turned([[0, 0], [0.62, 0], [0.64, 0.24], [0.3, 1.2], [0.26, 1.5], [0, 1.5]], 14), color);
-  s.add(m.gloss, ball(0.46, 14, 10), color, [0, 1.84, 0]);
-  for (const k of [-1, 1]) s.add(m.gloss, ball(0.07, 6, 5), '#15100c', [k * 0.16, 1.92, 0.42]);
+  s.add(m.gloss, turned([[0, 0], [0.62, 0], [0.64, 0.24], [0.3, 1.2], [0.26, 1.5], [0, 1.5]], 28), color);
+  s.add(m.gloss, ball(0.46, 26, 18), color, [0, 1.84, 0]);
+  for (const k of [-1, 1]) s.add(m.gloss, ball(0.07, 12, 9), '#15100c', [k * 0.16, 1.92, 0.42]);
   if (hat) {
     s.add(m.cloth, cyl(0.62, 0.62, 0.07, 14), '#2a2420', [0, 2.16, 0]);
     s.add(m.cloth, cyl(0.36, 0.4, 0.5, 12), '#2a2420', [0, 2.4, 0]);
@@ -419,26 +419,30 @@ export function teddy(room: Room, h: Hero): void {
   const s = room.zone('north-toys').at([h.x, 0, h.z], [0, h.rot ?? 0, 0], h.scale ?? 1);
   const F = '#9a6a3a';
   const L = '#c9a06a';
-  s.add(m.knit, ball(5, 24, 18), F, [0, 5.2, 0], [0.1, 0, 0], [1, 1.1, 0.92]);
-  s.add(m.knit, ball(3.4, 18, 14), L, [0, 5, 2.1], [0, 0, 0], [1, 1.15, 0.86]);
-  s.add(m.knit, ball(4, 24, 18), F, [0, 12.9, 0.5], [0.12, 0, 0.1], [1.06, 0.96, 0.98]);
-  s.add(m.knit, ball(1.75, 16, 12), L, [0.15, 12, 3.9], [0, 0, 0], [1.1, 0.86, 0.9]);
-  s.add(m.gloss, ball(0.62, 12, 9), '#1a100c', [0.2, 12.7, 5.3], [0, 0, 0], [1.3, 0.85, 0.7]);
-  s.add(m.gloss, taper([[-0.7, 11.4, 5.2], [0.15, 11.1, 5.45], [1, 11.5, 5.2]], [0.08, 0.1, 0.08], 6, 8), '#2a1810');
-  s.add(m.gloss, ball(0.46, 12, 9), '#120c08', [-1.5, 13.9, 3.9]);
-  s.add(m.gloss, cyl(0.72, 0.72, 0.24, 18), '#2b5c96', [1.75, 14, 3.9], [HALF - 0.1, 0.2, 0]);
+  s.add(m.knit, ball(5, 44, 30), F, [0, 5.2, 0], [0.1, 0, 0], [1, 1.1, 0.92]);
+  s.add(m.knit, ball(3.4, 36, 24), L, [0, 5, 2.1], [0, 0, 0], [1, 1.15, 0.86]);
+  s.add(m.knit, ball(4, 44, 30), F, [0, 12.9, 0.5], [0.12, 0, 0.1], [1.06, 0.96, 0.98]);
+  s.add(m.knit, ball(1.75, 32, 22), L, [0.15, 12, 3.9], [0, 0, 0], [1.1, 0.86, 0.9]);
+  s.add(m.gloss, ball(0.62, 24, 16), '#1a100c', [0.2, 12.7, 5.3], [0, 0, 0], [1.3, 0.85, 0.7]);
+  s.add(m.gloss, taper([[-0.7, 11.4, 5.2], [0.15, 11.1, 5.45], [1, 11.5, 5.2]], [0.08, 0.1, 0.08], 8, 16), '#2a1810');
+  s.add(m.gloss, ball(0.46, 22, 16), '#120c08', [-1.5, 13.9, 3.9]);
+  s.add(m.gloss, cyl(0.72, 0.72, 0.24, 32), '#2b5c96', [1.75, 14, 3.9], [HALF - 0.1, 0.2, 0]);
   for (const k of [-1, 1]) {
-    s.add(m.knit, ball(1.6, 14, 10), F, [k * 3.3, 16.1, 0.2], [0, 0, 0], [1, 1, 0.55]);
-    s.add(m.knit, ball(1, 12, 8), L, [k * 3.3, 16.1, 0.8], [0, 0, 0], [1, 1, 0.4]);
-    s.add(m.knit, taper([[k * 4, 8.4, 0.6], [k * 6, 5.8, 1.4], [k * 5.4, 3, 3]], [1.6, 1.7, 1.6], 12, 12), F);
-    s.add(m.knit, taper([[k * 2.6, 2.3, 1], [k * 3.8, 2.1, 5], [k * 4.4, 2.2, 7.6]], [2.1, 2, 2], 14, 12), F);
-    s.add(m.knit, ball(1.7, 14, 10), L, [k * 4.55, 2.4, 9.2], [0, 0, 0], [1, 1.1, 0.34]);
+    s.add(m.knit, ball(1.6, 28, 20), F, [k * 3.3, 16.1, 0.2], [0, 0, 0], [1, 1, 0.55]);
+    s.add(m.knit, ball(1, 24, 16), L, [k * 3.3, 16.1, 0.8], [0, 0, 0], [1, 1, 0.4]);
+    // arms and legs, stuffed all the way out: with round shoulders, paws and feet
+    s.add(m.knit, taper([[k * 4, 8.4, 0.6], [k * 6, 5.8, 1.4], [k * 5.4, 3, 3]], [1.6, 1.9, 1.7], 28, 24), F);
+    s.add(m.knit, ball(1.6, 28, 20), F, [k * 4, 8.4, 0.6]);
+    s.add(m.knit, ball(1.7, 28, 20), F, [k * 5.4, 3, 3], [0, 0, 0], [1.02, 1.02, 1.02]);
+    s.add(m.knit, taper([[k * 2.6, 2.3, 1], [k * 3.8, 2.1, 5], [k * 4.4, 2.2, 7.6]], [2.1, 2.05, 2.05], 32, 24), F);
+    s.add(m.knit, ball(2.05, 32, 22), F, [k * 4.4, 2.2, 7.6], [0, k * 0.2, 0], [1, 1, 0.78]);
+    s.add(m.knit, ball(1.6, 30, 20), L, [k * 4.62, 2.3, 8.75], [0, k * 0.2, 0], [1, 1.06, 0.34]);
   }
   // dressed for the evening
   s.add(m.gloss, turned([[2.2, 0], [0.08, 5.6]], 24), stripes(['#7a3f96', '#e8c25a'], 0.9, 'y'), [-0.8, 16.2, 0.2], [0, 0, 0.16]);
   s.add(m.cloth, ball(0.7, 10, 8), '#efe6d2', [-1.7, 21.7, 0.2]);
-  for (const k of [-1, 1]) s.add(m.cloth, cone(1.2, 2.2, 12), RIBBON, [k * 1.2, 9.4, 4.1], [0, 0, k * HALF], [1, 1, 0.5]);
-  s.add(m.cloth, ball(0.5, 10, 8), RIBBON, [0, 9.4, 4.4]);
+  for (const k of [-1, 1]) s.add(m.cloth, cone(1.2, 2.2, 28), RIBBON, [k * 1.2, 9.4, 4.1], [0, 0, k * HALF], [1, 1, 0.5]);
+  s.add(m.cloth, ball(0.5, 20, 14), RIBBON, [0, 9.4, 4.4]);
   s.post(5.6, 20);
 }
 const RIBBON = '#c4232f';

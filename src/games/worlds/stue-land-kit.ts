@@ -465,6 +465,10 @@ export function sheet(nu: number, nv: number, fn: (u: number, v: number) => V3):
   return g;
 }
 
+/** A profile for the lathe with its corners rounded off. */
+export const curvy = (pts: [number, number][], n = pts.length * 5): [number, number][] =>
+  new THREE.SplineCurve(pts.map(([x, y]) => new THREE.Vector2(x, y))).getPoints(n).map((p) => [Math.max(0, p.x), p.y]);
+
 /** A soft, slightly wavy cloud of numbers, the same every time (−1 … 1). */
 export const wave = (x: number, y: number, s = 0): number => Math.sin(x * 1.7 + s) * Math.cos(y * 1.3 - s * 0.7) * 0.6 + Math.sin(x * 3.1 - y * 2.3 + s * 1.9) * 0.4;
 
