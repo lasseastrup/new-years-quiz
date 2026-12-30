@@ -182,7 +182,7 @@ export const REGI: [regi: string, replikker: string[]][] = [
   ['[embarrassed]', [KURVE.mom2, KURVE.mom3, KURVE.mom4, KURVE.mid4, KAARING.caught, KAARING.kurt2, DYBDE.ups, KURVE.wheelPants]],
   ['[mortified, shouting]', [KURVE.mom5]],
   ['[humiliated, flat]', [KURVE.mom6]],
-  ['[panicking]', [KURVE.oldNo, KEDE.inside1, KANON.hiccup]],
+  ['[panicking]', [KURVE.oldNo, KEDE.inside1]],
   ['[sudden panic, then thrilled]', [KURVE.mid1]],
   ['[gloomy, drained of all joy]', [KEDE.grey]],
   ['[horrified]', [KEDE.never]],

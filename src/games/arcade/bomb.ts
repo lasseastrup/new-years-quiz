@@ -48,7 +48,6 @@ interface Man {
   kick: boolean;
   shield: boolean;
   mega: boolean;
-  hiccup: number;
   bubble: Bubble;
   /** Footprints: how far since the last one, and which foot. */
   step: number;
@@ -92,7 +91,6 @@ const ITEM: Record<ItemKind, { icon: string; color: string }> = {
   kick: { icon: '🦵', color: '#ffc21f' },
   shield: { icon: '🛡️', color: '#4db4ff' },
   mega: { icon: '💥', color: '#c05cff' },
-  hiccup: { icon: '🥴', color: '#9bbf3a' },
 };
 interface Item {
   kind: ItemKind;
@@ -288,7 +286,7 @@ export class BombGame extends ArcadeGame {
     for (const p of this.players) {
       const [c, r] = homes[p.index];
       const bubble = new Bubble(1.75);
-      const m: Man = { p, x: this.xOf(c), z: this.zOf(r), vx: 0, vz: 0, alive: true, gone: 0, safe: 0, max: 1, range: 2, speed: 5.5 + 0.4 * fair.help(p.team), kick: this.row === 2, shield: false, mega: false, hiccup: 0, bubble, step: 0, foot: 1, path: [], thinkT: 0, home: r * C + c, drop: 1 };
+      const m: Man = { p, x: this.xOf(c), z: this.zOf(r), vx: 0, vz: 0, alive: true, gone: 0, safe: 0, max: 1, range: 2, speed: 5.5 + 0.4 * fair.help(p.team), kick: this.row === 2, shield: false, mega: false, bubble, step: 0, foot: 1, path: [], thinkT: 0, home: r * C + c, drop: 1 };
       p.fig.root.scale.setScalar(SIZE);
       p.fig.shadow.visible = false;
       this.field.add(p.fig.root, bubble.mesh);
@@ -563,12 +561,12 @@ export class BombGame extends ArcadeGame {
     else if (btn === 'B' || btn === 'Y') this.taunt(p);
   }
 
-  private lay(m: Man, free = false): void {
+  private lay(m: Man): void {
     if (!m.alive || m.drop < 1) return;
     const c = this.col(m.x);
     const r = this.rowOf(m.z);
     if (this.bombAt(c, r) || this.at(c, r) !== FREE) return;
-    if (!free && this.bombs.filter((b) => b.by === m.p).length >= m.max) return;
+    if (this.bombs.filter((b) => b.by === m.p).length >= m.max) return;
     const b = this.addBomb(c, r, m.p, m.mega ? 20 : m.range, m.mega);
     m.mega = false;
     for (const o of this.men) if (this.col(o.x) === c && this.rowOf(o.z) === r) b.off.add(o);
@@ -722,17 +720,6 @@ export class BombGame extends ArcadeGame {
       const dx = ((m.x - x0) / v) * 0.14;
       const dz = ((m.z - z0) / v) * 0.14;
       this.soft?.press(fx - dx, fz - dz, fx + dx, fz + dz, 0.2, 0.52);
-    }
-    // hiccups: a bomb falls out every time
-    if (m.hiccup > 0) {
-      const n = Math.ceil(m.hiccup / 1.1);
-      m.hiccup -= dt;
-      if (Math.ceil(m.hiccup / 1.1) < n) {
-        this.popAt(new THREE.Vector3(m.x, 2.9, m.z), 'HIK!', 'info', '#c9f06a');
-        this.sound('boot', { pitch: 2, vol: 0.4 });
-        p.fig.mood('wow', 0.6);
-        this.lay(m, true);
-      }
     }
   }
 
@@ -930,7 +917,6 @@ export class BombGame extends ArcadeGame {
     }
     m.alive = false;
     m.gone = 1.9;
-    m.hiccup = 0;
     m.bubble.show(0, 0);
     m.path = [];
     // you keep most of what you have found
@@ -1000,7 +986,7 @@ export class BombGame extends ArcadeGame {
     const at = new THREE.Vector3(this.xOf(c), 0.9, this.zOf(r));
     this.bits.emit(at, { count: 26, jitter: 0.5, spread: 6, vel: new THREE.Vector3(0, 7, 0), gravity: 15, drag: 0.6, colors: [this.gifts.tint[i], '#ffffff', '#ffe14d'], size: [0.16, 0.36], life: [0.7, 1.5] });
     if (Math.random() > 0.5) return;
-    const kinds: ItemKind[] = ['fire', 'fire', 'more', 'more', 'shoe', 'kick', 'shield', 'mega', 'hiccup'];
+    const kinds: ItemKind[] = ['fire', 'fire', 'more', 'more', 'shoe', 'kick', 'shield', 'mega'];
     this.addItem(pick(kinds), c, r);
   }
 
@@ -1073,11 +1059,11 @@ export class BombGame extends ArcadeGame {
 
   private take(m: Man, kind: ItemKind): void {
     const at = new THREE.Vector3(m.x, 2.9, m.z);
-    this.popAt(at, KANON_BOX[kind], kind === 'hiccup' ? 'bad' : 'good', ITEM[kind].color);
-    this.sound(kind === 'hiccup' ? 'wrong' : 'coin', { vol: 0.7 });
+    this.popAt(at, KANON_BOX[kind], 'good', ITEM[kind].color);
+    this.sound('coin', { vol: 0.7 });
     this.show.input.rumble(m.p.team, 0.3, 0.5, 120, m.p.slot);
     this.glow.emit(at, { count: 18, jitter: 0.3, spread: 3.4, colors: [ITEM[kind].color, '#ffffff'], size: [0.12, 0.3], life: [0.3, 0.7], drag: 2 });
-    if (kind !== 'hiccup') m.p.fig.mood('happy', 1.2);
+    m.p.fig.mood('happy', 1.2);
     switch (kind) {
       case 'fire':
         m.range = Math.min(7, m.range + 1);
@@ -1097,10 +1083,6 @@ export class BombGame extends ArcadeGame {
       case 'mega':
         m.mega = true;
         this.comment(KANON.mega);
-        break;
-      case 'hiccup':
-        m.hiccup = 6.6;
-        this.comment(KANON.hiccup, true);
         break;
     }
   }
@@ -1408,7 +1390,7 @@ export class BombGame extends ArcadeGame {
           m.path = [];
           return;
         }
-        const goals: ((i: number) => boolean)[] = [(i) => this.items.some((t) => t.kind !== 'hiccup' && t.r * C + t.c === i), (i) => i !== here && gift(i), (i) => foes.some((f) => this.rowOf(f.z) * C + this.col(f.x) === i)];
+        const goals: ((i: number) => boolean)[] = [(i) => this.items.some((t) => t.r * C + t.c === i), (i) => i !== here && gift(i), (i) => foes.some((f) => this.rowOf(f.z) * C + this.col(f.x) === i)];
         m.path = [];
         for (const g of goals) {
           const way = this.route(m, here, (i) => g(i) && !hot(i), false);
