@@ -89,6 +89,8 @@ export class Stall {
     const n = 14;
     const w = (WIDE - 1) / n;
     for (let i = 0; i < n; i++) b.add(new RoundedBoxGeometry(w - 0.05, 1.62, 0.16, 3, 0.05), i % 2 ? '#1fb8a6' : '#ffc53d', [(i - (n - 1) / 2) * w, 0.83, 0.98]);
+    // (nobody can see through between them)
+    b.add(new THREE.BoxGeometry(WIDE - 1, 1.56, 0.06), '#0d4a48', [0, 0.83, 0.92]);
     for (const x of [-1, 1]) b.add(new RoundedBoxGeometry(0.2, 1.6, 1.9, 3, 0.05), '#17877a', [x * (WIDE / 2 - 0.5), 0.82, 0]);
     b.add(new RoundedBoxGeometry(WIDE - 0.8, 0.22, 0.12, 3, 0.05), CREAM, [0, 1.36, 1.1]);
     b.add(new RoundedBoxGeometry(WIDE - 0.8, 0.2, 0.12, 3, 0.05), CREAM, [0, 0.24, 1.1]);
