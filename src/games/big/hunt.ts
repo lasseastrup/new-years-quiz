@@ -1110,7 +1110,8 @@ export class HuntGame extends BigGame {
     const a = from + turn * k;
     const r = lerp(Math.hypot(d.x, d.z), 7.6, k);
     pos.set(f.pos.x + Math.sin(a) * r, f.pos.y + lerp(d.y, 2.9, k), f.pos.z + Math.cos(a) * r);
-    look.lerp(v2.copy(f.pos).addScaledVector(UP, 2), k);
+    // (it looks where they look only when it's well round behind them: before that, one would slip out of one's own picture, if it's a tall one)
+    look.lerp(v2.copy(f.pos).addScaledVector(UP, 2), 1 - Math.max(0, Math.cos(Math.min(Math.PI, Math.abs(turn * k)))) ** 4);
     return lerp(fov, 39, k);
   }
 
