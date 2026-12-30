@@ -69,6 +69,8 @@ export abstract class BoardScene extends Scene {
   /** The team whose turn it is has put its joker on the table for the next field. */
   protected joker = false;
   private nav = { dx: 0, dy: 0, t: 0 };
+  /** The controller that's steering (−1 = the keyboard), and for how long it has been still. */
+  private hand: { pad: number | null; still: number } = { pad: null, still: 0 };
   private endArmed = 0;
   /** Something unexpected is going on (scenes/surprises/). */
   private surprise: Surprise | null = null;
@@ -275,6 +277,7 @@ export abstract class BoardScene extends Scene {
     this.show.plan.turn();
     this.phase = 'board';
     this.joker = false;
+    this.hand = { pad: null, still: 0 };
     this.show.state.set(this.k('turn'), this.turn);
     if (this.used[`${this.cur.c}-${this.cur.r}`]) {
       outer: for (let r = 0; r < this.rows; r++)
@@ -302,6 +305,13 @@ export abstract class BoardScene extends Scene {
               : state.oneOf('turn-adults', [LINES.turnAdults, LINES.turnAdults2, LINES.turnAdults3, LINES.turnAdults4, LINES.turnAdults5]);
       void this.run(() => this.say(line, { bubble: false }));
     }
+  }
+
+  /** "Karla vælger med ✛ og A": only one of them does. */
+  protected asks(): string {
+    const { state, input } = this.show;
+    return `<span>🎮 ${esc(state.chooser(this.turn).name)} vælger med ✛ og
+      <span class="btn-dot" style="--c:${BTN_COLORS.A}">${esc(input.label(this.turn, 'A'))}</span></span>`;
   }
 
   /** The other team's turn. (Who holds the controllers is decided when a game starts.) */
@@ -372,7 +382,7 @@ export abstract class BoardScene extends Scene {
   /** What the banner says that the host can change from the phone: how long the round is, who has the controller, and whether there's a joker. */
   private facts(): string {
     const { state } = this.show;
-    return `${this.limit}|${state.teams[this.turn].jokers > 0}|${state.holderName(this.turn)}`;
+    return `${this.limit}|${state.teams[this.turn].jokers > 0}|${state.chooser(this.turn).name}`;
   }
   private jokerHint(): string {
     if (!this.show.state.teams[this.turn].jokers) return '';
@@ -394,6 +404,7 @@ export abstract class BoardScene extends Scene {
       if (!this.alive) return;
       this.phase = 'away';
       const { state } = this.show;
+      state.chose(this.turn);
       const joker = this.joker && state.teams[this.turn].jokers > 0;
       if (joker) state.teams[this.turn].jokers--;
       state.set(this.k('pending'), { key: cell.key, team: this.turn, joker } satisfies Pending);
@@ -427,6 +438,21 @@ export abstract class BoardScene extends Scene {
    */
   private calm = 0;
 
+  /**
+   * They have two controllers, but only one of them is choosing. The other one's
+   * counts too – they may have swapped – but not while the right one is in use.
+   */
+  private steers(pad: number): boolean {
+    const { input, state } = this.show;
+    if (pad !== -1 && pad !== this.hand.pad && this.hand.pad !== null && this.hand.still < 4) {
+      const pads = input.padsOf(this.turn);
+      const own = pads[state.players(this.turn).findIndex((m) => m.index === state.chooser(this.turn).index)] ?? pads[0];
+      if (own?.index !== pad) return false;
+    }
+    this.hand = { pad, still: 0 };
+    return true;
+  }
+
   update(dt: number): void {
     if (this.calm > 0) this.calm -= dt;
     if (this.endArmed > 0) this.endArmed -= dt;
@@ -439,12 +465,14 @@ export abstract class BoardScene extends Scene {
     // the host has made the round shorter, or passed the controller on …
     if (this.said !== this.facts()) this.onTurn();
     // steer with stick / d-pad / keys, with auto-repeat
-    const s = this.show.input.stick(this.turn);
+    this.hand.still += dt;
     let dx = 0;
     let dy = 0;
-    if (Math.abs(s.x) > 0.55 || Math.abs(s.y) > 0.55) {
-      if (Math.abs(s.x) > Math.abs(s.y)) dx = Math.sign(s.x);
-      else dy = Math.sign(s.y);
+    for (const { pad, stick: s } of this.show.input.sticks(this.turn)) {
+      if (Math.max(Math.abs(s.x), Math.abs(s.y)) <= 0.55 || !this.steers(pad)) continue;
+      const flat = Math.abs(s.x) > Math.abs(s.y);
+      dx = flat ? Math.sign(s.x) : 0;
+      dy = flat ? 0 : Math.sign(s.y);
     }
     const n = this.nav;
     if (dx !== n.dx || dy !== n.dy) {
@@ -463,7 +491,7 @@ export abstract class BoardScene extends Scene {
 
   onPad(e: PadEvent): void {
     this.surprise?.press(e);
-    if (this.phase !== 'board' || e.team !== this.turn) return;
+    if (this.phase !== 'board' || e.team !== this.turn || !this.steers(e.pad)) return;
     if (this.calm > 0) {
       // (still hammering: then it takes a little longer)
       this.calm = Math.max(this.calm, 0.35);
@@ -475,7 +503,7 @@ export abstract class BoardScene extends Scene {
 
   hostInfo(): SceneHostInfo {
     const playing = this.phase === 'board' || this.phase === 'opening' || this.phase === 'closing';
-    return { turn: playing ? this.turn : null, canEndRound: this.phase === 'board', stop: this.surprise ? STOPS.surprise : null };
+    return { turn: playing ? this.turn : null, chooser: this.show.state.chooser(this.turn).name, canEndRound: this.phase === 'board', stop: this.surprise ? STOPS.surprise : null };
   }
 
   onKey(e: KeyboardEvent): boolean {

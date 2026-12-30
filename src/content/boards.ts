@@ -4,7 +4,7 @@
 //  Showet er to runder med hver sin spilleplade, og ALLE felter er spil.
 //  Runde 1: 5 arkadespil × 3 felter (200–400 point). Der er altid to mod to, og
 //  jo flere point, jo vildere regler.
-//  Runde 2: 6 store 3D-spil × 3 felter (600–1000 point).
+//  Runde 2: 5 store 3D-spil × 3 felter (600–1000 point).
 //  Holdene skiftes til at vælge et felt. Begge hold spiller, og vinderen får
 //  feltets point.
 //
@@ -14,7 +14,7 @@
 /** Spillene i runde 1 (src/games/arcade/). */
 export type ArcadeKind = 'pong' | 'worm' | 'bomb' | 'micro' | 'dance';
 /** Spillene i runde 2. */
-export type BigKind = 'hunt' | 'race' | 'throw' | 'paint' | 'duel' | 'bowl';
+export type BigKind = 'hunt' | 'race' | 'throw' | 'paint' | 'duel';
 export type GameKind = ArcadeKind | BigKind;
 /** Verdenerne, spillene i runde 2 foregår i (se src/games/worlds.ts). */
 export type WorldId = 'stue' | 'slik' | 'skov' | 'hav' | 'maane';
@@ -69,7 +69,6 @@ export const BOARD2: BoardDef = {
     { name: 'Kastekampen', icon: '🎯', color: '#3ddcff', fields: big('throw', 'stue', 'hav', 'skov') },
     { name: 'Farvekampen', icon: '🎨', color: '#a66bff', fields: big('paint', 'hav', 'slik', 'maane') },
     { name: 'Lynduellen', icon: '⚡', color: '#4ce0a0', fields: big('duel', 'stue', 'hav', 'maane') },
-    { name: 'Keglekampen', icon: '🎳', color: '#ff7ac8', fields: big('bowl', 'slik', 'skov', 'maane') },
   ],
 };
 

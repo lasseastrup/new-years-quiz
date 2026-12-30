@@ -165,7 +165,6 @@ export function giantMoon(): Effect {
         const lens = new THREE.Mesh(new THREE.CircleGeometry(43, 48), glass);
         lens.position.set(x, y, z + 6);
         lens.rotation.y = turn;
-        lens.renderOrder = 4;
         goggles.add(lens);
         const band = new THREE.TorusGeometry(Math.sqrt(R * R - UP * UP) + 2, 11, 8, 40, 1.35);
         goggles.add(new THREE.Mesh(part(band, [0, UP, 0], [1, 1, 1], [Math.PI / 2, 0, s > 0 ? -0.72 : -Math.PI + 0.72 - 1.35 + 1.35]), strap));

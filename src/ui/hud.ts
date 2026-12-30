@@ -1,5 +1,5 @@
 import { CONFIG, type TeamId } from '../config.ts';
-import { TEAM_IDS } from '../engine/state.ts';
+import { TEAM_IDS, type Member } from '../engine/state.ts';
 import { el, esc, formatPoints } from '../engine/util.ts';
 import type { Show } from '../engine/show.ts';
 import { faces } from './faces.ts';
@@ -62,13 +62,18 @@ export class Hud {
     this.board.classList.toggle('hidden', !v);
     if (v) this.renderFaces();
   }
+  /** Those who have the controllers – or, where only one of them has anything to do (such as choosing on a board), that one. */
+  private who(t: TeamId): Member[] {
+    const { state, input } = this.show;
+    return input.perTeam === 1 ? [state.chooser(t)] : state.players(t);
+  }
   /** Who has the controllers now? (Only while it can be seen: the pictures have to be taken first.) */
   private renderFaces(): void {
     if (this.board.classList.contains('hidden')) return;
     const { state } = this.show;
     for (const t of TEAM_IDS) {
       const p = this.pills[t];
-      const who = state.players(t);
+      const who = this.who(t);
       const key = JSON.stringify(who.map((m) => [m.index, state.look(t, m.index)]));
       if (key === p.who) continue;
       p.who = key;
@@ -143,7 +148,7 @@ export class Hud {
       this.renderFaces();
       for (const t of TEAM_IDS) {
         const icon = this.show.input.hasPad(t) ? '🎮' : '⌨️';
-        this.pills[t].sub.textContent = `${icon} ${this.show.state.holderName(t)}`;
+        this.pills[t].sub.textContent = `${icon} ${this.who(t).map((m) => m.name).join(' & ')}`;
       }
     }
   }

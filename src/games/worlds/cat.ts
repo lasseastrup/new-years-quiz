@@ -100,6 +100,10 @@ function shapes(): NonNullable<typeof made> {
   return made;
 }
 
+/** How far from the middle of her head a leg has to stay: half a head and half a leg, with the fur on both. */
+const CLEAR = 5.6;
+const away = new THREE.Vector3();
+
 /** One front leg: from the shoulder over the elbow to the paw, which can be put anywhere. */
 class Leg {
   readonly tube: FurTube;
@@ -129,7 +133,8 @@ class Leg {
     parent.add(this.tube.root, this.paw.root);
   }
 
-  update(): void {
+  /** `head` = where her head is: the leg goes round it, on its own side. */
+  update(head: THREE.Vector3): void {
     const { points } = this.tube;
     const a = this.shoulder;
     const b = this.at;
@@ -145,6 +150,16 @@ class Leg {
     points[1].y -= bend * 0.4;
     points[3].y = Math.max(points[3].y, 1.1);
     points[2].y = Math.max(points[2].y, 1.15);
+    for (const i of [1, 2, 3]) {
+      const p = points[i];
+      const d = away.subVectors(p, head);
+      const near = 1 - d.length() / CLEAR;
+      if (near <= 0) continue;
+      // (out to the side rather than up over the ears or in under the chin)
+      d.x = Math.sign(a.x) * Math.max(Math.abs(d.x), 0.4) + Math.sign(a.x) * near * 9;
+      p.copy(head).addScaledVector(d.normalize(), CLEAR);
+      p.y = Math.max(p.y, 1.15);
+    }
     this.tube.update();
     this.paw.root.position.copy(b);
     this.paw.root.rotation.set(-this.tilt, this.turn, 0, 'YXZ');
@@ -176,6 +191,8 @@ export class Cat implements Resident {
   bow = 0;
   private yaw = 0;
   private pitch = 0;
+  /** −1–1: the head makes room for the paw that's in the air. */
+  private aside = 0;
   private blow: { leg: Leg; to: THREE.Vector3; t: number; hit: boolean; hold: number; onHit: () => void; done: () => void } | null = null;
 
   constructor() {
@@ -315,8 +332,11 @@ export class Cat implements Resident {
     const k = 1 - Math.exp(-dt * (2 + 5 * w));
     this.yaw += (yaw * (0.35 + 0.6 * w) - this.yaw) * k;
     this.pitch += (pitch * (0.5 + 0.5 * w) + (1 - w) * 0.22 - this.pitch) * k;
-    this.head.rotation.set(this.pitch + this.bow, this.yaw, this.yaw * 0.12 + Math.sin(t * 0.7) * 0.03, 'YXZ');
-    this.head.position.set(this.yaw * 0.6, 8.3 - (1 - w) * 1.1 + breath * 0.12 - this.bow * 1.8, 0.6 + w * 0.8 + this.bow * 1.6);
+    const room = this.blow && !this.blow.hit ? -Math.sign(this.blow.leg.rest.x) : 0;
+    this.aside += (room - this.aside) * (1 - Math.exp(-dt * 6));
+    const a = this.aside;
+    this.head.rotation.set(this.pitch + this.bow, this.yaw, this.yaw * 0.12 + Math.sin(t * 0.7) * 0.03 - a * 0.2, 'YXZ');
+    this.head.position.set(this.yaw * 0.6 + a * 1.5, 8.3 - (1 - w) * 1.1 + breath * 0.12 - this.bow * 1.8, 0.6 + w * 0.8 + this.bow * 1.6 - Math.abs(a) * 1.1);
     for (const e of this.eyes) {
       e.open = 0.28 + 0.72 * w;
       e.pupil = 0.25 + 0.75 * w;
@@ -335,7 +355,7 @@ export class Cat implements Resident {
     p[6].set(8.8 + Math.sin(t * 2.3 - 1.2) * 2.6 * flick, 1.5 + Math.max(0, Math.sin(t * 2.3 - 0.5)) * 2.0 * flick, -2.2);
     this.tail.update();
     this.moveStrike(dt);
-    for (const l of this.legs) l.update();
+    for (const l of this.legs) l.update(this.head.position);
   }
 }
 

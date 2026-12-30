@@ -7,7 +7,6 @@ import { BOARD2 } from '../content/boards.ts';
 import { BOARD2_UPGRADES as KAOS, upgradeLine, type Upgrade } from '../content/upgrades.ts';
 import { DEFAULT_INTENSITY } from '../engine/audio.ts';
 import { CamRig } from '../engine/camrig.ts';
-import { BTN_COLORS } from '../engine/input.ts';
 import { FONT_FUN, disposeObject, textMesh } from '../engine/textures.ts';
 import { el, esc, ease, pick, rand, shuffle } from '../engine/util.ts';
 import type { Show } from '../engine/show.ts';
@@ -371,8 +370,7 @@ export class Board3D extends BoardScene {
     this.turnEl.className = `b3-turn ${t}`;
     this.turnEl.style.setProperty('--team', team.color);
     this.turnEl.innerHTML = `<b>${team.emoji} ${esc(team.name.toUpperCase())}S TUR</b>
-      <div class="turn-row"><span>🎮 ${esc(this.show.state.holderName(t))} vælger med ✛ og
-      <span class="btn-dot" style="--c:${BTN_COLORS.A}">${esc(this.show.input.label(t, 'A'))}</span></span>${this.hints()}</div>`;
+      <div class="turn-row">${this.asks()}${this.hints()}</div>`;
     this.show.kurt3d.eyeLook.set(t === 'kids' ? -0.7 : 0, -0.2);
   }
 

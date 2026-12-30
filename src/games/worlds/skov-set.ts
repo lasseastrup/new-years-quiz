@@ -628,7 +628,6 @@ export class Field {
     const lit = g.attributes.lit as THREE.BufferAttribute;
     for (let q = 0; q < dark.length; q++) if (dark[q] > 0) lit.setXYZ(q, lit.getX(q) / (1 - dark[q]), lit.getY(q) / (1 - dark[q]), lit.getZ(q) / (1 - dark[q]));
     this.mesh = new THREE.Mesh(g, grove.ground);
-    this.mesh.name = 'drifts';
     this.mesh.userData.noCast = true;
     ctx.add(this.mesh);
 

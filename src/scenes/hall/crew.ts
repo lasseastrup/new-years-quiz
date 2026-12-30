@@ -266,10 +266,10 @@ export class Crew {
     if (this.kurt < 0 || this.kurt === taken || this.kurt === this.place || atOnce) this.kurt = [2 - own, 1, own].find((p) => p !== taken && p !== this.place)!;
 
     const eye = m.point(0, m.plates[row].root.position.y, 0.4);
-    const names = this.state.players(team);
+    const { index } = this.state.chooser(team);
     const list = this.of(team);
-    const holds = (r: Runner) => names.some((p) => p.index === r.who.index);
-    // whoever has the controller stands in the middle
+    const holds = (r: Runner) => r.who.index === index;
+    // whoever is choosing stands in the middle
     list.sort((a, b) => Number(holds(b)) - Number(holds(a)) || a.who.index - b.who.index);
     const slots = spread(list.length, 1.24).sort((a, b) => Math.abs(a) - Math.abs(b) || a - b);
     list.forEach((r, i) => {

@@ -263,12 +263,12 @@ export abstract class BigGame extends ArcadeGame {
   }
 
   /** Sharp on the court, softer far behind it: it looks like a small model. */
-  protected settleFocus(amount = 0.4): void {
+  private settleFocus(): void {
     const { dof } = this.view.pipe;
     const h = this.homeShot;
     dof.focus = h.pos.length();
     dof.range = 17;
-    dof.amount = amount;
+    dof.amount = 0.4;
   }
 
   exit(): void {

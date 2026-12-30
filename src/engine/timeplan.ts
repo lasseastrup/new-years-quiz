@@ -22,7 +22,7 @@ import { clamp } from './util.ts';
 type BoardId = BoardDef['id'];
 
 /** So many fields a round ought to have, however late it is: every game once. */
-const LEAST: Record<BoardId, number> = { board1: 5, board2: 6 };
+const LEAST: Record<BoardId, number> = { board1: 5, board2: 5 };
 /** The planned time counts as much as so many of the evening's own fields. */
 const TRUST = 3;
 /** Minutes to spare that count as plenty of time … */
@@ -79,8 +79,14 @@ export class TimePlan {
 
   constructor(private readonly show: Show) {}
 
+  /** Something the evening has saved. (One from an older version of the show begins all over, so nothing of it counts.) */
+  private saved<T>(key: string, none: T): T {
+    const { state } = this.show;
+    return state.outdated ? none : state.get(key, none);
+  }
+
   private get memory(): Memory {
-    return this.show.state.get<Memory>('tidsplan', { pace: [], began: {} });
+    return this.saved<Memory>('tidsplan', { pace: [], began: {} });
   }
 
   // ── what the show tells it ──
@@ -127,7 +133,7 @@ export class TimePlan {
   /** The round ends when so many of its fields have been played. */
   limit(id: BoardId): number {
     const all = fieldsOf(BOARDS[id]);
-    return clamp(this.show.state.get(`${id}.limit`, all), 1, all);
+    return clamp(this.saved(`${id}.limit`, all), 1, all);
   }
 
   /** The host makes the round that's on shorter or longer: so many fields in all. */
@@ -150,7 +156,7 @@ export class TimePlan {
   }
 
   private played(id: BoardId): number {
-    return Object.keys(this.show.state.get<Record<string, unknown>>(`${id}.used`, {})).length;
+    return Object.keys(this.saved<Record<string, unknown>>(`${id}.used`, {})).length;
   }
 
   // ── the plan ──

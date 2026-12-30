@@ -5,7 +5,6 @@ import { BOARD1 } from '../../content/boards.ts';
 import { LINES } from '../../content/lines.ts';
 import { DEFAULT_INTENSITY } from '../../engine/audio.ts';
 import { quality } from '../../engine/gfx/quality.ts';
-import { BTN_COLORS } from '../../engine/input.ts';
 import { Kurt3D, type KurtPose } from '../../engine/kurt3d.ts';
 import type { Show } from '../../engine/show.ts';
 import { clamp, ease, el, esc } from '../../engine/util.ts';
@@ -369,11 +368,9 @@ export class BoardHall extends BoardScene {
   protected onTurn(): void {
     const t = this.turn;
     const team = CONFIG.teams[t];
-    const { state, input } = this.show;
     this.turnEl.style.setProperty('--team', team.color);
     this.turnEl.innerHTML = `<b>${team.emoji} ${esc(team.name.toUpperCase())}S TUR</b>
-      <div class="turn-row"><span>🎮 ${esc(state.holderName(t))} vælger med ✛ og
-      <span class="btn-dot" style="--c:${BTN_COLORS.A}">${esc(input.label(t, 'A'))}</span></span>${this.hints()}</div>`;
+      <div class="turn-row">${this.asks()}${this.hints()}</div>`;
     this.turnEl.classList.remove('away');
     // (long names, or everything at once: it still has to fit in between the two scores)
     this.turnEl.style.scale = String(Math.min(1, 900 / this.turnEl.offsetWidth));

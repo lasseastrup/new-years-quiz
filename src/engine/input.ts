@@ -460,11 +460,27 @@ export class Input {
       take(this.axis(gp, half === 'right' ? 1 : 0));
       if (half !== 'right') take(this.dpad(gp));
     }
-    take({
+    take(this.arrows(team, slot));
+    return best;
+  }
+  private arrows(team: TeamId, slot: Slot): Vec {
+    return {
       x: (this.key(team, slot, 'RIGHT') ? 1 : 0) - (this.key(team, slot, 'LEFT') ? 1 : 0),
       y: (this.key(team, slot, 'DOWN') ? 1 : 0) - (this.key(team, slot, 'UP') ? 1 : 0),
+    };
+  }
+
+  /**
+   * Each controller of a team that plays with one, by itself (−1 = the keyboard):
+   * for when it matters who is steering.
+   */
+  sticks(team: TeamId): { pad: number; stick: Vec }[] {
+    const size = (v: Vec) => Math.hypot(v.x, v.y);
+    const pads = this.padsOf(team).map((gp) => {
+      const [a, d] = [this.axis(gp, 0), this.dpad(gp)];
+      return { pad: gp.index, stick: size(d) > size(a) ? d : a };
     });
-    return best;
+    return [...pads, { pad: -1, stick: this.arrows(team, 0) }];
   }
 
   /** The right stick (whole controllers only), e.g. for turning in Skattejagt. */

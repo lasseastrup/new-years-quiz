@@ -16,6 +16,7 @@ import { marble } from './museum.ts';
 // ─────────────────────────────────────────────────────────────────────────────
 
 const PI = Math.PI;
+const spot = new THREE.Vector3();
 
 interface Place {
   x: number;
@@ -77,6 +78,8 @@ interface Someone {
   k: number;
   late: number;
   own: Map<THREE.Mesh, THREE.Material | THREE.Material[]>;
+  /** Glass and light can't be carved: away while they're made of stone. */
+  gone: THREE.Mesh[];
 }
 
 export class Statues {
@@ -91,7 +94,6 @@ export class Statues {
   readonly people: Someone[] = [];
   private readonly level = { value: -1 };
   private readonly body = marble(this.level);
-  private readonly faces: THREE.Material[] = [];
   private now = -1;
   private last = 0;
   private dance: { list: Emote[]; gap: number } | null = null;
@@ -106,7 +108,7 @@ export class Statues {
       fig.beatFree = false;
       this.root.add(fig.root);
       const p = at({});
-      this.people.push({ fig, from: p, to: p, k: 1, late: 0, own: new Map() });
+      this.people.push({ fig, from: p, to: p, k: 1, late: 0, own: new Map(), gone: [] });
       await breathe();
     }
     this.next(true);
@@ -141,26 +143,17 @@ export class Statues {
     for (const p of this.people) {
       p.fig.update(0.05);
       p.fig.pose(p.to.pose, 1);
+      p.fig.settle();
       p.fig.root.traverse((o) => {
         const m = o as THREE.Mesh;
-        if (!m.isMesh || m === p.fig.shadow || m === p.fig.ring) return;
+        // (the face turns to stone by itself: see update)
+        if (!m.isMesh || m === p.fig.shadow || m === p.fig.ring || m.userData.face) return;
+        if ((m.material as THREE.Material).transparent) {
+          if (m.visible) p.gone.push(m);
+          return;
+        }
         p.own.set(m, m.material);
-        const old = m.material as THREE.MeshStandardMaterial;
-        if (old.transparent && old.map) {
-          const f = marble(this.level, true);
-          f.map = old.map;
-          this.faces.push(f);
-          m.material = f;
-        } else if (old.map) {
-          // (a letter on the stomach: that's carved in, too)
-          const f = marble(this.level);
-          f.vertexColors = false;
-          f.map = old.map;
-          f.polygonOffset = true;
-          f.polygonOffsetFactor = -3;
-          this.faces.push(f);
-          m.material = f;
-        } else m.material = this.body;
+        m.material = this.body;
       });
     }
   }
@@ -172,6 +165,9 @@ export class Statues {
     for (const p of this.people) {
       for (const [m, own] of p.own) m.material = own;
       p.own.clear();
+      for (const m of p.gone) m.visible = true;
+      p.gone.length = 0;
+      p.fig.stone(0);
     }
   }
 
@@ -219,6 +215,9 @@ export class Statues {
         const t = this.tickled === i ? 1 : 0;
         p.fig.root.rotation.z = p.to.rz + t * Math.sin(beat * 34) * 0.022;
         if (t) p.fig.update(0);
+        const k = clamp((this.level.value - p.fig.head.getWorldPosition(spot).y) / 0.5);
+        p.fig.stone(k);
+        for (const m of p.gone) m.visible = k < 0.5;
       });
       return;
     }
@@ -241,6 +240,5 @@ export class Statues {
   dispose(): void {
     this.wake();
     this.body.dispose();
-    for (const f of this.faces) f.dispose();
   }
 }

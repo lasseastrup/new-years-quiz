@@ -217,6 +217,28 @@ export class Clay {
     return this;
   }
 
+  /** How far it is from a point inside the lump to its surface, in a direction (to put things on it). */
+  reach(from: P3, dir: P3, max = 10): number {
+    const { d, nx, ny, nz, cell, min } = this;
+    const at = (t: number): number => {
+      const p = [0, 1, 2].map((k) => (from[k] + dir[k] * t - min[k]) / cell);
+      const [i, j, k] = [Math.floor(p[0]), Math.floor(p[1]), Math.floor(p[2])];
+      if (i < 0 || j < 0 || k < 0 || i > nx - 2 || j > ny - 2 || k > nz - 2) return 1;
+      const [a, b, c] = [p[0] - i, p[1] - j, p[2] - k];
+      const o = i + nx * (j + ny * k);
+      const mix = (u: number, v: number, t: number) => u + (v - u) * t;
+      const face = (q: number) => mix(mix(d[q], d[q + 1], a), mix(d[q + nx], d[q + nx + 1], a), b);
+      return mix(face(o), face(o + nx * ny), c);
+    };
+    let was = at(0);
+    for (let t = cell / 2; t < max; t += cell / 2) {
+      const now = at(t);
+      if (now >= 0) return t - (cell / 2) * (now / Math.max(1e-6, now - was));
+      was = now;
+    }
+    return max;
+  }
+
   /** The finished surface. */
   skin(): THREE.BufferGeometry {
     const { d, c, nx, ny, nz, cell, min } = this;

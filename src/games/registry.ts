@@ -8,7 +8,6 @@ import { PongGame } from './arcade/pong.ts';
 import { WormGame } from './arcade/worm.ts';
 import type { GameCell } from './common.ts';
 import { worldOf } from './big/big.ts';
-import { BowlGame } from './big/bowl.ts';
 import { DuelGame } from './big/duel.ts';
 import { HuntGame } from './big/hunt.ts';
 import { PaintGame } from './big/paint.ts';
@@ -40,7 +39,6 @@ export const GAMES: Record<GameKind, { title: string; make: Maker }> = {
   throw: { title: 'Kastekampen', make: throwing },
   paint: { title: 'Farvekampen', make: scene(PaintGame) },
   duel: { title: 'Lynduellen', make: scene(DuelGame) },
-  bowl: { title: 'Keglekampen', make: scene(BowlGame) },
 };
 
 /** The scene for a game field on the board. */

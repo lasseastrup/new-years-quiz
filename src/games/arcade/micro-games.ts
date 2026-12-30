@@ -63,10 +63,6 @@ export interface Ctx {
   /** Seconds since the start of the round, and how many it lasts. */
   readonly t: number;
   readonly T: number;
-  /** 1 at first, up to about 1.85. */
-  readonly speed: number;
-  /** 0–2: how wild the field is. */
-  readonly hard: number;
   kid(s: Stand): boolean;
   /** How much help this team gets (0 = none, 1 = what the children normally get, see engine/fair.ts). */
   help(s: Stand): number;
@@ -307,10 +303,9 @@ function hop(c: Ctx): Run {
     s.p.fig.root.position.y = TOP + seat;
     s.t = -1;
   }
-  // the hand may hesitate at the very last second, for those who can't wait
-  const step = 0.42 / Math.sqrt(c.speed);
-  const slow = Math.random() < 0.4 ? rand(0.45, 1) : 0;
-  const strike = Math.min(c.T - 0.75, step * (4 + Math.floor(rand(0, 4))) + slow);
+  // (one tick after the other, all of them equally long: everybody can count along)
+  const step = 0.52;
+  const strike = step * (5 + Math.floor(rand(0, 3)));
   let tick = -1;
   let rang = false;
   const stars = Array.from({ length: 60 }, () => [Math.random(), Math.random() * 0.7, rand(1, 3)]);
@@ -318,7 +313,7 @@ function hop(c: Ctx): Run {
   const secAt = (t: number) => {
     const left = strike - t;
     if (left <= 0) return 60;
-    return left < slow + step ? 59 : Math.max(0, 59 - Math.ceil((left - slow - step) / step));
+    return Math.max(0, 60 - Math.ceil(left / step));
   };
   const draw = (t: number) =>
     c.screen((g, w, h) => {
@@ -389,7 +384,7 @@ function hop(c: Ctx): Run {
       };
       const sec = secAt(t);
       const since = t - tick;
-      const shiver = sec === 59 && slow > 0 ? Math.sin(t * 70) * 0.012 : Math.exp(-Math.max(0, since) * 14) * Math.sin(since * 60) * 0.05;
+      const shiver = Math.exp(-Math.max(0, since) * 14) * Math.sin(since * 60) * 0.05;
       const near = 1 - sec / 60;
       hand(-near * 0.09, r * 0.5, 13, '#2a2140');
       hand(-near * 0.12, r * 0.72, 9, '#2a2140');
@@ -444,7 +439,7 @@ function hop(c: Ctx): Run {
           const k = clamp((t - strike + 1.4) / 1.4);
           f.play(null);
           f.pose({ y: -0.05 - 0.09 * k + Math.sin(t * 26) * 0.012 * k, rx: 0.12 + 0.18 * k, a0: [0.5 + k * 0.5, 0.25], a1: [0.5 + k * 0.5, 0.25], hx: -0.25 }, damp(12, dt));
-          if (t > strike + 0.45 + 0.12 * c.help(s)) {
+          if (t > strike + 0.6 + 0.15 * c.help(s)) {
             c.pop(s, 'FOR SENT!', 'bad');
             c.no(s);
             f.play('sad');
@@ -456,7 +451,7 @@ function hop(c: Ctx): Run {
       s.t = c.t;
       const d = c.t - strike;
       c.sfx('swoosh-up', { vol: 0.5, pitch: 1.1 + s.i * 0.05 });
-      if (d > -0.16 - 0.06 * c.help(s)) c.yes(s);
+      if (d > -0.24 - 0.08 * c.help(s)) c.yes(s);
       else {
         c.pop(s, 'FOR TIDLIGT!', 'bad');
         c.no(s);
@@ -478,9 +473,11 @@ function duk(c: Ctx): Run {
   const label = c.mat('#fff4d8', 0.7);
   const cork = c.mat('#e2b27c', 0.85);
   const iron = c.mat('#3b3f58', 0.35, 0.8);
-  // one after the other, in a random order: somebody else's POP! is a fine trap
-  const order = shuffle(c.stands.map((_, i) => i));
-  const fly = 0.6 / Math.sqrt(c.speed);
+  // (all of them at the same time: one POP!, and everybody down)
+  const pop = rand(1.3, 2.7);
+  const fly = 0.68;
+  /** How long one stays down: longer than the cork is on its way, so it doesn't matter if one ducks a little early. */
+  const DOWN = 0.85;
   const S = c.stands.map((s) => {
     const b = group(
       mesh(lathe([[0, 0], [0.52, 0.02], [0.56, 0.12], [0.56, 1.25], [0.5, 1.6], [0.24, 2.1], [0.2, 2.35]], 40), glass),
@@ -498,8 +495,7 @@ function duk(c: Ctx): Run {
     const cart = group(mesh(box(1.3, 0.3, 1.5, 0.1), iron, 0, -0.35, -0.6));
     for (const x of [-1, 1]) cart.add(mesh(new THREE.TorusGeometry(0.42, 0.11, 12, 32), foil, x * 0.78, -0.42, -0.5, 0, P / 2, 0));
     gun.add(cart);
-    const slot = order.indexOf(s.i) / Math.max(1, c.stands.length - 1);
-    return { b, plug, pop: 0.7 + slot * (c.T - fly - 1.5) * 0.85 + rand(0, 0.3), gone: false, done: false, from: new THREE.Vector3(), z: 0, out: new THREE.Vector3(), fake: c.hard > 0 && Math.random() < 0.5 };
+    return { b, plug, gone: false, done: false, from: new THREE.Vector3(), out: new THREE.Vector3() };
   });
   c.screen((g, w, h) => {
     g.fillStyle = '#0d4a2c';
@@ -514,7 +510,7 @@ function duk(c: Ctx): Run {
       for (const s of c.stands) {
         const q = S[s.i];
         const f = s.p.fig;
-        const t = c.t - q.pop;
+        const t = c.t - pop;
         // it shakes more and more
         const k = q.gone ? 0 : clamp(1 + t / 0.9);
         q.b.rotation.z = Math.sin(c.t * 55 + s.i) * 0.09 * k * k;
@@ -540,7 +536,7 @@ function duk(c: Ctx): Run {
             q.plug.position.y += Math.sin(Math.min(1, u) * P) * 0.5;
             if (u >= 1) {
               q.done = true;
-              if (c.t - s.t < 0.62) {
+              if (c.t - s.t < DOWN) {
                 c.yes(s);
                 q.out.set(rand(-1, 1), 1.6, -11);
               } else {
@@ -558,7 +554,7 @@ function duk(c: Ctx): Run {
             q.plug.visible = q.plug.position.y > -3;
           }
         }
-        const down = c.t - s.t < 0.6 && s.ok !== -1;
+        const down = c.t - s.t < DOWN && s.ok !== -1;
         f.root.scale.y += ((down ? 0.56 : 1) * SIZE - f.root.scale.y) * damp(26, dt);
         if (s.ok === 0 || down) {
           f.play(null);
@@ -573,14 +569,14 @@ function duk(c: Ctx): Run {
       }
     },
     press(s) {
-      if (c.t - s.t < 1.0) return;
+      if (c.t - s.t < DOWN + 0.35) return;
       s.t = c.t;
       c.sfx('whoosh', { vol: 0.4, pitch: 0.8 });
     },
     bot(s) {
       const q = S[s.i];
       if (s.bot < 0.2) return;
-      if (c.t > q.pop + fly * (0.25 + s.bot * 0.45) && !q.done) this.press!(s);
+      if (c.t > pop + fly * (0.25 + s.bot * 0.45) && !q.done) this.press!(s);
     },
   };
 }
@@ -813,154 +809,6 @@ function bangTex(): THREE.Texture {
   });
 }
 
-// ═════════════════════════════ TÆL! ═════════════════════════════
-
-const THINGS = ['🐱', '🎩', '🍩', '🚀', '⭐', '🦄', '🍓', '👑', '🐧', '🎈'];
-
-/** With a glow behind it: a black hat has to be seen on a dark board, too. */
-function thing(g: CanvasRenderingContext2D, e: string, x: number, y: number, px: number): void {
-  g.font = `${px}px ${EMOJI}`;
-  g.shadowColor = 'rgba(214, 226, 255, .95)';
-  for (const blur of [0.34, 0.12]) {
-    g.shadowBlur = px * blur;
-    g.fillText(e, x, y);
-  }
-  g.shadowColor = 'transparent';
-}
-
-function tael(c: Ctx): Run {
-  const [what, ...others] = shuffle([...THINGS]);
-  const right = Math.floor(rand(3, 7 + c.hard + (c.speed > 1.3 ? 1 : 0)));
-  const mix = 2 + c.hard;
-  // three answers in a row, the right one anywhere
-  const low = Math.max(1, right - Math.floor(rand(0, 3)));
-  const options = [low, low + 1, low + 2];
-  const area = { x: 60, y: 4, w: 1280, h: 272 };
-  c.hint(`Hvor mange ${what}?`);
-  const all = [...Array.from({ length: right }, () => what), ...Array.from({ length: mix }, (_, i) => others[i % 2])].map((e) => {
-    const a = rand(0, 7);
-    const v = 60 * c.speed + 34 + c.hard * 34;
-    return { e, x: rand(area.x + 60, area.x + area.w - 60), y: rand(area.y + 50, area.y + area.h - 50), vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: rand(-0.3, 0.3) };
-  });
-  // not on top of each other
-  for (let k = 0; k < 80; k++) {
-    for (const a of all) {
-      for (const b of all) {
-        if (a === b) continue;
-        const [dx, dy] = [a.x - b.x, a.y - b.y];
-        const d = Math.hypot(dx, dy) || 1;
-        if (d < 104) {
-          a.x = clamp(a.x + (dx / d) * 6, area.x + 50, area.x + area.w - 50);
-          a.y = clamp(a.y + (dy / d) * 6, area.y + 44, area.y + area.h - 44);
-        }
-      }
-    }
-  }
-  const back = c.skin('kort', () => new THREE.MeshStandardMaterial({ map: canvasTex(256, 256, (g, w) => { g.fillStyle = '#5a2be0'; g.fillRect(0, 0, w, w); write(g, '?', w / 2, w / 2 + 8, 190, '#ffe14d', '#2a0f7a'); }), roughness: 0.5 }));
-  const S = c.stands.map((s) => {
-    const card = c.put(s, mesh(box(1.9, 1.9, 0.12, 0.06), back), 0, 2.7, 1.5);
-    card.visible = false;
-    return { card, shown: false };
-  });
-  const draw = (dt: number, reveal: boolean) =>
-    c.screen((g, w, h) => {
-      const bg = g.createLinearGradient(0, 0, 0, h);
-      bg.addColorStop(0, '#2b1a78');
-      bg.addColorStop(1, '#160b45');
-      g.fillStyle = bg;
-      g.fillRect(0, 0, w, h);
-      let n = 0;
-      for (const o of all) {
-        if (!reveal) {
-          o.x += o.vx * dt;
-          o.y += o.vy * dt;
-          if ((o.x < area.x + 40 && o.vx < 0) || (o.x > area.x + area.w - 40 && o.vx > 0)) o.vx *= -1;
-          if ((o.y < area.y + 40 && o.vy < 0) || (o.y > area.y + area.h - 40 && o.vy > 0)) o.vy *= -1;
-        }
-        g.save();
-        g.translate(o.x, o.y);
-        if (reveal && o.e !== what) g.globalAlpha = 0.2;
-        g.rotate(o.r + Math.sin(c.t * 5 + o.x * 0.01) * 0.12);
-        thing(g, o.e, 0, 4, 92);
-        g.restore();
-        if (reveal && o.e === what) write(g, String(++n), o.x + 34, o.y + 32, 46, '#ffe14d');
-      }
-      options.forEach((v, i) => {
-        // (close together, and the numbers furthest in: there's somebody's tall hat in front of either end)
-        const x = w / 2 + (i - 1) * 232;
-        const side = i === 2 ? -1 : 1;
-        const good = reveal && v === right;
-        g.fillStyle = good ? '#17c964' : 'rgba(255,255,255,.14)';
-        g.beginPath();
-        g.roundRect(x - 111, h - 158, 222, 124, 34);
-        g.fill();
-        arrow(g, x - 50 * side, h - 96, 46, [0, 2, 3][i], good ? '#0c8a43' : ARROW_COLORS[[0, 2, 3][i]]);
-        write(g, String(v), x + 52 * side, h - 92, 104, '#ffffff', '');
-      });
-    });
-  draw(0, false);
-  let told = false;
-  return {
-    tick(dt) {
-      const over = c.t >= c.T - 0.02 || c.stands.every((s) => s.n > 0);
-      if (over && !told) {
-        // everybody shows their card at the same time
-        told = true;
-        for (const s of c.stands) {
-          if (!s.n) {
-            c.no(s);
-            continue;
-          }
-          const q = S[s.i];
-          q.shown = true;
-          s.t = c.t;
-          const v = options[s.n - 1];
-          (q.card as THREE.Mesh).material = c.skin(`tal${v}${v === right}`, () => new THREE.MeshStandardMaterial({ map: canvasTex(256, 256, (g, w) => { g.fillStyle = v === right ? '#17c964' : '#f31260'; g.fillRect(0, 0, w, w); write(g, String(v), w / 2, w / 2 + 8, 190, '#ffffff', 'rgba(0,0,0,.35)'); }), roughness: 0.5 }));
-          if (v === right) c.yes(s);
-          else c.no(s);
-        }
-        c.sfx('stamp', { vol: 0.8 });
-      }
-      draw(dt, told);
-      for (const s of c.stands) {
-        const q = S[s.i];
-        const f = s.p.fig;
-        if (s.ok === 0 && !s.n && s.flick >= 0 && s.flick !== 1) {
-          s.n = [1, 0, 2, 3][s.flick];
-          s.v = c.t;
-          q.card.visible = true;
-          c.sfx('lock', { vol: 0.6, pitch: 1 + s.i * 0.08 });
-          c.rumble(s, 0.3, 70);
-        }
-        if (q.card.visible) {
-          // in front of the tummy (above their heads it would cover the answers for the others), and up in the air when everybody has to show theirs
-          const k = ease.outBack(clamp((c.t - s.v) / 0.28));
-          const up = q.shown ? ease.outBack(clamp((c.t - s.t) / 0.3)) : 0;
-          q.card.position.set(0, 2.2 + 0.5 * k + 3.65 * up, 1.5 - 0.75 * clamp(up));
-          q.card.scale.setScalar(0.4 + 0.6 * k);
-          q.card.rotation.y = q.shown ? P * 2 * (1 - ease.outCubic(clamp((c.t - s.t) / 0.4))) : 0;
-          q.card.rotation.z = Math.sin(c.t * 4 + s.i) * 0.05;
-          f.play(null);
-          f.pose(
-            q.shown
-              ? { a0: [-0.35, 2.75], a1: [-0.35, 2.75], hx: s.ok === -1 ? 0.35 : -0.12, y: s.ok === 1 ? Math.abs(Math.sin(c.t * 9)) * 0.2 : 0 }
-              : { a0: [-1.25, 0.12], a1: [-1.25, 0.12], hx: -0.05, hz: Math.sin(c.t * 4 + s.i) * 0.06 },
-            damp(18, dt),
-          );
-        } else if (s.ok === 0) {
-          // pointing along
-          f.play(null);
-          const j = Math.floor(c.t * 4 + s.i) % 2;
-          f.pose({ a0: [-1.5 - j * 0.25, 0.1], a1: [0, 0.2], hx: -0.2, hy: Math.sin(c.t * 3 + s.i) * 0.5, ry: Math.sin(c.t * 3 + s.i) * 0.12 }, damp(14, dt));
-        }
-      }
-    },
-    bot(s) {
-      if (!s.n && c.t > c.T * (0.4 + s.bot * 0.4)) s.flick = [0, 2, 3][s.bot > 0.25 ? options.indexOf(right) : (options.indexOf(right) + 1) % 3];
-    },
-  };
-}
-
 // ═════════════════════════════ GRIB! ═════════════════════════════
 
 function grib(c: Ctx): Run {
@@ -969,19 +817,17 @@ function grib(c: Ctx): Run {
   const rim = c.mat('#a5672f', 0.8);
   const n = 6;
   const need = 3;
-  const fall = 1.25 / Math.pow(c.speed, 0.6);
+  const fall = 1.35;
   const S = c.stands.map((s) => {
     const basket = c.put(s, group(mesh(lathe([[0.0, 0], [0.62, 0.02], [0.8, 0.3], [0.92, 0.72]], 36), wicker), mesh(new THREE.TorusGeometry(0.93, 0.085, 10, 40).rotateX(P / 2), rim, 0, 0.74, 0)), 0, 2.35, Z);
-    const boots = shuffle([0, 1, 2, 3, 4, 5]).slice(0, 2);
     let last = 0;
     const drops = Array.from({ length: n }, (_, i) => {
-      const bad = boots.includes(i);
       let x = rand(-2, 2);
       if (Math.abs(x - last) < 0.9) x = clamp(last + (last > 0 ? -1 : 1) * rand(1, 2), -2, 2);
       last = x;
-      const o = c.put(s, bad ? boot(c) : treat(c, i), x, 12, Z);
+      const o = c.put(s, treat(c, i), x, 12, Z);
       o.visible = false;
-      return { o, bad, x, at: 0.15 + (i * (c.T - fall - 0.35)) / (n - 1), state: 0, spin: rand(-4, 4) };
+      return { o, x, at: 0.15 + (i * (c.T - fall - 0.35)) / (n - 1), state: 0, spin: rand(-4, 4) };
     });
     return { basket, drops, walk: 0, vx: 0 };
   });
@@ -991,22 +837,10 @@ function grib(c: Ctx): Run {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.font = `150px ${EMOJI}`;
-    const y = h / 2 - 88;
+    const y = h / 2 - 8;
     g.fillText('🧁', w * 0.14, y);
     g.fillText('🧁', w * 0.86, y);
-    write(g, `GRIB ${need}!`, w / 2, y, 170, '#ffffff', '#b8237a');
-    // (big, dark and with a picture: it has to be read with 160 pixels in four shades of green, too)
-    const [bx, by, r] = [w * 0.26, h / 2 + 96, 74];
-    g.font = `112px ${EMOJI}`;
-    g.fillText('🥾', bx, by + 6);
-    g.strokeStyle = '#e4002b';
-    g.lineWidth = 20;
-    g.beginPath();
-    g.arc(bx, by, r, 0, P * 2);
-    g.moveTo(bx - r * 0.7, by - r * 0.7);
-    g.lineTo(bx + r * 0.7, by + r * 0.7);
-    g.stroke();
-    write(g, 'IKKE STØVLER', w * 0.61, by + 4, 104, '#5c0a3a', '');
+    write(g, `GRIB ${need}!`, w / 2, y, 200, '#ffffff', '#b8237a');
   });
   return {
     tick(dt) {
@@ -1042,33 +876,23 @@ function grib(c: Ctx): Run {
               // plop, into the basket
               d.state = 2;
               s.w = 1;
-              if (d.bad) {
-                d.o.visible = false;
-                s.n = Math.max(0, s.n - 1);
-                c.pop(s, 'FØJ!', 'bad');
-                f.mood('sad', 0.7);
-                c.sfx('bump', { vol: 0.8, pitch: 0.7 });
-                c.fx('smoke', s.x + s.v, 3.2, Z, { count: 8, spread: 1.4, vel: [0, 2, 0], colors: ['#9fc24a', '#6f8f2a'], size: [0.4, 1], life: [0.4, 0.9], drag: 2 });
-              } else {
-                s.n++;
-                q.basket.add(d.o);
-                const a = s.n * 2.2;
-                d.o.position.set(Math.cos(a) * 0.36, 0.5 + s.n * 0.14, Math.sin(a) * 0.3);
-                d.o.rotation.set(rand(-0.4, 0.4), 0, rand(-0.4, 0.4));
-                f.mood('happy', 0.5);
-                c.sfx('coin', { vol: 0.4, pitch: 0.9 + s.n * 0.12 });
-                c.fx('glow', s.x + s.v, 3.3, Z, { count: 10, spread: 3, vel: [0, 3, 0], gravity: 8, colors: ['#ffe14d', '#ff9fd0'], size: [0.14, 0.34], life: [0.25, 0.6] });
-                if (s.ok === 0 && s.n >= need) c.yes(s);
-              }
+              s.n++;
+              q.basket.add(d.o);
+              const a = s.n * 2.2;
+              d.o.position.set(Math.cos(a) * 0.36, 0.5 + s.n * 0.14, Math.sin(a) * 0.3);
+              d.o.rotation.set(rand(-0.4, 0.4), 0, rand(-0.4, 0.4));
+              f.mood('happy', 0.5);
+              c.pop(s, s.n < need ? `${s.n}` : 'NAM!', 'good');
+              c.sfx('coin', { vol: 0.4, pitch: 0.9 + s.n * 0.12 });
+              c.fx('glow', s.x + s.v, 3.3, Z, { count: 10, spread: 3, vel: [0, 3, 0], gravity: 8, colors: ['#ffe14d', '#ff9fd0'], size: [0.14, 0.34], life: [0.25, 0.6] });
+              if (s.ok === 0 && s.n >= need) c.yes(s);
             } else if (y < TOP + 0.3) {
               d.state = 1;
               d.o.position.y = TOP + 0.05;
               d.o.rotation.set(0, 0, 0);
               d.o.scale.set(1.35, 0.3, 1.35);
-              if (!d.bad) {
-                c.sfx('thud', { vol: 0.35, pitch: 1.5 });
-                c.fx('bits', s.x + d.x, TOP + 0.2, Z, { count: 9, spread: 3, vel: [0, 3, 0], gravity: 14, colors: ['#ff9fd0', '#ffffff', '#c98a4b'], size: [0.1, 0.24], life: [0.3, 0.6] });
-              }
+              c.sfx('thud', { vol: 0.35, pitch: 1.5 });
+              c.fx('bits', s.x + d.x, TOP + 0.2, Z, { count: 9, spread: 3, vel: [0, 3, 0], gravity: 14, colors: ['#ff9fd0', '#ffffff', '#c98a4b'], size: [0.1, 0.24], life: [0.3, 0.6] });
             }
           }
         }
@@ -1076,8 +900,8 @@ function grib(c: Ctx): Run {
     },
     bot(s) {
       const q = S[s.i];
-      const d = q.drops.filter((x) => x.state === 0 && !x.bad && c.t > x.at - 0.15).sort((a, b) => a.at - b.at)[0];
-          if (!d) return;
+      const d = q.drops.filter((x) => x.state === 0 && c.t > x.at - 0.15).sort((a, b) => a.at - b.at)[0];
+      if (!d) return;
       const dx = d.x + (s.bot < 0.25 ? 1.3 : 0) - s.v;
       s.p.move.x = clamp(dx * 2.4, -1, 1) * (0.55 + s.bot * 0.45);
     },
@@ -1107,16 +931,6 @@ function treat(c: Ctx, i: number): THREE.Group {
     mesh(lathe([[0, 0], [0.3, 0], [0.42, 0.36]], 24), c.mat(['#d8203f', '#3d7bff', '#22a55e'][i % 3], 0.7), 0, -0.3, 0),
     mesh(lathe([[0.44, 0.06], [0.5, 0.16], [0.42, 0.3], [0.38, 0.33], [0.36, 0.44], [0.24, 0.55], [0.2, 0.62], [0.06, 0.78], [0, 0.8]], 28), c.mat(icing, 0.42), 0, 0, 0),
     mesh(new THREE.SphereGeometry(0.13, 16, 12), c.mat('#e3123d', 0.15), 0, 0.84, 0),
-  );
-}
-function boot(c: Ctx): THREE.Group {
-  const leather = c.mat('#5a3d28', 0.8);
-  const sole = c.mat('#241a14', 0.9);
-  return group(
-    mesh(new THREE.CylinderGeometry(0.27, 0.25, 0.75, 20), leather, 0, 0.35, 0),
-    mesh(new THREE.TorusGeometry(0.27, 0.06, 8, 24).rotateX(P / 2), c.mat('#7d5836', 0.8), 0, 0.72, 0),
-    mesh(new THREE.SphereGeometry(0.29, 20, 14).scale(1.65, 0.85, 0.95), leather, 0.24, -0.02, 0),
-    mesh(new THREE.SphereGeometry(0.3, 20, 14).scale(1.72, 0.3, 1), sole, 0.23, -0.18, 0),
   );
 }
 
@@ -1195,10 +1009,10 @@ function spis(c: Ctx): Run {
   };
 }
 
-// ═════════════════════════════ GØR SOM KURT! and the opposite ═════════════════════════════
+// ═════════════════════════════ GØR SOM KURT! ═════════════════════════════
 
-function follow(c: Ctx, not: boolean): Run {
-  const n = c.hard > 0 ? 4 : 3;
+function follow(c: Ctx): Run {
+  const n = 3;
   const dirs: number[] = [];
   for (let i = 0; i < n; i++) {
     let d = Math.floor(rand(0, 4));
@@ -1213,8 +1027,8 @@ function follow(c: Ctx, not: boolean): Run {
   const draw = () =>
     c.screen((g, w, h) => {
       const bg = g.createLinearGradient(0, 0, w, h);
-      bg.addColorStop(0, not ? '#5b0f6e' : '#0f3a8f');
-      bg.addColorStop(1, not ? '#c22a7a' : '#1fa0c8');
+      bg.addColorStop(0, '#0f3a8f');
+      bg.addColorStop(1, '#1fa0c8');
       g.fillStyle = bg;
       g.fillRect(0, 0, w, h);
       g.fillStyle = 'rgba(255,255,255,.07)';
@@ -1225,13 +1039,13 @@ function follow(c: Ctx, not: boolean): Run {
         g.fill();
       }
       if (k < 0) {
-        write(g, not ? 'MODSAT!' : 'KLAR?', w / 2, h / 2, 180, '#ffffff');
+        write(g, 'KLAR?', w / 2, h / 2, 180, '#ffffff');
         return;
       }
       const d = dirs[Math.min(k, n - 1)];
       const e = Math.exp(-since * 9);
       const [mx, my] = [[-1, 0], [0, 1], [0, -1], [1, 0]][d];
-      kurtFace(g, w * 0.17 + mx * 40 * (1 - e), h / 2 + 4 + my * 34 * (1 - e), 1.35, not ? '#ff9ad5' : '#7ff6ff', 0, 'glad');
+      kurtFace(g, w * 0.17 + mx * 40 * (1 - e), h / 2 + 4 + my * 34 * (1 - e), 1.35, '#7ff6ff', 0, 'glad');
       arrow(g, w / 2 + mx * e * -60, h / 2 - 46 + my * e * -30, 146 * (1 + e * 0.12), d, ARROW_COLORS[d]);
       write(g, NAMES[d], w / 2, h - 62, 76, '#ffffff');
       for (let i = 0; i < n; i++) {
@@ -1259,10 +1073,9 @@ function follow(c: Ctx, not: boolean): Run {
         const f = s.p.fig;
         const q = pressed[s.i];
         if (s.ok === 0 && s.flick >= 0 && k >= 0 && k < n && since > 0.08 && s.n === k) {
-          const want = not ? 3 - dirs[k] : dirs[k];
           q.dir = s.flick;
           q.t = c.t;
-          if (s.flick === want) {
+          if (s.flick === dirs[k]) {
             s.n = k + 1;
             c.sfx('click', { vol: 0.7, pitch: 1 + s.i * 0.1 });
             c.fx('glow', s.x, 4.2, 1.2, { count: 10, spread: 4, vel: [0, 2, 0], gravity: 5, colors: [ARROW_COLORS[s.flick], '#ffffff'], size: [0.15, 0.4], life: [0.25, 0.55] });
@@ -1278,8 +1091,7 @@ function follow(c: Ctx, not: boolean): Run {
     },
     bot(s) {
       if (k < 0 || k >= n || s.n !== k || since < 0.28 + s.bot * 0.3) return;
-      const want = not ? 3 - dirs[k] : dirs[k];
-      s.flick = s.bot < 0.22 && k === n - 1 ? dirs[(k + 1) % n] : want;
+      s.flick = s.bot < 0.22 && k === n - 1 ? dirs[(k + 1) % n] : dirs[k];
     },
   };
 }
@@ -1292,8 +1104,8 @@ function find(c: Ctx): Run {
   const top = TOP + high;
   const red = c.mat('#e02b4e', 0.25);
   const white = c.mat('#fff7ea', 0.35);
-  const d = 0.4 / Math.pow(c.speed, 0.85);
-  const swaps = Math.max(3, Math.floor((c.T * 0.56) / d));
+  const d = 0.62;
+  const swaps = 4;
   const S = c.stands.map((s) => {
     const w = 4.3;
     c.put(s, group(mesh(box(w, 0.22, 1.5, 0.1), c.mat('#7a4a24', 0.55), 0, high - 0.11, 0), mesh(box(w - 0.5, high - 0.3, 1.1, 0.08), c.mat(s.p.color, 0.6), 0, (high - 0.2) / 2, 0)), 0, TOP, z0);
@@ -1331,7 +1143,7 @@ function find(c: Ctx): Run {
     q.slot.forEach((sl, i) => (q.slot[i] = sl === a ? b : sl === b ? a : sl));
   };
   let phase = 0; // 0 lid goes down, 1 round and round, 2 choose
-  const down = 0.32;
+  const down = 0.5;
   const draw = () =>
     c.screen((g, w, h) => {
       g.fillStyle = '#0c5a4a';
@@ -1438,10 +1250,10 @@ function skaenk(c: Ctx): Run {
     const top = c.put(s, mesh(new THREE.CylinderGeometry(1, 1, 0.12, 40), foam), gx, y0, gz);
     const wall = c.put(s, mesh(lathe([[R0, 0], [(R0 + R1) / 2, H / 2], [R1, H], [R1 + 0.035, H + 0.03], [R1, H + 0.05]], 48), clear), gx, y0, gz);
     wall.renderOrder = 3;
-    const line = rand(0.52, 0.86);
+    const line = rand(0.55, 0.8);
     const r = R0 + (R1 - R0) * line + 0.03;
     // the green band is where to stop
-    const tol = 0.075 + 0.025 * c.help(s);
+    const tol = 0.11 + 0.035 * c.help(s);
     const wide = (u: number) => R0 + (R1 - R0) * u + 0.02;
     const band = c.put(s, mesh(lathe([[wide(line - tol), -tol * H], [wide(line + tol), tol * H]], 48), zone), gx, y0 + line * H, gz);
     band.castShadow = false;
@@ -1492,12 +1304,9 @@ function skaenk(c: Ctx): Run {
         const f = s.p.fig;
         const on = s.ok === 0 && s.p.a;
         q.tip += ((on ? 1 : 0) - q.tip) * damp(on ? 16 : 22, dt);
-        // the first drops take a moment; then it runs faster and faster
+        // (the same flow all the way up)
         const pour = on && q.tip > 0.6;
-        if (pour) {
-          s.w += dt;
-          s.v += (dt / (c.T * 0.62)) * (0.65 + Math.min(0.7, s.w * 0.45)) * 1.25;
-        }
+        if (pour) s.v += dt / 2.7;
         if (s.ok === 0) {
           if (s.v >= 1.03) {
             // over the edge
@@ -1511,7 +1320,7 @@ function skaenk(c: Ctx): Run {
             } else if (s.v > q.line) {
               c.no(s);
               c.pop(s, 'FOR MEGET!', 'bad');
-            } else s.w = 0;
+            }
           }
           q.held = on;
         }
@@ -1593,11 +1402,11 @@ function balancer(c: Ctx): Run {
         const f = s.p.fig;
         if (!q.fall) {
           // an upside-down pendulum: s.v = how much it leans, s.w = how fast
-          const g = (2.6 + c.speed * 1.5) * (1 - 0.15 * c.help(s));
+          const g = 3.4 * (1 - 0.18 * c.help(s));
           s.w += (g * s.v + s.p.move.x * 5.6) * dt;
           if (s.ok === 0 && c.t > q.gust) {
-            q.gust = c.t + rand(0.9, 1.7) / c.speed;
-            const push = (Math.random() < 0.5 ? -1 : 1) * rand(0.35, 0.65);
+            q.gust = c.t + rand(1.2, 2);
+            const push = (Math.random() < 0.5 ? -1 : 1) * rand(0.3, 0.5);
             s.w += push;
             c.fx('smoke', s.x - Math.sign(push) * 2.2, 7, 0.4, { count: 5, jitter: 0.6, spread: 0.6, vel: [Math.sign(push) * 6, 0, 0], colors: ['#ffffff'], size: [0.3, 0.8], life: [0.25, 0.5], drag: 1 });
             c.sfx('whoosh', { vol: 0.16, pitch: 1.3 });
@@ -1693,7 +1502,7 @@ function loeb(c: Ctx): Run {
     s.p.fig.root.position.y = TOP + 0.13;
     // 1 = far behind, 0 = got you
     s.v = 0.62;
-    return { ball, roll, rate: (3.35 - 0.65 * c.help(s)) * Math.pow(c.speed, 0.5), step: 0, flat: 0, z: far };
+    return { ball, roll, rate: 3.4 - 0.7 * c.help(s), step: 0, flat: 0, z: far };
   });
   const wind = Array.from({ length: 22 }, () => [Math.random(), Math.random(), rand(60, 220), rand(500, 900)]);
   const draw = () =>
@@ -1811,11 +1620,10 @@ function stille(c: Ctx): Run {
   // asleep, one eye … awake!
   const plan: { t: number; open: boolean }[] = [];
   let t0 = 0;
-  const f0 = 1 / Math.pow(c.speed, 0.6);
   for (let i = 0; t0 < c.T; i++) {
     const open = i % 2 === 1;
     plan.push({ t: t0, open });
-    t0 += (open ? rand(0.65, 1) : i ? rand(0.75, 1.5) : rand(0.9, 1.4)) * f0;
+    t0 += open ? rand(0.7, 1) : i ? rand(0.9, 1.5) : rand(1, 1.4);
   }
   const S = c.stands.map((s) => {
     c.put(s, group(mesh(lathe([[0.72, 0], [0.74, 0.08], [0.46, 0.2], [0.36, 0.5], [0.36, 1.5], [0.6, 1.66], [0.72, 1.76], [0.7, 1.84], [0, 1.84]], 36), c.mat('#f3ecff', 0.35)), mesh(new THREE.TorusGeometry(0.4, 0.06, 10, 32).rotateX(P / 2), gold, 0, 1.45, 0)), 2.25, TOP, 0.3);
@@ -1921,8 +1729,8 @@ function hamr(c: Ctx): Run {
   const [tx, tz] = [1.35, -0.35];
   const y0 = TOP + 0.75;
   const gap = 0.56;
-  const zone = (s: Stand) => N - (c.help(s) > 0.5 ? 3 : 2);
-  const period = 1.35 / Math.pow(c.speed, 0.8);
+  const zone = (s: Stand) => N - (c.help(s) > 0.5 ? 4 : 3);
+  const period = 1.6;
   const S = c.stands.map((s) => {
     c.put(s, group(mesh(box(1.15, N * gap + 0.75, 0.34, 0.12), c.mat('#2a1b5e', 0.4), 0, (N * gap) / 2 + 0.2, 0), mesh(box(1.3, 0.24, 0.5, 0.1), gold, 0, N * gap + 0.5, 0)), tx, y0 - 0.35, tz);
     const lamps = Array.from({ length: N }, (_, i) => {
@@ -2037,11 +1845,9 @@ export const MICROS: Micro[] = [
   { id: 'pust', secs: 4.8, colors: ['#ff6fb0', '#f0489a', 2], make: pust },
   { id: 'trykikke', secs: 4.4, colors: ['#ffc21f', '#f0a800', 1], end: 'win', make: (c) => button(c, true) },
   { id: 'tryk', secs: 2.8, colors: ['#ffc21f', '#f0a800', 1], make: (c) => button(c, false) },
-  { id: 'tael', secs: 5.6, colors: ['#7a3cff', '#5f22e0', 3], keepPose: true, make: tael },
   { id: 'grib', secs: 5.6, colors: ['#ff8fc8', '#ff6fb4', 5], keepPose: true, make: grib },
   { id: 'spis', secs: 4.8, colors: ['#ffb14a', '#ff9a24', 4], make: spis },
-  { id: 'efterlign', secs: 4.4, colors: ['#1fa8d8', '#1590c0', 6], keepPose: true, make: (c) => follow(c, false) },
-  { id: 'modsat', secs: 5, colors: ['#c8339a', '#a81f80', 6], keepPose: true, make: (c) => follow(c, true) },
+  { id: 'efterlign', secs: 4.8, colors: ['#1fa8d8', '#1590c0', 6], keepPose: true, make: follow },
   { id: 'find', secs: 6, colors: ['#12a58a', '#0c8a72', 3], make: find },
   { id: 'skaenk', secs: 5, colors: ['#8a3cff', '#7020e8', 2], make: skaenk },
   { id: 'balancer', secs: 5, colors: ['#18b0b0', '#109494', 4], end: 'win', keepPose: true, make: balancer },

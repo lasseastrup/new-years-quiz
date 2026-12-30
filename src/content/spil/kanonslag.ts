@@ -6,7 +6,7 @@ export const KANON = {
   rule2: 'Spræng kasserne, for der gemmer sig gode ting i dem. Og spræng de andre! Hver gang de ryger i luften, får I et point.',
 
   // hvad der er særligt ved hvert felt
-  row1: 'Kanonslag to mod to, med ekstra krudt! Nu er der også støvler, skjolde og … hikke i kasserne.',
+  row1: 'Kanonslag to mod to, med ekstra krudt! Nu er der også støvler og skjolde i kasserne.',
   row2: 'Nu med KÆMPEKANONSLAG! Når det lander, skal I gemme jer bag en kransekage. Og det skal gå hurtigt!',
   row3: 'Det store nytårskaos! Kæmpekanonslag, og så flyver jeg selv forbi og smider lidt ekstra. Undskyld på forhånd!',
 
@@ -19,7 +19,6 @@ export const KANON = {
   self1: 'Du sprængte dig selv i luften! Det er faktisk det eneste, man ikke må.',
   self2: 'Hov! Det var dit eget kanonslag. Point til de andre!',
   mate: 'Av! Det var jo din egen makker!',
-  hiccup: 'Åh nej, hikke! Nu taber du et kanonslag, hver gang du hikker.',
   mega: 'Kæmpekrudt! Det næste når helt ud til kanten!',
   giant: 'KÆMPEKANONSLAG! Gem jer bag en kransekage!',
   giantAll: 'Alle nåede i skjul! Det var næsten lidt skuffende.',
@@ -36,5 +35,4 @@ export const KANON_BOX = {
   kick: 'SPARK TIL DEM!',
   shield: 'SKJOLD!',
   mega: 'KÆMPEKRUDT!',
-  hiccup: 'HIK!',
 };
