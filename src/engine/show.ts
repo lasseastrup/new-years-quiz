@@ -295,6 +295,24 @@ export class Show {
     return this.sub ? { id: this.sub.id, title: this.sub.title } : null;
   }
 
+  /** On a board only one of a team's players has anything to do: the one who chooses. */
+  private get choosing(): boolean {
+    return !this.sub && this.current?.hostInfo()?.chooser !== undefined;
+  }
+  /** Who has the team's controllers right now (or that one). */
+  holder(team: TeamId): string {
+    return this.choosing ? this.state.chooser(team).name : this.state.holderName(team);
+  }
+  /**
+   * The host sends a team's controller on. On a board, somebody else chooses then.
+   * (During a game it does nothing: those who play are on the screen already.)
+   */
+  passOn(team: TeamId): void {
+    if (this.sub) return;
+    if (this.choosing) this.state.passChoice(team);
+    else this.state.passController(team);
+  }
+
   next(): void {
     if (this.faint.next()) return;
     if (!this.current || this.curtain.busy) return;
@@ -523,7 +541,7 @@ export class Show {
         this.state.teams[this.panelTeam].jokers++;
         this.state.save();
       } else if (e.code === 'KeyC') {
-        this.state.passController(this.panelTeam);
+        this.passOn(this.panelTeam);
       } else if (e.code === 'KeyB') {
         this.closePanel();
         this.mixPads();
@@ -557,7 +575,7 @@ export class Show {
       const pad = this.input.hasPad(t) ? `🎮 ${this.input.kind(t)}` : '⌨️ tastatur';
       return `<div class="hp-row ${t === this.panelTeam ? 'sel' : ''}">
         <span>${esc(CONFIG.teams[t].name)}</span><b>${secret ? '🤫' : s.score}</b>
-        <span>🃏 ${s.jokers}</span><span>${pad}</span><span>controller: ${esc(this.state.holderName(t))}</span></div>`;
+        <span>🃏 ${s.jokers}</span><span>${pad}</span><span>controller: ${esc(this.holder(t))}</span></div>`;
     }).join('');
     this.panel.innerHTML = `<h2>Point (værtspanel)</h2>${rows}
       <p>↑↓ vælg hold · ←→ −/+100 point · J = +1 joker · C = send controlleren videre · B = controllerne er byttet om · Esc = luk</p>`;

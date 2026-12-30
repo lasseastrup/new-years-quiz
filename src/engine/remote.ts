@@ -91,7 +91,7 @@ export class Remote {
         this.show.refreshPanel();
         break;
       case 'pass':
-        if (team(m.team)) state.passController(m.team);
+        if (team(m.team)) this.show.passOn(m.team);
         this.show.refreshPanel();
         break;
       case 'pads':
@@ -153,7 +153,7 @@ export class Remote {
     for (const t of TEAM_IDS) {
       const c = CONFIG.teams[t];
       const s = show.state.teams[t];
-      teams[t] = { name: c.name, emoji: c.emoji, color: c.color, score: s.score, jokers: s.jokers, holder: show.state.holderName(t) };
+      teams[t] = { name: c.name, emoji: c.emoji, color: c.color, score: s.score, jokers: s.jokers, holder: show.holder(t) };
     }
     return {
       type: 'state',

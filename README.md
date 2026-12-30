@@ -162,7 +162,7 @@ Press **H** during the show to see these on screen.
 | Arrows | Move around the board, then Space to pick |
 | − and + | On a board: one field less or more in the round |
 | E twice | On a board: end the round now |
-| P | Score panel (fix points, give jokers, pass the controller on, sort out swapped controllers) |
+| P | Score panel (fix points, give jokers, let somebody else choose, sort out swapped controllers) |
 | G | Time plan, and jump to any part of the show |
 | B | Bumperbold: a new ball, if it's stuck |
 | D | Save the poster of the evening. Once more: all the evening's pictures (from the award show on) |
@@ -190,7 +190,8 @@ Wi-Fi, and nothing goes over the internet.
 
 A big **Næste** button, back, skip a line, pause, and the [time plan](#when-will-we-be-done).
 Below that: points, jokers, passing the controller, [who gets a little help](#fair-play), and jumping to
-any part. While a game is running, Næste is locked, so two quick taps can't end it by accident; a stop
+any part. On the boards it says who is choosing. Is that one in the bathroom? **🎮 Lad en anden vælge**
+hands the turn to the next one on the team. While a game is running, Næste is locked, so two quick taps can't end it by accident; a stop
 button asks first. Now and then Kurt whispers something that only shows on the phone. During dessert there are
 buttons for a countdown to round 2 (5 or 10 minutes, on the TV) and for *Pausen er slut*.
 

@@ -87,6 +87,8 @@ export class GameState {
   private turns: Saved['turns'] = {};
   private pairs: Saved['pairs'] = {};
   private chosen: Saved['chosen'] = {};
+  /** Somebody else chooses this time, because the host says so (an index into the team). */
+  private instead: Partial<Record<TeamId, number>> = {};
   private stats: Saved['stats'] = {};
   private looks: Saved['looks'] = {};
   /** Where the points come from: for each part of the show what it gave (or cost) the teams. */
@@ -170,8 +172,12 @@ export class GameState {
   /**
    * The one who chooses for the team on a board: of those who have the controllers
    * already, whoever has done it the least (and then whoever has waited longest).
+   * Unless the host has asked for somebody else.
    */
   chooser(team: TeamId): Member {
+    const index = this.instead[team];
+    const name = index === undefined ? undefined : CONFIG.teams[team].members[index];
+    if (index !== undefined && name) return { team, index, name };
     const times = (m: Member) => this.chosen[memberKey(team, m.index)] ?? { n: 0, last: -1 };
     return this.players(team).reduce((a, b) => (times(b).n - times(a).n || times(b).last - times(a).last) < 0 ? b : a);
   }
@@ -179,7 +185,13 @@ export class GameState {
   chose(team: TeamId): void {
     const key = memberKey(team, this.chooser(team).index);
     this.chosen[key] = { n: (this.chosen[key]?.n ?? 0) + 1, last: ++this.clock };
+    delete this.instead[team];
     this.save();
+  }
+  /** Somebody else on the team is to choose: the next one after whoever it is now, and so on round. */
+  passChoice(team: TeamId): void {
+    const size = CONFIG.teams[team].members.length;
+    if (size > 1) this.instead[team] = (this.chooser(team).index + 1) % size;
   }
 
   /**
@@ -205,6 +217,7 @@ export class GameState {
     this.clock++;
     for (const i of chosen) this.turns[memberKey(team, i)] = { n: turn(i).n + 1, last: this.clock };
     this.teams[team].lineup = chosen;
+    delete this.instead[team];
     this.save();
     return this.players(team);
   }
@@ -351,6 +364,7 @@ export class GameState {
     this.turns = {};
     this.pairs = {};
     this.chosen = {};
+    this.instead = {};
     this.stats = {};
     this.ledger = {};
     this.clock = 0;
