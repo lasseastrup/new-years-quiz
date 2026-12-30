@@ -1,14 +1,13 @@
 import '../styles/act3.css';
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { CONFIG, type TeamId } from '../config.ts';
 import { LINES } from '../content/lines.ts';
 import { BOARD2 } from '../content/boards.ts';
 import { BOARD2_UPGRADES as KAOS, upgradeLine, type Upgrade } from '../content/upgrades.ts';
 import { DEFAULT_INTENSITY } from '../engine/audio.ts';
 import { CamRig } from '../engine/camrig.ts';
-import { FONT_FUN, disposeObject, textMesh } from '../engine/textures.ts';
-import { el, esc, ease, pick, rand, shuffle } from '../engine/util.ts';
+import { disposeObject, textMesh } from '../engine/textures.ts';
+import { clamp, el, esc, ease, pick, rand, shuffle } from '../engine/util.ts';
 import type { Show } from '../engine/show.ts';
 import { resultTeams, type CellResult } from '../games/common.ts';
 import { face } from '../ui/faces.ts';
@@ -17,127 +16,97 @@ import { KURVE, KURVE_TEKST } from '../content/spil/kurve.ts';
 import { plate } from '../figures/shapes.ts';
 import type { Cube, CubeHome } from './surprises/homes.ts';
 import { ROCKET_FLIGHT } from '../spectacle/landmarks.ts';
+import { BOX, type FieldBox } from './tivoli/boxes.ts';
+import { dropFair, hideFair, takeFair, type Fair } from './tivoli/fair.ts';
 
 type V3 = [number, number, number];
-const FONT_EMOJI = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
 
 // ═══════════════════════════════════════════════════════════════════════════
-//  Runde 2 – the 3D board: 6 game categories × 3 cubes (600–1000 points).
-//  Questions hover next to the chosen cube; game fields dive *into* the cube
-//  and start a split-screen game, which returns here when it's over.
+//  Runde 2 – NYTÅRSTIVOLI: five attractions on the ice in the middle of town
+//  (tivoli/), each with three glass boxes to play for (600–1000 points), and
+//  in each box the little world its game takes place in. A game dives *into*
+//  its box, and comes back out of it when it's over.
+//
+//  For every field that's played the KAOS-PAKKE puts up something more round
+//  the fair (content/upgrades.ts, spectacle/).
 // ═══════════════════════════════════════════════════════════════════════════
 
 interface Block {
   cell: Cell;
-  mesh: THREE.Mesh<RoundedBoxGeometry, THREE.MeshPhysicalMaterial>;
+  box: FieldBox;
+  /** (the box's own: everything else hangs on it) */
+  mesh: FieldBox['mesh'];
   home: THREE.Vector3;
+  /** Which way it looks when it hangs where it belongs. */
+  yaw: number;
   phase: number;
   hl: number;
-  /** true while the board's idle animation controls the cube */
+  /** true while the board's idle animation controls the box */
   free: boolean;
 }
 
-const CUBE = 2.3;
-const SPACING_X = 3.25;
-const SPACING_Y = 2.8;
-/** The top row (the board is centred a little above the camera's aim, clear of the turn banner). */
-const ROW0_Y = 8.7;
 const CAM_POS: V3 = [0, 7.4, 21.5];
 const CAM_TARGET: V3 = [0, 6.7, 0];
-const KURT_BOARD: V3 = [12, 0.3, 1.8];
+const FOV = 50;
+const KURT_BOARD: V3 = [12.6, 0.3, 3.4];
+const KURT_YAW = -0.5;
 /** Far enough back to see the whole KAOS. */
 const WIDE_POS: V3 = [0, 13, 58];
 const WIDE_TARGET: V3 = [0, 30, -60];
 /** Up over the board, to see the giant rocket go. */
 const LAUNCH_POS: V3 = [0, 30, 70];
 const LAUNCH_TARGET: V3 = [0, 40, -64];
-const WHITE = new THREE.Color(1, 1, 1);
-
-function faceCanvas(draw: (g: CanvasRenderingContext2D) => void, bg: string): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = c.height = 256;
-  const g = c.getContext('2d')!;
-  g.fillStyle = bg;
-  g.fillRect(0, 0, 256, 256);
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  draw(g);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
-  return t;
-}
-
-/**
- * A cube's plastic colour, no brighter than a mid red: on light yellow plastic
- * under the key light the white numbers had nothing to stand out against.
- */
-function cubeColor(out: THREE.Color): THREE.Color {
-  const lum = 0.2126 * out.r + 0.7152 * out.g + 0.0722 * out.b;
-  return lum > 0.32 ? out.multiplyScalar(0.32 / lum) : out;
-}
-
-function valueTexture(value: number, color: string): THREE.CanvasTexture {
-  const bg = new THREE.Color(color).multiplyScalar(0.2).getStyle();
-  return faceCanvas((g) => {
-    g.strokeStyle = 'rgba(255,255,255,0.75)';
-    g.lineWidth = 7;
-    g.beginPath();
-    g.roundRect(20, 20, 216, 216, 38);
-    g.stroke();
-    g.fillStyle = '#ffffff';
-    g.font = `700 ${value >= 1000 ? 84 : 100}px ${FONT_FUN}`;
-    g.fillText(String(value), 128, 138);
-  }, bg);
-}
-
-/** Who won the cube: their heads along its bottom edge. (`emoji` = when there are none.) */
-function usedTexture(emoji: string, color: string, heads: HTMLCanvasElement[] = []): THREE.CanvasTexture {
-  const bg = new THREE.Color(color).multiplyScalar(0.25).getStyle();
-  return faceCanvas((g) => {
-    if (!heads.length) {
-      g.font = `${emoji.length > 2 ? 96 : 140}px ${FONT_EMOJI}`;
-      g.fillText(emoji, 128, 140);
-      return;
-    }
-    const sky = g.createRadialGradient(128, 150, 20, 128, 150, 190);
-    sky.addColorStop(0, new THREE.Color(color).multiplyScalar(0.85).getStyle());
-    sky.addColorStop(1, new THREE.Color(color).multiplyScalar(0.3).getStyle());
-    g.fillStyle = sky;
-    g.fillRect(0, 0, 256, 256);
-    // (the shoulders may go over the edge, the faces may not)
-    const n = heads.length;
-    const size = [0, 280, 236, 190, 168][n] ?? 150;
-    const step = [0, 0, 108, 70, 52][n] ?? 190 / (n - 1);
-    heads.forEach((h, i) => g.drawImage(h, 128 + (i - (n - 1) / 2) * step - size / 2, 250 - size * 0.86, size, size));
-  }, bg);
-}
+/** Outside the gate. */
+const GATE_POS: V3 = [0, 4.8, 67];
+const GATE_TARGET: V3 = [0, 8.6, 41.5];
+/** Along the tops of the attractions, from one end to the other. */
+const DOLLY: readonly [V3, V3] = [[-9.5, 11.9, 12.6], [9.5, 11.9, 12.6]];
+/** When Kurt says the name of each of them (seconds into LINES.b2intro3). */
+const NAMED = [0.05, 1.22, 2.38, 3.5, 4.62] as const;
+const GOLD = '#ffe14d';
 
 /** What Kurt's mother gives to those who win her favourite field (scenes/surprises/momcall.ts). */
 const MOM_POINTS = 200;
+
+/**
+ * How much of the KAOS-PAKKE is in when `n` of `fields` have been played. There
+ * are more things than fields, so now and then two come at once.
+ */
+const due = (n: number, fields: number): number => (n <= 0 ? 0 : Math.min(KAOS.length, Math.floor((n * KAOS.length) / fields + 0.6 + 1e-6)));
+
+const tmp = new THREE.Vector3();
 
 export class Board3D extends BoardScene {
   level = 3;
   mode = 'world' as const;
   private rig!: CamRig;
+  private fair!: Fair;
   private blocks = new Map<string, Block>();
-  private board = new THREE.Group();
-  /** The names and pictures over the columns. */
-  private heads: THREE.Object3D[] = [];
-  private ring!: THREE.Mesh<THREE.TorusGeometry, THREE.MeshBasicMaterial>;
-  private ringLight = new THREE.PointLight('#ffffff', 0, 10, 1.5);
-  private dim = 0;
   private ui!: HTMLElement;
   private turnEl!: HTMLElement;
   private flash!: HTMLElement;
-  /** KAOS upgrades installed – one per played field (content/upgrades.ts). */
+  /** KAOS upgrades installed (content/upgrades.ts). */
   private ups = 0;
   private meter!: HTMLElement;
   private slots: HTMLElement[] = [];
   private news: HTMLElement | null = null;
-  private crystalOn = false;
   /** The heart on his mother's favourite field. */
   private heart: { key: string; root: THREE.Group; beat: THREE.Object3D } | null = null;
+  /** The camera is at home, and leans a little to where the cursor is. */
+  private atBoard = false;
+  private lean = 0;
+  private lastSel = '';
+  /** The family have found their places (the first time they're just there). */
+  private settled = false;
+  /** Those who have won it haven't been shown yet. */
+  private unpaid = '';
+  /** Kurt: where he's going, if he's going somewhere. */
+  private readonly goal = new THREE.Vector3(...KURT_BOARD);
+  private readonly speed = new THREE.Vector3();
+  private kurtFree = true;
+  /** The world's own glow, for whoever comes after us. */
+  private glow = { strength: 0, threshold: 0 };
+  private kurtYaw = KURT_YAW;
 
   constructor(show: Show) {
     super(show, BOARD2);
@@ -145,24 +114,29 @@ export class Board3D extends BoardScene {
 
   enter(): void {
     const st = this.show.stage;
+    this.fair = takeFair(this.show);
     st.warmUp();
     const w = this.world;
     // a few fireworks far off, without the flash that lights up the whole board each time
     w.autoFireworks = 0.15;
     w.autoFireworksFlash = 0.25;
-    w.camera.fov = 50;
-    w.camera.updateProjectionMatrix();
+    // hundreds of lamps: with the everyday glow they'd fog the whole picture
+    this.glow = { ...w.bloom };
+    w.bloom.strength *= 0.62;
+    w.bloom.threshold = 1.2;
+    w.pipe.exposure = 0.96;
+    w.pipe.rays.strength = 0.12;
     this.rig = new CamRig(w.camera, this.tl).set([0, 11, 36], CAM_TARGET);
-    this.rig.sway = 0.12;
+    this.rig.sway = 0.1;
+    this.widen();
     this.show.kurt.setLook('none');
     this.show.audio.setMusic('synthwave');
     this.loadState();
-    this.ups = Math.min(KAOS.length, Object.keys(this.used).length, this.show.state.get<number>(this.k('ups'), 0));
+    this.ups = Math.min(KAOS.length, due(Object.keys(this.used).length, this.cols * this.rows), this.show.state.get<number>(this.k('ups'), 0));
     // the music gets wilder with every KAOS upgrade, too
     this.show.audio.setIntensity(this.ups / KAOS.length, 0);
-    this.buildBoard();
     this.ui = this.html('r3');
-    this.turnEl = el('div', 'b3-turn hidden');
+    this.turnEl = el('div', 'b3-turn away');
     this.flash = el('div', 'b3-flash hidden');
     this.meter = this.buildMeter();
     this.ui.append(this.turnEl, this.meter, this.flash);
@@ -174,91 +148,80 @@ export class Board3D extends BoardScene {
     const k = this.show.kurt3d;
     k.reset();
     k.root.visible = true;
+    k.root.scale.setScalar(1);
     k.root.position.set(...KURT_BOARD);
-    k.root.rotation.y = -0.5;
+    k.root.rotation.set(0, KURT_YAW, 0);
 
     const back = this.takePending();
+    if (back) this.unpaid = back.key;
+    this.setUp();
     if (back) {
       void this.run(() => this.backFromGame(back));
       return;
     }
     const fresh = this.fresh;
     void this.run(async () => {
-      let title: HTMLElement | null = null;
       if (fresh) {
-        const v = this.def.values;
-        title = this.html('r3-title', `<div class="pop-in">RUNDE 2</div><div class="pop-in" style="animation-delay:.3s">${v[0]}–${v[v.length - 1]} POINT! 🧊</div>`);
-        this.show.audio.play('fanfare');
-        this.meter.classList.add('hidden');
-      }
-      void this.rig.to(CAM_POS, CAM_TARGET, 3, ease.inOutCubic);
-      await this.assembleBoard();
-      if (fresh) {
-        await this.say(LINES.b2intro1);
-        title?.remove();
-        await this.say(LINES.b2intro2);
-        await this.say(LINES.b2intro3);
+        await this.opening();
         await this.kaosIntro();
         await catchUpJoker(this, this.show);
         this.show.kurt.hide();
         this.markIntroDone();
-      } else if (this.testing) await this.surpriseThem();
+      } else {
+        void this.rig.to(CAM_POS, CAM_TARGET, 2.2, ease.inOutCubic);
+        this.fair.crew.gone();
+        this.fair.crew.scatter();
+        await this.wait(2.1);
+        if (this.testing) await this.surpriseThem();
+      }
       this.startTurn();
     });
   }
 
-  private buildBoard(): void {
-    const geo = new RoundedBoxGeometry(CUBE, CUBE, CUBE, 5, 0.28);
-    const cats = this.def.categories;
-    cats.forEach((cat, c) => {
-      const x = (c - (cats.length - 1) / 2) * SPACING_X;
-      const icon = textMesh(cat.icon, 1.3, { font: FONT_EMOJI, size: 140, padding: 10 });
-      icon.position.set(x, ROW0_Y + CUBE / 2 + 2.0, 0);
-      const name = textMesh(cat.name, 0.68, { size: 84, color: '#1b1240', bg: cat.color, radius: 40, padding: 22 });
-      name.position.set(x, ROW0_Y + CUBE / 2 + 0.8, 0);
-      this.board.add(icon, name);
-      this.heads.push(icon, name);
-      for (let r = 0; r < this.rows; r++) {
-        const cell = this.cell(c, r);
-        const mat = new THREE.MeshPhysicalMaterial({
-          color: cubeColor(new THREE.Color(cat.color)),
-          roughness: 0.3,
-          metalness: 0.05,
-          clearcoat: 1,
-          clearcoatRoughness: 0.4,
-          emissive: '#ffffff',
-          emissiveMap: valueTexture(this.def.values[r], cat.color),
-          emissiveIntensity: 1,
-        });
-        const mesh = new THREE.Mesh(geo, mat);
-        const home = new THREE.Vector3(x, ROW0_Y - r * SPACING_Y, 0);
-        mesh.position.copy(home);
-        this.board.add(mesh);
-        const b: Block = { cell, mesh, home, phase: rand(0, 6), hl: 0, free: true };
-        const res = this.used[cell.key];
-        if (res) this.styleUsed(b, res);
-        this.blocks.set(cell.key, b);
-      }
-    });
-    const keyLight = new THREE.PointLight('#ffffff', 26, 55, 1.2);
-    // high and to the side: from straight ahead its gloss whited out the numbers on the front faces
-    keyLight.position.set(-11, 19, 9);
-    const fill = new THREE.PointLight('#a66bff', 15, 45, 1.2);
-    fill.position.set(9, 2, 10);
-    this.ring = new THREE.Mesh(
-      new THREE.TorusGeometry(CUBE * 0.82, 0.08, 12, 80),
-      // The top of the ring passes the column name over a top-row cube. Drawn after the solid
-      // things but before the names (renderOrder 10), and without writing depth, so the name
-      // stays readable on top of the ring instead of being cut in half by it.
-      new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false, transparent: true, depthWrite: false }),
-    );
-    this.ring.renderOrder = 5;
-    this.ring.visible = false;
-    this.board.add(keyLight, fill, this.ring, this.ringLight);
-    this.add3D(this.board);
+  /** The board as it is right now: which boxes have been won, and by whom. */
+  private setUp(): void {
+    const { fair } = this;
+    for (const [key, box] of fair.boxes) {
+      const cell = this.cellOf(key);
+      const home = fair.homes.get(key)!;
+      const b: Block = { cell, box, mesh: box.mesh, home, yaw: fair.spot(cell.c).yaw, phase: rand(0, 6), hl: 0, free: true };
+      this.blocks.set(key, b);
+      box.mesh.visible = true;
+      box.power = 1;
+      this.put(b);
+      this.showWinners(b);
+    }
+    for (const r of fair.rides) {
+      r.on = true;
+      r.hot = 0;
+      r.power = 1;
+    }
+    fair.gate.root.visible = false;
+    fair.strings = fair.lights = 1;
+    fair.crew.visible = true;
+    fair.crew.gone();
     const mom = this.show.state.get<string | null>(this.k('mor'), null);
     // (also when it has just been won: it's paid out when the board comes back, see momPays)
     if (mom) this.putHeart(mom);
+  }
+
+  /** A box is where it belongs. */
+  private put(b: Block): void {
+    b.mesh.position.copy(b.home);
+    b.mesh.rotation.set(0, b.yaw, 0);
+    b.mesh.scale.setScalar(1);
+  }
+
+  /** Those who won it stand in the box, as figures cut out of cardboard. */
+  private showWinners(b: Block): void {
+    const { key } = b.cell;
+    const res = this.used[key];
+    if (!res || key === this.unpaid) {
+      b.box.use(null);
+      return;
+    }
+    b.box.use({ colors: resultTeams(res).map((t) => CONFIG.teams[t].color), faces: this.winnersOf(key).map((m) => face(this.show, m)) });
+    b.box.rise(1);
   }
 
   private putHeart(key: string): void {
@@ -274,10 +237,10 @@ export class Board3D extends BoardScene {
       }, 0.3, 0.16),
       new THREE.MeshStandardMaterial({ color: '#ff2f78', roughness: 0.2, emissive: '#ff1a60', emissiveIntensity: 0.6, envMapIntensity: 2 }),
     );
-    beat.position.set(0.98, 0.98, 1.12);
+    beat.position.set(BOX.w / 2 - 0.12, BOX.h / 2 - 0.05, BOX.d / 2 + 0.2);
     beat.rotation.z = -0.22;
     const tag = textMesh(KURVE_TEKST.momField, 0.46, { size: 72, color: '#ffffff', bg: '#ff2f78', radius: 30, padding: 18 });
-    tag.position.set(0, -1.12, 1.3);
+    tag.position.set(0, -BOX.h / 2 - 0.02, BOX.d / 2 + 0.3);
     (tag.material as THREE.MeshBasicMaterial).color.setScalar(0.6);
     root.add(beat, tag);
     b.mesh.add(root);
@@ -308,70 +271,162 @@ export class Board3D extends BoardScene {
     await this.say(KURVE.momWin, { bubble: false });
   }
 
-  private async assembleBoard(quick = false): Promise<void> {
+  // ═════════════════════════════ the opening ═════════════════════════════
+
+  /**
+   * In through the gate. The lamps come on as we go, the boxes come down with
+   * their little worlds in them, and each attraction lights up when Kurt says
+   * its name.
+   */
+  private async opening(): Promise<void> {
+    const { fair, rig } = this;
+    const { audio: a, kurt3d: k } = this.show;
+    this.meter.classList.add('hidden');
+    for (const r of fair.rides) {
+      r.on = false;
+      r.power = 0;
+    }
+    for (const b of this.blocks.values()) {
+      b.box.power = 0;
+      b.free = false;
+      b.mesh.visible = false;
+    }
+    fair.strings = 0.06;
+    fair.crew.visible = false;
+    const { gate } = fair;
+    gate.root.visible = true;
+    gate.glow(0);
+    rig.set(GATE_POS, GATE_TARGET);
+    // he goes in front, and looks back to see if we're coming
+    this.kurtFree = false;
+    k.root.position.set(4.6, 3.4, 53);
+    k.root.rotation.set(0, -0.2, 0);
+
+    await this.wait(0.35);
+    const n = gate.signs.length;
+    a.play('poweron', { vol: 0.8 });
+    void this.tl.tween(1.9, (v) => gate.glow(v * (n + 1.5)), ease.linear);
+    for (let i = 0; i < n; i++) a.play('bell', { delay: 0.12 + i * 0.14, pitch: 0.8 + i * 0.07, vol: 0.22 });
+    await this.wait(1.7);
+    a.play('fanfare');
+    this.world.fireworks.salvo(4, 0.8);
+    const v = this.def.values;
+    const title = this.html('r3-title', `<div class="pop-in">RUNDE 2</div>`);
+    const one = this.say(LINES.b2intro1);
+    one.catch(() => {});
+    void this.wait(2.1).then(() => title.append(el('div', 'pop-in', `${v[0]}–${v[v.length - 1]} POINT!`)));
+    await this.wait(0.5);
+    // through it
+    const from = k.root.position.clone();
+    void this.tl.tween(3.9, (q) => {
+      k.root.position.lerpVectors(from, tmp.set(...KURT_BOARD), q);
+      k.root.position.y += Math.sin(q * Math.PI) * 1.6;
+      k.root.rotation.y = -0.2 + (KURT_YAW + 0.2) * q + Math.sin(q * Math.PI) * 0.5;
+      k.root.rotation.z = Math.sin(q * Math.PI * 2) * -0.16;
+    }, ease.inOutSine);
+    void this.tl.tween(2.4, (q) => (fair.strings = 0.06 + 0.94 * q), ease.inOutSine, 1.2);
+    a.play('whoosh', { pitch: 0.6, delay: 0.9, vol: 0.6 });
+    await rig.path([[0, 4.7, 54], [0, 5.4, 41], [0, 6.6, 30], CAM_POS], CAM_TARGET, 4.3, ease.inOutSine);
+    gate.root.visible = false;
+    await one;
+    title.classList.add('out');
+    void this.wait(0.5).then(() => title.remove());
+
+    const two = this.say(LINES.b2intro2);
+    two.catch(() => {});
+    await this.wait(1.5);
+    await this.lower();
+    // … and there's a world in each of them
+    for (const [i, b] of [...this.blocks.values()].sort((p, q) => p.cell.c + p.cell.r * 0.8 - q.cell.c - q.cell.r * 0.8).entries()) {
+      void this.tl.tween(0.55, (q) => (b.box.power = q), ease.outQuad, i * 0.1);
+      a.play('tok', { delay: i * 0.1, pitch: 0.75 + i * 0.05, vol: 0.5 });
+    }
+    await two;
+
+    // the attractions, one at a time
+    const [p0, p1] = DOLLY;
+    await rig.to(p0, [p0[0] * 0.86, 11.9, 0], 1.0, ease.inOutCubic);
+    const three = this.say(LINES.b2intro3);
+    three.catch(() => {});
+    let t = 0;
+    void rig.to(p1, [p1[0] * 0.86, 11.9, 0], 5.3, ease.inOutSine);
+    for (const r of fair.rides) {
+      const at = NAMED[Math.min(r.index, NAMED.length - 1)];
+      await this.wait(Math.max(0, at - t));
+      t = Math.max(t, at);
+      r.on = true;
+      r.cheer(0.8);
+      a.play('poweron', { pitch: 0.8 + r.index * 0.09, vol: 0.8 });
+      a.play('sparkle', { delay: 0.15, vol: 0.4 });
+    }
+    await three;
+    await this.wait(0.35);
+    // and here's the family
+    fair.crew.visible = true;
+    fair.crew.gone();
+    fair.crew.arrive();
+    a.play('cheer', { vol: 0.5 });
+    fair.crowd.cheer('all', 1);
+    fair.crowd.startWave();
+    await rig.to(CAM_POS, CAM_TARGET, 1.7, ease.inOutCubic);
+    this.kurtFree = true;
+    // (they say hello before something goes wrong)
+    await this.wait(1.3);
+  }
+
+  /** The boxes come down on their wires, one column after the other. */
+  private async lower(): Promise<void> {
     const tasks: Promise<void>[] = [];
     for (const b of this.blocks.values()) {
+      const { c, r } = b.cell;
       b.free = false;
-      const from = b.home.clone().add(new THREE.Vector3(rand(-5, 5), -20, -10));
+      b.mesh.visible = true;
+      const from = b.home.clone().add(new THREE.Vector3(0, 13 + (this.rows - r) * 1.4, 2.4));
       b.mesh.position.copy(from);
-      const delay = quick ? 0 : (b.cell.c * this.rows + b.cell.r) * 0.05;
-      if (!quick && b.cell.r === 0) this.show.audio.play('whoosh', { delay, vol: 0.3, pitch: rand(0.8, 1.4) });
+      const delay = c * 0.12 + (this.rows - 1 - r) * 0.09;
+      if (r === 0) this.show.audio.play('whoosh', { delay, vol: 0.32, pitch: 0.8 + c * 0.12 });
+      this.show.audio.play('thud', { delay: delay + 0.62, vol: 0.2, pitch: 1.1 + c * 0.08 });
       tasks.push(
-        this.tl
-          .tween(
-            quick ? 0.01 : 1.2,
-            (v) => {
-              b.mesh.position.lerpVectors(from, b.home, v);
-              b.mesh.rotation.x = (1 - v) * Math.PI * 2;
-            },
-            ease.outBack,
-            delay,
-          )
-          .then(() => {
-            b.free = true;
-          }),
+        this.tl.tween(1.05, (v) => {
+          b.mesh.position.lerpVectors(from, b.home, v);
+          b.mesh.rotation.set(Math.sin(v * 9) * 0.1 * (1 - v), b.yaw, Math.sin(v * 7 + c) * 0.06 * (1 - v));
+        }, ease.outBack, delay).then(() => {
+          b.free = true;
+        }),
       );
     }
     await Promise.all(tasks);
   }
 
-  private styleUsed(b: Block, res: CellResult): void {
-    const teams = resultTeams(res);
-    const heads = this.winnersOf(b.cell.key).map((m) => face(this.show, m));
-    const m = b.mesh.material;
-    m.emissiveMap?.dispose();
-    if (teams.length === 1) {
-      const t = CONFIG.teams[teams[0]];
-      m.color.set(t.color);
-      m.emissiveMap = usedTexture(t.emoji, t.color, heads);
-      m.emissiveIntensity = 0.9;
-    } else if (teams.length === 2) {
-      m.color.set('#ffd23f');
-      m.emissiveMap = usedTexture(`${CONFIG.teams.kids.emoji}${CONFIG.teams.adults.emoji}`, '#ffd23f', heads);
-      m.emissiveIntensity = 0.9;
-    } else {
-      m.color.set('#2a2f4a');
-      m.emissiveMap = usedTexture('✖️', '#2a2f4a');
-      m.emissiveIntensity = 0.45;
-    }
-    if (heads.length) {
-      // a picture, not a lamp: the plastic's own colour would wash it out
-      m.color.multiplyScalar(0.07);
-      m.emissiveIntensity = 0.72;
-    }
-    m.roughness = 0.55;
-    m.clearcoat = 0.4;
-    m.needsUpdate = true;
-  }
+  // ═════════════════════════════ every turn ═════════════════════════════
 
   protected onTurn(): void {
     const t = this.turn;
     const team = CONFIG.teams[t];
-    this.turnEl.className = `b3-turn ${t}`;
     this.turnEl.style.setProperty('--team', team.color);
     this.turnEl.innerHTML = `<b>${team.emoji} ${esc(team.name.toUpperCase())}S TUR</b>
       <div class="turn-row">${this.asks()}${this.hints()}</div>`;
-    this.show.kurt3d.eyeLook.set(t === 'kids' ? -0.7 : 0, -0.2);
+    this.turnEl.classList.remove('away');
+    // (long names, or everything at once: it still has to fit in between the two scores)
+    this.turnEl.style.scale = String(Math.min(1, 900 / this.turnEl.offsetWidth));
+    const { cursor } = this.fair;
+    cursor.color.set(this.joker ? GOLD : team.color);
+    cursor.joker = this.joker ? 1 : 0;
+    this.lastSel = '';
+    this.atBoard = true;
+  }
+
+  /** The cursor is somewhere else (or gone: ''). */
+  private select(key: string): void {
+    const before = this.lastSel;
+    this.lastSel = key;
+    if (!key) return;
+    const { c } = this.cellOf(key);
+    const { crew, rides, homes } = this.fair;
+    crew.visible = true;
+    crew.choose(this.turn, rides[c], homes.get(key)!.y, this.cols, !this.settled);
+    this.settled = true;
+    if (before) crew.nudge(this.turn);
   }
 
   /** A point in front of the camera: `right`/`up` offsets at `dist` units away. */
@@ -383,110 +438,183 @@ export class Board3D extends BoardScene {
     return pos.addScaledVector(dir, dist).addScaledVector(r, right).addScaledVector(u, up);
   }
 
-  /** The cube flies up to us, and we fly into it. */
+  /** It's about this one: the lights go down on the others (0 = all alike … 1 = quite). */
+  private alone(cell: Cell, k: number): void {
+    for (const b of this.blocks.values()) if (b.cell.key !== cell.key) b.box.power = 1 - 0.82 * k;
+    for (const r of this.fair.rides) r.on = k < 0.5 || r.index === cell.c;
+    this.fair.strings = 1 - 0.7 * k;
+  }
+
+  /** The box floats out to us over everybody's heads, and we fly into it. */
   protected async openCell(cell: Cell): Promise<void> {
     const b = this.blocks.get(cell.key)!;
-    this.turnEl.classList.add('hidden');
-    const a = this.show.audio;
+    const { audio: a } = this.show;
+    this.turnEl.classList.add('away');
+    this.atBoard = false;
     a.play('swoosh-up', { pitch: 1.3 });
+    a.play('boot', { vol: 0.3, pitch: 1.3, delay: 0.1 });
+    for (const r of this.fair.crew.of(this.turn)) r.play('cheer', 2, null, 'happy');
     b.free = false;
-    b.mesh.material.emissiveIntensity = 0.9;
-    this.world.content.attach(b.mesh);
     const from = b.mesh.position.clone();
-    const to = this.camPoint(0, 0.4, 9);
+    const to = this.camPoint(0, -0.1, 6.4);
     const s0 = b.mesh.scale.x;
-    const rx0 = b.mesh.rotation.x;
-    const ry0 = b.mesh.rotation.y;
+    const ry = b.mesh.rotation.y;
     await this.tl.tween(
       1.0,
       (v) => {
+        const up = Math.sin(v * Math.PI);
         b.mesh.position.lerpVectors(from, to, v);
-        b.mesh.position.y += Math.sin(v * Math.PI) * 1.4;
-        b.mesh.rotation.y = ry0 * (1 - v) + v * Math.PI * 2;
-        b.mesh.rotation.x = rx0 * (1 - v) + Math.sin(v * Math.PI) * 0.5;
+        b.mesh.position.y += up * 1.1;
+        b.mesh.rotation.set(up * 0.22, ry * (1 - v) - up * 0.4 * Math.sign(from.x || 1), up * 0.08);
         b.mesh.scale.setScalar(s0 + (1 - s0) * v);
-        this.dim = v;
-        this.board.position.set(0, -0.4 * v, -6 * v);
+        b.box.power = 1 + 0.25 * v;
+        this.alone(cell, v);
       },
       ease.inOutCubic,
     );
     a.play('swoosh-up', { pitch: 0.7 });
-    a.play('whoosh', { delay: 0.5 });
+    a.play('whoosh', { delay: 0.35 });
     const cam0 = this.rig.pos.clone();
     const tgt0 = this.rig.target.clone();
     const center = b.mesh.position.clone();
+    const inside = center.clone().add(new THREE.Vector3(0, 0.3, 0.95));
     this.flash.classList.remove('hidden');
     this.flash.style.setProperty('--cat', cell.cat.color);
     this.flash.style.opacity = '0';
     await this.tl.tween(
-      1.3,
+      1.15,
       (v) => {
-        b.mesh.rotation.y += 0.02 + v * 0.25;
-        b.mesh.scale.setScalar(1 + v * v * 1.5);
-        this.rig.pos.lerpVectors(cam0, center, v * 0.96);
-        this.rig.target.lerpVectors(tgt0, center.clone().add(new THREE.Vector3(0, 0, -5)), v);
-        this.flash.style.opacity = String(Math.max(0, (v - 0.55) / 0.45));
+        this.rig.pos.lerpVectors(cam0, inside, v);
+        this.rig.target.lerpVectors(tgt0, center.clone().add(new THREE.Vector3(0, 0.1, -2)), Math.min(1, v * 1.4));
+        this.flash.style.opacity = String(clamp((v - 0.66) / 0.34));
       },
       ease.inCubic,
     );
   }
 
-  /** Back from a game: we pull out of the cube, and it shows who won. */
+  /** Those who won, in front of the attraction. */
+  private before(c: number): { pos: THREE.Vector3; look: THREE.Vector3 } {
+    const r = this.fair.rides[c];
+    return { pos: r.point(0, 4.9, 17.2, new THREE.Vector3()), look: r.point(0, 4.7, 0, new THREE.Vector3()) };
+  }
+
+  /** Back from a game: we pull out of the box, the winners come gliding in, and then they're in it. */
   protected async closeCell(cell: Cell, res: CellResult | undefined): Promise<void> {
     const b = this.blocks.get(cell.key)!;
+    const { fair, rig } = this;
+    const { audio: a, kurt3d } = this.show;
+    const ride = fair.rides[cell.c];
+    const teams = res ? resultTeams(res) : [];
     this.flash.classList.remove('hidden');
     this.flash.style.setProperty('--cat', cell.cat.color);
     this.flash.style.opacity = '1';
-    for (const x of this.blocks.values()) x.free = true;
-    // start inside the cube
-    const center = b.home.clone();
-    this.rig.set(center.clone().add(new THREE.Vector3(0, 0, 0.6)), center.clone().add(new THREE.Vector3(0, 0, -5)));
     b.free = false;
-    b.mesh.scale.setScalar(2.4);
-    const a = this.show.audio;
+    this.put(b);
+    this.alone(cell, 1);
+    for (const r of fair.rides) r.power = r.on ? 1 : 0;
+    this.settled = true;
+    const out = (z: number, y = 0) => ride.point(0, b.home.y + y, z, new THREE.Vector3());
+    rig.set(out(1.35, 0.12), out(-2, 0.05));
+    if (res) fair.crew.celebrate(ride, this.winnersOf(cell.key), teams, 0.4);
+    else fair.crew.scatter(true);
     a.play('whoosh', { pitch: 0.7 });
-    void this.tl.tween(0.9, (v) => (this.flash.style.opacity = String(1 - v)));
-    await this.rig.to(CAM_POS, CAM_TARGET, 1.8, ease.inOutCubic);
-    this.flash.classList.add('hidden');
-    await this.tl.tween(
-      0.6,
-      (v) => {
-        b.mesh.scale.setScalar(2.4 + (1 - 2.4) * v);
-        b.mesh.rotation.y = v * Math.PI * 2;
-      },
-      ease.outBack,
-    );
-    if (res) {
-      this.styleUsed(b, res);
-      const teams = resultTeams(res);
-      if (teams.length) {
-        this.explode(b, teams[0]);
-        this.show.kurt3d.setMood('happy', 2);
-        this.show.kurt3d.twirl();
-      } else a.play('thud', { vol: 0.5 });
+    void this.tl.tween(0.6, (v) => (this.flash.style.opacity = String(1 - v))).then(() => this.flash.classList.add('hidden'));
+    if (!res) {
+      // it wasn't finished: out again, and that's that
+      this.unpaid = '';
+      void this.tl.tween(1.4, (v) => this.alone(cell, 1 - v), ease.inOutSine);
+      await rig.path([out(3), CAM_POS], CAM_TARGET, 1.7, ease.inOutCubic);
+      b.free = true;
+      this.atBoard = true;
+      return;
     }
-    b.free = true;
-    if (res) await this.wait(0.8);
+    const { pos, look } = this.before(cell.c);
+    await rig.path([out(3.2, 0.4), ride.point(0, 6.4, 8.5, new THREE.Vector3()), pos], look, 1.45, ease.inOutSine);
+
+    // it comes forward and turns round, and there they are
+    a.play('swoosh-up', { pitch: 1.4, vol: 0.5 });
+    const from = b.mesh.position.clone();
+    const show = ride.point(0, 7.2, 3.4, new THREE.Vector3());
+    let turned = false;
+    await this.tl.tween(0.85, (v) => {
+      b.mesh.position.lerpVectors(from, show, v);
+      b.mesh.rotation.y = b.yaw + v * Math.PI * 2;
+      b.mesh.scale.setScalar(1 + 0.12 * v);
+      if (v < 0.5 || turned) return;
+      turned = true;
+      this.unpaid = '';
+      this.showWinners(b);
+      b.box.rise(0);
+    }, ease.inOutCubic);
+    a.play('stamp', { vol: 0.7 });
+    void this.tl.tween(0.55, (v) => b.box.rise(v), ease.outBack);
+    if (teams.length) {
+      this.explode(b, teams[0]);
+      a.play('cheer', { vol: 0.6 });
+      kurt3d.setMood('happy', 2.6);
+      kurt3d.twirl();
+      ride.cheer(1);
+      for (const t of teams) fair.crowd.cheer(t === 'kids' ? 0 : 1, 1);
+      if (teams.length === 1) fair.crowd.sad(teams[0] === 'kids' ? 1 : 0, 0.7);
+    } else {
+      a.play('thud', { vol: 0.5 });
+      fair.crowd.sad(0, 0.8);
+      fair.crowd.sad(1, 0.8);
+    }
+    await this.wait(teams.length ? 1.6 : 0.8);
+    // home again, and the lights come up on the rest
+    void this.tl.tween(0.9, (v) => {
+      b.mesh.position.lerpVectors(show, b.home, v);
+      b.mesh.scale.setScalar(1.12 - 0.12 * v);
+      this.alone(cell, 1 - v);
+    }, ease.inOutCubic).then(() => {
+      b.free = true;
+    });
+    if (this.ups >= this.due && this.heart?.key !== cell.key) {
+      fair.crew.scatter();
+      await rig.to(CAM_POS, CAM_TARGET, 1.1, ease.inOutCubic);
+    }
+  }
+
+  /** How much of the KAOS-PAKKE should be here by now. */
+  private get due(): number {
+    return due(Object.keys(this.used).length, this.cols * this.rows);
   }
 
   private explode(b: Block, t: TeamId): void {
     const pos = b.mesh.getWorldPosition(new THREE.Vector3());
     const fw = this.world.fireworks;
     const col = CONFIG.teams[t].color;
-    fw.emit(pos, { count: 800, speed: 9, size: 0.1, colors: [col, '#ffffff', b.cell.cat.color], life: 1.6, grav: 0.35, drag: 1.3, sparkle: true });
+    fw.emit(pos, { count: 700, speed: 9, size: 0.1, colors: [col, '#ffffff', b.cell.cat.color], life: 1.6, grav: 0.35, drag: 1.3, sparkle: true });
     fw.launch({
       to: new THREE.Vector3(rand(-90, 90), rand(90, 130), rand(-380, -300)),
       colors: [col, '#ffffff'],
       shape: pick(['peony', 'ring', 'crackle'] as const),
       size: 3,
     });
-    this.rig.shake(0.2);
+    this.rig.shake(0.15);
     this.show.audio.play('boom', { vol: 0.5, pitch: 1.6 });
   }
 
+  protected async revealDouble(): Promise<void> {
+    const cell = this.cell(this.cur.c, this.cur.r);
+    const { fair } = this;
+    fair.cursor.color.set(GOLD);
+    fair.cursor.joker = 1;
+    fair.rides[cell.c].cheer(1);
+    for (const r of fair.crew.of(this.turn)) r.play('jump', 4, 0, 'star');
+    this.show.kurt3d.setMood('wow', 3);
+    await this.wait(0.35);
+    await super.revealDouble();
+  }
+
+  // ═════════════════════════════ and the end ═════════════════════════════
+
   protected async outro(): Promise<void> {
-    this.turnEl.classList.add('hidden');
+    this.turnEl.classList.add('away');
+    this.atBoard = false;
     this.news?.remove();
+    const { fair } = this;
     const fw = this.world.fireworks;
     const a = this.show.audio;
     a.setMusic('synthwave');
@@ -506,28 +634,31 @@ export class Board3D extends BoardScene {
     this.meter.querySelector('.k3-label')!.innerHTML = '<span>🤯 KAOS-PAKKEN</span><b>FÆRDIG ✔</b>';
     a.play('tada');
     fw.salvo(10, 1.4);
+    fair.crowd.cheer('all', 1);
+    fair.crowd.startWave();
+    fair.crew.party();
     this.rig.shake(0.3);
     await this.say(LINES.b2done);
     await this.rig.to(CAM_POS, CAM_TARGET, 1.8, ease.inOutCubic);
     this.world.autoFireworks = 1;
-    // every cube becomes a rocket
+    // every box becomes a rocket
     for (const b of shuffle([...this.blocks.values()])) {
       b.free = false;
-      const from = b.mesh.getWorldPosition(new THREE.Vector3());
-      this.world.content.attach(b.mesh);
+      const from = b.mesh.position.clone();
       const to = new THREE.Vector3(from.x * 14, rand(80, 120), rand(-300, -220));
       a.play('launch', { vol: 0.4 });
       const teams = resultTeams(this.used[b.cell.key] ?? 'none');
       void this.tl
         .tween(1.1, (v) => {
           b.mesh.position.lerpVectors(from, to, v);
+          b.mesh.position.z += Math.sin(Math.min(1, v * 9) * Math.PI) * 3;
           b.mesh.rotation.x += 0.2;
         }, ease.inQuad)
         .then(() => {
           b.mesh.visible = false;
           fw.burst(to, { size: 2.6, colors: teams.length ? [CONFIG.teams[teams[0]].color, '#ffffff'] : [b.cell.cat.color, '#ffffff'] });
         });
-      await this.wait(0.11);
+      await this.wait(0.13);
     }
     await this.wait(1.2);
     await this.launchRocket();
@@ -535,6 +666,7 @@ export class Board3D extends BoardScene {
     void this.rig.to(CAM_POS, CAM_TARGET, 2, ease.inOutCubic);
     this.world.spectacle.setActive([]);
     this.meter.classList.add('hidden');
+    fair.crowd.cheer('all', 1);
     await this.say(LINES.b2outro);
   }
 
@@ -650,6 +782,7 @@ export class Board3D extends BoardScene {
   protected home(): CubeHome {
     const block = (c: Cube) => this.blocks.get(c.key)!;
     const kurt = new THREE.Vector3(...KURT_BOARD);
+    const { fair } = this;
     return {
       world: this.world,
       rig: this.rig,
@@ -659,20 +792,24 @@ export class Board3D extends BoardScene {
       hide: (on) => {
         this.ui.style.visibility = on ? 'hidden' : '';
         this.show.stage.setMode(on ? 'off' : this.mode);
-        if (on) return;
+        this.atBoard = !on;
+        if (on) {
+          fair.crew.leave();
+          return;
+        }
+        fair.crew.scatter();
         this.show.audio.setMusic('synthwave', 0.5);
         this.show.audio.setIntensity(this.ups / KAOS.length, 0.5);
         // everybody back to where they were (it may have been cut short)
-        for (const h of this.heads) h.scale.setScalar(1);
         const k = this.show.kurt3d;
         k.root.visible = true;
         k.root.position.copy(kurt);
-        k.root.rotation.set(0, -0.5, 0);
+        k.root.rotation.set(0, KURT_YAW, 0);
         k.root.scale.setScalar(1);
         void this.rig.to(CAM_POS, CAM_TARGET, this.rig.pos.distanceTo(new THREE.Vector3(...CAM_POS)) < 0.1 ? 0 : 1.1);
       },
-      cubes: () => [...this.blocks.values()].map((b) => ({ key: b.cell.key, col: b.cell.c, row: b.cell.r, mesh: b.mesh, home: b.home, color: b.cell.cat.color, used: !!this.used[b.cell.key] })),
-      heads: () => this.heads,
+      cubes: () => [...this.blocks.values()].map((b) => ({ key: b.cell.key, col: b.cell.c, row: b.cell.r, box: b.box, mesh: b.mesh, home: b.home, yaw: b.yaw, color: b.cell.cat.color, used: !!this.used[b.cell.key] })),
+      fair,
       hold: (c, on) => (block(c).free = !on),
       meter: (on) => this.meter.classList.toggle('hidden', !on),
       favourite: (c) => {
@@ -683,17 +820,24 @@ export class Board3D extends BoardScene {
   }
 
   protected async afterCell(cell: Cell): Promise<void> {
+    const paid = this.heart?.key === cell.key;
     await this.momPays(cell);
-    if (this.ups >= KAOS.length) return;
-    // the last upgrade gets Kurt's full line before the round ends
-    await this.install(this.ups, this.over || this.surpriseNext ? 'last' : 'normal');
+    if (this.ups >= this.due) {
+      if (paid) {
+        this.fair.crew.scatter();
+        await this.rig.to(CAM_POS, CAM_TARGET, 1.1, ease.inOutCubic);
+      }
+      return;
+    }
+    // the last thing before something else happens gets Kurt's whole line, and so does the first one of two
+    while (this.ups < this.due) await this.install(this.ups, this.ups + 1 < this.due ? 'more' : this.over || this.surpriseNext ? 'last' : 'normal');
   }
 
   /**
    * Install KAOS upgrade `i`: the camera flies off to where it appears, it
    * fades in, a slot in the meter lights up and Kurt says what it is.
    */
-  private async install(i: number, how: 'normal' | 'last' | 'fast'): Promise<void> {
+  private async install(i: number, how: 'normal' | 'more' | 'last' | 'fast'): Promise<void> {
     const u = KAOS[i];
     const sp = this.world.spectacle;
     const a = this.show.audio;
@@ -701,7 +845,8 @@ export class Board3D extends BoardScene {
     const look = sp.look(u.id);
     if (!fast) {
       a.play('swoosh-up', { vol: 0.5 });
-      this.turnEl.classList.add('hidden');
+      this.turnEl.classList.add('away');
+      this.atBoard = false;
       if (look) await this.rig.to(look.pos, look.target, 1.4, ease.inOutCubic);
     }
     this.ups = Math.max(this.ups, i + 1);
@@ -725,7 +870,9 @@ export class Board3D extends BoardScene {
     } else {
       await this.say(upgradeLine(u), { bubble: false });
     }
-    if (how === 'normal') await this.rig.to(CAM_POS, CAM_TARGET, 1.3, ease.inOutCubic);
+    if (how !== 'normal') return;
+    this.fair.crew.scatter();
+    await this.rig.to(CAM_POS, CAM_TARGET, 1.3, ease.inOutCubic);
   }
 
   /** Extra fun the moment some upgrades arrive (the delays match their fade-ins in the spectacle). */
@@ -838,80 +985,112 @@ export class Board3D extends BoardScene {
       .then(() => n.remove());
   }
 
-  /**
-   * The board's own share of the KAOS: the crystal cubes. Returns how much
-   * brighter their numbers glow (glass lets the dark sky through).
-   */
-  private kaosBoard(): number {
-    const sp = this.world.spectacle;
-    const crystal = sp.amount('crystal');
-    const crystalOn = crystal > 0.01;
-    if (!crystalOn && !this.crystalOn) return 1;
-    for (const b of this.blocks.values()) {
-      const m = b.mesh.material;
-      if (crystalOn !== this.crystalOn) m.needsUpdate = true;
-      if (crystalOn) {
-        m.transmission = crystal;
-        m.thickness = 1.6;
-        m.ior = 1.5;
-        m.iridescence = crystal;
-        m.iridescenceIOR = 1.45;
-        // a light tint of the cube's colour, so the glass stays bright
-        m.attenuationColor.copy(m.color).lerp(WHITE, 0.45);
-        m.attenuationDistance = 4;
-        if (!m.envMap) m.envMap = sp.env();
-        m.envMapIntensity = 1.3 * crystal;
-      } else {
-        m.transmission = 0;
-        m.iridescence = 0;
-      }
-    }
-    this.crystalOn = crystalOn;
-    return 1 + 0.3 * sp.crowd * crystal;
-  }
+  // ═════════════════════════════ every frame ═════════════════════════════
 
   update(dt: number): void {
     super.update(dt);
-    const shine = this.kaosBoard();
-    if (this.heart) this.heart.beat.scale.setScalar(0.44 * (1 + 0.16 * Math.exp(-((this.time * 1.25) % 1) * 4)));
-    const cursor = this.phase === 'board' ? this.blocks.get(`${this.cur.c}-${this.cur.r}`) : undefined;
+    if (!this.fair) return;
+    const { fair, time } = this;
+    const { audio } = this.show;
+    const pulse = this.world.spectacle.beatSource();
+    const key = this.phase === 'board' ? `${this.cur.c}-${this.cur.r}` : this.phase === 'opening' ? this.lastSel : '';
+    if (key !== this.lastSel) this.select(key);
+    if (this.heart) this.heart.beat.scale.setScalar(0.44 * (1 + 0.16 * Math.exp(-((time * 1.25) % 1) * 4)));
+    // the KAOS-PAKKE turns them to ice at some point
+    const ice = this.world.spectacle.amount('crystal');
+    const cursor = this.phase === 'board' ? this.blocks.get(key) : undefined;
     for (const b of this.blocks.values()) {
-      if (!b.free) continue;
       const sel = b === cursor;
       b.hl += ((sel ? 1 : 0) - b.hl) * (1 - Math.exp(-dt * 10));
-      const bob = Math.sin(this.time * 1.4 + b.phase) * 0.07;
-      const used = !!this.used[b.cell.key];
-      b.mesh.position.set(b.home.x, b.home.y + bob, b.home.z + b.hl * 1.1);
-      b.mesh.scale.setScalar((used ? 0.78 : 1) * (1 + b.hl * 0.14));
-      b.mesh.rotation.set(
-        Math.sin(this.time * 0.9 + b.phase) * 0.06 + b.hl * Math.sin(this.time * 3) * 0.08,
-        Math.sin(this.time * 0.7 + b.phase) * 0.16 + b.hl * Math.sin(this.time * 2.2) * 0.22,
-        0,
-      );
-      if (!used) b.mesh.material.emissiveIntensity = (0.9 + b.hl * 0.4) * (1 - this.dim * 0.55) * shine;
+      b.box.freeze(ice, () => this.world.scene.environment!);
+      b.box.update(dt, b.hl, pulse);
+      if (!b.free) continue;
+      // (they hang on wires, and there's a little wind)
+      const sway = Math.sin(time * 0.9 + b.phase) * 0.018;
+      const out = b.hl * 1.15;
+      b.mesh.position.set(b.home.x + Math.sin(b.yaw) * out, b.home.y + Math.sin(time * 1.4 + b.phase) * 0.035 + b.hl * 0.06, b.home.z + Math.cos(b.yaw) * out);
+      b.mesh.scale.setScalar(1 + b.hl * 0.12);
+      b.mesh.rotation.set(sway * 0.6 + b.hl * Math.sin(time * 1.9) * 0.035, b.yaw + sway + b.hl * Math.sin(time * 1.4) * 0.1, sway * 0.5);
     }
+    for (const r of fair.rides) r.hot += ((cursor?.cell.c === r.index ? 1 : 0) - r.hot) * (1 - Math.exp(-dt * 7));
+    const { root } = fair.cursor;
     if (cursor) {
-      const col = CONFIG.teams[this.turn].color;
-      this.ring.visible = true;
-      this.ring.material.color.set(this.joker ? '#ffe14d' : col).multiplyScalar(this.joker ? 3 : 2.2);
-      this.ring.position.copy(cursor.mesh.position);
-      this.ring.position.z += 0.2;
-      this.ring.rotation.z += dt * (this.joker ? 5 : 1.5);
-      this.ring.rotation.x = Math.sin(this.time * 2) * 0.25;
-      this.ring.scale.setScalar(1 + Math.sin(this.time * 6) * 0.04);
-      this.ringLight.color.set(col);
-      this.ringLight.intensity = 3;
-      this.ringLight.position.copy(cursor.mesh.position).add(new THREE.Vector3(0, 0, 2.6));
-      if (this.turnEl.classList.contains('hidden')) this.turnEl.classList.remove('hidden');
-    } else {
-      this.ring.visible = false;
-      this.ringLight.intensity = 0;
+      root.position.copy(cursor.mesh.position).addScaledVector(tmp.set(Math.sin(cursor.yaw), 0, Math.cos(cursor.yaw)), BOX.d / 2 - 0.1);
+      root.rotation.copy(cursor.mesh.rotation);
+      root.scale.copy(cursor.mesh.scale);
+      fair.beam.color.set(CONFIG.teams[this.turn].color);
+      fair.beam.position.copy(root.position).addScaledVector(tmp, 2.4);
+      fair.look.set(cursor.home.x, cursor.home.z);
     }
+    fair.cursor.update(dt, !!cursor, time);
+    fair.beam.intensity += ((cursor ? 2.4 : 0) - fair.beam.intensity) * (1 - Math.exp(-dt * 10));
+    // a soft light from the front on the family, and more of it when they've won something
+    const party = this.phase === 'closing' ? fair.rides[this.cur.c].root.position.x : null;
+    const glide = 1 - Math.exp(-dt * 3);
+    fair.warm.position.x += ((party ?? this.lean * 5) - fair.warm.position.x) * glide;
+    fair.warm.intensity += ((party === null ? 7 : 13) - fair.warm.intensity) * glide;
+    fair.crew.update(dt, audio.beats() ?? time * 2.1);
+    this.flyKurt(dt);
+    if (this.atBoard && this.phase === 'board') {
+      // (it leans a little to where the cursor is)
+      const k = this.cols > 1 ? (this.cur.c / (this.cols - 1)) * 2 - 1 : 0;
+      this.lean += (k - this.lean) * (1 - Math.exp(-dt * 2.6));
+      this.rig.pos.set(...CAM_POS).x += this.lean * 0.55;
+      this.rig.target.set(...CAM_TARGET).x += this.lean * 0.3;
+    } else this.lean *= Math.exp(-dt * 3);
+    fair.update(dt, pulse);
     this.rig.update(dt);
+    this.widen();
+  }
+
+  /** He's where he belongs, unless he's needed somewhere else. */
+  private flyKurt(dt: number): void {
+    if (!this.kurtFree || this.phase === 'surprise') {
+      this.speed.set(0, 0, 0);
+      return;
+    }
+    const { root, eyeLook } = this.show.kurt3d;
+    this.goal.set(...KURT_BOARD);
+    let left = Math.min(dt, 0.1);
+    while (left > 0) {
+      const h = Math.min(left, 1 / 90);
+      left -= h;
+      // a spring that doesn't swing
+      const w = 3.6;
+      tmp.copy(this.goal).sub(root.position).multiplyScalar(w * w).addScaledVector(this.speed, -2 * w);
+      this.speed.addScaledVector(tmp, h);
+      root.position.addScaledVector(this.speed, h);
+    }
+    // he watches what they point at
+    const at = this.lastSel ? this.fair.homes.get(this.lastSel) : null;
+    const look = at && !this.show.kurt.speaking ? clamp((at.x - root.position.x) / 14, -1, 1) : 0;
+    eyeLook.x += (look - eyeLook.x) * (1 - Math.exp(-dt * 6));
+    this.kurtYaw += (KURT_YAW + look * 0.35 - this.kurtYaw) * (1 - Math.exp(-dt * 4));
+    root.rotation.y = this.kurtYaw;
+  }
+
+  /** A window that's narrower than 16:9 shows just as much of the fair from side to side, and more above and below. */
+  private widen(): void {
+    const cam = this.world.camera;
+    const wide = Math.max(1, (16 / 9) * (window.innerHeight / window.innerWidth));
+    const fov = wide < 1.004 ? FOV : THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(FOV) / 2) * wide));
+    if (Math.abs(cam.fov - fov) < 0.01) return;
+    cam.fov = fov;
+    cam.updateProjectionMatrix();
   }
 
   exit(): void {
     super.exit();
+    this.dropHeart();
+    for (const b of this.blocks.values()) b.box.freeze(0, () => this.world.scene.environment!);
+    // it stands there, out of sight, until the game is over; and when there are no more games it's taken down
+    if (this.phase === 'done' || this.phase === 'outro') dropFair();
+    else hideFair();
+    // (it has to let go of the glow first)
+    this.world.spectacle.clear();
+    Object.assign(this.world.bloom, { strength: this.glow.strength, threshold: this.glow.threshold });
+    this.world.camera.fov = FOV;
+    this.world.camera.updateProjectionMatrix();
     this.world.autoFireworksFlash = 1;
     this.show.audio.setMusic('synthwave');
     // the games (and whatever comes next) get the everyday music, not the board's

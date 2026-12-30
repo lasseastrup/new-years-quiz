@@ -394,7 +394,7 @@ export class BoardHall extends BoardScene {
     this.card.hand(tmp.set(this.turn === 'kids' ? -7 : 7, 7.5, 9));
     this.card.put(m, r);
     this.crew.visible = true;
-    this.crew.choose(this.turn, m, r, this.cols, !this.settled);
+    this.crew.choose(this.turn, m, m.plates[r].root.position.y, this.cols, !this.settled);
     this.settled = true;
     if (before) this.crew.nudge(this.turn);
   }

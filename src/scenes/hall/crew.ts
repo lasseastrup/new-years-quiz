@@ -7,13 +7,13 @@ import type { Mood } from '../../figures/face.ts';
 import type { Emote, Figure } from '../../figures/figure.ts';
 import { figureOf } from '../../figures/portrait.ts';
 import type { Who } from '../../ui/faces.ts';
-import type { Machine } from './machine.ts';
+import { putSkates, SKATE_LIFT } from '../tivoli/skates.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  The family in the arcade. The team whose turn it is runs to the machine the
-//  cursor is on, and whoever has the controller points at the plate. The other
-//  team waits a bit nearer to us, where it's out of the way, and keeps an eye on
-//  them.
+//  The family in the arcade – and at the fair, where they're on skates. The
+//  team whose turn it is runs to the machine the cursor is on, and whoever has
+//  the controller points at the plate. The other team waits a bit nearer to us,
+//  where it's out of the way, and keeps an eye on them.
 //
 //  From where the camera is while they choose, everybody's head stays below the
 //  lowest plate: nobody ever covers one.
@@ -21,15 +21,38 @@ import type { Machine } from './machine.ts';
 
 const PI = Math.PI;
 const S = Math.sin;
-/** How tall they are here (1 = about 2.3 units, without a hat). */
-const SIZE = 1;
-/** Where the team whose turn it is stands. */
-const FRONT = -0.5;
-/** Where the others wait: at the left, in the middle, at the right. */
-const NEAR = 2.75;
-const PLACES = [-7.1, 0, 7.1] as const;
-/** On the floor they stand nearer to the middle than the machine does: then it looks as if they're right in front of it. */
-const PULL = 0.81;
+
+/** What one can stand in front of: a machine, or an attraction. */
+export interface Stand {
+  readonly index: number;
+  readonly root: THREE.Object3D;
+  /** A place in it, in the world. */
+  point(x: number, y: number, z: number, out?: THREE.Vector3): THREE.Vector3;
+}
+
+/** The floor they have. */
+export interface Floor {
+  /** How tall they are here (1 = about 2.3 units, without a hat). */
+  size: number;
+  /** Where the team whose turn it is stands. */
+  front: number;
+  /** Where the others wait: at the left, in the middle, at the right. */
+  near: number;
+  places: readonly [number, number, number];
+  /** On the floor they stand nearer to the middle than the machine does: then it looks as if they're right in front of it. */
+  pull: number;
+  /** Those who have won stand so far in front of the machine, and the rest of the family there. */
+  won: number;
+  rest: number;
+  /** Where they gather when nothing's going on (the grown-ups; the kids are at the other side). */
+  home: readonly [number, number];
+  /** Out of the picture. */
+  out: number;
+  /** It's ice. */
+  skates: boolean;
+}
+
+const HALL: Floor = { size: 1, front: -0.5, near: 2.75, places: [-7.1, 0, 7.1], pull: 0.81, won: 7, rest: 5, home: [4, 1.5], out: 15.5, skates: false };
 
 /** The shortest way round from one direction to another. */
 const turnBy = (from: number, to: number): number => {
@@ -71,17 +94,24 @@ export class Runner {
   private vy = 0;
   private t = rand(0, 20);
   private readonly fast = rand(9, 11);
+  /** Which way round it brakes. */
+  private readonly hand = Math.random() < 0.5 ? -1 : 1;
+  private braking = 0;
+  /** It has just braked hard: this is where the ice flies. */
+  spray: ((at: THREE.Vector3, vx: number, vz: number) => void) | null = null;
 
   constructor(
     readonly who: Who,
     readonly fig: Figure,
+    private readonly floor: Floor,
   ) {
     fig.beatFree = false;
-    fig.root.scale.setScalar(SIZE);
+    fig.root.scale.setScalar(floor.size);
     // (so it can look up and to the side at the same time)
     fig.head.rotation.order = 'YXZ';
-    fig.shadow.scale.setScalar(SIZE);
+    fig.shadow.scale.setScalar(floor.size);
     fig.shadow.visible = !realShadows();
+    if (floor.skates) putSkates(fig);
   }
 
   /** Off it goes. */
@@ -90,6 +120,8 @@ export class Runner {
     this.to.set(x, 0, z);
     this.pause = after;
   }
+  /** What it does when it gets there. */
+  then: (() => void) | null = null;
   /** There at once, looking that way (0 = at us). */
   put(x: number, z: number, yaw = this.yaw): void {
     this.at.set(x, 0, z);
@@ -97,6 +129,7 @@ export class Runner {
     this.vx = this.vz = this.y = this.vy = 0;
     this.yaw = yaw;
     this.act = null;
+    this.then = null;
     this.fig.play(null);
   }
   /** A move, for a while. `yaw`: which way it turns meanwhile (null = as it was). */
@@ -125,8 +158,10 @@ export class Runner {
     const dx = this.to.x - this.at.x;
     const dz = this.to.z - this.at.z;
     const far = Math.hypot(dx, dz);
-    const want = this.pause > 0 || far < 1e-3 ? 0 : Math.min(this.fast, far * 6.5) / far;
-    const k = 1 - Math.exp(-dt * 11);
+    // (on ice it takes a little longer to get going, and to stop)
+    const ice = this.floor.skates;
+    const want = this.pause > 0 || far < 1e-3 ? 0 : Math.min(this.fast, far * (ice ? 4.6 : 6.5)) / far;
+    const k = 1 - Math.exp(-dt * (ice ? 7 : 11));
     this.vx += (dx * want - this.vx) * k;
     this.vz += (dz * want - this.vz) * k;
     this.at.x += this.vx * dt;
@@ -138,11 +173,23 @@ export class Runner {
       if (this.y === 0) this.vy = 0;
     }
 
+    // (slower than what counts as moving, or it would be forgotten again at once)
+    if (this.then && this.there && v < 0.5) {
+      const { then } = this;
+      this.then = null;
+      then();
+    }
     const gaze = Math.atan2(this.eye.x - this.at.x, this.eye.z - this.at.z);
     let turn = gaze + this.aside;
     if (v > 0.6) {
       turn = Math.atan2(this.vx, this.vz);
-      this.run(dt, v);
+      if (ice) {
+        const stop = far < 1.5 && v > 1.2;
+        if (stop && !this.braking && v > 4) this.spray?.(this.at, this.vx, this.vz);
+        this.braking = stop ? Math.min(1, this.braking + dt * 7) : 0;
+        turn += this.hand * 1.25 * this.braking;
+        this.skate(dt, v);
+      } else this.run(dt, v);
     } else if (this.act) {
       this.act.left -= dt;
       if (this.act.yaw !== null) turn = this.act.yaw;
@@ -153,7 +200,7 @@ export class Runner {
 
     this.yaw += turnBy(this.yaw, turn) * (1 - Math.exp(-dt * (v > 0.6 ? 15 : 8)));
     fig.root.rotation.y = this.yaw;
-    fig.root.position.set(this.at.x, this.y, this.at.z);
+    fig.root.position.set(this.at.x, this.y + (ice ? SKATE_LIFT * this.floor.size : 0), this.at.z);
     fig.shadow.position.set(this.at.x, 0.03, this.at.z);
     fig.beat = beat;
     fig.update(dt);
@@ -175,12 +222,41 @@ export class Runner {
     h.set(h.x * (1 - k), h.y * (1 - k), h.z * (1 - k), 'YXZ');
   }
 
+  /** Long strokes, one leg at a time – and then sideways on, leaning back, until it stands still. */
+  private skate(dt: number, v: number): void {
+    const { fig } = this;
+    this.act = null;
+    this.aim = 0;
+    fig.play(null);
+    this.phase += dt * (1.8 + v * 0.62);
+    const s = S(this.phase);
+    const b = this.braking;
+    const go = clamp(v / 6) * (1 - b);
+    const [r, l] = [Math.max(0, s) * go, Math.max(0, -s) * go];
+    const lean = this.hand * 0.3 * b;
+    fig.pose({
+      a0: [s * 0.95 * go - 0.35 * b, 0.32 + 0.3 * go + 0.85 * b],
+      a1: [-s * 0.95 * go - 0.35 * b, 0.32 + 0.3 * go + 0.85 * b],
+      l0: [0.62 * r - 0.3 * l - 0.12 * go - 0.18 * b, 0.4 * r + 0.16 * b],
+      l1: [0.62 * l - 0.3 * r - 0.12 * go - 0.18 * b, 0.4 * l + 0.16 * b],
+      k0: 0.24 * r + 0.62 * l + 0.2 * go + 0.4 * b,
+      k1: 0.24 * l + 0.62 * r + 0.2 * go + 0.4 * b,
+      rx: 0.3 * go - 0.1 * b,
+      rz: s * 0.12 * go + lean,
+      sx: s * 0.07 * go,
+      y: -0.05 * go - 0.06 * b,
+      hx: -0.26 * go + 0.05 * b,
+      hz: -s * 0.06 * go - lean * 0.6,
+    }, 1 - Math.exp(-dt * 15));
+  }
+
   private stand(dt: number, gaze: number): void {
     const { fig, eye, t } = this;
     fig.play(null);
     this.aim += ((this.points ? 1 : 0) - this.aim) * (1 - Math.exp(-dt * 8));
     const dist = Math.hypot(eye.x - this.at.x, eye.z - this.at.z);
-    const up = Math.atan2(eye.y - 1.36 * SIZE, dist);
+    this.braking = 0;
+    const up = Math.atan2(eye.y - 1.36 * this.floor.size, dist);
     const p = this.aim;
     const jab = S(t * 2.4) * 0.06;
     // (higher and further out than the plate is: we see them from behind, and the arm mustn't disappear behind the head)
@@ -217,13 +293,19 @@ export class Crew {
   constructor(
     private readonly state: GameState,
     private readonly light: (o: THREE.Object3D) => void,
+    private readonly floor: Floor = HALL,
   ) {}
+
+  /** What happens when one of them brakes hard on the ice. */
+  set spray(fn: Runner['spray']) {
+    for (const r of this.all) r.spray = fn;
+  }
 
   /** One more of them (false = everybody is here). It takes a moment, so whoever is showing something else at the same time can do it bit by bit. */
   grow(): boolean {
     const m = this.left.shift();
     if (!m) return false;
-    const r = new Runner({ team: m.team, index: m.index }, figureOf(this.state, m));
+    const r = new Runner({ team: m.team, index: m.index }, figureOf(this.state, m), this.floor);
     this.all.push(r);
     this.root.add(r.fig.root, r.fig.shadow);
     this.light(r.fig.root);
@@ -244,19 +326,20 @@ export class Crew {
   /** Out at the side, where nobody can see them. */
   private out(r: Runner): void {
     const s = side(r.who.team);
-    r.put(s * (15.5 + r.who.index * 1.2), 1.5 + (r.who.index % 2), (s * -PI) / 2);
+    r.put(s * (this.floor.out + r.who.index * 1.2), this.floor.home[1] + (r.who.index % 2), (s * -PI) / 2);
   }
 
   /** Where Kurt can be without being in anybody's way (and beside what he says, not behind it). */
   get free(): number {
-    return this.kurt < 0 ? -7.9 : PLACES[this.kurt];
+    return this.kurt < 0 ? -7.9 : this.floor.places[this.kurt];
   }
 
   /**
-   * `team` is choosing, and the cursor is on plate `row` of this machine. The
+   * `team` is choosing, and the cursor is on this machine, `high` up. The
    * others wait. `atOnce`: they're there already.
    */
-  choose(team: TeamId, m: Machine, row: number, columns: number, atOnce = false): void {
+  choose(team: TeamId, m: Stand, high: number, columns: number, atOnce = false): void {
+    const { size, front, near, places, pull } = this.floor;
     // the place right in front of the machine must be free
     const part = columns > 1 ? m.index / (columns - 1) : 0.5;
     const taken = part < 0.38 ? 0 : part > 0.62 ? 2 : 1;
@@ -265,17 +348,18 @@ export class Crew {
     if (this.place < 0 || this.place === taken || atOnce) this.place = own === taken ? 1 : own;
     if (this.kurt < 0 || this.kurt === taken || this.kurt === this.place || atOnce) this.kurt = [2 - own, 1, own].find((p) => p !== taken && p !== this.place)!;
 
-    const eye = m.point(0, m.plates[row].root.position.y, 0.4);
+    const eye = m.point(0, high, 0.4);
     const { index } = this.state.chooser(team);
     const list = this.of(team);
     const holds = (r: Runner) => r.who.index === index;
     // whoever is choosing stands in the middle
     list.sort((a, b) => Number(holds(b)) - Number(holds(a)) || a.who.index - b.who.index);
-    const slots = spread(list.length, 1.24).sort((a, b) => Math.abs(a) - Math.abs(b) || a - b);
+    const slots = spread(list.length, 1.24 * size).sort((a, b) => Math.abs(a) - Math.abs(b) || a - b);
     list.forEach((r, i) => {
-      const x = m.root.position.x * PULL + slots[i];
-      const z = FRONT + Math.abs(slots[i]) * 0.12;
+      const x = m.root.position.x * pull + slots[i];
+      const z = front + Math.abs(slots[i]) * 0.12;
       r.eye.copy(eye);
+      r.then = null;
       r.points = holds(r);
       r.aside = r.points ? 0 : Math.sign(slots[i] || 1) * 0.8;
       if (atOnce) r.put(x, z, PI);
@@ -284,14 +368,14 @@ export class Crew {
     });
     const wait = this.of(others);
     // (four of them only just fit at the side)
-    const mid = PLACES[this.place] * (wait.length > 3 ? 0.93 : 1);
-    spread(wait.length, 1.2).forEach((s, i) => {
+    const mid = places[this.place] * (wait.length > 3 ? 0.93 : 1);
+    spread(wait.length, 1.2 * size).forEach((s, i) => {
       const r = wait[i];
       r.eye.copy(eye).setY(3);
       r.points = false;
       r.aside = 0;
       const x = mid + s;
-      const z = NEAR - Math.abs(s) * 0.12;
+      const z = near - Math.abs(s) * 0.12;
       if (atOnce) r.put(x, z, Math.atan2(eye.x - x, eye.z - z));
       else r.go(x, z, 0.12 + i * 0.07);
     });
@@ -304,9 +388,11 @@ export class Crew {
 
   /**
    * In front of the machine (at once): those who won it are over the moon, and
-   * the others take it as they are. `teams` = who got the points.
+   * the others take it as they are. `teams` = who got the points. `glide`: the
+   * winners aren't there yet, they come in from the side in a moment.
    */
-  celebrate(m: Machine, winners: readonly Who[], teams: readonly TeamId[]): void {
+  celebrate(m: Stand, winners: readonly Who[], teams: readonly TeamId[], glide?: number): void {
+    const { size, won: front, rest: back } = this.floor;
     const won = winners.map((w) => this.get(w)).filter((r) => r !== undefined);
     const rest = this.all.filter((r) => !won.includes(r));
     const at = (r: Runner, x: number, z: number, yaw: number) => {
@@ -316,11 +402,22 @@ export class Crew {
       r.aside = 0;
       m.point(0, 5, 0, r.eye);
     };
-    spread(won.length, 1.45).forEach((x, i) => {
+    spread(won.length, 1.45 * size).forEach((x, i) => {
       const r = won[i];
       // (so near to us that not even a tall hat covers the lowest plate)
-      at(r, x, 7 - Math.abs(x) * 0.15, -x * 0.12);
-      r.play(JOY[(i + r.who.index) % JOY.length], 9, m.root.rotation.y - x * 0.12, 'happy');
+      at(r, x, front - Math.abs(x) * 0.15, -x * 0.12);
+      const joy = () => r.play(JOY[(i + r.who.index) % JOY.length], 9, m.root.rotation.y - x * 0.12, 'happy');
+      if (glide === undefined) joy();
+      else {
+        const { x: tx, z: tz } = r.at;
+        const s = side(r.who.team);
+        const p = m.point(s * 13.5 + x, 0, front + 0.6);
+        r.put(p.x, p.z, (s * -PI) / 2);
+        // (whoever's going furthest sets off first)
+        r.go(tx, tz, glide + (s * x + 3) * 0.06);
+        r.fig.mood('happy', 9);
+        r.then = joy;
+      }
     });
     // the rest of the family is behind them, half on each side
     const ends = TEAM_IDS.map((team) => {
@@ -328,11 +425,11 @@ export class Crew {
       const list = rest.filter((r) => r.who.team === team);
       const glad = teams.includes(team);
       list.forEach((r, i) => {
-        at(r, s * (won.length * 0.72 + 1.5 + i * 1.15), 5 - (i % 2) * 0.7, -s * 0.75);
+        at(r, s * (won.length * 0.72 + 1.5 + i * 1.15) * size, back - (i % 2) * 0.7, -s * 0.75);
         const emote = glad ? pick(['cheer', 'clap'] as const) : i % 2 ? 'sad' : 'clap';
         r.play(teams.length ? emote : 'idle', 9, m.root.rotation.y - s * 0.7, glad ? 'happy' : i % 2 ? 'sad' : 'neutral');
       });
-      return s * (won.length * 0.72 + 1.75 + list.length * 1.15);
+      return s * (won.length * 0.72 + 1.75 + list.length * 1.15) * size;
     });
     this.edge = Math.abs(ends[0]) < Math.abs(ends[1]) ? ends[0] : ends[1];
     this.place = this.kurt = -1;
@@ -343,22 +440,41 @@ export class Crew {
   /** That was that: everybody back to their own side. (`atOnce`: they're there already.) */
   scatter(atOnce = false): void {
     for (const r of this.all) r.stop();
-    this.line(4, 1.5, [0, 6, -6], atOnce);
+    this.line(...this.floor.home, [0, 6, -6], atOnce);
+  }
+
+  /** Out of the picture, to the sides. */
+  leave(): void {
+    this.dances.clear();
+    for (const r of this.all) {
+      r.stop();
+      r.then = null;
+      r.points = false;
+      const s = side(r.who.team);
+      r.go(s * (this.floor.out + r.who.index * 1.2), this.floor.home[1] + (r.who.index % 2) * 1.4, r.who.index * 0.07);
+    }
+    this.place = this.kurt = -1;
+  }
+  /** Out there at once. */
+  gone(): void {
+    for (const r of this.all) this.out(r);
   }
 
   /** In they come from both sides, and say hello to those on the sofa. */
   arrive(): void {
-    this.line(4.2, 0.2, [0, 3, 16]);
+    const [x, z] = this.floor.home;
+    this.line(x * 1.05, z - 1.3, [0, 3, z + 14.5]);
   }
 
   private line(x: number, z: number, eye: [number, number, number], atOnce = false): void {
     for (const t of TEAM_IDS) {
       const s = side(t);
       const list = this.of(t);
-      spread(list.length, 1.35).forEach((k, i) => {
+      spread(list.length, 1.35 * this.floor.size).forEach((k, i) => {
         const r = list[i];
         r.points = false;
         r.aside = 0;
+        r.then = null;
         r.eye.set(...eye);
         if (atOnce) r.put(s * x + k, z + (i % 2) * 0.5, PI);
         else r.go(s * x + k, z + (i % 2) * 0.5, 0.05 + i * 0.12);
@@ -381,7 +497,7 @@ export class Crew {
       const list = this.all.filter((r) => r.idle && !r.points);
       if (list.length) {
         const r = pick(list);
-        const near = r.at.z > 1;
+        const near = r.at.z > (this.floor.front + this.floor.near) / 2;
         const [emote, mood] = pick(near ? BORED : EAGER);
         // (they turn round to us now and then)
         r.play(emote, rand(1.4, 2.4), near || Math.random() < 0.6 ? clamp(-r.at.x * 0.06, -0.5, 0.5) + rand(-0.25, 0.25) : null, mood);

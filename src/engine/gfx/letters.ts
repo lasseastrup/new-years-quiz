@@ -157,6 +157,10 @@ export interface LetterOpts {
   bevel?: number;
   /** Extra room between the letters, as a part of the height. */
   gap?: number;
+  /** Fatter all the way round, as a part of the height (a dark edge behind another word, for instance). */
+  grow?: number;
+  /** For when there are many of them or they're small: the same letters with a sixth of the points. */
+  lean?: boolean;
   font?: string;
 }
 export interface Letter {
@@ -169,7 +173,7 @@ export interface Letter {
 
 /** Every letter by itself, with its own middle at x = 0: for those who want to throw them about. */
 export function letters(text: string, o: LetterOpts = {}): Letter[] {
-  const { height = 1, depth = 0.3, bevel = 0.045, gap = 0, font = FONT_FUN } = o;
+  const { height = 1, depth = 0.3, bevel = 0.045, gap = 0, grow = 0, lean = false, font = FONT_FUN } = o;
   // (a capital is 0.7 of the em in most typefaces)
   const s = height / 0.7;
   const out: Letter[] = [];
@@ -177,15 +181,20 @@ export function letters(text: string, o: LetterOpts = {}): Letter[] {
   for (const char of text) {
     const { shapes, step } = outline(char, font);
     // (a typeface with hairlines can't get any thinner)
-    const less = font === FONT_FUN ? -bevel * 0.12 : 0;
+    const less = (font === FONT_FUN ? -bevel * 0.12 : 0) + grow * 0.7;
     if (shapes.length) {
-      const raw = new THREE.ExtrudeGeometry(shapes, { depth: depth * 0.7, bevelEnabled: bevel > 0, bevelSize: bevel * 0.5, bevelThickness: bevel * 0.7, bevelOffset: less, bevelSegments: 3, curveSegments: 1 });
+      const raw = new THREE.ExtrudeGeometry(shapes, { depth: depth * 0.7, bevelEnabled: bevel > 0, bevelSize: bevel * 0.5, bevelThickness: bevel * 0.7, bevelOffset: less, bevelSegments: lean ? 2 : 3, curveSegments: 1 });
       raw.deleteAttribute('uv');
       raw.deleteAttribute('normal');
       // (round where the letter is round, sharp where it's sharp)
       const joined = mergeVertices(raw, 1e-4);
-      const geo = toCreasedNormals(joined, 0.62);
+      let geo = toCreasedNormals(joined, 0.62);
       flatten(geo);
+      if (lean) {
+        const loose = geo;
+        geo = mergeVertices(loose, 1e-4);
+        loose.dispose();
+      }
       raw.dispose();
       joined.dispose();
       geo.translate(-step / 2, 0, (-depth * 0.7) / 2).scale(s, s, s);

@@ -176,6 +176,7 @@ export class World3D {
   readonly ground: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial>;
   readonly city: { mesh: THREE.InstancedMesh<THREE.BoxGeometry, THREE.MeshStandardMaterial>; base: THREE.Matrix4[] };
   readonly forest: THREE.Group;
+  readonly cabins: THREE.Group;
   /** Hang the moon somewhere else in the sky (null = back where it belongs). The light it gives stays as it is. */
   setMoon(at: THREE.Vector3 | null): void {
     this.moon.position.copy(at ?? MOON_POS);
@@ -277,7 +278,8 @@ export class World3D {
     this.ambience.add(city.mesh);
     this.forest = this.makeForest();
     this.ambience.add(this.forest);
-    this.ambience.add(this.makeCabins());
+    this.cabins = this.makeCabins();
+    this.ambience.add(this.cabins);
 
     // lights
     this.ambience.add(new THREE.HemisphereLight('#8d9ef2', '#2a2650', 0.42));

@@ -488,6 +488,14 @@ export class Figure {
   // ───────────────────────────── movement ─────────────────────────────
 
   /** Walking and jumping: phase = walk cycle, speed 0..1, air = in the air. */
+  /** Something on its feet (0 = right, −x; 1 = left): it's in the shoe's own space, with the sole at y = 0, and goes where the shin goes. */
+  shoe(i: number, o: THREE.Object3D): void {
+    const foot = new THREE.Group();
+    foot.position.y = -HIP[i][1] - KNEE;
+    foot.add(o);
+    this.bones[J.shin[i]].add(foot);
+  }
+
   animate(phase: number, speed: number, air: boolean): void {
     const s = Math.sin(phase);
     const swing = s * 0.85 * speed;

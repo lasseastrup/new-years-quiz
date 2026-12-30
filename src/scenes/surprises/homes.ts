@@ -1,6 +1,8 @@
 import type * as THREE from 'three';
 import type { CamRig } from '../../engine/camrig.ts';
 import type { World3D } from '../../engine/world.ts';
+import type { FieldBox } from '../tivoli/boxes.ts';
+import type { Fair } from '../tivoli/fair.ts';
 import type { Home } from './surprise.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -36,20 +38,23 @@ export interface HallHome extends Home {
   power(on: boolean): void;
 }
 
-/** One of the cubes on the board of round 2. */
+/** One of the glass boxes on the board of round 2. */
 export interface Cube {
   key: string;
   col: number;
   row: number;
+  box: FieldBox;
+  /** (the box's own: everything in it hangs on it) */
   mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>;
-  /** Where it belongs. */
+  /** Where it belongs, and which way it looks there. */
   home: THREE.Vector3;
+  yaw: number;
   /** The colour of its category. */
   color: string;
   used: boolean;
 }
 
-/** The 3D board of round 2, in the middle of the winter night. */
+/** The board of round 2: the fair on the ice. (The family has gone out to the sides while it's lent out.) */
 export interface CubeHome extends Home {
   readonly world: World3D;
   readonly rig: CamRig;
@@ -59,11 +64,10 @@ export interface CubeHome extends Home {
   /** Where Kurt stands. */
   readonly kurt: THREE.Vector3;
   cubes(): Cube[];
-  /** The names and pictures over the columns. */
-  heads(): THREE.Object3D[];
-  /** Take a cube over from the board (or give it back). */
+  readonly fair: Fair;
+  /** Take a box over from the board (or give it back). */
   hold(c: Cube, on: boolean): void;
-  /** The meter at the top, out of the way. */
+  /** The meter, out of the way. */
   meter(on: boolean): void;
   /** This is his mother's favourite field from now on. */
   favourite(c: Cube): void;

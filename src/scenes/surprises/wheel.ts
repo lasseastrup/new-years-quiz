@@ -109,7 +109,6 @@ export class Wheel extends Stage3D {
     for (const x of [-4, 4]) this.thump(AT.clone().add(V(x, 0.3, 0.6)), 1.3);
     this.sound('gong', { pitch: 1.2 });
     this.rumble(1, 1, 500);
-    for (const h of this.home.heads()) void this.tl.tween(0.35, (k) => h.scale.setScalar(Math.max(0.001, 1 - k)), ease.inCubic);
     for (const c of cubes) {
       this.home.hold(c, true);
       const m = c.mesh;
@@ -562,7 +561,6 @@ export class Wheel extends Stage3D {
       });
     }
     await this.wait(0.7);
-    this.home.heads().forEach((h, i) => void this.tl.tween(0.5, (k) => h.scale.setScalar(Math.max(0.001, k)), ease.outBack, i * 0.05));
     await this.wait(1.3);
   }
 
