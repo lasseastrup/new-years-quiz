@@ -137,7 +137,7 @@ export class PaintFloor {
           `#include <common>
           varying vec2 vFloor;
           uniform sampler2D tPaint; uniform vec3 uKids; uniform vec3 uAdults; uniform vec2 uPSize; uniform float uPTime; uniform float uDry; uniform vec3 uRing;
-          float gPaint; float gThick; vec3 gPaintCol; float gEdge;
+          float gPaint; float gThick; vec2 gSlope; vec3 gPaintCol; float gEdge;
           ${MAT_NOISE}
           ${PAINT_GLSL}`,
         )
@@ -157,7 +157,8 @@ export class PaintFloor {
         .replace(
           '#include <normal_fragment_maps>',
           `#include <normal_fragment_maps>
-          normal = normalize(mix(normal, sBump(-vViewPosition, normalize(vNormal), gThick, ${o.kind === 'icing' ? '0.3' : '0.2'} * (1.0 - uDry * 0.7)), gPaint));`,
+          vec2 dh = vec2(dFdx(gThick) + dot(gSlope, dFdx(vFloor)), dFdy(gThick) + dot(gSlope, dFdy(vFloor)));
+          normal = normalize(mix(normal, sBump(-vViewPosition, normalize(vNormal), dh * ${o.kind === 'icing' ? '0.3' : '0.2'} * (1.0 - uDry * 0.7)), gPaint));`,
         )
         .replace(
           '#include <emissivemap_fragment>',
@@ -302,15 +303,26 @@ export class PaintFloor {
 
 /** Where the paint is, how thick, and whose. */
 const PAINT_GLSL = /* glsl */ `
+  float paintHigh(vec2 p) {
+    vec4 m = texture2D(tPaint, vec2(p.x / uPSize.x + 0.5, 0.5 - p.y / uPSize.y));
+    return smoothstep(0.42, 0.86, max(m.r, max(m.g, m.b))) * 0.8;
+  }
   void paintAt(vec2 p) {
     vec4 m = texture2D(tPaint, vec2(p.x / uPSize.x + 0.5, 0.5 - p.y / uPSize.y));
     float big = max(m.r, max(m.g, m.b));
     float w = max(fwidth(big) * 0.75, 0.012);
     gPaint = smoothstep(0.5 - w, 0.5 + w, big);
-    vec3 c = m.r > m.g && m.r > m.b ? uKids : (m.g > m.b ? uAdults : vec3(0.012, 0.01, 0.03));
+    // the border between two colours is as sharp as the screen allows, but no sharper: then it would have stair steps
+    float duo = m.r - m.g;
+    float ink = m.b - max(m.r, m.g);
+    vec2 soft = max(vec2(fwidth(duo), fwidth(ink)) * 0.75, 0.01);
+    vec3 c = mix(mix(uAdults, uKids, smoothstep(-soft.x, soft.x, duo)), vec3(0.012, 0.01, 0.03), smoothstep(-soft.y, soft.y, ink));
     // thick in the middle, a round edge, and slow waves in the surface
     float n = mNoise(p * 1.3 + vec2(0.0, uPTime * 0.05)) * 0.6 + mNoise(p * 3.4 + 4.0) * 0.4;
-    gThick = smoothstep(0.42, 0.86, big) * 0.8 + n * 0.55;
+    gThick = n * 0.55;
+    // (the edges are measured in the paint and not on the screen: dFdx only knows blocks of two by two pixels, and they show)
+    vec2 e = max((abs(dFdx(p)) + abs(dFdy(p))) * 0.75, 0.03);
+    gSlope = vec2(paintHigh(p + vec2(e.x, 0.0)) - paintHigh(p - vec2(e.x, 0.0)), paintHigh(p + vec2(0.0, e.y)) - paintHigh(p - vec2(0.0, e.y))) / (2.0 * e);
     gPaintCol = c * (0.86 + 0.22 * n);
     gEdge = smoothstep(0.3, 0.5, big) * (1.0 - smoothstep(0.5, 0.72, big));
   }`;
@@ -319,6 +331,7 @@ const PAINT_GLSL = /* glsl */ `
 const SPRINKLES = /* glsl */ `
   {
     vec2 g = p * 1.75; vec2 id = floor(g);
+    float px = max(0.01, max(fwidth(g.x), fwidth(g.y)) * 0.6);
     for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
       vec2 c = id + vec2(float(i), float(j));
       float h1 = mHash(c + 0.7); float h2 = mHash(c * 1.7 + 3.1); float h3 = mHash(c * 2.3 + 8.0);
@@ -328,9 +341,11 @@ const SPRINKLES = /* glsl */ `
       if (max(at.r, at.g) < 0.85) continue;
       float an = h1 * 6.2832; vec2 q = g - o; q = vec2(q.x * cos(an) + q.y * sin(an), -q.x * sin(an) + q.y * cos(an));
       q.x = abs(q.x) - 0.16; q.x = max(q.x, 0.0);
-      float s = (1.0 - smoothstep(0.055, 0.075, length(q)));
+      float s = 1.0 - smoothstep(0.065 - px, 0.065 + px, length(q));
       vec3 sc = h2 < 0.2 ? vec3(1.0, 0.95, 0.85) : h2 < 0.4 ? vec3(1.0, 0.72, 0.1) : h2 < 0.6 ? vec3(0.2, 0.75, 0.45) : h2 < 0.8 ? vec3(0.95, 0.2, 0.42) : vec3(0.42, 0.3, 0.85);
       gPaintCol = mix(gPaintCol, sc, s);
-      gThick += s * 0.45;
+      vec2 round = q * (s * 9.0);
+      round.x *= sign(cos(an) * (g.x - o.x) + sin(an) * (g.y - o.y));
+      gSlope -= vec2(round.x * cos(an) - round.y * sin(an), round.x * sin(an) + round.y * cos(an)) * 4.0;
     }
   }`;
