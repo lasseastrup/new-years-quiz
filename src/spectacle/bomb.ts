@@ -142,7 +142,7 @@ export function tableBomb(): Effect {
   };
   return {
     id: 'bomb',
-    look: lookAt(new THREE.Vector3(BOMB_AT.x + 0.4, 4.3, BOMB_AT.z), [BOMB_AT.x + 6, 5.4, BOMB_AT.z + 12]),
+    look: lookAt(new THREE.Vector3(BOMB_AT.x + 0.3, 4.4, BOMB_AT.z), [BOMB_AT.x - 2.8, 4.7, BOMB_AT.z + 8.9]),
     build(c) {
       const of = paints(c.env());
       const tex = wrapping();

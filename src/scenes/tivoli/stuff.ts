@@ -249,7 +249,7 @@ export class Arcs {
       fragmentShader: /* glsl */ `
         varying vec2 vUv; varying float vS; uniform float uTime; uniform float uK; uniform vec3 uC;
         void main() {
-          float d = abs(vUv.y); float core = smoothstep(0.35, 0.0, d); float halo = pow(1.0 - d, 2.0);
+          float d = abs(vUv.y); float core = smoothstep(0.35, 0.0, d); float halo = pow(max(0.0, 1.0 - d), 2.0);
           float breathe = 0.72 + 0.28 * sin(uTime * 2.3 + vS * 4.0);
           gl_FragColor = vec4((uC * halo * 0.9 + vec3(1.0) * core * 1.5) * uK * breathe, 1.0);
         }`,

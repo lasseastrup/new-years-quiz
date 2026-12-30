@@ -238,6 +238,7 @@ class Winners {
 
 const tmp = new THREE.Color();
 const PALE = new THREE.Color('#c4e8ff');
+const GREY = new THREE.Color('#6a6a6e');
 
 export class FieldBox {
   readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>;
@@ -250,6 +251,9 @@ export class FieldBox {
   private readonly paint: THREE.Color;
   /** How bright it is in there (0 = the lamp is out). */
   power = 1;
+  /** Something has drunk its colour (0–1). */
+  drained = 0;
+  private dry = 0;
   private t = 0;
 
   constructor(
@@ -272,13 +276,18 @@ export class FieldBox {
 
   /** `k`: the cursor is on it (0–1). */
   private glow(k: number, beat: number): void {
-    const p = this.power;
+    if (this.dry !== this.drained) {
+      this.dry = this.drained;
+      this.tint();
+    }
+    const p = this.power * (1 - 0.45 * this.dry);
     const used = this.wonColor !== null;
     tmp.set(this.wonColor ?? this.color);
     // (a little white in it, or the tube looks like painted plastic)
-    tmp.lerp(PALE, this.frost * 0.75).lerp(new THREE.Color(1, 1, 1), 0.16);
+    tmp.lerp(PALE, this.frost * 0.75).lerp(new THREE.Color(1, 1, 1), 0.16).lerp(GREY, this.dry);
     this.neon.material.color.copy(tmp).multiplyScalar(0.05 + p * (used ? 0.55 : 1.0 + 0.2 * k + 0.12 * beat));
     this.mini.glow.lit.value = p * (0.5 + 0.3 * k);
+    this.mini.glow.grey.value = this.dry;
     this.won?.light(p * (0.62 + 0.3 * k));
     this.mesh.material.emissiveIntensity = 0.03 + 0.1 * p;
   }
@@ -305,8 +314,8 @@ export class FieldBox {
     const m = this.mesh.material;
     if (this.wonColor) this.paint.set(this.wonColor).multiplyScalar(0.34);
     else this.paint.set(this.color).multiplyScalar(0.62);
-    m.color.copy(this.paint).lerp(PALE, this.frost * 0.8);
-    m.emissive.set(this.wonColor ?? this.color).lerp(tmp.set('#3f8fd6'), this.frost);
+    m.color.copy(this.paint).lerp(PALE, this.frost * 0.8).lerp(GREY, this.dry);
+    m.emissive.set(this.wonColor ?? this.color).lerp(tmp.set('#3f8fd6'), this.frost).lerp(GREY, this.dry);
   }
 
   /** The KAOS-PAKKE turns it to ice (0–1). */
@@ -375,7 +384,7 @@ export class Cursor {
       fragmentShader: /* glsl */ `
         varying vec2 vUv; uniform vec3 uColor; uniform float uTime; uniform float uOn;
         void main() {
-          float run = pow(0.5 + 0.5 * cos(6.2832 * (vUv.x * 2.0 - uTime)), 14.0);
+          float run = pow(max(0.0, 0.5 + 0.5 * cos(6.2832 * (vUv.x * 2.0 - uTime))), 14.0);
           gl_FragColor = vec4(mix(uColor * 1.5, vec3(2.1), run * 0.75) * uOn, uOn);
         }`,
       transparent: true,

@@ -8,6 +8,7 @@ import { disposeObject } from '../../engine/textures.ts';
 import type { World3D } from '../../engine/world.ts';
 import { Toy } from '../../games/big/race-toy.ts';
 import { Crowd } from '../../games/final/crowd.ts';
+import { rehearse } from '../../games/final/rehearse.ts';
 import { flameClock } from '../../games/worlds/fire.ts';
 import { Crew, type Floor } from '../hall/crew.ts';
 import { Cursor, FieldBox } from './boxes.ts';
@@ -291,6 +292,32 @@ export function buildFair(show: Show): boolean {
   if (!making) return false;
   if (making.next().done) making = null;
   return making !== null;
+}
+
+/** It's all there, but nobody has seen it yet: let the graphics card meet it while something else is on the screen. */
+export async function rehearseFair(show: Show): Promise<void> {
+  const { world, renderer } = show.stage;
+  const mine = fair;
+  if (!mine || making) return;
+  // (which shaders it needs depends on the lamps that are on: it has to be there while they're chosen)
+  mine.visible = true;
+  const ready = show.stage.prepare(world.scene, world.camera);
+  mine.visible = false;
+  await ready;
+  // (somebody may have come for it in the meantime)
+  if (fair !== mine || mine.root.visible) return;
+  mine.visible = true;
+  rehearse(renderer, world.scene, mine.root, world.camera);
+  mine.visible = false;
+}
+
+/** The KAOS package's things as well, one at a time. (They mirror the fair, so it has to be there meanwhile.) False = all done. */
+export function warmKaos(show: Show): boolean {
+  if (!fair || making || fair.root.visible) return false;
+  fair.visible = true;
+  const more = show.stage.world.spectacle.warm();
+  fair.visible = false;
+  return more;
 }
 
 /** Here it is. (What hasn't been built yet is built now.) */

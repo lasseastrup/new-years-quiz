@@ -229,7 +229,7 @@ export function train(): Effect {
   let hatV = 0;
   return {
     id: 'train',
-    look: lookAt(new THREE.Vector3(CAKE_AT.x + 4.6, 2.4, CAKE_AT.z + 5.5), [CAKE_AT.x + 9.5, 5.2, CAKE_AT.z + 19.5]),
+    look: lookAt(new THREE.Vector3(CAKE_AT.x + 1.5, 1.6, CAKE_AT.z + 1.5), [CAKE_AT.x + 9.8, 8.6, CAKE_AT.z + 13.2]),
     build(c) {
       // the track: two rails on sleepers, round the tree
       const steel = std('#aab4c8', { metalness: 0.8, roughness: 0.3, envMap: c.env(), emissive: '#202838', emissiveIntensity: 0.4 });

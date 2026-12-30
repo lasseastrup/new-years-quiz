@@ -8,11 +8,14 @@ import type { Figure } from '../../figures/figure.ts';
 import { figureOf } from '../../figures/portrait.ts';
 import { Disco } from './disco.ts';
 import { FortuneWheel, HUB_Y, R, fields, underpants, type Field } from './fortune.ts';
+import { BOX } from '../tivoli/boxes.ts';
+import { putSkates, SKATE_LIFT } from '../tivoli/skates.ts';
 import type { Cube } from './homes.ts';
 import { Stage3D, V } from './stage3d.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  The wheel of fortune falls out of the sky and knocks the whole board over.
+//  The wheel of fortune falls out of the sky, and all the boxes jump out of the
+//  attractions and land in a heap.
 //  Each team pulls it back and lets go, and it stops where it stops
 //  (see spin.ts). When both have had a go, it runs away.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -24,6 +27,33 @@ const WIDE = { pos: V(0, 6.7, 23.2), look: V(0, 6.35, 6.5) };
 const CLOSE = { pos: V(1.5, 10.1, 14.2), look: V(0.05, 9.05, 6.8) };
 /** So long the wheel waits for somebody to touch it. */
 const PATIENCE = 15;
+/** How big the two of them are, and so how high up their skates lift them. */
+const SIZE = 1.55;
+const FEET = SKATE_LIFT * SIZE;
+
+/** A box in the heap: where it lies, how it's turned, and how high it jumps when there's a dance. */
+interface Fallen {
+  at: THREE.Vector3;
+  turn: THREE.Vector3;
+  leap: number;
+}
+/** Where a box lands. Five at the bottom and five on top of them, as they came; those from the top row end up all over the place. */
+function heap(c: Cube): Fallen {
+  /** How high the middle of a box is when it's tilted so much. */
+  const half = (tilt: number) => Math.abs(Math.sin(tilt)) * (BOX.w / 2) + Math.abs(Math.cos(tilt)) * (BOX.h / 2);
+  const some = (k: number) => rand(-k, k);
+  if (c.row > 0) {
+    const low = c.row === 2;
+    // (now and then one is upside down)
+    const tilt = Math.random() < 0.3 ? Math.PI : 0;
+    return { at: V((c.col - 2) * 4.36 + some(0.22) - 0.15, BOX.h * (low ? 0.5 : 1.5), 3.05 + some(low ? 0.2 : 0.35)), turn: V(0, some(0.13), tilt), leap: low ? 0.35 : 0.8 };
+  }
+  const tilt = [-0.12, 0.3, 0.5, -Math.PI / 2 + 0.07, -0.3][c.col];
+  // (one of them gets caught in the flag of the tent)
+  if (c.col === 2) return { at: V(0.5, 14.5, 1.9), turn: V(0.1, 0.15, tilt), leap: 0.25 };
+  const x = [-9.5, -5.2, 0, 1.4, 6.3][c.col];
+  return { at: V(x, BOX.h * 2 + half(tilt), 3.1), turn: V(0, some(0.2), tilt), leap: 1.3 };
+}
 
 export class Wheel extends Stage3D {
   private wheel = new FortuneWheel(fields(KURVE_TEKST.wheelFields));
@@ -43,6 +73,7 @@ export class Wheel extends Stage3D {
   private hosted: (() => void) | null = null;
   private dancing = false;
   private danced = false;
+  private readonly fallen = new Map<string, Fallen>();
   private bots = new URLSearchParams(location.search).has('bots');
 
   protected async script(): Promise<void> {
@@ -54,14 +85,18 @@ export class Wheel extends Stage3D {
     this.set.add(wheel.root, this.disco.root);
     for (const t of TEAM_IDS) {
       const f = (this.figs[t] = figureOf(show.state, { team: t, index: show.state.teams[t].lineup[0] ?? 0 }));
-      f.root.scale.setScalar(1.55);
-      f.root.position.set(SIDE[t] * 3.1, 0, 8);
+      f.root.scale.setScalar(SIZE);
+      putSkates(f);
+      f.root.position.set(SIDE[t] * 3.1, FEET, 8);
       f.ring.visible = f.shadow.visible = false;
       this.set.add(f.root);
     }
     this.ready();
     this.home.meter(false);
     show.audio.setIntensity(0.1, 1);
+    // the rest of the family gets out of the way, and watches
+    const { crew } = this.home.fair;
+    crew.watch(8.1, 5.6, [0, 6, 7], TEAM_IDS.map((team) => ({ team, index: show.state.teams[team].lineup[0] ?? 0 })));
 
     // ── out of the sky ──
     kurt.setMood('happy', 4);
@@ -91,7 +126,7 @@ export class Wheel extends Stage3D {
     show.audio.setIntensity(0.45, 0);
 
     // ── the family ──
-    for (const t of TEAM_IDS) void this.hop(this.figs[t], V(SIDE[t], 0, 8), t === 'kids' ? 0 : 0.25);
+    for (const t of TEAM_IDS) void this.hop(this.figs[t], V(SIDE[t], FEET, 8), t === 'kids' ? 0 : 0.25);
     await this.wait(1.2);
     const first = show.state.trailing(1) ?? 'kids';
     this.say(KURVE.wheel2, { bubble: false }).catch(() => {});
@@ -109,24 +144,33 @@ export class Wheel extends Stage3D {
     for (const x of [-4, 4]) this.thump(AT.clone().add(V(x, 0.3, 0.6)), 1.3);
     this.sound('gong', { pitch: 1.2 });
     this.rumble(1, 1, 500);
+    this.home.fair.crowd.cheer('all', 1);
+    this.home.fair.crew.react('shock', 1.6, 'wow');
     for (const c of cubes) {
       this.home.hold(c, true);
       const m = c.mesh;
       const p0 = m.position.clone();
       const r0 = m.rotation.clone();
-      const to = V((c.col - 2.5) * 3.7 - 0.6 + rand(-0.4, 0.4), 1.16, -1.6 - c.row * 3.4 + rand(-0.4, 0.4));
-      const turn = V(Math.PI * 2 * (Math.random() < 0.5 ? 1 : 2), rand(-0.5, 0.5), (Math.PI / 2) * Math.round(rand(-1.4, 1.4)));
-      const secs = rand(1.0, 1.45);
-      const delay = Math.abs(c.col - 2.5) * 0.04;
+      const spot = heap(c);
+      this.fallen.set(c.key, spot);
+      const { at: to, turn } = spot;
+      const secs = rand(1.0, 1.3);
+      // (the lowest ones first: the others land on top of them)
+      const delay = (2 - c.row) * 0.17 + Math.abs(c.col - 2) * 0.03;
+      const hung = to.y > p0.y;
       void this.tl.tween(secs, (k) => {
         const air = clamp(k / 0.3636);
-        m.position.set(lerp(p0.x, to.x, ease.outQuad(k)), lerp(p0.y, to.y, ease.outBounce(k)) + Math.sin(air * Math.PI) * 1.7, lerp(p0.z, to.z, ease.outQuad(k)));
+        // out of the shelf first, and then down
+        const out = clamp(k * 2.6);
+        const high = hung ? ease.outBack(k) : ease.outBounce(clamp((k - 0.08) / 0.92));
+        m.position.set(lerp(p0.x, to.x, ease.outQuad(k)), lerp(p0.y, to.y, high) + (hung ? 0 : Math.sin(air * Math.PI) * 0.9), lerp(p0.z, to.z, ease.outQuad(out)) + Math.sin(k * Math.PI) * 1.6);
         const r = ease.outCubic(k);
-        m.rotation.set(lerp(r0.x, -turn.x, r), lerp(r0.y, turn.y, r), lerp(r0.z, turn.z, r));
+        m.rotation.set(lerp(r0.x, turn.x - (hung ? 0 : Math.PI * 2), r), lerp(r0.y, turn.y, r), lerp(r0.z, turn.z, r));
+        m.scale.setScalar(1);
       }, ease.linear, delay);
       void this.wait(delay + secs * 0.3636).then(() => {
         this.sound('crunch', { pitch: rand(0.7, 1.1), vol: 0.35 });
-        this.snow.emit(V(to.x, 0.3, to.z + 1.2), { count: 6, jitter: 0.8, spread: 1.6, vel: V(0, 0.9, 0), colors: ['#cfdcff', '#aebfef'], size: [0.6, 1.2], life: [0.5, 1.1], gravity: -1, drag: 2, grow: 1.4 });
+        if (to.y < 3) this.snow.emit(V(to.x, 0.3, to.z + 1.2), { count: 6, jitter: 0.8, spread: 1.6, vel: V(0, 0.9, 0), colors: ['#cfdcff', '#aebfef'], size: [0.6, 1.2], life: [0.5, 1.1], gravity: -1, drag: 2, grow: 1.4 });
       });
     }
   }
@@ -159,7 +203,7 @@ export class Wheel extends Stage3D {
     void this.cam(V(SIDE[team] * 0.13, 6.7, 22), V(SIDE[team] * 0.1, 6.35, 6.5), 1.2, ease.inOutSine);
     // up to the wheel
     f.play(null);
-    void this.hop(f, V(SIDE[team] * 0.85, 0, 8.2));
+    void this.hop(f, V(SIDE[team] * 0.85, FEET, 8.2));
     const name = esc(show.state.players(team)[0].name);
     const p = this.html(`fw-ask ${team}`, `<b>${name}</b><span><em class="btn-dot" style="--c:${BTN_COLORS.A}">${esc(show.input.label(team, 'A'))}</em> ${esc(KURVE_TEKST.wheelHold)}</span>`);
     p.style.setProperty('--team', col);
@@ -181,6 +225,10 @@ export class Wheel extends Stage3D {
     this.sound('bell');
     show.input.rumble(team, 0.8, 0.8, 300);
     await this.wait(0.35);
+    // (those who watch are glad for them, or not)
+    this.home.fair.crew.react('cheer', 2.4, 'happy', team);
+    this.home.fair.crew.react(field.id === 'steal' ? 'shock' : 'clap', 2.2, field.id === 'steal' ? 'wow' : 'happy', otherTeam(team));
+    this.home.fair.crowd.cheer(team === 'kids' ? 0 : 1, 0.8);
     await this.win(team, field);
     f.play('idle');
     await this.wait(0.3);
@@ -444,8 +492,8 @@ export class Wheel extends Stage3D {
     void this.tl.tween(1.1, (k) => (this.disco.k = k), ease.outBack);
     const moves = ['disco', 'floss', 'twist', 'dab', 'arms'] as const;
     // off the wheel and onto the dance floor
-    void this.hop(f, V(SIDE[team] * 0.42, 0, 11.4)).then(() => f.play('disco'));
-    void this.hop(o, V(-SIDE[team] * 0.42, 0, 11.4), 0.1).then(() => o.play('twist'));
+    void this.hop(f, V(SIDE[team] * 0.42, FEET, 11.4)).then(() => f.play('disco'));
+    void this.hop(o, V(-SIDE[team] * 0.42, FEET, 11.4), 0.1).then(() => o.play('twist'));
     void this.cam(V(-5.2, 3.1, 20.6), V(0, 4.6, 8), 3.6, ease.inOutSine).then(() => this.cam(V(5.2, 4.6, 21.4), V(0, 4.9, 8), 7.5, ease.inOutSine));
     for (let i = 0; i < 6; i++) {
       if (i) {
@@ -468,8 +516,8 @@ export class Wheel extends Stage3D {
     void this.cam(WIDE.pos, WIDE.look, 1);
     await this.wait(1.1);
     f.beatFree = o.beatFree = true;
-    void this.hop(f, V(SIDE[team], 0, 8));
-    void this.hop(o, V(-SIDE[team], 0, 8), 0.12);
+    void this.hop(f, V(SIDE[team], FEET, 8));
+    void this.hop(o, V(-SIDE[team], FEET, 8), 0.12);
     show.audio.setMusic('disko', 0.3);
     show.audio.setIntensity(0.5, 0);
   }
@@ -531,19 +579,21 @@ export class Wheel extends Stage3D {
         return this.tl.tween(0.5, (k) => (f.root.rotation.y = lerp(f.root.rotation.y, 0.9, k)));
       });
     }
-    // the stand can't stay up by itself
+    // the stand can't stay up by itself: it comes down right between the two of them
     await this.wait(1.15);
     this.sound('squeak', { pitch: 0.4 });
-    await this.tl.tween(0.75, (k) => (wheel.stand.rotation.x = -1.42 * k), ease.inCubic);
-    this.thump(V(0, 0.3, AT.z - 6), 2);
-    void this.tl.tween(0.4, (k) => (wheel.stand.rotation.x = -1.42 + Math.sin(k * Math.PI) * 0.07), ease.linear);
+    void this.wait(0.35).then(() => TEAM_IDS.forEach((t) => this.figs[t].play('shock')));
+    await this.tl.tween(0.75, (k) => (wheel.stand.rotation.x = 1.42 * k), ease.inCubic);
+    this.thump(V(0, 0.3, AT.z + 7), 2);
+    void this.tl.tween(0.4, (k) => (wheel.stand.rotation.x = 1.42 - Math.sin(k * Math.PI) * 0.07), ease.linear);
     await rolling;
     await this.wait(0.35);
 
     // ── the board gets up again ──
     void this.camHome(1.8);
-    for (const t of TEAM_IDS) void this.hop(this.figs[t], V(SIDE[t] * 3.4, 0, 8), 0.1);
-    void this.tl.tween(0.9, (k) => (wheel.stand.position.y = -4 * k), ease.inCubic, 0.4);
+    wheel.disc.visible = false;
+    for (const t of TEAM_IDS) void this.hop(this.figs[t], V(SIDE[t] * 3.4, FEET, 8), 0.1);
+    void this.tl.tween(0.9, (k) => (wheel.stand.position.y = -6 * k), ease.inCubic, 0.4);
     show.kurt3d.twirl();
     for (const c of cubes) {
       const m = c.mesh;
@@ -554,12 +604,14 @@ export class Wheel extends Stage3D {
       void this.tl.tween(0.95, (k) => {
         m.position.lerpVectors(p, c.home, k);
         m.position.y += Math.sin(clamp(k) * Math.PI) * 1.6;
-        m.rotation.set(lerp(r.x, -Math.PI * 2 * Math.round(-r.x / (Math.PI * 2)), k), lerp(r.y, 0, k), lerp(r.z, 0, k));
+        m.position.z += Math.sin(clamp(k) * Math.PI) * 1.6;
+        m.rotation.set(lerp(r.x, -Math.PI * 2 * Math.round(-r.x / (Math.PI * 2)), k), lerp(r.y, c.yaw, k), lerp(r.z, 0, k));
       }, ease.outBack, delay).then(() => {
-        m.rotation.set(0, 0, 0);
+        m.rotation.set(0, c.yaw, 0);
         this.home.hold(c, false);
       });
     }
+    this.home.fair.crowd.cheer('all', 0.7);
     await this.wait(0.7);
     await this.wait(1.3);
   }
@@ -616,17 +668,23 @@ export class Wheel extends Stage3D {
     this.disco.update(dt, beat);
     if (this.dancing) {
       wheel.lights = 'win';
-      // everybody dances: the cubes, and Kurt
+      // everybody dances: the whole heap of boxes, and Kurt (those on top jump higher, so nobody jumps into anybody)
+      const k = Math.abs(Math.sin(beat * Math.PI));
       for (const c of this.home.cubes()) {
-        const k = Math.abs(Math.sin((beat + ((c.col + c.row) % 2) * 0.5) * Math.PI));
-        c.mesh.position.y = 1.16 + k * 1.1;
-        c.mesh.rotation.y += dt * (c.col % 2 ? 1.4 : -1.4);
+        const f = this.fallen.get(c.key);
+        if (!f) continue;
+        c.mesh.position.y = f.at.y + k * f.leap;
+        c.mesh.rotation.z = f.turn.z + Math.sin(beat * Math.PI) * (c.col % 2 ? 0.07 : -0.07);
       }
       const s = Math.sin(beat * Math.PI);
       show.kurt3d.puppet({ armL: [1.5 + s, 0.4, 1.1], armR: [1.5 - s, 0.4, 1.1], lean: 0.05, roll: s * 0.22, turn: Math.sin(beat * Math.PI * 0.5) * 0.4, nod: Math.abs(s) * 0.2 });
     } else if (this.danced) {
       show.kurt3d.puppet(null);
-      for (const c of this.home.cubes()) c.mesh.position.y = 1.16;
+      for (const c of this.home.cubes()) {
+        const f = this.fallen.get(c.key);
+        if (f) c.mesh.position.y = f.at.y;
+        if (f) c.mesh.rotation.z = f.turn.z;
+      }
     }
     this.danced = this.dancing;
   }
@@ -648,7 +706,7 @@ export class Wheel extends Stage3D {
   protected tidy(): void {
     for (const c of this.home.cubes()) {
       c.mesh.position.copy(c.home);
-      c.mesh.rotation.set(0, 0, 0);
+      c.mesh.rotation.set(0, c.yaw, 0);
     }
     const k = this.show.kurt3d;
     if (k.pose) k.puppet(null);

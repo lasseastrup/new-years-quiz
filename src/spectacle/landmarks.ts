@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { camp } from './camp.ts';
 import { BOARD_CAM, Blower, CREAM, FONT, GOLD, NIGHT, PARTY, PINK, Puffs, blob, boardSky, canvasTexture, faceBoard, glowSprite, lookAt, merge, paints, part, pop, ribbon, smooth, stage, std } from './common.ts';
 import type { Effect } from './types.ts';
 import { ease, rand } from '../engine/util.ts';
@@ -124,6 +125,7 @@ export function ferrisWheel(): Effect {
   /** Seconds between two bursts of light. */
   const EVERY = 4.6;
   let spin = 0;
+  let tents: THREE.Group | null = null;
   return {
     id: 'wheel',
     look: lookAt(new THREE.Vector3(WHEEL_AT.x - 4, HUB_Y, WHEEL_AT.z), [WHEEL_AT.x - 27, 17, WHEEL_AT.z + 44]),
@@ -175,12 +177,14 @@ export function ferrisWheel(): Effect {
         cabins.push(cab);
         frame.add(cab);
       }
-      g.add(frame, blob(12, 0.45));
+      tents = camp(c.env(), 10, 13, 25, 3, 0.25);
+      g.add(frame, tents, blob(12, 0.45));
       return g;
     },
     update(dt, a, c) {
       const e = pop(stage(a, 0, 0.7));
       frame.scale.set(Math.max(0.001, e), Math.max(0.001, e), Math.max(0.001, e));
+      tents?.scale.set(1, Math.max(0.001, pop(stage(a, 0.35, 0.4))), 1);
       spin += dt * 0.07 * smooth(stage(a, 0.4, 0.6));
       wheel.rotation.z = spin;
       cabins.forEach((cab, i) => {
@@ -306,9 +310,10 @@ export function clockTower(): Effect {
   const hands: { hour: THREE.Object3D; minute: THREE.Object3D }[] = [];
   const bike = new THREE.Group();
   const CLOCK_Y = 25.3;
+  let stalls: THREE.Group | null = null;
   return {
     id: 'clock',
-    look: lookAt(new THREE.Vector3(CLOCK_AT.x + 2, 20, CLOCK_AT.z), [CLOCK_AT.x + 30, 14, CLOCK_AT.z + 62]),
+    look: lookAt(new THREE.Vector3(CLOCK_AT.x + 1, 23.5, CLOCK_AT.z), [CLOCK_AT.x + 31, 24, CLOCK_AT.z + 61]),
     build(c) {
       const stone = std('#e6dac2', { roughness: 0.85, emissive: '#2c2618', emissiveIntensity: 0.5 });
       const brick = std('#ffffff', { map: brickTexture(false), emissive: '#ffffff', emissiveMap: brickTexture(true), emissiveIntensity: 0.9, roughness: 0.9 });
@@ -359,13 +364,15 @@ export function clockTower(): Effect {
         hands.push({ hour, minute });
         tower.add(side);
       }
-      g.add(tower, blob(6, 0.4));
+      stalls = camp(c.env(), 7, 9.5, 17, 6, 0);
+      g.add(tower, stalls, blob(6, 0.4));
       return g;
     },
     update(_dt, a, c) {
       // it comes up out of the ground, and the hands spin round to the right time
       const e = smooth(stage(a, 0, 0.62));
       tower.position.set(e < 1 ? Math.sin(c.time * 9) * 0.07 : 0, -44 * (1 - e), 0);
+      stalls?.scale.set(1, Math.max(0.001, pop(stage(a, 0.55, 0.35))), 1);
       // the bicycle arrives by air, and never quite stops rocking
       const land = stage(a, 0.6, 0.28);
       bike.visible = land > 0;

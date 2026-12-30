@@ -151,7 +151,7 @@ export function glassTower(): Effect {
   const s = new THREE.Vector3();
   return {
     id: 'glasses',
-    look: lookAt(new THREE.Vector3(GLASSES_AT.x - 0.4, 3.1, GLASSES_AT.z), [GLASSES_AT.x - 4.4, 5.6, GLASSES_AT.z + 10.5]),
+    look: lookAt(new THREE.Vector3(GLASSES_AT.x - 0.1, 2.9, GLASSES_AT.z), [GLASSES_AT.x + 1.4, 5.4, GLASSES_AT.z + 7.7]),
     build(c) {
       const of = paints(c.env());
       const b = new Bag();
@@ -293,7 +293,7 @@ export function champagne(): Effect {
   };
   return {
     id: 'champagne',
-    look: lookAt(new THREE.Vector3(BOTTLE_AT.x - 2.6, 6.2, BOTTLE_AT.z + 2), [BOTTLE_AT.x - 3.6, 7.4, BOTTLE_AT.z + 23]),
+    look: lookAt(new THREE.Vector3(BOTTLE_AT.x - 3, 5.8, BOTTLE_AT.z + 2), [BOTTLE_AT.x - 8.2, 7.6, BOTTLE_AT.z + 15.5]),
     build(c) {
       const v2 = (r: number, y: number) => new THREE.Vector2(r, y);
       const glass = new THREE.MeshPhysicalMaterial({

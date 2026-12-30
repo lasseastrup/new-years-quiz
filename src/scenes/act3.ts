@@ -847,7 +847,7 @@ export class Board3D extends BoardScene {
       a.play('swoosh-up', { vol: 0.5 });
       this.turnEl.classList.add('away');
       this.atBoard = false;
-      if (look) await this.rig.to(look.pos, look.target, 1.4, ease.inOutCubic);
+      if (look) await this.fly(look.pos, look.target, 1.4);
     }
     this.ups = Math.max(this.ups, i + 1);
     this.show.state.set(this.k('ups'), this.ups);
@@ -872,7 +872,18 @@ export class Board3D extends BoardScene {
     }
     if (how !== 'normal') return;
     this.fair.crew.scatter();
-    await this.rig.to(CAM_POS, CAM_TARGET, 1.3, ease.inOutCubic);
+    await this.fly(CAM_POS, CAM_TARGET, 1.3);
+  }
+
+  /** To something, or home again: over the roofs, if it's on the other side of the houses. */
+  private fly(pos: THREE.Vector3Tuple, target: THREE.Vector3Tuple, secs: number): Promise<void> {
+    const to = new THREE.Vector3(...pos);
+    const { rig } = this;
+    const beyond = (p: THREE.Vector3) => Math.hypot(p.x, p.z - 5) > 40;
+    if (!beyond(to) && !beyond(rig.pos)) return rig.to(pos, target, secs, ease.inOutCubic);
+    const mid = rig.pos.clone().lerp(to, 0.52);
+    mid.y = Math.max(mid.y, 26);
+    return rig.path([mid, to], target, secs * 1.3, ease.inOutCubic);
   }
 
   /** Extra fun the moment some upgrades arrive (the delays match their fade-ins in the spectacle). */
@@ -1007,9 +1018,11 @@ export class Board3D extends BoardScene {
       if (!b.free) continue;
       // (they hang on wires, and there's a little wind)
       const sway = Math.sin(time * 0.9 + b.phase) * 0.018;
-      const out = b.hl * 1.15;
-      b.mesh.position.set(b.home.x + Math.sin(b.yaw) * out, b.home.y + Math.sin(time * 1.4 + b.phase) * 0.035 + b.hl * 0.06, b.home.z + Math.cos(b.yaw) * out);
-      b.mesh.scale.setScalar(1 + b.hl * 0.12);
+      // (those at the top come out less, and a little lower, or they'd cover the name above them)
+      const top = b.cell.r === 0;
+      const out = b.hl * (top ? 0.75 : 1.15);
+      b.mesh.position.set(b.home.x + Math.sin(b.yaw) * out, b.home.y + Math.sin(time * 1.4 + b.phase) * 0.035 + b.hl * (top ? -0.2 : 0.06), b.home.z + Math.cos(b.yaw) * out);
+      b.mesh.scale.setScalar(1 + b.hl * (top ? 0.06 : 0.12));
       b.mesh.rotation.set(sway * 0.6 + b.hl * Math.sin(time * 1.9) * 0.035, b.yaw + sway + b.hl * Math.sin(time * 1.4) * 0.1, sway * 0.5);
     }
     for (const r of fair.rides) r.hot += ((cursor?.cell.c === r.index ? 1 : 0) - r.hot) * (1 - Math.exp(-dt * 7));
@@ -1071,6 +1084,8 @@ export class Board3D extends BoardScene {
 
   /** A window that's narrower than 16:9 shows just as much of the fair from side to side, and more above and below. */
   private widen(): void {
+    // (a surprise has a camera of its own)
+    if (this.phase === 'surprise') return;
     const cam = this.world.camera;
     const wide = Math.max(1, (16 / 9) * (window.innerHeight / window.innerWidth));
     const fov = wide < 1.004 ? FOV : THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(FOV) / 2) * wide));

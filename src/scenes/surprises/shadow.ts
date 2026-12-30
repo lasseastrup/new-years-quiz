@@ -7,8 +7,8 @@ import { Flock, Shade } from './shade.ts';
 import { Stage3D, V } from './stage3d.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  Heavy steps, and the cubes jump. Kurt wonders what it was, and behind him
-//  something as tall as the moon walks past the city. When he turns round, it
+//  Heavy steps, and the boxes jump on their shelves. Kurt wonders what it was,
+//  and behind him something as tall as the moon walks past the town. When he turns round, it
 //  has ducked. "Behind you!" It's the last warning before the fight.
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -37,7 +37,7 @@ export class Shadow extends Stage3D {
   private up = 1;
   private flock: Flock | null = null;
   private sheet: PaperBat | null = null;
-  private hops: { c: Cube; y: number; v: number; wait: number }[] = [];
+  private hops: { c: Cube; y: number; v: number; wait: number; shake: number }[] = [];
   private hopping = false;
   private had = this.home.world.spectacle.active;
   private auto0 = this.home.world.autoFireworks;
@@ -56,7 +56,7 @@ export class Shadow extends Stage3D {
     a.setIntensity(0.1, 0.8);
 
     // ── steps ──
-    this.hops = this.home.cubes().map((c) => ({ c, y: 0, v: 0, wait: 0 }));
+    this.hops = this.home.cubes().map((c) => ({ c, y: 0, v: 0, wait: 0, shake: 0 }));
     for (const h of this.hops) this.home.hold(h.c, true);
     this.hopping = true;
     await this.wait(0.7);
@@ -203,10 +203,21 @@ export class Shadow extends Stage3D {
     this.rumble(0.35 + k * 0.6, 0, 200);
     this.home.rig.shake(0.1 + 0.4 * k);
     if (!this.hopping) return;
+    // (they're on shelves: a little hop, and then they rattle)
     for (const h of this.hops) {
-      h.v = rand(2.6, 4.4) * k;
-      h.wait = (h.c.home.x + 8.2) * 0.012;
+      h.v = 1.9 * k;
+      h.shake = rand(0.7, 1.1) * k;
+      h.wait = (h.c.home.x + 8.9) * 0.012;
     }
+    // the family gets a jolt as well, and the lamps
+    const { fair } = this.home;
+    for (const r of fair.crew.all) {
+      r.hop(1.6 + 2 * k);
+      if (k > 0.5) r.fig.mood('wow', 2);
+    }
+    void this.tl.tween(0.5, (t) => (fair.lights = fair.strings = 1 - 0.55 * k * (1 - t)));
+    // and snow falls from the signs
+    for (const r of fair.rides) this.snow.emit(r.root.position.clone().add(V(0, 9.6, 1.4)), { count: Math.round(5 + 9 * k), jitter: 1.7, spread: 0.7, vel: V(0, -0.5, 0.6), colors: ['#dfe8ff', '#b9c8f2'], size: [0.25, 0.7], life: [0.8, 1.6], gravity: -5, drag: 1.2, grow: 0.8 });
   }
 
   private place(): void {
@@ -224,18 +235,22 @@ export class Shadow extends Stage3D {
     this.sheet?.update(dt);
     for (const h of this.hops) {
       if ((h.wait -= dt) > 0) continue;
+      h.shake *= Math.exp(-dt * 5);
       h.v -= 26 * dt;
       h.y += h.v * dt;
       if (h.y < 0) {
         h.y = 0;
         h.v = h.v < -2 ? h.v * -0.3 : 0;
       }
-      h.c.mesh.position.y = h.c.home.y + h.y;
-      h.c.mesh.rotation.z = Math.sin(h.y * 5) * 0.05 * (h.c.col % 2 ? 1 : -1);
+      const { mesh, home, yaw } = h.c;
+      const rattle = h.shake * Math.sin(this.time * 34 + h.c.col * 2 + h.c.row);
+      mesh.position.set(home.x, home.y + h.y, home.z);
+      mesh.rotation.set(0, yaw + rattle * 0.05, rattle * 0.045);
     }
   }
 
   protected tidy(): void {
+    this.home.fair.lights = this.home.fair.strings = 1;
     this.home.world.spectacle.setActive(this.had);
     this.home.world.autoFireworks = this.auto0;
     this.show.hud.setVisible(true);

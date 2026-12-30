@@ -14,6 +14,7 @@ import { rehearse } from '../../games/final/rehearse.ts';
 import { breathe } from '../../magi/print.ts';
 import type { SceneHostInfo } from '../../remote/protocol.ts';
 import type { SayOpts } from '../../ui/kurt.ts';
+import { buildFair, rehearseFair, warmKaos } from '../tivoli/fair.ts';
 import { Cod } from './cod.ts';
 import { Diver } from './diver.ts';
 import { Panel } from './panel.ts';
@@ -227,6 +228,24 @@ export class BreakScene extends Scene {
     }
   }
 
+  /**
+   * It says 99 %, and it's true: round two's fairground is being built in there,
+   * a small piece at a time, so that nobody has to wait for it when the dessert
+   * has been eaten. (What there wasn't time for is built when it's needed.)
+   */
+  private async fetchRound2(): Promise<void> {
+    const nap = (ms: number) => new Promise((ok) => window.setTimeout(ok, ms));
+    try {
+      await nap(5000);
+      while (this.alive && !this.ending && buildFair(this.show)) await nap(260);
+      await nap(600);
+      if (this.alive && !this.ending) await rehearseFair(this.show);
+      while (this.alive && !this.ending && warmKaos(this.show)) await nap(260);
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
   private wire(): void {
     const { cod, panel, school } = this;
     const { audio } = this.show;
@@ -314,6 +333,7 @@ export class BreakScene extends Scene {
       this.open = true;
       panel.clear();
     } else panel.plain();
+    void this.fetchRound2();
     if (saved.hello || this.ending) return;
     saved.hello = true;
     this.save();

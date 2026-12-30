@@ -455,6 +455,35 @@ export class Crew {
     }
     this.place = this.kurt = -1;
   }
+  /**
+   * Something is going on in the middle: the family stands at the sides and
+   * watches (`from` = how far out the first of them is). `but`: those who're
+   * in the middle of it themselves.
+   */
+  watch(from: number, z: number, eye: [number, number, number], but: readonly Who[] = []): void {
+    this.dances.clear();
+    for (const t of TEAM_IDS) {
+      const s = side(t);
+      let n = 0;
+      for (const r of this.of(t)) {
+        r.stop();
+        r.then = null;
+        r.points = false;
+        r.aside = 0;
+        r.eye.set(...eye);
+        if (but.some((w) => w.team === t && w.index === r.who.index)) r.go(s * (this.floor.out + 2), z);
+        else {
+          r.go(s * (from + n * 1.3 * this.floor.size), z + (n % 2) * 1.1, n * 0.08);
+          n++;
+        }
+      }
+    }
+    this.place = this.kurt = -1;
+  }
+  /** Those who aren't busy with something else all do the same. */
+  react(emote: Emote, secs: number, mood?: Mood, team?: TeamId): void {
+    for (const r of this.all) if (r.there && (!team || r.who.team === team)) r.play(emote, secs, null, mood);
+  }
   /** Out there at once. */
   gone(): void {
     for (const r of this.all) this.out(r);

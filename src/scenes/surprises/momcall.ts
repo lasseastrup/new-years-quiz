@@ -6,6 +6,7 @@ import { TEAM_IDS } from '../../engine/state.ts';
 import { FONT_FUN } from '../../engine/textures.ts';
 import { clamp, ease, esc, lerp, pick, rand } from '../../engine/util.ts';
 import { plate } from '../../figures/shapes.ts';
+import type { Cube } from './homes.ts';
 import { MotherCam } from './mother.ts';
 import { Stage3D, V } from './stage3d.ts';
 
@@ -108,11 +109,18 @@ export class MomCall extends Stage3D {
 
     // ── it rings ──
     this.ringT = 0.01;
+    // (it comes up right where they stand)
+    const { crew } = this.home.fair;
+    crew.watch(5.6, 6.4, [0, 6, 7]);
     kurt.setMood('wow', 3);
     kurt.eyeLook.set(-0.6, -0.2);
     void this.cam(V(0.6, 6.4, 23.4), V(0.6, 5.9, 6), 1.5);
     await this.wait(0.5);
+    // through the ice
     this.thump(V(0, 0.3, 6.6), 1.6);
+    this.sound('crunch', { pitch: 0.6 });
+    for (const x of [-2, 2]) this.bits.emit(V(x, 0.3, 7), { count: 34, jitter: 0.8, spread: 4, vel: V(0, 7, 1), colors: ['#bfe6ff', '#ffffff', '#7fc4f5'], size: [0.16, 0.42], life: [0.8, 1.5], gravity: -16, drag: 0.4 });
+    void this.wait(0.3).then(() => crew.react('shock', 1.8, 'wow'));
     await this.tl.tween(1.0, (k) => {
       phone.position.y = lerp(-H * 0.75, UP.y, k);
       phone.rotation.set(-0.1 + (1 - k) * 0.5, (1 - k) * 1.6, 0);
@@ -148,6 +156,7 @@ export class MomCall extends Stage3D {
     mom.near = 1;
     mom.shake = 1;
     mom.face = 'wow';
+    crew.react('wave', 3, 'happy');
     void this.cam(V(0, 6.0, 18.6), V(0, 5.75, 6.4), 1.1);
     await this.mother(KURVE.mor1);
     mom.face = 'open';
@@ -197,6 +206,8 @@ export class MomCall extends Stage3D {
       this.sound('paper', { pitch: 1 + i * 0.1 });
       await this.tl.tween(0.35, (k) => (mom.photo = k), ease.outBack);
       this.sound('shutter', { vol: 0.5 });
+      // they've never seen him like that
+      crew.react('laugh', 1.6, 'happy');
       if (i === 1) {
         // enough!
         this.say(KURVE.mom5, { bubble: false }).catch(() => {});
@@ -209,7 +220,8 @@ export class MomCall extends Stage3D {
     await this.until(() => !show.kurt.speaking, 4);
 
     // ── her favourite ──
-    const free = this.home.cubes().filter((c) => !c.used && c.col !== 2 && c.col !== 3);
+    // (not one that's behind the telephone)
+    const free = this.home.cubes().filter((c) => !c.used && c.col !== 2);
     const all = this.home.cubes().filter((c) => !c.used);
     const c = pick(free.length ? free : all);
     if (c) {
@@ -220,7 +232,7 @@ export class MomCall extends Stage3D {
       await this.wait(1.7);
       mom.face = 'kiss';
       await this.wait(0.35);
-      await this.kiss(c.mesh);
+      await this.kiss(c);
       this.home.favourite(c);
       mom.face = 'happy';
       await line;
@@ -234,6 +246,7 @@ export class MomCall extends Stage3D {
     mom.face = 'open';
     mom.waving = true;
     kurt.setMood('hang', 3);
+    crew.react('wave', 3.5, 'happy');
     void this.cam(V(0, 6.6, 20), V(0, 5.75, 6.4), 1.4);
     await this.mother(KURVE.mor5);
     mom.face = 'kiss';
@@ -247,14 +260,21 @@ export class MomCall extends Stage3D {
     await this.wait(0.5);
     this.state = 'off';
     await this.wait(0.35);
+    // it falls flat on its face, right in front of us
     this.sound('squeak', { pitch: 0.5 });
-    await this.tl.tween(0.85, (k) => {
-      phone.rotation.x = -0.1 - 1.45 * k;
-      phone.position.y = lerp(UP.y, 0.5, ease.inQuad(k));
-      phone.position.z = UP.z - 4.6 * k;
+    const half = H / 2 + 0.3;
+    const foot = V(0, UP.y - half * Math.cos(0.1), UP.z + half * Math.sin(0.1));
+    void this.cam(V(0, 8.6, 24), V(0, 5.4, 6.4), 0.9, ease.inOutSine);
+    crew.react('shock', 2, 'wow');
+    await this.tl.tween(0.9, (k) => {
+      const lean = -0.1 + 1.6 * k;
+      phone.rotation.x = lean;
+      phone.position.set(0, foot.y + half * Math.cos(lean), foot.z + half * Math.sin(lean));
     }, ease.inCubic);
-    this.thump(V(0, 0.3, 1.6), 2.2);
-    void this.tl.tween(0.9, (k) => (phone.position.y = 0.5 - 2.2 * k), ease.inCubic, 0.5);
+    this.thump(V(0, 0.3, 12), 2.2);
+    for (const x of [-3, 3]) this.thump(V(x, 0.2, 14), 0.9);
+    const flat = phone.position.y;
+    void this.tl.tween(0.9, (k) => (phone.position.y = flat - 2.4 * k), ease.inCubic, 0.45);
 
     // ── never again ──
     a.setIntensity(0.1, 0.5);
@@ -306,10 +326,11 @@ export class MomCall extends Stage3D {
     kurt.puppet(null);
   }
 
-  /** A kiss leaves the screen and lands on a cube. */
-  private async kiss(cube: THREE.Object3D): Promise<void> {
+  /** A kiss leaves the screen and lands on a box. */
+  private async kiss(c: Cube): Promise<void> {
     const h = this.heart;
-    const to = cube.getWorldPosition(V()).add(V(0, 0.2, 1.7));
+    const cube = c.mesh;
+    const to = c.home.clone().add(V(Math.sin(c.yaw) * 1.7, 0.2, Math.cos(c.yaw) * 1.7));
     const path = new THREE.CatmullRomCurve3([this.phone.position.clone().add(V(0, 0.4, 0.4)), V(to.x * 0.15, 6.4, 12.5), V(to.x * 0.7, 12.4, 8.5), V(to.x, to.y + 3.4, 4), to]);
     h.visible = true;
     this.sound('svup', { pitch: 1.3 });
@@ -326,8 +347,8 @@ export class MomCall extends Stage3D {
     this.sound('heart');
     this.sound('sparkle');
     this.glow.emit(to, { count: 60, jitter: 0.4, spread: 6, colors: ['#ff6fa8', '#ffffff', '#ff2f78'], size: [0.25, 0.6], life: [0.4, 1], gravity: -3, drag: 1.6 });
-    const s0 = cube.scale.x;
-    void this.tl.tween(0.7, (k) => cube.scale.setScalar(s0 * (1 + 0.28 * Math.exp(-k * 5) * Math.cos(k * 24))), ease.linear).then(() => cube.scale.setScalar(s0));
+    this.home.hold(c, true);
+    void this.tl.tween(0.7, (k) => cube.scale.setScalar(1 + 0.24 * Math.exp(-k * 5) * Math.cos(k * 24)), ease.linear).then(() => this.home.hold(c, false));
   }
 
   // ── every frame ──
@@ -342,7 +363,7 @@ export class MomCall extends Stage3D {
       mom.mouth += ((talk ? m : 0) - mom.mouth) * (1 - Math.exp(-dt * 24));
       mom.update(dt, show.stage.renderer);
     }
-    // it rings, and the whole valley shakes
+    // it rings, and the whole town shakes
     if (this.ringT > 0) {
       this.ringT -= dt;
       if (this.ringT <= 0) {

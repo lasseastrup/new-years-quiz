@@ -162,6 +162,17 @@ export class Spectacle {
     this.warmQueue = [...this.slots.values()].filter((s) => !s.built);
   }
 
+  /** One more of them right now, for whoever has time before round 2 begins. False = that was all, and the shaders are on their way. */
+  warm(): boolean {
+    const s = [...this.slots.values()].find((q) => !q.built);
+    if (s) {
+      this.build(s);
+      return true;
+    }
+    this.compileAll();
+    return false;
+  }
+
   // ── internals ──
 
   private build(s: Slot): void {

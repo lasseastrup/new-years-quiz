@@ -111,9 +111,21 @@ export function bank(): THREE.Mesh {
 const WALLS = ['#e2a02c', '#c0392f', '#2f78b8', '#e8dcc4', '#d9692a', '#3f8f78', '#cf7f92', '#6a5ab0'] as const;
 /** A front is this wide and high in the picture they're cut out of. */
 const TILE = { w: 7.4, h: 15.5, px: 296, py: 620 } as const;
+/** The lowest windows start here (there are 2.5 between the floors), and they're this high. */
+const SILL = 3.55;
+const PANE = 1.55;
 
-/** One front: what it looks like by day (left), and what shines in it (right). */
-function front(g: CanvasRenderingContext2D, e: CanvasRenderingContext2D, x0: number, y0: number, wall: string, rng: Rng): void {
+/** A window: its middle, which way it looks, and how wide it is. */
+export interface Pane {
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  w: number;
+}
+
+/** One front: what it looks like by day (left), and what shines in it (right). Returns how many windows there are side by side. */
+function front(g: CanvasRenderingContext2D, e: CanvasRenderingContext2D, x0: number, y0: number, wall: string, rng: Rng): number {
   const { px: W, py: H } = TILE;
   const u = W / TILE.w;
   const y = (m: number) => y0 + H - m * u;
@@ -145,7 +157,7 @@ function front(g: CanvasRenderingContext2D, e: CanvasRenderingContext2D, x0: num
   const win = step * 0.52;
   const lights = ['#ffd27a', '#ffc55c', '#ffe3a8', '#ffb14a', '#ffd9a0', '#ff9fc0', '#9fd8ff'];
   for (let f = 0; f < 5; f++) {
-    const y1 = 3.55 + f * 2.5;
+    const y1 = SILL + f * 2.5;
     // a line between the floors
     g.fillStyle = 'rgba(255,250,240,.75)';
     g.fillRect(x0, y(y1 - 0.32), W, 0.09 * u);
@@ -248,11 +260,14 @@ function front(g: CanvasRenderingContext2D, e: CanvasRenderingContext2D, x0: num
   e.fillRect(dx + W * 0.03, y(2.1), W * 0.11, 0.7 * u);
   g.restore();
   e.restore();
+  return cols;
 }
 
 export class Town {
   readonly root = new THREE.Group();
   readonly bulbs: Bulb[] = [];
+  /** Every window in town. (Somebody may want to look out.) */
+  readonly panes: Pane[] = [];
   private readonly mat: THREE.MeshStandardMaterial;
   private readonly tex: THREE.Texture[] = [];
 
@@ -266,7 +281,8 @@ export class Town {
     shine.width = w;
     shine.height = h;
     const e = shine.getContext('2d')!;
-    const map = canvasTex(w, h, (g) => WALLS.forEach((c, i) => front(g, e, (i % cols) * TILE.px, Math.floor(i / cols) * TILE.py, c, rng)));
+    const abreast: number[] = [];
+    const map = canvasTex(w, h, (g) => WALLS.forEach((c, i) => (abreast[i] = front(g, e, (i % cols) * TILE.px, Math.floor(i / cols) * TILE.py, c, rng))));
     const lit = new THREE.CanvasTexture(shine);
     lit.colorSpace = THREE.SRGBColorSpace;
     lit.anisotropy = map.anisotropy = 8;
@@ -312,6 +328,13 @@ export class Town {
           v.set(px, py, 0).applyMatrix4(m);
           pos.push(v.x, v.y, v.z);
           uv.push(tx + (0.5 + (px / TILE.w) * 0.02) / cols, ty + (3.28 / TILE.h) / rows);
+        }
+        for (let i = 0; i < abreast[kind]; i++) for (let y = SILL + PANE / 2; y + PANE / 2 < high; y += 2.5) {
+          const pane = TILE.w / abreast[kind];
+          const px = (i + 0.5) * pane - TILE.w / 2;
+          if (Math.abs(px) > W - 0.5) continue;
+          v.set(px, y, 0.1).applyMatrix4(m);
+          this.panes.push({ x: v.x, y: v.y, z: v.z, yaw, w: pane * 0.52 });
         }
         // everything that isn't the front
         const wall = new THREE.Color(WALLS[kind]).multiplyScalar(0.5);

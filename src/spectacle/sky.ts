@@ -107,7 +107,7 @@ export function giantMoon(): Effect {
   const hang = new THREE.Vector3();
   return {
     id: 'moon',
-    look: lookAt(HOME, [9, 6, 34]),
+    look: lookAt(HOME, [5, 13, 33]),
     build() {
       const tex = moonTexture();
       ball = new THREE.Mesh(
@@ -228,7 +228,7 @@ export function giantMoon(): Effect {
 
 // ───────────────────────────── Diskokugle ─────────────────────────────
 
-/** Under the meter, in the gap between the two middle columns. */
+/** Over the attraction in the middle. */
 export const DISCO_AT = new THREE.Vector3(0, 14.4, -3);
 const DISCO_R = 1.28;
 
@@ -276,7 +276,7 @@ export function discoBall(): Effect {
   const WIRE = 16;
   return {
     id: 'disco',
-    look: { pos: [7.5, 12.2, 19], target: [-1.5, 9.6, -6] },
+    look: { pos: [7.5, 17, 21.5], target: [-1, 6.4, -2] },
     build(c) {
       // a ball of flat mirrors, each with a dark joint round it
       const tile = canvasTexture(64, 64, (ctx) => {

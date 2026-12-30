@@ -35,20 +35,24 @@ export interface Lit {
   mat: THREE.MeshStandardMaterial;
   /** 0 = the lamp is out, 1 = on. */
   lit: { value: number };
+  /** 1 = all the colour has been drunk out of it. */
+  grey: { value: number };
 }
 
 /** What a tiny world is made of: every point knows for itself how rough, how metallic and how bright it is (see race-toy.ts). */
 export function litMaterial(): Lit {
   const lit = { value: 1 };
+  const grey = { value: 0 };
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 });
   mat.name = 'mini';
   mat.onBeforeCompile = (s) => {
     s.uniforms.uLit = lit;
+    s.uniforms.uGrey = grey;
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 toy; varying vec4 vToy; varying vec3 vObj; varying vec3 vObjN;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvToy = toy; vObj = position; vObjN = normal;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec4 vToy; varying vec3 vObj; varying vec3 vObjN; uniform float uLit;')
+      .replace('#include <common>', '#include <common>\nvarying vec4 vToy; varying vec3 vObj; varying vec3 vObjN; uniform float uLit; uniform float uGrey;')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vToy.x;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vToy.y;')
       .replace(
@@ -61,12 +65,13 @@ export function litMaterial(): Lit {
           vec3 own = diffuseColor.rgb * (0.16 + 1.0 * lam * mix(1.0, 3.4 / (d * d * 0.55 + 1.2), 0.75));
           own += vec3(1.0, 0.94, 0.85) * f * 0.22 * (0.3 + 0.7 * diffuseColor.rgb);
           outgoingLight = outgoingLight * 0.55 + own * uLit * (1.0 - min(1.0, vToy.w)) + diffuseColor.rgb * vToy.w * uLit;
+          outgoingLight = mix(outgoingLight, vec3(dot(outgoingLight, vec3(0.3, 0.59, 0.11))) * 0.8, uGrey);
         }
         #include <opaque_fragment>`,
       );
   };
   mat.customProgramCacheKey = () => 'mini';
-  return { mat, lit };
+  return { mat, lit, grey };
 }
 
 // ───────────────────────────── painting ─────────────────────────────
