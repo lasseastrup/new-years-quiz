@@ -102,6 +102,8 @@ export interface Wind {
   speed: number;
   x: number;
   z: number;
+  /** The figure sits in something, with a back behind it. */
+  sits: boolean;
 }
 /** Something that moves by itself (a propeller, a pigtail, a flame), or that isn't made of ordinary stuff. */
 export interface Part {

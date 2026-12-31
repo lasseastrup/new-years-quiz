@@ -45,6 +45,8 @@ export const plainTrim = (): Trim => ({ turbo: false, big: false, plough: false,
 const CREAM = '#fff3dc';
 const GOLD = '#ffcb5e';
 const INK = '#1d2340';
+/** The top of the seat's back and the tail of the car, as the driver has it behind (see Figure.sit). */
+const BACK: [number, number][] = [[-0.33, 1.2], [-0.38, 1.38], [-0.47, 1.48], [-0.61, 1.48], [-0.68, 1.38], [-0.72, 1.04], [-0.85, 0.9], [-0.95, 0.8]];
 
 type Extra = 'rockets' | 'plough' | Gear;
 
@@ -264,6 +266,7 @@ export class CarView {
     fig.root.scale.setScalar(0.82);
     fig.shadow.visible = false;
     fig.ring.visible = false;
+    fig.sit(BACK);
     for (const l of fig.legs) l.visible = false;
     fig.play(null);
     fig.mood('neutral');
@@ -279,6 +282,7 @@ export class CarView {
       this.goldHat.removeFromParent();
       fig.hat.visible = this.hatWas;
     }
+    fig.sit(null);
     for (const l of fig.legs) l.visible = true;
     fig.root.removeFromParent();
     fig.root.scale.setScalar(1);

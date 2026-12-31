@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CONFIG, type TeamId } from '../../config.ts';
 import type { Figure, Pose } from '../../figures/figure.ts';
-import { buildModel, monsterFrame, wheelGeometry, type Make, type Model, type Mover } from './race-karts.ts';
+import { behind, buildModel, monsterFrame, wheelGeometry, type Make, type Model, type Mover } from './race-karts.ts';
 import { TOP, type Blow, type Kart } from './race-rules.ts';
 import type { Race } from './race-sim.ts';
 import { Stand, freeze, rough, toyMaterial } from './race-toy.ts';
@@ -140,6 +140,7 @@ export class Cart {
     f.position.set(m.seat[0], m.seat[1] - HIPS * FIG, m.seat[2]);
     fig.shadow.visible = false;
     fig.beatFree = false;
+    fig.sit(behind(m, FIG));
     if (!m.legs) for (const l of fig.legs) l.visible = false;
     fig.play(null);
     fig.pose({ a0: [-1.2, 0.2], a1: [-1.2, 0.2], l0: [-1.42, 0.12], l1: [-1.42, 0.12] }, 1);
@@ -178,6 +179,7 @@ export class Cart {
 
   /** Puts the figure back as it was (the podium wants it whole). From now on nobody sits in it. */
   release(): void {
+    this.fig.sit(null);
     for (const l of this.fig.legs) l.visible = true;
     this.fig.body.scale.set(1, 1, 1);
     this.root.visible = false;

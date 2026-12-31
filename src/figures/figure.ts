@@ -155,6 +155,11 @@ const FREE: { e: ([number, number] | null)[]; k: (number | null)[]; g: (Grip | n
 const v0 = new THREE.Vector3();
 const v1 = new THREE.Vector3();
 const q0 = new THREE.Quaternion();
+const m0 = new THREE.Matrix4();
+const m1 = new THREE.Matrix4();
+/** The middle of a cape somebody sits with: so many bits, each with its height, how far back, and which way it goes. */
+const FOLDS = 18;
+const line = new Float32Array((FOLDS + 1) * 3);
 const damp = (k: number, dt: number) => 1 - Math.exp(-k * dt);
 const ramp = (a: number, b: number, v: number) => THREE.MathUtils.smoothstep(v, a, b);
 
@@ -208,13 +213,15 @@ export class Figure {
   private readonly bones: THREE.Object3D[] = [];
   private readonly stumps: { limb: THREE.Group; bone: THREE.Object3D }[] = [];
   private readonly moving: { o: THREE.Object3D; move: NonNullable<Part['move']> }[] = [];
-  private readonly wind: Wind = { t: 0, dt: 0, speed: 0, x: 0, z: 0 };
+  private readonly wind: Wind = { t: 0, dt: 0, speed: 0, x: 0, z: 0, sits: false };
   private readonly palms: { mesh: THREE.Mesh; grip: Grip }[] = [];
   private readonly dressed: Dressed;
   private readonly skin: string;
   private cape: { geo: THREE.BufferGeometry; rest: Float32Array } | null = null;
   /** How far the cape has come in its beat (it beats faster the faster it goes, so the clock can't tell). */
   private flutter = 0;
+  /** What there is behind somebody who sits: how far back, and how high it is there. */
+  private behind: readonly (readonly [number, number])[] | null = null;
   private outlines: THREE.Mesh[] = [];
   private outlineMat: THREE.ShaderMaterial | null = null;
 
@@ -648,12 +655,24 @@ export class Figure {
     this.limber(1);
   }
 
+  /**
+   * Sits in something with a back. `behind` = the top of it as a line, from the
+   * back of the seat and outwards: [z, height], in the figure's own measures. The
+   * cape lies on it instead of going straight through, and a tail stands up in
+   * front of it. null = gets up again.
+   */
+  sit(behind: readonly (readonly [number, number])[] | null): void {
+    this.behind = behind;
+    this.wind.sits = behind !== null;
+  }
+
   private wave(ahead: number, rise: number, dt: number): void {
     const { geo, rest } = this.cape!;
     const p = geo.attributes.position as THREE.BufferAttribute;
     const lift = THREE.MathUtils.clamp(ahead * 0.085 - rise * 0.03, -0.05, 1.05);
     this.flutter += dt * (4 + lift * 9);
-    for (let i = 0; i < p.count; i++) {
+    if (this.behind) this.drape(p, rest, this.behind, THREE.MathUtils.clamp(lift, 0, 1));
+    else for (let i = 0; i < p.count; i++) {
       const x = rest[i * 3];
       const y = rest[i * 3 + 1];
       const z = rest[i * 3 + 2];
@@ -664,6 +683,61 @@ export class Figure {
     }
     p.needsUpdate = true;
     geo.computeVertexNormals();
+  }
+
+  /** The cape of somebody who sits: over the edge of what's behind, and straight out when it goes fast. */
+  private drape(p: THREE.BufferAttribute, rest: Float32Array, behind: readonly (readonly [number, number])[], wind: number): void {
+    const { lerp, smoothstep } = THREE.MathUtils;
+    const LONG = 1.06;
+    const step = LONG / FOLDS;
+    const [first, last] = [behind[0], behind[behind.length - 1]];
+    const under = (z: number): number => {
+      if (z > first[0] || z < last[0]) return -9;
+      let i = 1;
+      while (z < behind[i][0]) i++;
+      const [a, b] = [behind[i - 1], behind[i]];
+      return lerp(a[1], b[1], (z - a[0]) / (b[0] - a[0]));
+    };
+    this.body.updateMatrix();
+    const [out, back] = [m0.copy(this.body.matrix), m1.copy(this.body.matrix).invert()];
+    // a line down the middle of it, from the shoulders: with the wind, but never lower than what it lies on
+    const from = v0.set(0, 1.41, -0.25).applyMatrix4(out);
+    let [y, z] = [from.y, from.z];
+    const x0 = from.x;
+    for (let i = 0; i <= FOLDS; i++) {
+      const t = i / FOLDS;
+      const still = lerp(-0.3, -1.35, smoothstep(-z, -last[0] - 0.03, -last[0] + 0.12));
+      let a = lerp(still, 0.13, wind) + S(this.flutter - t * 5) * (0.02 + 0.2 * wind) * t;
+      a = lerp(-P / 2, a, smoothstep(t, 0, 0.15));
+      const free = (q: number) => y + S(q) * step >= under(z - C(q) * step) + 0.045;
+      if (i > 1 && !free(a)) {
+        let up = P / 2;
+        for (let k = 0; k < 7; k++) {
+          const half = (a + up) / 2;
+          if (free(half)) up = half;
+          else a = half;
+        }
+        a = up;
+      }
+      line[i * 3] = y;
+      line[i * 3 + 1] = z;
+      line[i * 3 + 2] = a;
+      y += S(a) * step;
+      z -= C(a) * step;
+    }
+    for (let i = 0; i < p.count; i++) {
+      const [rx, ry, rz] = [rest[i * 3], rest[i * 3 + 1], rest[i * 3 + 2]];
+      const v = THREE.MathUtils.clamp((1.41 - ry) / LONG, 0, 1);
+      const j = Math.min(FOLDS - 1, Math.floor(v * FOLDS)) * 3;
+      const f = v * FOLDS - j / 3;
+      const a = lerp(line[j + 2], line[j + 5], f);
+      // (how far it is from the middle line: folds, and that it goes round the back)
+      const fold = -(rz + 0.245 + 0.17 * v);
+      const n = (fold < 0 ? fold * 0.5 : fold) + (1 + S(this.flutter - v * 4.5 + rx * 3)) * (0.004 + 0.035 * wind) * v;
+      v0.set(x0 + rx * (1 - 0.26 * v), lerp(line[j], line[j + 3], f) + C(a) * n, lerp(line[j + 1], line[j + 4], f) + S(a) * n).applyMatrix4(back);
+      const k = smoothstep(v, 0, 0.2);
+      p.setXYZ(i, lerp(rx, v0.x, k), lerp(ry, v0.y, k), lerp(rz, v0.z, k));
+    }
   }
 
   dispose(): void {

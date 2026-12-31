@@ -37,6 +37,8 @@ export interface Model {
   /** Where the driver sits (hips), and whether one can see the legs. */
   seat: V3;
   legs: boolean;
+  /** The top of whatever is behind the driver, from the seat and out: [z, y]. A cape has to go over it. */
+  back: [number, number][];
   /** What one steers with, where it sits, and how much it leans towards the driver. */
   helm: { geo: THREE.BufferGeometry; at: V3; tilt: number };
   exhaust: V3[];
@@ -216,6 +218,7 @@ function badekar(team: TeamId): Model {
     movers: [{ geo: duck, at: [0.46, 1.36, 0.94], stiff: 90, calm: 5, give: 1.6 }],
     seat: [0, 1.0, -0.38],
     legs: false,
+    back: [[-0.56, 1.49], [-0.75, 1.57], [-1.12, 1.66], [-1.27, 1.67], [-1.41, 1.78], [-1.65, 1.78], [-1.78, 1.68]],
     helm: { geo: wheelOf('chrome', '#eef2f8', '#ff4b45', 0.27), at: [0, 1.52, 0.14], tilt: 0.95 },
     exhaust,
     axles,
@@ -329,6 +332,7 @@ function laenestol(team: TeamId): Model {
     movers: [{ geo: lamp, at: [-0.92, 1.18, -1.12], stiff: 42, calm: 2.2, give: 1.1 }],
     seat: [0, 1.36, -0.2],
     legs: true,
+    back: [[-0.38, 1.32], [-0.7, 1.26], [-0.77, 1.9], [-0.89, 2.0], [-1.07, 2.05], [-1.17, 2.05], [-1.44, 1.99], [-1.51, 1.92]],
     helm: { geo: wheelOf('wood', '#8a4f2a', '#ffc63d', 0.29), at: [0, 1.9, 0.33], tilt: 0.75 },
     exhaust,
     axles,
@@ -460,6 +464,7 @@ function traesko(team: TeamId): Model {
     movers: [{ geo: ensign, at: [0.36, 1.3, -1.5], stiff: 60, calm: 3, give: 0.9 }],
     seat: [0, 1.12, -0.62],
     legs: false,
+    back: [[-0.8, 1.45], [-0.99, 1.56], [-1.22, 1.62], [-1.49, 1.61], [-1.6, 1.56], [-1.65, 1.29], [-1.8, 1.23]],
     helm: { geo: wheelOf('gold', '#ffc63d', c.main, 0.28), at: [0, 1.68, -0.1], tilt: 0.85 },
     exhaust,
     axles,
@@ -576,6 +581,7 @@ function hotdog(team: TeamId): Model {
     movers: [{ geo: pick, at: [-0.5, 1.45, -1.05], stiff: 55, calm: 2.6, give: 1.2 }],
     seat: [0, 1.18, -0.42],
     legs: false,
+    back: [[-0.6, 1.59], [-0.86, 1.61], [-1.11, 1.72], [-1.34, 1.77], [-1.71, 1.81], [-1.8, 1.76], [-1.87, 1.62], [-2.21, 1.6], [-2.33, 1.53]],
     helm: { geo: wheelOf('bread', '#d9983f', '#ffc21a', 0.28), at: [0, 1.74, 0.1], tilt: 0.85 },
     exhaust,
     axles,
@@ -587,6 +593,9 @@ function hotdog(team: TeamId): Model {
 
 const BUILD: Record<Make, (team: TeamId) => Model> = { badekar, laenestol, traesko, hotdog };
 export const buildModel = (make: Make, team: TeamId): Model => BUILD[make](team);
+
+/** What's behind the driver, in the measures of a figure that is `k` big and has its hips in the seat (for Figure.sit). */
+export const behind = (m: Model, k: number): [number, number][] => m.back.map(([z, y]) => [(z - m.seat[2]) / k, (y - m.seat[1]) / k + 0.72]);
 
 /** One wheel: radius 1, half a unit wide, rolling round x. Its rim takes the instance's colour. */
 export function wheelGeometry(): THREE.BufferGeometry {

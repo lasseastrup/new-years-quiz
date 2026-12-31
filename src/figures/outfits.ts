@@ -5,7 +5,7 @@ import { bow, swing } from './hair.ts';
 import type { Look, OutfitId } from './looks.ts';
 import { J, onArm, onChest, onLeg, type Limb } from './rig.ts';
 import { ball, block, bodySkin, chance, hand, onBody, onChestAt, pill, plate, post, ring, seat, sheet, shoe, soft, sole, spike, star, tube, turned, type Fit, type Grip, type ShoeId } from './sculpt.ts';
-import { Model, type Made, type Paint, type Part, type Stuff, type V3 } from './stuff.ts';
+import { Model, type Made, type Paint, type Part, type Stuff, type V3, type Wind } from './stuff.ts';
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  The clothes. An outfit dresses the body (in the figure's own space), the legs
@@ -488,16 +488,17 @@ const WARDROBE: Record<OutfitId, Cut> = {
     }
     // the tail: three joints, each a little later than the one before
     const first = J.own + t.limbs.length;
-    const wag = (gain: number, late: number, sweep: number) => (o: THREE.Object3D, w: { t: number; dt: number; x: number; z: number; speed: number }) => {
+    // (`up`: how much each of them bends when one sits on it, so that it stands up behind the back)
+    const wag = (gain: number, late: number, sweep: number, up: number) => (o: THREE.Object3D, w: Wind) => {
       const u = o.userData as { x?: number; a?: number };
       u.a ??= o.rotation.x;
       const to = S(w.t * (2.1 + Math.min(5, w.speed)) - late) * sweep * (1 + Math.min(1.2, w.speed * 0.25)) - w.z * gain;
       u.x = (u.x ?? 0) + (to - (u.x ?? 0)) * (1 - Math.exp(-w.dt * 9));
-      o.rotation.set(u.a - w.x * gain * 0.5, u.x, 0);
+      o.rotation.set(u.a - w.x * gain * 0.5 * (w.sits ? 0.3 : 1) + (w.sits ? up : 0), w.sits ? u.x * 0.6 : u.x, 0);
     };
-    t.limbs.push({ on: J.body, at: [0, 0.8, -0.2], rot: [0, 0, 0], move: wag(1.2, 0, 0.12) });
-    t.limbs.push({ on: first, at: [0, -0.24, -0.34], move: wag(1.5, 0.7, 0.2) });
-    t.limbs.push({ on: first + 1, at: [0, -0.08, -0.3], move: wag(1.7, 1.4, 0.3) });
+    t.limbs.push({ on: J.body, at: [0, 0.8, -0.2], rot: [0, 0, 0], move: wag(1.2, 0, 0.12, 1.95) });
+    t.limbs.push({ on: first, at: [0, -0.24, -0.34], move: wag(1.5, 0.7, 0.2, -0.7) });
+    t.limbs.push({ on: first + 1, at: [0, -0.08, -0.3], move: wag(1.7, 1.4, 0.3, -0.9) });
     const along = [0, 0.34, 0.68, 1];
     const path = (k: number): V3 => {
       const p = new THREE.CatmullRomCurve3([[0, 0.02, 0.06], [0, -0.1, -0.16], [0, -0.24, -0.34], [0, -0.32, -0.64], [0, -0.24, -0.92], [0, -0.1, -1.08]].map((q) => new THREE.Vector3(...(q as V3)))).getPoint(k);
@@ -550,13 +551,19 @@ const WARDROBE: Record<OutfitId, Cut> = {
     // the wings: thick at the root, thin at the edge, with veins and spots that shine
     for (const s of [-1, 1]) {
       const own = J.own + t.limbs.length;
-      t.limbs.push({ on: J.chest, at: [s * 0.07, 1.17, onBody('tight', t.grown, PI, 1.17, 0.0)[2] - 0.015], rot: [0, s * 0.5, 0], move: (o, w) => {
+      const flap = (o: THREE.Object3D, w: Wind) => {
         const u = o.userData as { f?: number };
         u.f = (u.f ?? 0) + w.dt * (4.5 + Math.min(11, w.speed * 1.4));
         o.rotation.y = s * (0.46 + S(u.f) * 0.4);
         o.rotation.z = s * S(u.f + 0.8) * 0.05;
+      };
+      const at: V3 = [s * 0.07, 1.17, onBody('tight', t.grown, PI, 1.17, 0.0)[2] - 0.015];
+      t.limbs.push({ on: J.chest, at, rot: [0, s * 0.5, 0], move: flap });
+      // (the lower ones are folded away when one sits: there's no room for them in a seat)
+      t.limbs.push({ on: J.chest, at, rot: [0, s * 0.5, 0], move: (o, w) => {
+        flap(o, w);
+        o.scale.setScalar(w.sits ? 1e-4 : 1);
       } });
-      t.m.on(own);
       const wing = (outline: V3[], z: number) => {
         const curve = new THREE.CatmullRomCurve3(outline.map((p) => new THREE.Vector3(...p)), true, 'centripetal');
         const N = 34;
@@ -591,9 +598,11 @@ const WARDROBE: Record<OutfitId, Cut> = {
           for (const f of [0, -0.016]) t.m.add(tube(q.map((p): V3 => [p[0], p[1], p[2] + f]), (k) => 0.0075 * (1 - 0.6 * k), { sides: 5, rings: 10 }), '#1c1226', 'satin');
         }
       };
+      t.m.on(own);
       wing([[0, 0, 0], [0.12, 0.42, 0], [0.42, 0.74, 0], [0.74, 0.72, 0], [0.86, 0.46, 0], [0.7, 0.2, 0], [0.4, 0.03, 0]], 0);
+      t.m.on(own + 1);
       wing([[0, 0, 0], [0.32, 0.0, 0], [0.62, -0.12, 0], [0.66, -0.4, 0], [0.5, -0.6, 0], [0.34, -0.52, 0], [0.16, -0.26, 0]], -0.014);
-      for (const [x, y, r] of [[0.72, 0.5, 0.04], [0.6, 0.62, 0.028], [0.78, 0.37, 0.022], [0.54, -0.42, 0.036], [0.6, -0.27, 0.022], [0.44, 0.66, 0.018]]) t.m.add(ball(r, 18, 10), '#fff8dc', 'glow', [s * x, y, -0.03 - 0.035 * (x * x + y * y)], [0, 0, 0], [1, 1, 0.5]);
+      for (const [x, y, r] of [[0.72, 0.5, 0.04], [0.6, 0.62, 0.028], [0.78, 0.37, 0.022], [0.54, -0.42, 0.036], [0.6, -0.27, 0.022], [0.44, 0.66, 0.018]]) t.m.on(own + (y < 0 ? 1 : 0)).add(ball(r, 18, 10), '#fff8dc', 'glow', [s * x, y, -0.03 - 0.035 * (x * x + y * y)], [0, 0, 0], [1, 1, 0.5]);
     }
     shoes(t, 'smart', { main: t.light, sole: t.dark, made: shimmer, thick: 0.024 });
     for (const i of [0, 1]) bow(t.m.on(J.shin[i]), t.main, 'satin', [0, -G + 0.13, 0.13], [-0.6, 0, 0], 0.075, 0);

@@ -140,6 +140,7 @@ export class Actor {
     fig.root.rotation.set(0, turn, 0);
     fig.root.scale.setScalar(this.size);
     fig.body.scale.set(1, 1, 1);
+    fig.sit(null);
     for (const l of fig.legs) l.visible = true;
     fig.play(null);
     fig.pose({}, 1);

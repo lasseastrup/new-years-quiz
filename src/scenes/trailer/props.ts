@@ -3,7 +3,7 @@ import { CONFIG, type TeamId } from '../../config.ts';
 import { enableShadows } from '../../engine/gfx/light.ts';
 import { ball, cyl, pill, plate, ring, taper, turned, type V3 } from '../../figures/shapes.ts';
 import { onlyLight } from '../../games/final/bulbs.ts';
-import { buildModel, type Make, type Model, wheelGeometry } from '../../games/big/race-karts.ts';
+import { behind, buildModel, type Make, type Model, wheelGeometry } from '../../games/big/race-karts.ts';
 import { toyMaterial } from '../../games/big/race-toy.ts';
 import { box, Build, type Mats } from '../../games/worlds/kit.ts';
 import { flame } from '../../games/worlds/fire.ts';
@@ -131,6 +131,7 @@ export class Ride {
     this.body.add(a.root);
     a.root.scale.setScalar(k);
     a.root.position.set(this.model.seat[0], this.model.seat[1] - 0.72 * k, this.model.seat[2]);
+    a.fig.sit(behind(this.model, k));
     if (!this.model.legs) for (const l of a.fig.legs) l.visible = false;
     a.hold({ a0: [-1.2, 0.2], a1: [-1.2, 0.2], l0: [-1.42, 0.12], l1: [-1.42, 0.12] }, true);
   }
