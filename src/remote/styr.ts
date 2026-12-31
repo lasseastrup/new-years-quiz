@@ -3,6 +3,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { box, esc, fmt, get, put, TEAMS, type Tab } from './bits.ts';
 import type { DessertInfo, RemoteState } from './protocol.ts';
+import { games } from './spil.ts';
 
 export const openSections = new Set<string>();
 /** The score is a secret in the finale: a tap on it, and it's shown for a moment. */
@@ -142,7 +143,7 @@ function more(s: RemoteState): string {
   const parts = s.parts
     .map((p, i) => `<button class="part-item ${i === s.part.index ? 'cur' : ''}" data-cmd="goto" data-index="${i}" data-confirm="${esc(`Gå til ”${p}”?`)}"><span>${i + 1}. ${esc(p)}</span><i>${s.plan?.starts[i] ?? ''}</i></button>`)
     .join('');
-  return `<details data-sec="points" ${open('points')}><summary>Point, jokere og controller</summary>${points}<button class="wide" data-cmd="pads">🎮 Controllerne er byttet om</button></details>${fairPlay(s, open('fair'))}
+  return `${games(s, open('games'))}<details data-sec="points" ${open('points')}><summary>Point, jokere og controller</summary>${points}<button class="wide" data-cmd="pads">🎮 Controllerne er byttet om</button></details>${fairPlay(s, open('fair'))}
     <details data-sec="parts" ${open('parts')}><summary>Tidsplan, og gå til en del af showet</summary>${end}<div class="parts">${parts}</div></details>`;
 }
 

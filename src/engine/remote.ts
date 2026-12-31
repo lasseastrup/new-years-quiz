@@ -1,4 +1,5 @@
 import { CONFIG, type TeamId } from '../config.ts';
+import { BOARDS } from '../content/boards.ts';
 import { REMOTE_KEYS, type RemoteCmd, type RemoteExtra, type RemoteState, type ServerMsg, type TeamInfo } from '../remote/protocol.ts';
 import { fair } from './fair.ts';
 import { TEAM_IDS } from './state.ts';
@@ -106,6 +107,11 @@ export class Remote {
           this.show.goto(m.index);
         }
         break;
+      case 'play':
+        if (!Object.hasOwn(BOARDS, m.board)) break;
+        this.show.closePanel();
+        if (!this.show.openGame(m.board, String(m.field), m.real === true)) this.show.hud.whisper('Det kunne ikke lade sig gøre lige nu. Prøv igen om lidt', 3500);
+        break;
       case 'fields':
         if (Number.isFinite(m.total)) this.show.plan.setLimit(m.total);
         break;
@@ -165,6 +171,8 @@ export class Remote {
       teams,
       turn: info?.turn ?? null,
       chooser: info?.chooser ?? '',
+      picking: info?.picking ?? null,
+      played: { board1: show.plan.playedOn('board1'), board2: show.plan.playedOn('board2') },
       canEndRound: info?.canEndRound ?? false,
       stop: info?.stop ?? null,
       newBall: info?.newBall ?? false,

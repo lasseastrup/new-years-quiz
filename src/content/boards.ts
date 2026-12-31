@@ -33,8 +33,10 @@ export interface BoardCategory {
   fields: Field[];
 }
 
+export type BoardId = 'board1' | 'board2';
+
 export interface BoardDef {
-  id: 'board1' | 'board2';
+  id: BoardId;
   /** Pointværdien for hver række (række 1 først). */
   values: number[];
   categories: BoardCategory[];
@@ -72,4 +74,19 @@ export const BOARD2: BoardDef = {
   ],
 };
 
-export const BOARDS = { board1: BOARD1, board2: BOARD2 };
+export const BOARDS: Record<BoardId, BoardDef> = { board1: BOARD1, board2: BOARD2 };
+
+// ═════════════════════════════ PÅ TELEFONEN ═════════════════════════════
+//  Dér kan værten åbne et bestemt spil (under Styr).
+
+/** Hvad verdenerne hedder, og hvordan man siger, at spillet er dér: »Racerløbet i Slikland«. */
+export const WORLD_NAMES: Record<WorldId, { name: string; at: string }> = {
+  stue: { name: 'Stuen', at: 'i Stuen' },
+  slik: { name: 'Slikland', at: 'i Slikland' },
+  skov: { name: 'Skoven', at: 'i Skoven' },
+  hav: { name: 'Havet', at: 'ved Havet' },
+  maane: { name: 'Månen', at: 'på Månen' },
+};
+
+/** Arkadespillene er ens i alle rækker bortset fra reglerne: så vilde er de i hver række. */
+export const LEVELS = ['Let', 'Vild', 'Vildest'];

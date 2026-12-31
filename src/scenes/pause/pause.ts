@@ -161,7 +161,8 @@ export class BreakScene extends Scene {
     this.script.stop();
     this.show.kurt.hide();
     this.show.audio.setIntensity(DEFAULT_INTENSITY, 0);
-    this.show.state.set('pause', null);
+    // (a quick game in the middle of dessert isn't the end of the break)
+    if (!this.backSoon) this.show.state.set('pause', null);
     for (const f of this.shoal) f.dispose();
     if (this.tank) {
       this.cod?.dispose();

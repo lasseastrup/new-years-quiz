@@ -2,6 +2,7 @@
 //  What the show and the host's phone say to each other (see scripts/phone-remote.mjs).
 // ─────────────────────────────────────────────────────────────────────────────
 import type { TeamId } from '../config.ts';
+import type { BoardId } from '../content/boards.ts';
 
 /** A game, a round or the shop that can be ended early right now ("next" twice quickly). */
 export interface StopInfo {
@@ -49,6 +50,8 @@ export interface SceneHostInfo {
   /** Whose turn it is to pick a field, and who does it. */
   turn?: TeamId | null;
   chooser?: string;
+  /** The board they're choosing a field on right now: a game that the phone opens from it counts. */
+  picking?: BoardId | null;
   /** The board round can be ended early (E twice). */
   canEndRound?: boolean;
   /** Something is being played that "next" twice would end. */
@@ -116,6 +119,9 @@ export interface RemoteState {
   turn: TeamId | null;
   /** The one who picks a field for them. */
   chooser: string;
+  /** The board where that is happening (null = nobody is choosing right now), and the fields that have been played on each ("column-row"). */
+  picking: BoardId | null;
+  played: Record<BoardId, string[]>;
   canEndRound: boolean;
   stop: StopInfo | null;
   newBall: boolean;
@@ -152,6 +158,11 @@ export type RemoteCmd =
   /** A bit more help for the children in the games, or a bit less. */
   | { type: 'fair'; delta: 1 | -1 }
   | { type: 'goto'; index: number }
+  /**
+   * Open the game behind a field ("column-row"). `real` = they're choosing on that board, and it's as if they had chosen
+   * this one themselves (if they no longer are, nothing happens). Otherwise it's for fun: no points, and nothing on the board.
+   */
+  | { type: 'play'; board: BoardId; field: string; real: boolean }
   /** The round that's on ends when so many fields have been played in all. */
   | { type: 'fields'; total: number }
   /** Make the rounds so short that they're finished in time. */

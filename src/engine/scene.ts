@@ -2,6 +2,7 @@ import type * as THREE from 'three';
 import { Timeline } from './tween.ts';
 import { el } from './util.ts';
 import type { TeamId } from '../config.ts';
+import type { BoardId } from '../content/boards.ts';
 import type { PadEvent, Slot } from './input.ts';
 import type { StageMode } from './stage.ts';
 import type { Show } from './show.ts';
@@ -31,6 +32,8 @@ export abstract class Scene {
   showScores = true;
   /** It can be started again in the middle of the evening without anything being lost (a board). */
   resumes = false;
+  /** The show leaves it only for a moment, to play a game just for fun, and comes back: nothing that's needed then may be forgotten. */
+  backSoon = false;
   /** Seconds since the scene started (scene time). */
   time = 0;
 
@@ -77,6 +80,10 @@ export abstract class Scene {
   }
   /** The phone's buttons for the break: round two in so many minutes (null = never mind), or it's over now. */
   dessert(_what: number | null | 'over'): void {}
+  /** The phone opens a field on the board they're choosing from. False = nobody is choosing there right now. */
+  openField(_board: BoardId, _key: string): boolean {
+    return false;
+  }
   /** The phone throws a curveball (only the games can catch them). */
   throwCurve(_id: CurveId | 'any'): void {}
   /** The scene has a Kurt of its own in the picture right now (not show.kurt3d): then he's the one who says what the phone wants said. */

@@ -34,6 +34,8 @@ export interface GameCell {
   joker?: TeamId | null;
   /** How the field looked when it filled the screen, so the picture can change without a jump. */
   look?: FieldLook;
+  /** The host has opened it from the phone, just for fun: nobody gets any points, and the board doesn't hear about it. */
+  fun?: boolean;
 }
 
 /** What a team gets for winning (`split` = a tie, half to each). */
@@ -48,6 +50,7 @@ export function pointsFor(cell: GameCell, split = false, team: TeamId | null = n
  * (or each team, after a tie) got.
  */
 export function finishGame(show: Show, cell: GameCell, winners: readonly TeamId[], split = false): number {
+  if (cell.fun) return 0;
   recordCell(show.state, cell.boardId, cell.key, winners);
   const tie = split && winners.length > 1;
   for (const t of winners) show.state.addScore(t, pointsFor(cell, tie, t), 'spil');

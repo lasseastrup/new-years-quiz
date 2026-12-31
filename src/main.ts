@@ -6,6 +6,7 @@ import '@fontsource/press-start-2p/400.css';
 import './styles/base.css';
 import { Show } from './engine/show.ts';
 import { begun } from './engine/state.ts';
+import { gameScene } from './games/registry.ts';
 import { RUNNING_ORDER } from './running-order.ts';
 
 /**
@@ -85,7 +86,7 @@ async function main() {
   ]);
   let show: Show;
   try {
-    show = new Show(RUNNING_ORDER);
+    show = new Show(RUNNING_ORDER, gameScene);
   } catch (err) {
     console.error(err);
     document.body.innerHTML = '<div class="sorry"><h1>Kurt kan ikke tegne noget 😢</h1><p>Browseren giver ikke showet lov til at bruge grafikkortet. Brug <b>Chrome</b>, slå <b>grafikacceleration</b> til i indstillingerne (under <b>System</b>), og genstart browseren.</p></div>';

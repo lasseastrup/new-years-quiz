@@ -7,6 +7,7 @@ import '@fontsource/fredoka/500.css';
 import '@fontsource/fredoka/700.css';
 import './remote.css';
 import type { TeamId } from '../config.ts';
+import type { BoardId } from '../content/boards.ts';
 import { esc, flash, get, put, type Tab } from './bits.ts';
 import { kamera } from './kamera.ts';
 import { kaos } from './kaos.ts';
@@ -176,6 +177,11 @@ app.addEventListener('click', (e) => {
       break;
     case 'goto':
       void send({ type: 'goto', index: Number(d.index) });
+      break;
+    case 'play':
+      void send({ type: 'play', board: d.board as BoardId, field: d.field!, real: 'real' in d });
+      // (what's on now, and the button that stops it, are at the top)
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       break;
     case 'fields':
       void send({ type: 'fields', total: Number(d.total) });

@@ -195,6 +195,16 @@ hands the turn to the next one on the team. While a game is running, Næste is l
 button asks first. Now and then Kurt whispers something that only shows on the phone. During dessert there are
 buttons for a countdown to round 2 (5 or 10 minutes, on the TV) and for *Pausen er slut*.
 
+**Åbn et bestemt spil** goes straight into any of the games, in any of its worlds or levels:
+
+- **While a team is choosing a field on the board**, the games with points on them count. The game is played as
+  if they had chosen that field themselves.
+- **At any other time** it's just for fun: a rehearsal before the guests come, a rematch, or a quick race during
+  dessert. Nobody gets any points, the board isn't touched, and afterwards the show goes back to where it was.
+  (*Mød holdene*, the boards and the break carry on. Any other part begins again from its start.)
+
+You can go from one game straight into the next. The phone always asks first, and says which of the two it's going to be.
+
 **⏸️ Pause** is a break with a show of its own: Kurt tucks himself up in his armchair and mumbles in his
 sleep while robot vacuum cleaners tidy up. The phone has buttons for vacuum cleaners, jokes and calling
 everybody back.

@@ -1,4 +1,6 @@
 import { CONFIG, type TeamId } from '../config.ts';
+import { BOARDS, type BoardId } from '../content/boards.ts';
+import type { gameScene } from '../games/registry.ts';
 import { Album } from './album.ts';
 import { AudioEngine } from './audio.ts';
 import { fair } from './fair.ts';
@@ -50,7 +52,7 @@ export class Show {
 
   private _kurt3d: Kurt3D | null = null;
   private readonly curtain: Curtain;
-  private sub: { returnTo: number; id: string; title: string; look?: FieldLook } | null = null;
+  private sub: { returnTo: number; id: string; title: string; look?: FieldLook; fun: boolean } | null = null;
   /** Longest frame step. `?fast` raises it so slow test machines keep real-time pacing. */
   private maxDt = new URLSearchParams(location.search).has('fast') ? 0.15 : 0.05;
   /** Draw every frame (the test scripts switch it off to play a whole game in seconds). */
@@ -62,7 +64,8 @@ export class Show {
   /** A script has broken off: how often the host has pressed "next" since, without getting anywhere. */
   private snapped: number | null = null;
 
-  constructor(readonly scenes: SceneDef[]) {
+  /** `game` makes the scene for a field on a board (the engine itself doesn't know any games). */
+  constructor(readonly scenes: SceneDef[], private readonly game: typeof gameScene) {
     this.hud = new Hud(this);
     this.curtain = new Curtain(this.stage.frame);
     this.kurt = new Kurt(this);
@@ -268,16 +271,56 @@ export class Show {
    * Play a scene that is not in the running order – a game started from a
    * board. When it is over ("next" returns false) the show goes back to the
    * scene that started it, behind a curtain in the field's colour. A reload also
-   * lands on that scene.
+   * lands on that scene. (`fun`: it isn't a part of the evening's plan, see openGame.)
    */
-  playSub(def: SceneDef, look?: FieldLook): void {
+  playSub(def: SceneDef, look?: FieldLook, fun = false): void {
     const returnTo = this.sub?.returnTo ?? this.index;
     // (the board works, then: if it breaks down later in the evening, it may start over once more)
     this.mended = -1;
     this.teardown();
-    this.sub = { returnTo, id: def.id, title: def.title, look };
+    this.sub = { returnTo, id: def.id, title: def.title, look, fun };
     this.mount(def);
     console.info(`▶ [spil] ${def.id} – ${def.title}`);
+  }
+
+  /**
+   * The host opens a certain game from the phone. `real`: they're choosing a field on
+   * that board right now, and this one is played as if they had chosen it themselves.
+   * Otherwise it's just for fun: nobody gets any points, the board doesn't hear about
+   * it, and afterwards the show is back at the part it came from.
+   * False = that can't be done right now, and nothing happens.
+   */
+  openGame(board: BoardId, key: string, real: boolean): boolean {
+    const [c, r] = key.split('-').map(Number);
+    const cat = BOARDS[board].categories[c];
+    const field = cat?.fields[r];
+    if (!field || !this.current || this.curtain.busy) return false;
+    if (real) {
+      if (!this.current.openField(board, key)) return false;
+      // (if the phone has put a break in front of the show, it's over now)
+      if (this.wand.still) this.wand.sceneChange();
+      return true;
+    }
+    const look: FieldLook = { color: cat.color };
+    void this.forFun(this.game(field, { boardId: board, key, value: BOARDS[board].values[r], world: field.world, look, fun: true }), look);
+    return true;
+  }
+
+  private async forFun(def: SceneDef, look: FieldLook): Promise<void> {
+    const from = this.current;
+    this.audio.play('whoosh', { pitch: 0.75, vol: 0.7 });
+    await this.curtain.close(look);
+    // (unless the host has gone somewhere else in the meantime)
+    if (from && this.current === from) {
+      from.backSoon = true;
+      this.playSub(def, look, true);
+    }
+    this.curtain.open();
+  }
+
+  /** What's being played is just for fun: the time it takes isn't held against anybody (see timeplan.ts). */
+  get playingForFun(): boolean {
+    return this.sub?.fun ?? false;
   }
 
   /** On its way from one scene to another behind the curtain. */

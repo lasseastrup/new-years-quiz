@@ -1,5 +1,5 @@
 import { CONFIG } from '../config.ts';
-import { BOARDS, type BoardDef } from '../content/boards.ts';
+import { BOARDS, type BoardDef, type BoardId } from '../content/boards.ts';
 import type { PlanInfo } from '../remote/protocol.ts';
 import type { SceneDef } from './scene.ts';
 import type { Show } from './show.ts';
@@ -19,8 +19,6 @@ import { clamp } from './util.ts';
 //  Kurt announces the last ones. How long each part lasts is in running-order.ts.
 // ─────────────────────────────────────────────────────────────────────────────
 
-type BoardId = BoardDef['id'];
-
 /** So many fields a round ought to have, however late it is: every game once. */
 const LEAST: Record<BoardId, number> = { board1: 5, board2: 5 };
 /** The planned time counts as much as so many of the evening's own fields. */
@@ -33,7 +31,7 @@ const LATE = 8;
 const STEADY = 4;
 
 const MIN = 60_000;
-const boardOf = (def: SceneDef | undefined): BoardDef | undefined => (def ? BOARDS[def.id as BoardId] : undefined);
+const boardOf = (def: SceneDef | undefined): BoardDef | undefined => (def ? (BOARDS as Partial<Record<string, BoardDef>>)[def.id] : undefined);
 const fieldsOf = (b: BoardDef): number => b.categories.length * b.values.length;
 const hhmm = (ms: number): string => {
   const d = new Date(ms);
@@ -68,7 +66,7 @@ interface Memory {
 }
 
 export class TimePlan {
-  /** Seconds the show has been awake: a pause doesn't make the family slow. */
+  /** Seconds the show has been awake: a pause, or a game just for fun, doesn't make the family slow. */
   private awake = 0;
   private last = performance.now();
   /** When the part that's on began, and the field that's being picked or played. */
@@ -94,7 +92,7 @@ export class TimePlan {
   /** Every frame. */
   update(): void {
     const now = performance.now();
-    if (!this.show.wand.paused) this.awake += Math.min(2, (now - this.last) / 1000);
+    if (!this.show.wand.paused && !this.show.playingForFun) this.awake += Math.min(2, (now - this.last) / 1000);
     this.last = now;
   }
 
@@ -155,8 +153,12 @@ export class TimePlan {
     if (board) this.setLimit(this.limit(board.id) + by);
   }
 
+  /** The fields that have been played ("column-row"). */
+  playedOn(id: BoardId): string[] {
+    return Object.keys(this.saved<Record<string, unknown>>(`${id}.used`, {}));
+  }
   private played(id: BoardId): number {
-    return Object.keys(this.saved<Record<string, unknown>>(`${id}.used`, {})).length;
+    return this.playedOn(id).length;
   }
 
   // ── the plan ──

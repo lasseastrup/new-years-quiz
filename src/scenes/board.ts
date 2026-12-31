@@ -1,7 +1,7 @@
 import '../styles/board.css';
 import { CONFIG, type TeamId } from '../config.ts';
 import { LINES, SAY } from '../content/lines.ts';
-import { BOARDS, type BoardCategory, type BoardDef, type Field } from '../content/boards.ts';
+import { BOARDS, type BoardCategory, type BoardDef, type BoardId, type Field } from '../content/boards.ts';
 import { resultTeams, type CellResult, type CellWinners } from '../games/common.ts';
 import { gameScene } from '../games/registry.ts';
 import { Scene } from '../engine/scene.ts';
@@ -416,6 +416,15 @@ export abstract class BoardScene extends Scene {
     });
   }
 
+  /** The host opens a field from the phone: from here on it's as if they had chosen it themselves. */
+  override openField(board: BoardId, key: string): boolean {
+    if (board !== this.def.id || this.phase !== 'board' || !this.onBoard(key) || this.used[key]) return false;
+    const [c, r] = key.split('-').map(Number);
+    this.cur = { c, r };
+    this.pick();
+    return true;
+  }
+
   /** The hidden DOBBELT OP field: a big shout before the game. */
   protected async revealDouble(): Promise<void> {
     const { value } = this.cell(this.cur.c, this.cur.r);
@@ -503,7 +512,14 @@ export abstract class BoardScene extends Scene {
 
   hostInfo(): SceneHostInfo {
     const playing = this.phase === 'board' || this.phase === 'opening' || this.phase === 'closing';
-    return { turn: playing ? this.turn : null, chooser: this.show.state.chooser(this.turn).name, canEndRound: this.phase === 'board', stop: this.surprise ? STOPS.surprise : null };
+    const waiting = this.phase === 'board';
+    return {
+      turn: playing ? this.turn : null,
+      chooser: this.show.state.chooser(this.turn).name,
+      picking: waiting ? this.def.id : null,
+      canEndRound: waiting,
+      stop: this.surprise ? STOPS.surprise : null,
+    };
   }
 
   onKey(e: KeyboardEvent): boolean {

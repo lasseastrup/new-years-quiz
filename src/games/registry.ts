@@ -46,7 +46,7 @@ export function gameScene(field: Field, cell: GameCell): SceneDef {
   const g = GAMES[field.game];
   return {
     id: field.world ? `${field.game}-${field.world}` : field.game,
-    title: `Spil: ${g.title}`,
+    title: `${cell.fun ? 'For sjov' : 'Spil'}: ${g.title}`,
     create: (s) => g.make(s, { ...cell, world: cell.world ?? field.world }),
   };
 }

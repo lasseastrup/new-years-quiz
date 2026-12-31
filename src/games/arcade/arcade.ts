@@ -394,7 +394,7 @@ export abstract class ArcadeGame extends Scene {
         title: this.spec.title,
         icon: this.spec.icon,
         sub: this.spec.sub,
-        points: `${pointsFor(this.cell)} point`,
+        points: this.cell.fun ? 'Bare for sjov' : `${pointsFor(this.cell)} point`,
         joker: this.cell.joker,
         look: this.cell.look,
         players: this.players.map((p) => ({ member: p.member, slot: p.slot, bot: p.bot })),
@@ -756,12 +756,14 @@ export abstract class ArcadeGame extends Scene {
     }
     const cfg = team ? CONFIG.teams[team] : null;
     const names = team ? this.players.filter((p) => p.team === team).map((p) => p.name).join(' & ') : '';
+    const { fun } = this.cell;
+    const prize = fun ? '+1 ære' : `+${pts}`;
     const banner = el(
       'div',
       'ar-win',
       cfg
-        ? `<div class="w1">${cfg.emoji} ${esc(cfg.name.toUpperCase())} VINDER!</div><div class="w2">${esc(names)}<b>+${pts}</b></div>`
-        : `<div class="w1">🤝 UAFGJORT!</div><div class="w2">Lige meget til hver<b>+${pts}</b></div>`,
+        ? `<div class="w1">${cfg.emoji} ${esc(cfg.name.toUpperCase())} VINDER!</div><div class="w2">${esc(names)}<b>${prize}</b></div>`
+        : `<div class="w1">🤝 UAFGJORT!</div><div class="w2">Lige meget til hver<b>${prize}</b></div>`,
     );
     banner.style.setProperty('--team', cfg?.color ?? '#7b61ff');
     this.root.appendChild(banner);
@@ -769,12 +771,18 @@ export abstract class ArcadeGame extends Scene {
     this.show.stage.fx.rain(140);
     const main = this.players.filter((p) => winners.includes(p.team));
     void this.wait(1.6).then(() => this.paparazzi.take(main, 'won', 1.45));
-    const line = !team
-      ? ARKADE.tie
-      : team === 'kids'
-        ? this.show.state.oneOf('win-kids', [ARKADE.winKids1, ARKADE.winKids2, ARKADE.winKids3, ARKADE.winKids4, ARKADE.winKids5, ARKADE.winKids6, ARKADE.winKids7])
-        : this.show.state.oneOf('win-adults', [ARKADE.winAdults1, ARKADE.winAdults2, ARKADE.winAdults3, ARKADE.winAdults4, ARKADE.winAdults5, ARKADE.winAdults6, ARKADE.winAdults7]);
-    await this.say(line, { bubble: false });
+    if (!team) {
+      // (for fun there are none to share)
+      if (!fun) await this.say(ARKADE.tie, { bubble: false });
+      return;
+    }
+    // (number three hands out points, too)
+    const A = ARKADE;
+    const lines =
+      team === 'kids'
+        ? [A.winKids1, A.winKids2, A.winKids4, A.winKids5, A.winKids6, A.winKids7, ...(fun ? [] : [A.winKids3])]
+        : [A.winAdults1, A.winAdults2, A.winAdults4, A.winAdults5, A.winAdults6, A.winAdults7, ...(fun ? [] : [A.winAdults3])];
+    await this.say(state.oneOf(`win-${team}${fun ? '-fun' : ''}`, lines), { bubble: false });
   }
 
   /** The winners on a podium in the middle, the others on the floor beside it. */
@@ -1388,6 +1396,8 @@ export abstract class ArcadeGame extends Scene {
           this.phase = 'outro';
           this.endTwist();
           this.stopTwist();
+          // (they don't go back to the board from here, so he mustn't say that they do)
+          if (this.cell.fun) return false;
           if (!this.event) finishGame(this.show, this.cell, []);
           void this.run(() => this.say(ARKADE.stopped, { bubble: false }));
           return true;

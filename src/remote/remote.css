@@ -173,6 +173,20 @@ form .chips button { min-height: 38px; padding: 4px 12px; font-size: 14px; backg
 .bar i { position: absolute; inset: 0 auto 0 0; background: #6a52d8; }
 .bar span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 15px; }
 
+/* ── straight into a game ── */
+.game { display: grid; grid-template-columns: minmax(0, 1.8fr) repeat(var(--n), minmax(0, 1fr)); gap: 6px; align-items: center; margin-top: 8px; }
+.game > span { display: flex; align-items: center; gap: 5px; font-size: 14px; line-height: 1.1; letter-spacing: -.01em; }
+.game > span i { font-style: normal; font-size: 18px; }
+.game button { min-height: 54px; padding: 4px 1px; font-size: 13.5px; line-height: 1.15; background: color-mix(in srgb, var(--c) 20%, #262158); }
+.game button small { display: block; font-size: 11px; font-weight: 500; color: var(--muted); }
+.game button.real { background: color-mix(in srgb, var(--c) 48%, #262158); box-shadow: inset 0 0 0 2px var(--c); }
+.game button.real small { color: var(--text); }
+/* (a very small phone: the name gets a line of its own) */
+@media (max-width: 374px) {
+  .game { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+  .game > span { grid-column: 1 / -1; }
+}
+
 /* ── points and parts ── */
 details { background: var(--card); border-radius: 18px; padding: 2px 14px; }
 details + details { margin-top: 12px; }
